@@ -7,7 +7,7 @@ extends Node3D
 const LAYER := 16
 const TORSO_MASK := 1 | 2 | 4 | 8 | 16
 const LIMB_MASK := 1 | 4 | 8
-const TORSO_R := 0.5
+const TORSO_R := 0.45 * BlobVisual.SIZE
 const TORSO_MASS := 45.0
 const FOLLOW := 16.0
 
@@ -29,6 +29,7 @@ func _init(is_puppet := false) -> void:
 ## Rumpf-Transform: Ursprung in der Mitte der Bauchkugel.
 func build(xf: Transform3D, vel: Vector3, spin: Vector3) -> void:
 	global_transform = Transform3D.IDENTITY
+	var S := BlobVisual.SIZE
 	var mat := PhysicsMaterial.new()
 	mat.friction = 0.85
 	mat.bounce = 0.35
@@ -50,26 +51,26 @@ func build(xf: Transform3D, vel: Vector3, spin: Vector3) -> void:
 		torso.angular_velocity = spin
 	# Ärmchen hängen an den Schultern, Drehpunkt = Schulter (wie im Aussehen)
 	for side: float in [-1.0, 1.0]:
-		var shoulder := Vector3(side * (BlobVisual.BODY_R - 0.04), 0.02, 0.0)
+		var shoulder := Vector3(side * (BlobVisual.BODY_R * BlobVisual.SHAPE.x - 0.04), 0.02, 0.0) * S
 		var arm := _body("Arm", 2.0, mat, LIMB_MASK)
 		var cap := CapsuleShape3D.new()
-		cap.radius = 0.085
-		cap.height = 0.34
-		_shape(arm, cap, Vector3(side * 0.04, -0.13, 0.0))
+		cap.radius = 0.085 * S
+		cap.height = 0.34 * S
+		_shape(arm, cap, Vector3(side * 0.04, -0.13, 0.0) * S)
 		arm.global_transform = xf * Transform3D(Basis(), shoulder)
 		arm.linear_velocity = vel
 		_joint(arm, xf * shoulder, xf.basis * Vector3(side * 0.3, -1.0, 0.0), deg_to_rad(85.0), deg_to_rad(45.0))
 		arms.append(arm)
 	# Füßchen unten am Bauch
 	for side: float in [-1.0, 1.0]:
-		var foot_pos := Vector3(side * 0.2, 0.06 - BlobVisual.BODY_Y, -0.05)
+		var foot_pos := Vector3(side * 0.2, 0.06 - BlobVisual.BODY_Y, -0.05) * S
 		var foot := _body("Fuss", 1.5, mat, LIMB_MASK)
 		var ball := SphereShape3D.new()
-		ball.radius = 0.11
+		ball.radius = 0.11 * S
 		_shape(foot, ball, Vector3.ZERO)
 		foot.global_transform = xf * Transform3D(Basis(), foot_pos)
 		foot.linear_velocity = vel
-		var hip := foot_pos + Vector3(0, 0.16, 0)
+		var hip := foot_pos + Vector3(0, 0.16, 0) * S
 		_joint(foot, xf * hip, xf.basis * Vector3(0.0, -1.0, 0.0), deg_to_rad(55.0), deg_to_rad(25.0))
 		feet.append(foot)
 

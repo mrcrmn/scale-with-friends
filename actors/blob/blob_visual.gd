@@ -6,6 +6,15 @@ extends Node3D
 
 const BODY_R := 0.52
 const BODY_Y := 0.6
+## Größe des ganzen Blobs. Die Maße oben gelten bei 1, alles skaliert mit:
+## Kollision, Augenhöhe und Ragdoll in Blob und BlobRagdoll.
+const SIZE := 1.3
+const SEAT_SIZE := 1.0       ## im Kombi etwas zusammengedrückt, sonst stößt er ans Dach
+const CENTER_Y := BODY_Y * SIZE   ## Höhe der Bauchmitte über den Füßen, in Metern
+## Körperform: schmaler und etwas höher als eine Kugel (Bohne statt Ball)
+const SHAPE := Vector3(0.8, 1.2, 0.8)
+const EYE := 0.7             ## Augengröße im Verhältnis zum alten Kulleraugen-Look
+const PUPIL_Z := -0.055 * EYE
 
 var color := Color.WHITE
 var target: Node3D
@@ -50,53 +59,53 @@ func _ready() -> void:
 	_pivot.add_child(_body)
 	var belly := Shapes.sphere(BODY_R, color)
 	belly.position = Vector3(0, BODY_Y, 0)
-	belly.scale = Vector3(1.0, 1.12, 0.96)
+	belly.scale = SHAPE
 	_body.add_child(belly)
 	# Bauchfleck, etwas heller
 	var patch := Shapes.sphere(BODY_R * 0.62, color.lightened(0.35))
-	patch.position = Vector3(0, BODY_Y - 0.12, -BODY_R * 0.62)
-	patch.scale = Vector3(1.0, 0.95, 0.5)
+	patch.position = Vector3(0, BODY_Y - 0.14, -BODY_R * 0.62 * SHAPE.z)
+	patch.scale = Vector3(SHAPE.x, 1.05, 0.45)
 	_body.add_child(patch)
 	# Augen mit Pupille und Glanzpunkt
 	for side: float in [-1.0, 1.0]:
 		var eye := Node3D.new()
-		eye.position = Vector3(side * 0.17, BODY_Y + 0.2, -BODY_R * 0.84)
+		eye.position = _on_surface(side * 0.12, 0.22, -0.01)
 		_body.add_child(eye)
-		var white := Shapes.sphere(0.125, Palette.WHITE)
+		var white := Shapes.sphere(0.125 * EYE, Palette.WHITE)
 		white.scale = Vector3(1.0, 1.1, 0.55)
 		eye.add_child(white)
-		var pupil := Shapes.sphere(0.07, Palette.INK)
-		pupil.position = Vector3(side * -0.012, -0.01, -0.055)
+		var pupil := Shapes.sphere(0.07 * EYE, Palette.INK)
+		pupil.position = Vector3(side * -0.012, -0.01, PUPIL_Z)
 		pupil.scale = Vector3(1.0, 1.15, 0.5)
 		eye.add_child(pupil)
 		_pupils.append(pupil)
-		var shine := Shapes.sphere(0.022, Palette.WHITE, 1.5)
-		shine.position = Vector3(side * -0.03 + 0.025, 0.035, -0.088)
+		var shine := Shapes.sphere(0.022 * EYE, Palette.WHITE, 1.5)
+		shine.position = Vector3(side * -0.03 + 0.025, 0.035, -0.088) * EYE
 		eye.add_child(shine)
 		_eyes.append(eye)
-		var cheek := Shapes.sphere(0.07, Color("ff8fa3").lerp(color, 0.25))
-		cheek.position = Vector3(side * 0.31, BODY_Y + 0.04, -BODY_R * 0.78)
+		var cheek := Shapes.sphere(0.05, Color("ff8fa3").lerp(color, 0.45))
+		cheek.position = _on_surface(side * 0.2, 0.07, -0.01)
 		cheek.scale = Vector3(1.0, 0.6, 0.35)
 		_body.add_child(cheek)
 	# Lächeln aus kleinen Perlen auf einem Bogen
 	for k in 7:
 		var a := lerpf(PI * 1.15, PI * 1.85, k / 6.0)
 		var bead := Shapes.sphere(0.016, Palette.INK)
-		bead.position = Vector3(cos(a) * 0.06, BODY_Y + 0.08 + sin(a) * 0.045, -BODY_R * 0.965)
+		bead.position = _on_surface(cos(a) * 0.055, 0.1 + sin(a) * 0.04, -0.002)
 		bead.scale = Vector3(1.0, 1.0, 0.5)
 		_body.add_child(bead)
 	# Antenne mit Leuchtkugel (Tech-Blob)
 	var stem := Shapes.cylinder(0.014, 0.2, color.darkened(0.2))
-	stem.position = Vector3(0.05, BODY_Y + BODY_R * 1.1 + 0.07, 0.04)
+	stem.position = Vector3(0.05, BODY_Y + BODY_R * SHAPE.y + 0.05, 0.04)
 	stem.rotation = Vector3(0.15, 0, -0.25)
 	_body.add_child(stem)
 	var bulb := Shapes.sphere(0.045, color.lightened(0.5), 1.2)
-	bulb.position = Vector3(0.08, BODY_Y + BODY_R * 1.1 + 0.17, 0.055)
+	bulb.position = Vector3(0.08, BODY_Y + BODY_R * SHAPE.y + 0.15, 0.055)
 	_body.add_child(bulb)
 	# Ärmchen: Drehpunkt an der Schulter, die Kapsel hängt nach unten
 	for side: float in [-1.0, 1.0]:
 		var shoulder := Node3D.new()
-		shoulder.position = Vector3(side * (BODY_R - 0.04), BODY_Y + 0.02, 0)
+		shoulder.position = Vector3(side * (BODY_R * SHAPE.x - 0.04), BODY_Y + 0.02, 0)
 		_pivot.add_child(shoulder)
 		var arm := Shapes.capsule(0.085, 0.34, color.darkened(0.06))
 		arm.position = Vector3(side * 0.04, -0.13, 0)
@@ -112,6 +121,13 @@ func _ready() -> void:
 	if target:
 		_prev_pos = target.global_position
 		global_transform = target.global_transform
+
+
+## Punkt auf der Vorderseite des Bauchs (x seitlich, dy über der Bauchmitte), um `out` nach vorn versetzt.
+static func _on_surface(x: float, dy: float, out: float) -> Vector3:
+	var r := BODY_R * SHAPE
+	var k := 1.0 - pow(x / r.x, 2.0) - pow(dy / r.y, 2.0)
+	return Vector3(x, BODY_Y + dy, -r.z * sqrt(maxf(k, 0.0)) - out)
 
 
 func set_name_tag(text: String) -> void:
@@ -153,7 +169,7 @@ func set_ragdoll(r: BlobRagdoll) -> void:
 		for i in _feet.size():
 			_feet[i].transform = Transform3D(Basis.from_scale(FOOT_SCALE), Vector3((-0.2 if i == 0 else 0.2), 0.06, -0.05))
 		for i in _pupils.size():
-			_pupils[i].position = Vector3((-1.0 if i == 0 else 1.0) * -0.012, -0.01, -0.055)
+			_pupils[i].position = Vector3((-1.0 if i == 0 else 1.0) * -0.012, -0.01, PUPIL_Z)
 		if _label:
 			_label.position = Vector3(0, 1.62, 0)
 		_squash.kick(Vector3(0, 3.5, 0))
@@ -163,7 +179,7 @@ func set_ragdoll(r: BlobRagdoll) -> void:
 
 func _process_ragdoll(delta: float) -> void:
 	var torso := ragdoll.torso.get_global_transform_interpolated()
-	global_transform = Transform3D(torso.basis.orthonormalized(), torso.origin) * Transform3D(Basis(), Vector3(0, -BODY_Y, 0))
+	global_transform = Transform3D(torso.basis.orthonormalized().scaled_local(Vector3.ONE * SIZE), torso.origin) * Transform3D(Basis(), Vector3(0, -BODY_Y, 0))
 	var sq := _squash.step(delta)
 	var s := clampf(1.0 + sq.y, 0.6, 1.45)
 	var side := 1.0 / sqrt(s)
@@ -172,18 +188,18 @@ func _process_ragdoll(delta: float) -> void:
 	_pivot.rotation = Vector3.ZERO
 	for i in _arms.size():
 		var a := ragdoll.arms[i].get_global_transform_interpolated()
-		_arms[i].global_transform = Transform3D(a.basis.orthonormalized(), a.origin)
+		_arms[i].global_transform = Transform3D(a.basis.orthonormalized().scaled_local(Vector3.ONE * SIZE), a.origin)
 	for i in _feet.size():
 		var f := ragdoll.feet[i].get_global_transform_interpolated()
-		_feet[i].global_transform = Transform3D(f.basis.orthonormalized() * Basis.from_scale(FOOT_SCALE), f.origin)
+		_feet[i].global_transform = Transform3D(f.basis.orthonormalized() * Basis.from_scale(FOOT_SCALE * SIZE), f.origin)
 	# Benommen: Pupillen kreisen
 	for i in _pupils.size():
 		var a := _time * 11.0 + i * PI
-		_pupils[i].position = Vector3(cos(a) * 0.035, sin(a) * 0.04 - 0.01, -0.055)
+		_pupils[i].position = Vector3(cos(a) * 0.035, sin(a) * 0.04 - 0.01, PUPIL_Z) * Vector3(EYE, EYE, 1.0)
 	for e in _eyes:
 		e.scale = Vector3.ONE
 	if _label:
-		_label.global_position = torso.origin + Vector3.UP * 1.0
+		_label.global_position = torso.origin + Vector3.UP * 1.0 * SIZE
 
 
 func _process(delta: float) -> void:
@@ -260,4 +276,4 @@ func _process(delta: float) -> void:
 	for e in _eyes:
 		e.scale = Vector3(1.0, lid, 1.0)
 		e.rotation.x = clampf(look_pitch, -0.6, 0.6) * 0.35
-	global_transform = Transform3D(xf.basis.orthonormalized(), pos)
+	global_transform = Transform3D(xf.basis.orthonormalized().scaled_local(Vector3.ONE * (SEAT_SIZE if seated else SIZE)), pos)

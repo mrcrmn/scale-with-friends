@@ -7,9 +7,10 @@ signal tipped_over                       ## unter zu schwerer Last umgekippt
 signal ragdoll_changed(on: bool)         ## umgefallen bzw. wieder aufgestanden
 signal interact_requested(target: Node)  ## E auf etwas, das kein Gegenstand ist
 
-const RADIUS := 0.4
-const HEIGHT := 1.3
-const EYE_HEIGHT := 1.08
+const RADIUS := 0.4 * BlobVisual.SIZE
+const HEIGHT := 1.3 * BlobVisual.SIZE
+const EYE_HEIGHT := 1.08 * BlobVisual.SIZE   ## hoch genug, um von oben auf die Werkbank zu schauen
+const SEAT_EYE := 0.88 * BlobVisual.SEAT_SIZE ## Augen über dem Sitz im Kombi
 const MASS := 45.0
 const MOUSE_SENS := 0.0022
 const PAD_LOOK := 2.8          ## rad/s bei vollem Stickausschlag
@@ -277,7 +278,7 @@ func apply_net_state(pos: Vector3, vel: Vector3, yaw: float, pitch: float, carry
 	_net_rag = rag
 	_net_rot = rot
 	if rag and not is_ragdoll():
-		_begin_ragdoll(Transform3D(Basis(rot), pos + Vector3.UP * BlobVisual.BODY_Y), vel, Vector3.ZERO)
+		_begin_ragdoll(Transform3D(Basis(rot), pos + Vector3.UP * BlobVisual.CENTER_Y), vel, Vector3.ZERO)
 	elif not rag and is_ragdoll():
 		_end_ragdoll(pos)
 	if _net_pos == Vector3.INF:
@@ -300,7 +301,7 @@ func _follow_net(delta: float) -> void:
 	if _net_age < NET_EXTRAPOLATE:
 		_net_pos += _net_vel * delta
 	if is_ragdoll() and ragdoll_body:
-		ragdoll_body.set_target(Transform3D(Basis(_net_rot), _net_pos + Vector3.UP * BlobVisual.BODY_Y))
+		ragdoll_body.set_target(Transform3D(Basis(_net_rot), _net_pos + Vector3.UP * BlobVisual.CENTER_Y))
 	var pos := global_position
 	if pos.distance_to(_net_pos) > 4.0:
 		pos = _net_pos   # Sprung, z. B. nach Respawn
@@ -454,7 +455,7 @@ func flop(impulse := Vector3.INF, spin := Vector3.INF) -> void:
 		return
 	let_go()
 	ragdoll_state.start()
-	var xf := Transform3D(Basis(Vector3.UP, look_yaw), global_position + Vector3.UP * BlobVisual.BODY_Y)
+	var xf := Transform3D(Basis(Vector3.UP, look_yaw), global_position + Vector3.UP * BlobVisual.CENTER_Y)
 	_begin_ragdoll(xf, velocity + impulse, spin)
 	Sfx.play("squeak", global_position, -3.0, randf_range(0.9, 1.2))
 
@@ -480,7 +481,7 @@ func _end_ragdoll(at := Vector3.INF) -> void:
 	var torso := ragdoll_body.torso_transform()
 	var pos := at
 	if pos == Vector3.INF:
-		pos = torso.origin - Vector3.UP * BlobVisual.BODY_Y
+		pos = torso.origin - Vector3.UP * BlobVisual.CENTER_Y
 		var q := PhysicsRayQueryParameters3D.create(torso.origin + Vector3.UP * 0.2, torso.origin + Vector3.DOWN * 1.6, 1 | 4 | 8)
 		var hit := get_world_3d().direct_space_state.intersect_ray(q)
 		if not hit.is_empty():
@@ -526,7 +527,7 @@ func _physics_ragdoll(delta: float) -> void:
 	if ragdoll_state.phase == RagdollState.Phase.GETTING_UP:
 		ragdoll_body.upright(1.0, look_yaw, delta)
 	var stood := ragdoll_state.step(delta, ragdoll_body.speed(), jump)
-	global_position = torso.global_position - Vector3.UP * BlobVisual.BODY_Y
+	global_position = torso.global_position - Vector3.UP * BlobVisual.CENTER_Y
 	if torso.global_position.y < -30.0:
 		stood = true   # aus der Welt gefallen
 	if stood:
@@ -840,7 +841,7 @@ func _seated_camera(delta: float) -> void:
 		fov = FOV + clampf(vehicle.km_h() * 0.12, 0.0, 10.0)
 	else:
 		var b := sx.basis.orthonormalized() * Basis(Vector3.UP, _seat_yaw) * Basis(Vector3.RIGHT, look_pitch)
-		camera.global_transform = Transform3D(b, sx.origin + sx.basis * Vector3(0.0, EYE_HEIGHT - 0.2, 0.08))
+		camera.global_transform = Transform3D(b, sx.origin + sx.basis * Vector3(0.0, SEAT_EYE, 0.08))
 		fov = FOV + clampf(vehicle.km_h() * 0.08, 0.0, 8.0)
 	camera.fov = lerpf(camera.fov, fov, 1.0 - exp(-delta * 4.0))
 

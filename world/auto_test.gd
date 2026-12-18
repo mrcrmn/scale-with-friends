@@ -107,7 +107,8 @@ func _guest_step() -> void:
 			_step = 3
 			_wait = 0.8   # Server landen lassen
 		3:
-			if _approach(_server, 1.25):
+			# Der größere Blob stößt vorher an die Stoßstange, also aus etwas mehr Abstand greifen
+			if _approach(_server, 1.5):
 				blob.pick_up(_server)
 				_step = 4
 		4:
