@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CrateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/crate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"karton_gpu"
+display_name = "Verdia T40 box"
+description = "Small box with one GPU inside."
+category = 2
+color = Color(0.78, 0.722, 0.918, 1)
+weight_kg = 2.6
+size = Vector3(0.38, 0.14, 0.24)
+icon = "package"
+contents = &"gpu_verdia"
+open_time = 0.9

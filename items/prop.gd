@@ -1,0 +1,165 @@
+class_name Prop
+extends RigidBody3D
+## Gegenstand in der Welt (Kiste, Server, Karton, Werkzeug). Hält eine ItemInstance.
+## Getragen wird er von einer kraftbegrenzten Feder zum Mittel aller Haltepunkte:
+## Schwere Dinge hängen durch, schwingen nach und lassen sich zu zweit leichter tragen.
+
+signal carriers_changed
+
+const LAYER := 4                 ## Physik-Layer 3 „gegenstaende“
+const MASK := 1 | 2 | 4 | 8 | 16 ## Welt, Spieler, Gegenstände, Fahrzeuge, Ragdolls
+const ROT_STIFFNESS := 70.0
+const ROT_DAMPING := 0.8
+const IMPACT_SOUND_SPEED := 2.2
+
+var item: ItemInstance
+var data: ItemData
+## Träger-ID → {pos: Vector3, vel: Vector3, yaw: float}
+var holds := {}
+var visual: Node3D
+var _inertia := 1.0
+var cut_progress := 0.0          ## Kisten: 0..1 aufgeschnitten
+var _sound_cooldown := 0.0
+
+
+static func create(it: ItemInstance) -> Prop:
+	var p := Prop.new()
+	p.item = it
+	p.data = it.data
+	p.name = "Prop_%d" % it.uid
+	return p
+
+
+func _ready() -> void:
+	collision_layer = LAYER
+	collision_mask = MASK
+	mass = maxf(data.weight_kg, 0.05)
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = data.size.max(Vector3.ONE * 0.03)
+	col.shape = shape
+	add_child(col)
+	visual = ItemVisual.build(data)
+	add_child(visual)
+	var pm := PhysicsMaterial.new()
+	pm.friction = 0.85
+	pm.bounce = 0.12
+	physics_material_override = pm
+	continuous_cd = data.is_small()
+	angular_damp = 1.0
+	contact_monitor = true
+	max_contacts_reported = 2
+	body_entered.connect(_on_body_entered)
+	var s := shape.size
+	_inertia = mass * (s.x * s.x + s.y * s.y + s.z * s.z) / 12.0
+	add_to_group("props")
+
+
+func uid() -> int:
+	return item.uid if item else 0
+
+
+func is_large() -> bool:
+	return not data.is_small()
+
+
+func is_carried() -> bool:
+	return not holds.is_empty()
+
+
+func carrier_count() -> int:
+	return holds.size()
+
+
+func grab(carrier_id: int, pos: Vector3, yaw: float) -> void:
+	holds[carrier_id] = {"pos": pos, "vel": Vector3.ZERO, "yaw": yaw}
+	can_sleep = false
+	sleeping = false
+	carriers_changed.emit()
+
+
+func release(carrier_id: int) -> void:
+	if holds.erase(carrier_id):
+		if holds.is_empty():
+			can_sleep = true
+		carriers_changed.emit()
+
+
+func set_hold(carrier_id: int, pos: Vector3, vel: Vector3, yaw: float) -> void:
+	if holds.has(carrier_id):
+		holds[carrier_id] = {"pos": pos, "vel": vel, "yaw": yaw}
+
+
+## Mittelpunkt aller Haltepunkte (für Koop-Tragen).
+func hold_target() -> Vector3:
+	var sum := Vector3.ZERO
+	for h: Dictionary in holds.values():
+		sum += h.pos
+	return sum / maxf(holds.size(), 1)
+
+
+## Wie weit hängt der Gegenstand hinter dem Haltepunkt (m)? Für Abreißen und Anzeige.
+func hold_error() -> float:
+	return global_position.distance_to(hold_target()) if is_carried() else 0.0
+
+
+func interaction_prompt(blob: Node) -> String:
+	if is_large():
+		if blob.carried == self:
+			return ""
+		var text := tr("E: Carry (%s, %d kg)") % [tr(data.display_name), roundi(data.weight_kg)]
+		if is_carried():
+			text = tr("E: Help carry (%s)") % tr(data.display_name)
+		if data is CrateData and not blob.carried:
+			if blob.inventory.best_tool(&"cutter", true):
+				if cut_progress > 0.0:
+					return tr("Hold LMB: Cut open (%d %%)") % roundi(cut_progress * 100.0)
+				text += " · " + tr("Hold LMB: Cut open")
+			else:
+				text += " · " + tr("Select the box cutter to open")
+		return text
+	if blob.inventory.can_add(data):
+		return tr("E: Pick up (%s)") % tr(data.display_name)
+	return tr("Hotbar full")
+
+
+func _physics_process(delta: float) -> void:
+	_sound_cooldown = maxf(_sound_cooldown - delta, 0.0)
+	if holds.is_empty():
+		return
+	var target := hold_target()
+	var target_vel := Vector3.ZERO
+	var dir := Vector2.ZERO
+	for h: Dictionary in holds.values():
+		target_vel += h.vel
+		dir += Vector2(sin(h.yaw), cos(h.yaw))
+	target_vel /= holds.size()
+	var f := CarryModel.hold_force(target - global_position, linear_velocity - target_vel, mass, CarryModel.max_hold_force(holds.size()))
+	apply_central_force(f)
+	# Ausrichten: Vorderseite zeigt vom Träger weg, Oberseite nach oben
+	# Stehen sich zwei Träger gegenüber, heben sich die Richtungen auf: dann bleibt die Drehung
+	var yaw := atan2(dir.x, dir.y) if dir.length() > 0.3 * holds.size() else global_basis.get_euler().y
+	var want := Basis(Vector3.UP, yaw)
+	var err := (want * global_basis.orthonormalized().inverse()).get_rotation_quaternion()
+	var angle := err.get_angle()
+	if angle > PI:
+		angle -= TAU
+	var axis := err.get_axis() if absf(angle) > 0.0001 else Vector3.ZERO
+	var k := _inertia * ROT_STIFFNESS
+	var c := 2.0 * sqrt(k * _inertia) * ROT_DAMPING
+	var torque := axis * angle * k - angular_velocity * c
+	apply_torque(torque.limit_length(CarryModel.max_hold_force(holds.size()) * 0.35))
+
+
+func _on_body_entered(_body: Node) -> void:
+	if _sound_cooldown > 0.0:
+		return
+	var v := linear_velocity.length()
+	if v < IMPACT_SOUND_SPEED:
+		return
+	_sound_cooldown = 0.15
+	var loud := clampf((v - IMPACT_SOUND_SPEED) * 3.0 - 12.0, -12.0, 2.0)
+	if mass > 8.0:
+		Sfx.play("thud", global_position, loud, randf_range(0.85, 1.0))
+	else:
+		Sfx.play("clack", global_position, loud, randf_range(0.9, 1.3))

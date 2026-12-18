@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CrateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/crate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"karton_ac"
+display_name = "CoolKing AC box"
+description = "Heavy. Smells faintly of refrigerant and ambition."
+category = 2
+color = Color(0.86, 0.88, 0.93, 1)
+weight_kg = 26.0
+size = Vector3(0.9, 0.38, 0.34)
+icon = "package"
+contents = &"ac_split"
+open_time = 1.4

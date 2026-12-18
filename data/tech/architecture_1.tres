@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TechNodeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/tech_node_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bigger_attention"
+display_name = "Bigger Attention"
+description = "Attend to more tokens at once. Your model can finally remember the start of the sentence."
+branch = &"architecture"
+tier = 1
+cost_rp = 60.0
+effects = {
+"quality": 3.0
+}

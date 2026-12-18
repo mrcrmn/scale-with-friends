@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"heat_wave"
+display_name = "Heat wave"
+description = "A heat wave rolls in. It gets hot outside, and power gets pricier while the whole town runs its air conditioning. Keep an eye on the rack temperature."
+end_text = "The heat wave is over. Temperatures and power prices are back to normal."
+app = &"status"
+icon = "temperature"
+weight = 1.2
+duration_h = Vector2(36, 60)
+cooldown_h = 120.0
+requires = PackedStringArray()
+effects = {
+"outside_temp": 8.0, "power_price": 1.4
+}

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CandidateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/candidate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"konferenz"
+display_name = "Noor"
+role = &"researcher"
+skill = 4
+salary = 4200.0
+motivation = 0.85
+traits = PackedStringArray("perfectionist")
+specialty = &"efficiency"
+unlock = &"conference"
+bio = "Met you at the coffee queue of the Neural Nonsense Summit. Has opinions about quantization and a poster that nobody read."

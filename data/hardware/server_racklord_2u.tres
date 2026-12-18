@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="HardwareData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/hardware_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"server_racklord_2u"
+display_name = "RackLord R2 (2U)"
+description = "Solid 2U server with four GPU slots. Heavy, better carried by two."
+category = 2
+color = Color(0.424, 0.478, 0.612, 1)
+weight_kg = 28.0
+size = Vector3(0.48, 0.088, 0.7)
+icon = "server"
+hardware_kind = &"server"
+height_units = 2
+screw_count = 2
+gpu_slots = 4
+price = 4200
+base_failure_rate = 0.004
+idle_kw = 0.25

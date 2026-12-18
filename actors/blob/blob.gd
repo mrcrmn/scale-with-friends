@@ -1,0 +1,859 @@
+class_name Blob
+extends CharacterBody3D
+## Spielfigur. Der lokale Blob liest Eingaben und steuert die First-Person-Kamera;
+## Blobs anderer Spieler werden über Netzwerkzustände bewegt (siehe world.gd).
+
+signal tipped_over                       ## unter zu schwerer Last umgekippt
+signal ragdoll_changed(on: bool)         ## umgefallen bzw. wieder aufgestanden
+signal interact_requested(target: Node)  ## E auf etwas, das kein Gegenstand ist
+
+const RADIUS := 0.4
+const HEIGHT := 1.3
+const EYE_HEIGHT := 1.08
+const MASS := 45.0
+const MOUSE_SENS := 0.0022
+const PAD_LOOK := 2.8          ## rad/s bei vollem Stickausschlag
+const REACH := 2.4
+const PUSH_FORCE := 320.0      ## N, mit denen ein Blob lose Gegenstände schiebt
+const DROP_DISTANCE := 1.7     ## Gegenstand hängt zu weit hinterher: loslassen
+const FOV := 78.0
+const SPRINT_FOV := 86.0
+const LAYER := 2
+const MASK := 1 | 2 | 4 | 8
+const TP_DISTANCE := 3.2       ## Abstand der Third-Person-Kamera beim Ragdoll
+const TP_BLEND := 0.25         ## s für den Wechsel zwischen den Kameras
+
+var peer_id := 1
+var local := false
+var color := Color.WHITE
+var display_name := ""
+
+var motor := BlobMotor.new()
+var inventory := Inventory.new()
+var _scroll := ScrollStepper.new()
+var carry: CarryModel
+var carried: Prop
+var look_yaw := 0.0
+var look_pitch := 0.0
+var input_enabled := true
+## Telefon in der Hand: langsam gehen, Maus für den Bildschirm, sonst keine Aktionen
+var phone_open := false
+## Gehtempo mit Telefon in der Hand
+const PHONE_SPEED := 0.45
+var focus: Node                ## Ziel unter dem Fadenkreuz
+var focus_point := Vector3.INF ## Trefferpunkt des Fadenkreuzes (INF = nichts)
+var prompt := ""               ## Hinweistext fürs HUD
+
+var visual: BlobVisual
+var camera: Camera3D
+var viewmodel: Viewmodel
+
+var _cam_bump := Jiggle.new(120.0, 10.0)
+var _bob_phase := 0.0
+var _was_on_floor := true
+var _fall_speed := 0.0
+var _sprinting := false
+var _jump_held := false
+
+# Ragdoll
+var ragdoll_state := RagdollState.new()
+var ragdoll_body: BlobRagdoll
+var _tp := 0.0                 ## 0 = First-Person, 1 = Third-Person
+var _rag_jump := false
+var _net_rag := false
+var _net_rot := Quaternion.IDENTITY
+
+# Mitspieler: letzter Netzwerkzustand, dem der Blob weich folgt
+const NET_FOLLOW := 14.0
+const NET_EXTRAPOLATE := 0.2
+var remote_carrying := false
+
+# Fahrzeug
+const SEAT_LOOK := 1.9         ## so weit (rad) kann man sich im Sitz umschauen
+const CAR_CAM_DISTANCE := 6.5
+const BAIL_SPEED := 4.0         ## m/s (≈ 14 km/h): wer schneller aussteigt, purzelt als Ragdoll
+var vehicle: Kombi
+var seat := -1
+var _seat_yaw := 0.0           ## Blick relativ zur Fahrtrichtung
+var _outside_cam := false
+## Bot-Steuerung (--autotest): Laufwunsch in Weltkoordinaten statt Eingaben
+var bot := false
+var bot_wish := Vector3.ZERO
+var _net_pos := Vector3.INF
+var _net_vel := Vector3.ZERO
+var _net_age := 0.0
+
+
+func setup(id: int, is_local: bool, c: Color, nick: String) -> void:
+	peer_id = id
+	local = is_local
+	color = c
+	display_name = nick
+	name = "Blob_%d" % id
+
+
+func _ready() -> void:
+	collision_layer = LAYER
+	collision_mask = MASK
+	floor_snap_length = 0.3
+	floor_max_angle = deg_to_rad(50.0)
+	floor_constant_speed = true
+	var col := CollisionShape3D.new()
+	var shape := CapsuleShape3D.new()
+	shape.radius = RADIUS
+	shape.height = HEIGHT
+	col.shape = shape
+	col.position.y = HEIGHT * 0.5
+	add_child(col)
+	look_yaw = rotation.y
+	visual = BlobVisual.new(color, self)
+	add_child(visual)
+	add_to_group("blobs")
+	if local:
+		_make_camera()
+		visual.set_first_person(true)
+		inventory.changed.connect(_on_inventory_changed)
+		capture_mouse(true)
+	else:
+		visual.set_name_tag(display_name)
+
+
+func _make_camera() -> void:
+	camera = Camera3D.new()
+	camera.name = "Kamera"
+	camera.top_level = true
+	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	camera.fov = FOV
+	camera.near = 0.04
+	camera.far = 900.0
+	add_child(camera)
+	camera.global_position = global_position + Vector3.UP * EYE_HEIGHT
+	camera.current = true
+	viewmodel = Viewmodel.new(color)
+	camera.add_child(viewmodel)
+
+
+func capture_mouse(on: bool) -> void:
+	if Args.is_headless() or Args.screenshot_path != "":
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
+
+
+func is_controllable() -> bool:
+	return local and input_enabled
+
+
+# ---------------------------------------------------------------------------
+# Eingabe
+# ---------------------------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not local:
+		return
+	if event.is_action_pressed("pause"):
+		capture_mouse(Input.mouse_mode != Input.MOUSE_MODE_CAPTURED)
+		return
+	if not input_enabled or phone_open:
+		return
+	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		capture_mouse(true)
+		get_viewport().set_input_as_handled()
+		return
+	if vehicle:
+		_seated_input(event)
+		return
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var rel: Vector2 = (event as InputEventMouseMotion).relative
+		var turn := carry.turn_factor() if carry else 1.0
+		var dx := -rel.x * MOUSE_SENS * turn
+		var dy := -rel.y * MOUSE_SENS
+		_look(dx, dy)
+		return
+	if is_ragdoll():
+		if event.is_action_pressed("jump"):
+			_rag_jump = true
+		elif event.is_action_pressed("slot_next"):
+			_scroll_slot(event, 1)
+		elif event.is_action_pressed("slot_prev"):
+			_scroll_slot(event, -1)
+		return
+	if event.is_action_pressed("ragdoll"):
+		flop()
+	elif event.is_action_pressed("jump"):
+		motor.press_jump()
+	elif event.is_action_pressed("interact"):
+		interact()
+	elif event.is_action_pressed("drop"):
+		drop()
+	elif event.is_action_pressed("use"):
+		use()
+	elif event.is_action_pressed("slot_next"):
+		_scroll_slot(event, 1)
+	elif event.is_action_pressed("slot_prev"):
+		_scroll_slot(event, -1)
+	else:
+		for i in Inventory.HOTBAR_SIZE:
+			if event.is_action_pressed("slot_%d" % (i + 1)):
+				inventory.select(i)
+
+
+## Mausrad geht durch den ScrollStepper, Schultertasten schalten direkt.
+func _scroll_slot(event: InputEvent, dir: int) -> void:
+	if event is InputEventMouseButton:
+		dir = _scroll.feed(dir, (event as InputEventMouseButton).factor, Time.get_ticks_msec() / 1000.0)
+		if dir == 0:
+			return
+	inventory.select_next(dir)
+
+
+func _look(dx: float, dy: float) -> void:
+	look_yaw = wrapf(look_yaw + dx, -PI, PI)
+	look_pitch = clampf(look_pitch + dy, -1.45, 1.45)
+	if viewmodel:
+		viewmodel.look_kick(dx, dy)
+
+
+func _pad_look(delta: float) -> void:
+	var v := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+	if v.length() < 0.15:
+		return
+	v = v * v.length()   # feiner um die Mitte
+	var turn := carry.turn_factor() if carry else 1.0
+	_look(-v.x * PAD_LOOK * turn * delta, -v.y * PAD_LOOK * 0.7 * delta)
+
+
+# ---------------------------------------------------------------------------
+# Physik
+# ---------------------------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	if vehicle:
+		_physics_seated()
+		return
+	if not local:
+		_follow_net(delta)
+		return
+	if is_ragdoll():
+		_physics_ragdoll(delta)
+		return
+	var wish := Vector3.ZERO
+	_sprinting = false
+	_jump_held = false
+	if bot:
+		wish = bot_wish.limit_length(1.0)
+	elif input_enabled:
+		var iv := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		wish = Basis(Vector3.UP, look_yaw) * Vector3(iv.x, 0.0, iv.y)
+		_sprinting = Input.is_action_pressed("sprint") and iv.y < 0.2 and not phone_open
+		_jump_held = Input.is_action_pressed("jump")
+	motor.speed_factor = carry.speed_factor() if carry else 1.0
+	if phone_open:
+		motor.speed_factor *= PHONE_SPEED
+	motor.jump_factor = carry.jump_factor() if carry else 1.0
+	motor.velocity = velocity
+	var jumped := motor.step(delta, wish, is_on_floor(), _sprinting, _jump_held)
+	velocity = motor.velocity
+	rotation.y = look_yaw
+	if not is_on_floor():
+		_fall_speed = maxf(_fall_speed, -velocity.y)
+	move_and_slide()
+	_push_bodies(delta)
+	if jumped:
+		Sfx.play("boing", global_position, -8.0, randf_range(0.95, 1.1) * (1.0 + carry.load_ratio() * -0.15 if carry else 1.0))
+	if is_on_floor() and not _was_on_floor:
+		_land(_fall_speed)
+	if is_on_floor():
+		_fall_speed = 0.0
+	_was_on_floor = is_on_floor()
+	_update_carry(delta, jumped)
+	_update_focus()
+	_update_cutting(delta)
+	_check_vehicles()
+
+
+## Zustand eines Mitspielers aus dem Netz.
+func apply_net_state(pos: Vector3, vel: Vector3, yaw: float, pitch: float, carrying: bool,
+		rag := false, rot := Quaternion.IDENTITY) -> void:
+	_net_rag = rag
+	_net_rot = rot
+	if rag and not is_ragdoll():
+		_begin_ragdoll(Transform3D(Basis(rot), pos + Vector3.UP * BlobVisual.BODY_Y), vel, Vector3.ZERO)
+	elif not rag and is_ragdoll():
+		_end_ragdoll(pos)
+	if _net_pos == Vector3.INF:
+		global_position = pos
+		visible = true
+		if visual:
+			visual.visible = true
+	_net_pos = pos
+	_net_vel = vel
+	_net_age = 0.0
+	look_yaw = yaw
+	look_pitch = pitch
+	remote_carrying = carrying
+
+
+func _follow_net(delta: float) -> void:
+	if has_meta("dummy") or _net_pos == Vector3.INF:
+		return
+	_net_age += delta
+	if _net_age < NET_EXTRAPOLATE:
+		_net_pos += _net_vel * delta
+	if is_ragdoll() and ragdoll_body:
+		ragdoll_body.set_target(Transform3D(Basis(_net_rot), _net_pos + Vector3.UP * BlobVisual.BODY_Y))
+	var pos := global_position
+	if pos.distance_to(_net_pos) > 4.0:
+		pos = _net_pos   # Sprung, z. B. nach Respawn
+	else:
+		pos = pos.lerp(_net_pos, 1.0 - exp(-delta * NET_FOLLOW))
+	velocity = (pos - global_position) / delta
+	global_position = pos
+	rotation.y = lerp_angle(rotation.y, look_yaw, 1.0 - exp(-delta * NET_FOLLOW))
+
+
+func _land(speed: float) -> void:
+	if speed < 2.5:
+		return
+	if RagdollState.fall_knocks_over(speed) and not bot:
+		var flat := Vector3(velocity.x, 0, velocity.z)
+		flop(flat * 0.5 + Vector3.UP * minf(speed * 0.3, 5.0))
+		Sfx.play("thud", global_position, -2.0, 0.8)
+		return
+	_cam_bump.kick(Vector3(0, -minf(speed, 14.0) * 0.12, 0))
+	Sfx.play("land", global_position, clampf(speed * 1.5 - 18.0, -20.0, 0.0), randf_range(0.9, 1.1))
+
+
+## Lose Gegenstände wegschieben, nie schneller als der Blob selbst läuft.
+func _push_bodies(delta: float) -> void:
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var body := c.get_collider() as RigidBody3D
+		if body == null or body == carried:
+			continue
+		var n := c.get_normal()
+		n.y = 0.0
+		if n.length_squared() < 0.01:
+			continue
+		var dir := -n.normalized()
+		var my_speed := maxf(Vector3(velocity.x, 0, velocity.z).dot(dir), motor.move_amount() * BlobMotor.WALK_SPEED * 0.6)
+		var gap := my_speed - body.linear_velocity.dot(dir)
+		if gap <= 0.0:
+			continue
+		var impulse := minf(PUSH_FORCE * delta, body.mass * gap)
+		var offset := c.get_position() - body.global_position + Vector3.UP * 0.05
+		var w := _world()
+		if body is Prop and w and not w.sync.owns(body):
+			w.sync.remote_push(body, dir * impulse, offset)   # simuliert jemand anderes
+		else:
+			body.apply_impulse(dir * impulse, offset)
+
+
+# ---------------------------------------------------------------------------
+# Tragen
+# ---------------------------------------------------------------------------
+
+## Haltepunkt vor der Brust, folgt dem Blick ein Stück nach oben und unten.
+func hold_point() -> Vector3:
+	var depth := 0.55
+	if carried:
+		depth += carried.data.size.z * 0.5
+	var pitch := clampf(look_pitch, -0.6, 0.5)
+	var fwd := Basis(Vector3.UP, look_yaw) * Basis(Vector3.RIGHT, pitch) * Vector3.FORWARD
+	var sag := 0.0
+	if carry:
+		sag = clampf(carry.load_ratio() - 0.6, 0.0, 0.8) * 0.25
+	return global_position + Vector3.UP * (EYE_HEIGHT - 0.4 - sag) + fwd * depth
+
+
+func pick_up(p: Prop) -> bool:
+	if p == null or carried != null or not p.is_large():
+		return false
+	if not inventory.hold(p.item):
+		return false
+	carried = p
+	p.grab(peer_id, hold_point(), look_yaw)
+	add_collision_exception_with(p)
+	p.carriers_changed.connect(_on_carriers_changed)
+	_on_carriers_changed()
+	var w := _world()
+	if w:
+		w.sync.local_grab(p)
+	Sfx.play("pop", p.global_position, -6.0, 0.8 if p.mass > 10.0 else 1.1)
+	if viewmodel:
+		viewmodel.poke(0.6)
+	return true
+
+
+## Loslassen. Mit throw_speed > 0 wird der Gegenstand in Blickrichtung geworfen.
+func let_go(throw_speed := 0.0) -> Prop:
+	var p := carried
+	if p == null:
+		return null
+	p.carriers_changed.disconnect(_on_carriers_changed)
+	p.release(peer_id)
+	remove_collision_exception_with(p)
+	inventory.release()
+	carried = null
+	carry = null
+	if throw_speed > 0.0 and is_instance_valid(p):
+		var dir := (camera.global_basis * Vector3.FORWARD) if camera else -global_basis.z
+		p.apply_central_impulse((dir + Vector3.UP * 0.25).normalized() * throw_speed * p.mass)
+		Sfx.play("whoosh", p.global_position, -6.0)
+	var w := _world()
+	if w and is_instance_valid(p):
+		w.sync.local_release(p)
+	return p
+
+
+func _on_carriers_changed() -> void:
+	if carried:
+		carry = CarryModel.new(carried.data.weight_kg, carried.carrier_count())
+
+
+func _update_carry(delta: float, jumped: bool) -> void:
+	if carried == null:
+		return
+	if not is_instance_valid(carried):
+		carried = null
+		carry = null
+		inventory.release()
+		return
+	var hp := hold_point()
+	carried.set_hold(peer_id, hp, velocity, look_yaw)
+	# Klemmt der Gegenstand fest (oder zieht der andere Träger weg), lässt der Blob los
+	if carried.global_position.distance_to(hp) > DROP_DISTANCE:
+		let_go()
+		return
+	if carry.update(delta, motor.move_amount(), _sprinting, jumped):
+		# Unter der Last vornüber kippen: Bauchklatscher
+		tipped_over.emit()
+		flop(-global_basis.z * 2.5 + Vector3.UP * 1.5, -global_basis.x * 6.0)
+
+
+# ---------------------------------------------------------------------------
+# Ragdoll
+# ---------------------------------------------------------------------------
+
+func is_ragdoll() -> bool:
+	return ragdoll_body != null
+
+
+## Umfallen. impulse ist eine Geschwindigkeitsänderung in m/s, spin eine Drehung in rad/s.
+## Ohne Angaben: lustiger Plumps nach vorn (Taste G).
+func flop(impulse := Vector3.INF, spin := Vector3.INF) -> void:
+	if not local:
+		return
+	if impulse == Vector3.INF:
+		impulse = -global_basis.z * 1.8 + Vector3.UP * 3.2
+	if spin == Vector3.INF:
+		spin = -global_basis.x * randf_range(5.0, 8.0) + Vector3.UP * randf_range(-3.0, 3.0)
+	if is_ragdoll():
+		ragdoll_body.torso.linear_velocity += impulse
+		ragdoll_body.torso.angular_velocity += spin
+		ragdoll_state.start()
+		return
+	let_go()
+	ragdoll_state.start()
+	var xf := Transform3D(Basis(Vector3.UP, look_yaw), global_position + Vector3.UP * BlobVisual.BODY_Y)
+	_begin_ragdoll(xf, velocity + impulse, spin)
+	Sfx.play("squeak", global_position, -3.0, randf_range(0.9, 1.2))
+
+
+func _begin_ragdoll(xf: Transform3D, vel: Vector3, spin: Vector3) -> void:
+	ragdoll_body = BlobRagdoll.new(not local)
+	add_child(ragdoll_body)
+	ragdoll_body.build(xf, vel, spin)
+	collision_layer = 0
+	collision_mask = 0
+	velocity = Vector3.ZERO
+	visual.set_ragdoll(ragdoll_body)
+	focus = null
+	focus_point = Vector3.INF
+	prompt = ""
+	ragdoll_changed.emit(true)
+
+
+## Aufstehen. Lokal: Füße auf den Boden unter dem Rumpf; beim Mitspieler: an die Netzposition.
+func _end_ragdoll(at := Vector3.INF) -> void:
+	if ragdoll_body == null:
+		return
+	var torso := ragdoll_body.torso_transform()
+	var pos := at
+	if pos == Vector3.INF:
+		pos = torso.origin - Vector3.UP * BlobVisual.BODY_Y
+		var q := PhysicsRayQueryParameters3D.create(torso.origin + Vector3.UP * 0.2, torso.origin + Vector3.DOWN * 1.6, 1 | 4 | 8)
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			pos = hit.position + Vector3.UP * 0.02
+	var flat := ragdoll_body.torso.linear_velocity * Vector3(1, 0, 1)
+	global_position = pos
+	reset_physics_interpolation()
+	velocity = flat * 0.3
+	ragdoll_body.queue_free()
+	ragdoll_body = null
+	ragdoll_state.phase = RagdollState.Phase.OFF
+	collision_layer = LAYER
+	collision_mask = MASK
+	_was_on_floor = true
+	_fall_speed = 0.0
+	visual.set_ragdoll(null)
+	Sfx.play("boing", global_position, -6.0, randf_range(1.1, 1.25))
+	_cam_bump.kick(Vector3(0, 1.5, 0))
+	ragdoll_changed.emit(false)
+
+
+## Eigener Blob liegt: zappeln, rollen, aufstehen.
+func _physics_ragdoll(delta: float) -> void:
+	var torso := ragdoll_body.torso
+	var wish := Vector3.ZERO
+	if input_enabled and not bot:
+		var iv := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		wish = Basis(Vector3.UP, look_yaw) * Vector3(iv.x, 0.0, iv.y)
+	var jump := _rag_jump
+	_rag_jump = false
+	if jump and ragdoll_state.can_wiggle():
+		# Zappeln: kleiner Hüpfer mit Drall, in die gewünschte Richtung
+		ragdoll_state.wiggled()
+		torso.linear_velocity += Vector3.UP * 3.0 + wish * 1.5
+		torso.angular_velocity += Vector3(randf_range(-4, 4), randf_range(-3, 3), randf_range(-4, 4))
+		for limb in ragdoll_body.arms + ragdoll_body.feet:
+			limb.linear_velocity += Vector3(randf_range(-3, 3), randf_range(2, 5), randf_range(-3, 3))
+		Sfx.play("squeak", torso.global_position, -8.0, randf_range(1.2, 1.5))
+	if wish != Vector3.ZERO and ragdoll_state.phase == RagdollState.Phase.FLOPPY:
+		# Am Boden rollen wie ein Gummiball
+		torso.apply_torque(Vector3.UP.cross(wish) * 60.0)
+		torso.apply_central_force(wish * 140.0)
+	if ragdoll_state.phase == RagdollState.Phase.GETTING_UP:
+		ragdoll_body.upright(1.0, look_yaw, delta)
+	var stood := ragdoll_state.step(delta, ragdoll_body.speed(), jump)
+	global_position = torso.global_position - Vector3.UP * BlobVisual.BODY_Y
+	if torso.global_position.y < -30.0:
+		stood = true   # aus der Welt gefallen
+	if stood:
+		_end_ragdoll()
+
+
+# ---------------------------------------------------------------------------
+# Interaktion
+# ---------------------------------------------------------------------------
+
+func _update_focus() -> void:
+	var from := camera.global_position if camera else global_position + Vector3.UP * EYE_HEIGHT
+	var dir := (camera.global_basis * Vector3.FORWARD) if camera else -global_basis.z
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir * REACH, 1 | 4 | 8)
+	q.exclude = [get_rid()]
+	if carried:
+		q.exclude.append(carried.get_rid())
+	q.collide_with_areas = true
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	focus = null
+	focus_point = Vector3.INF
+	prompt = ""
+	if hit.is_empty():
+		return
+	focus_point = hit.position
+	var n: Node = hit.collider
+	while n and not n.has_method("interaction_prompt"):
+		n = n.get_parent()
+	if n:
+		var text: String = n.interaction_prompt(self)
+		if text != "":
+			focus = n
+			prompt = text
+
+
+func interact() -> void:
+	if focus is Prop:
+		var p := focus as Prop
+		if p.is_large():
+			pick_up(p)
+		elif inventory.add(p.item):
+			Sfx.play("pop", p.global_position, -4.0, 1.3)
+			if viewmodel:
+				viewmodel.poke(0.8)
+			var w := _world()
+			if w:
+				w.take_prop(p)
+			else:
+				p.queue_free()
+	elif focus:
+		interact_requested.emit(focus)
+		if focus.has_method("interact"):
+			focus.interact(self)
+
+
+## Linksklick halten mit Cuttermesser auf eine Kiste: Klebeband aufschneiden.
+func _update_cutting(delta: float) -> void:
+	var crate := focus as Prop
+	if not input_enabled or phone_open or crate == null or not (crate.data is CrateData) or carried:
+		return
+	if not Input.is_action_pressed("use"):
+		return
+	var cutter := inventory.best_tool(&"cutter", true)
+	if cutter == null:
+		return
+	var before := crate.cut_progress
+	crate.cut_progress += delta * cutter.speed_factor / maxf((crate.data as CrateData).open_time, 0.1)
+	# Alle 0,3 s ein Schnittgeräusch und ein kleiner Ruck in der Hand
+	if floori(crate.cut_progress * 5.0) != floori(before * 5.0):
+		Sfx.play("cut", crate.global_position, -8.0, randf_range(0.9, 1.15))
+		if viewmodel:
+			viewmodel.poke(0.6)
+	if crate.cut_progress >= 1.0:
+		var w := _world()
+		if w and w.has_method("open_crate"):
+			w.open_crate(crate)
+
+
+## F: Getragenes absetzen, sonst das gewählte Werkzeug vor sich fallen lassen.
+func drop() -> void:
+	if carried:
+		let_go()
+		Sfx.play("drop", global_position, -8.0, 0.8)
+		return
+	var it := inventory.selected_item()
+	if it == null:
+		return
+	var w := _world()
+	if w == null:
+		return
+	inventory.remove_uid(it.uid)
+	var pos := global_position + Vector3.UP * 0.9 + Basis(Vector3.UP, look_yaw) * Vector3(0, 0, -0.6)
+	w.drop_item(it, Transform3D(Basis(Vector3.UP, look_yaw), pos), velocity + Basis(Vector3.UP, look_yaw) * Vector3(0, 1.0, -2.0))
+	Sfx.play("drop", pos, -8.0)
+
+
+## Linke Maustaste: Getragenes werfen, sonst mit dem Werkzeug zustoßen.
+func use() -> void:
+	if carried:
+		var m := carried.mass
+		let_go(9.0 * clampf(1.0 - m / 40.0, 0.12, 1.0))
+		if viewmodel:
+			viewmodel.poke(1.5)
+		return
+	if viewmodel:
+		viewmodel.poke(1.0)
+	var it := inventory.selected_item()
+	if it and it.data is ToolData:
+		match (it.data as ToolData).tool_kind:
+			&"screwdriver":
+				Sfx.play("drill", global_position, -10.0, randf_range(0.95, 1.05))
+			&"cutter":
+				Sfx.play("cut", global_position, -10.0)
+			_:
+				Sfx.play("click", global_position, -8.0)
+
+
+func _world() -> Node:
+	return get_tree().get_first_node_in_group("world")
+
+
+func _on_inventory_changed() -> void:
+	if viewmodel:
+		viewmodel.show_item(inventory.selected_item())
+
+
+# ---------------------------------------------------------------------------
+# Kamera
+# ---------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	if visual:
+		visual.carry_pose = move_toward(visual.carry_pose, 1.0 if carried or remote_carrying else 0.0, delta * 5.0)
+		visual.carry_strain = clampf(carry.load_ratio() - 0.8, 0.0, 1.0) if carry else 0.0
+		visual.look_pitch = look_pitch
+		visual.seated = vehicle != null
+	if camera == null:
+		return
+	if vehicle:
+		_seated_camera(delta)
+		return
+	if input_enabled:
+		_pad_look(delta)
+	_tp = move_toward(_tp, 1.0 if is_ragdoll() else 0.0, delta / TP_BLEND)
+	if _tp > 0.0:
+		var t := smoothstep(0.0, 1.0, _tp)
+		visual.set_first_person(t < 0.35)
+		viewmodel.visible = t < 0.35
+		camera.global_transform = _first_person_transform(delta).interpolate_with(_third_person_transform(), t)
+		camera.fov = lerpf(camera.fov, FOV + 4.0, 1.0 - exp(-delta * 6.0))
+		return
+	if not viewmodel.visible:
+		visual.set_first_person(true)
+		viewmodel.visible = true
+	camera.global_transform = _first_person_transform(delta)
+	var flat := Vector2(velocity.x, velocity.z).length()
+	var want_fov := SPRINT_FOV if _sprinting and flat > BlobMotor.WALK_SPEED * 0.9 else FOV
+	camera.fov = lerpf(camera.fov, want_fov, 1.0 - exp(-delta * 6.0))
+	viewmodel.bob_amount = clampf(flat / BlobMotor.WALK_SPEED, 0.0, 1.5)
+	viewmodel.grounded = is_on_floor()
+	viewmodel.carry_pose = visual.carry_pose
+	viewmodel.carry_strain = visual.carry_strain
+
+
+func _first_person_transform(delta: float) -> Transform3D:
+	var origin := get_global_transform_interpolated().origin
+	var flat := Vector2(velocity.x, velocity.z).length()
+	var amount := clampf(flat / BlobMotor.WALK_SPEED, 0.0, 1.5)
+	if is_on_floor():
+		_bob_phase += delta * (4.0 + flat * 2.0)
+	var bob := Vector3(sin(_bob_phase) * 0.025, absf(sin(_bob_phase)) * 0.045, 0) * minf(amount, 1.2)
+	var bump := _cam_bump.step(delta)
+	var sway := carry.sway() if carry else 0.0
+	var strafe := (Basis(Vector3.UP, look_yaw).inverse() * velocity).x
+	var roll := -strafe * 0.006 + sin(Time.get_ticks_msec() * 0.0021) * 0.035 * sway
+	var yaw_basis := Basis(Vector3.UP, look_yaw)
+	var basis := yaw_basis * Basis(Vector3.RIGHT, look_pitch + bump.y * 0.08) * Basis(Vector3.FORWARD, roll)
+	return Transform3D(basis, origin + Vector3.UP * (EYE_HEIGHT + bump.y * 0.25 - sway * 0.05) + yaw_basis * Vector3(bob.x, bob.y, 0))
+
+
+## Kamera hinter dem umgefallenen Blob, Maus dreht um ihn herum, Wände schieben sie heran.
+func _third_person_transform() -> Transform3D:
+	var focus_pos := global_position + Vector3.UP * 0.9
+	if ragdoll_body and is_instance_valid(ragdoll_body) and ragdoll_body.torso:
+		focus_pos = ragdoll_body.torso.get_global_transform_interpolated().origin + Vector3.UP * 0.4
+	var orbit := Basis(Vector3.UP, look_yaw) * Basis(Vector3.RIGHT, clampf(look_pitch - 0.35, -1.0, 0.25))
+	var back := orbit * Vector3.BACK
+	var pos := focus_pos + back * TP_DISTANCE
+	var q := PhysicsRayQueryParameters3D.create(focus_pos, pos, 1 | 8)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty():
+		pos = focus_pos + back * maxf(focus_pos.distance_to(hit.position) - 0.25, 0.4)
+	return Transform3D(orbit, pos)
+
+
+# ---------------------------------------------------------------------------
+# Fahrzeug: Sitzen, Kameras, Aussteigen, Umgefahrenwerden
+# ---------------------------------------------------------------------------
+
+## Ein- (k gesetzt) oder aussteigen (k = null). Kommt von der Sitzbelegung, die der Host verteilt.
+func set_vehicle(k: Kombi, s: int) -> void:
+	if k == vehicle and s == seat:
+		return
+	var old := vehicle
+	var old_seat := seat
+	if old and old.local_driver == self:
+		old.local_driver = null
+	if k:
+		if carried:
+			let_go()
+		if is_ragdoll():
+			_end_ragdoll(global_position)
+		if old != k:
+			_seat_yaw = 0.0
+			look_pitch = -0.08
+			_outside_cam = false
+		vehicle = k
+		seat = s
+		collision_layer = 0
+		collision_mask = 0
+		velocity = Vector3.ZERO
+		if local and s == 0:
+			k.local_driver = self
+		focus = null
+		prompt = ""
+		_physics_seated()
+		reset_physics_interpolation()
+		Sfx.play("squeak", global_position, -8.0, 0.8)
+		return
+	vehicle = null
+	seat = -1
+	collision_layer = LAYER
+	collision_mask = MASK
+	if old == null:
+		return
+	var yaw := old.global_rotation.y + _seat_yaw
+	if local:
+		look_yaw = yaw
+		look_pitch = 0.0
+		var feet := old.exit_point(old_seat)
+		global_transform = Transform3D(Basis(Vector3.UP, yaw), feet)
+		var car_vel := old.linear_velocity
+		_was_on_floor = false
+		_fall_speed = 0.0
+		if car_vel.length() > BAIL_SPEED:
+			_bail_out(car_vel, feet - old.global_position)
+			return
+		velocity = car_vel * 0.6
+	else:
+		global_basis = Basis(Vector3.UP, yaw)
+		_net_pos = global_position
+	reset_physics_interpolation()
+	Sfx.play("pop", global_position, -10.0, 0.9)
+
+
+## Aus dem fahrenden Kombi gesprungen: mit fast voller Fahrt weg von der Tür, kräftig überschlagen.
+func _bail_out(car_vel: Vector3, away: Vector3) -> void:
+	away.y = 0.0
+	away = away.normalized() if away.length() > 0.01 else global_basis.x
+	var speed := car_vel.length()
+	velocity = car_vel * 0.85
+	var tumble := clampf(speed * 0.6, 4.0, 14.0)
+	var roll_axis := car_vel.normalized().cross(Vector3.UP)
+	flop(away * 2.0 + Vector3.UP * 1.5,
+		roll_axis * tumble + Vector3.UP * randf_range(-3.0, 3.0))
+	Sfx.play("pop", global_position, -6.0, 0.8)
+
+
+func _physics_seated() -> void:
+	var xf := vehicle.seat_transform(seat)
+	global_transform = xf
+	if local:
+		look_yaw = vehicle.global_rotation.y + _seat_yaw
+		prompt = tr("E: Exit · V: Camera · H: Horn") if seat == 0 else tr("E: Exit · V: Camera")
+
+
+func _seated_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var rel: Vector2 = (event as InputEventMouseMotion).relative
+		_seat_yaw -= rel.x * MOUSE_SENS
+		_seat_yaw = wrapf(_seat_yaw, -PI, PI) if _outside_cam else clampf(_seat_yaw, -SEAT_LOOK, SEAT_LOOK)
+		look_pitch = clampf(look_pitch - rel.y * MOUSE_SENS, -1.2, 0.9)
+	elif event.is_action_pressed("interact"):
+		var w := _world()
+		if w:
+			w.sync.request_seat(-1)
+	elif event.is_action_pressed("camera"):
+		_outside_cam = not _outside_cam
+		if not _outside_cam:
+			_seat_yaw = clampf(wrapf(_seat_yaw, -PI, PI), -SEAT_LOOK, SEAT_LOOK)
+
+
+## Cockpit: Kopf im Sitz, schaut mit dem Kombi mit. Außen: Kamera kreist hinter dem Kombi.
+func _seated_camera(delta: float) -> void:
+	_tp = 0.0
+	visual.set_first_person(not _outside_cam)
+	viewmodel.visible = false
+	var sx := vehicle.seat_transform(seat, true)
+	var fov := FOV
+	if _outside_cam:
+		var focus_pos := sx.origin + Vector3.UP * 1.1 - sx.basis.x * vehicle.SEATS[seat].x
+		var orbit := Basis(Vector3.UP, vehicle.global_rotation.y + _seat_yaw) * Basis(Vector3.RIGHT, clampf(look_pitch - 0.3, -1.1, 0.3))
+		var back := orbit * Vector3.BACK
+		var pos := focus_pos + back * CAR_CAM_DISTANCE
+		var q := PhysicsRayQueryParameters3D.create(focus_pos, pos, 1)
+		q.exclude = [vehicle.get_rid()]
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			pos = focus_pos + back * maxf(focus_pos.distance_to(hit.position) - 0.3, 1.0)
+		camera.global_transform = Transform3D(orbit, pos)
+		fov = FOV + clampf(vehicle.km_h() * 0.12, 0.0, 10.0)
+	else:
+		var b := sx.basis.orthonormalized() * Basis(Vector3.UP, _seat_yaw) * Basis(Vector3.RIGHT, look_pitch)
+		camera.global_transform = Transform3D(b, sx.origin + sx.basis * Vector3(0.0, EYE_HEIGHT - 0.2, 0.08))
+		fov = FOV + clampf(vehicle.km_h() * 0.08, 0.0, 8.0)
+	camera.fov = lerpf(camera.fov, fov, 1.0 - exp(-delta * 4.0))
+
+
+## Ein Kombi kommt angerauscht: umfallen statt im Weg stehen.
+func _check_vehicles() -> void:
+	for n in get_tree().get_nodes_in_group("vehicles"):
+		var k := n as Kombi
+		if k == null:
+			continue
+		var hit := k.hit_impulse(self)
+		if hit != Vector3.ZERO:
+			var spin := (k.global_basis.x * randf_range(-1.0, 1.0) + Vector3.UP * randf_range(-1.0, 1.0)) * hit.length() * 0.8
+			flop(hit, spin)
+			Sfx.play("thud", global_position, 0.0, 0.8)
+			return

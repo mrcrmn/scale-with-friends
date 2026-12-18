@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="SiteData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/site_data.gd" id="1_site"]
+[ext_resource type="Script" path="res://core/sim/data/catalog_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://data/hardware/gpu_verdia.tres" id="3_gpu"]
+[ext_resource type="Resource" path="res://data/hardware/server_racklord_2u.tres" id="4_server"]
+
+[sub_resource type="Resource" id="e_gpu"]
+script = ExtResource("2_entry")
+item = ExtResource("3_gpu")
+shop = "Bulk Silicon Depot (trade account)"
+hours = 10.0
+stock = 24
+price_override = 2550
+
+[sub_resource type="Resource" id="e_server"]
+script = ExtResource("2_entry")
+item = ExtResource("4_server")
+shop = "Rackhaus Wholesale (new, boxed)"
+hours = 12.0
+stock = 12
+
+[resource]
+script = ExtResource("1_site")
+id = &"hall"
+display_name = "Business park hall"
+tier = 2
+cash = 0.0
+credit = 0.0
+circuits = 6
+circuit_kw = 32.0
+site_kw = 250.0
+catalog = Array[ExtResource("2_entry")]([SubResource("e_gpu"), SubResource("e_server")])
+racks = 4
+rent_month = 6000.0
+deposit = 18000.0
+unlock = &"seed"
+k_walls = 2.0
+k_door = 4.0
+heat_capacity = 3.0
+backup_power = true

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CandidateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/candidate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"studienfreund"
+display_name = "Jonas"
+role = &"researcher"
+skill = 3
+salary = 1500.0
+motivation = 0.9
+traits = PackedStringArray("night_owl")
+specialty = &"architecture"
+unlock = &"released"
+bio = "Old uni friend with a half-finished PhD. Works for pizza, equity and the feeling of being part of it."

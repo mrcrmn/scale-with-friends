@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ModelData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/model_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"v2_pro"
+display_name = "Pro"
+description = "A model that companies pay for. Needs a real building and serious research."
+major = 2
+budget_ce_h = 30000.0
+max_quality = 100.0
+requires = Array[StringName]([&"mixture_of_experts", &"synthetic_data"])
+min_site_tier = 2

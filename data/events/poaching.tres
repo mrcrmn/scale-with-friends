@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"poaching"
+display_name = "Poaching attempt"
+description = "A bigger lab is sending recruiters with very large signing bonuses. Happy people stay, unhappy ones might not."
+end_text = ""
+app = &"team"
+icon = "app-team"
+weight = 0.8
+duration_h = Vector2(0, 0)
+cooldown_h = 120.0
+requires = PackedStringArray("team")
+effects = {
+"poach": 1.0
+}

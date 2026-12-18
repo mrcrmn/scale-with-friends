@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"conference"
+display_name = "Conference in town"
+description = "The Neural Nonsense Summit is in town: three days of keynotes, free tote bags and very long coffee queues. A researcher liked your demo."
+end_text = ""
+app = &"team"
+icon = "new-candidate"
+weight = 1.0
+duration_h = Vector2(24, 48)
+cooldown_h = 168.0
+requires = PackedStringArray("recruit")
+effects = {
+"recruit": 1.0
+}

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CandidateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/candidate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"praktikantin"
+display_name = "Lea"
+role = &"researcher"
+skill = 1
+salary = 900.0
+motivation = 0.95
+traits = PackedStringArray("ambitious")
+specialty = &"data"
+unlock = &"training"
+bio = "Has \"AI Visionary\" on LinkedIn and finished three online courses. Really wants to do \"something with agents\"."

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"regulation"
+display_name = "New regulation"
+description = "Parliament passed the Responsible Robots Act. Until the dust settles, a new model generation needs an evaluated checkpoint or a safety research node before release."
+end_text = "The regulators moved on to regulating something else. Releases are unrestricted again."
+app = &"research"
+icon = "lock"
+weight = 0.7
+duration_h = Vector2(72, 120)
+cooldown_h = 240.0
+requires = PackedStringArray("released")
+effects = {
+"regulation": 1.0
+}

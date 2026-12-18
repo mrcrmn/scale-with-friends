@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="RivalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/rival_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"closedai"
+display_name = "ClosedAI"
+description = "The market leader. Announces the end of history every few days, ships a slightly better chatbot a while later. Its board meetings are a spectator sport."
+strategy = "hype"
+model_name = "Omen"
+start_version = 4
+start_quality = 92.0
+sub_price = 20.0
+api_price = 5.0
+min_sub_price = 8.0
+price_cut = 0.25
+brand = 1.0
+brand_gain = 0.0
+first_h = 20.0
+release_every_h = 60.0
+release_jitter_h = 12.0
+gain_min = 3.0
+gain_max = 7.0
+announce_every_h = 36.0
+promise = 15.0
+drama_chance = 0.3
+drama_delay_h = 24.0

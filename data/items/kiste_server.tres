@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CrateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/crate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"kiste_server"
+display_name = "RackLord shipping crate"
+description = "Taped shut. Needs a box cutter."
+category = 2
+color = Color(0.851, 0.706, 0.561, 1)
+weight_kg = 33.0
+size = Vector3(0.62, 0.3, 0.86)
+icon = "package"
+contents = &"server_racklord_2u"
+open_time = 1.6

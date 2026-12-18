@@ -1,0 +1,122 @@
+class_name OrderBook
+extends RefCounted
+## Bestellungen vom Laptop: Paketbote an die Haustür oder Abholung beim Händler.
+## Lieferungen können sich verspäten, beschädigt oder falsch ankommen.
+## Angebote: {"id", "name", "price", "kind" (&"paket"/&"abholung"), "hours", "stock"}
+
+const DELAY_CHANCE := 0.15
+const DELAY_MIN_H := 2.0
+const DELAY_MAX_H := 6.0
+const DAMAGE_CHANCE := 0.05
+const WRONG_CHANCE := 0.05
+## Zuschlag auf die Lieferzeit, wenn nichts mehr auf Lager ist
+const BACKORDER_H := 12.0
+
+const UNTERWEGS := &"unterwegs"
+const ANGEKOMMEN := &"angekommen"   ## an der Haustür bzw. abholbereit
+const ERHALTEN := &"erhalten"
+const RETOURE := &"retoure"
+
+var orders: Array = []
+## Die ersten Bestellungen kommen immer heil und pünktlich (Einstieg)
+var safe_left := 2
+var _next_id := 1
+
+
+## Legt eine Bestellung an (bezahlt wird vorher von der Simulation).
+## hours_factor verlängert die Lieferzeit (GPU-Knappheit).
+func place(offer: Dictionary, qty: int, now: float, rng: RandomNumberGenerator, hours_factor := 1.0) -> Dictionary:
+	var hours := float(offer.get("hours", 4.0)) * maxf(hours_factor, 0.1)
+	var stock := int(offer.get("stock", -1))
+	if stock >= 0:
+		if stock < qty:
+			hours += BACKORDER_H
+		offer.stock = maxi(0, stock - qty)
+	var o := {
+		"id": _next_id, "item_id": StringName(offer.get("id", &"")), "name": String(offer.get("name", "")),
+		"shop": String(offer.get("shop", "")),
+		"qty": qty, "total": float(offer.get("price", 0.0)) * qty, "kind": StringName(offer.get("kind", &"paket")),
+		"placed_h": now, "eta_h": now + hours, "status": UNTERWEGS,
+		"delay_h": 0.0, "delay_told": false, "damaged": false, "wrong": false,
+	}
+	_next_id += 1
+	if safe_left > 0:
+		safe_left -= 1
+	else:
+		if rng.randf() < DELAY_CHANCE:
+			o.delay_h = rng.randf_range(DELAY_MIN_H, DELAY_MAX_H)
+		var r := rng.randf()
+		if r < DAMAGE_CHANCE:
+			o.damaged = true
+		elif r < DAMAGE_CHANCE + WRONG_CHANCE:
+			o.wrong = true
+	orders.append(o)
+	return o
+
+
+## Prüft Lieferungen. Gibt Ereignisse zurück (order_delayed, order_arrived).
+func step(now: float) -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	for o: Dictionary in orders:
+		if o.status != UNTERWEGS or now < float(o.eta_h):
+			continue
+		if float(o.delay_h) > 0.0 and not o.delay_told:
+			o.delay_told = true
+			o.eta_h = float(o.eta_h) + float(o.delay_h)
+			events.append({"type": &"order_delayed", "order": o})
+			continue
+		o.status = ANGEKOMMEN
+		events.append({"type": &"order_arrived", "order": o})
+	return events
+
+
+func get_order(id: int) -> Dictionary:
+	for o: Dictionary in orders:
+		if o.id == id:
+			return o
+	return {}
+
+
+## Ware wurde abgeholt bzw. an der Tür aufgenommen.
+func mark_received(id: int) -> bool:
+	var o := get_order(id)
+	if o.is_empty() or o.status != ANGEKOMMEN:
+		return false
+	o.status = ERHALTEN
+	return true
+
+
+## Falsch oder beschädigt geliefert: zurückschicken, Ersatz kommt sicher an.
+func send_back(id: int, now: float, offer: Dictionary) -> Dictionary:
+	var o := get_order(id)
+	if o.is_empty() or not (o.wrong or o.damaged) or o.status == RETOURE:
+		return {}
+	o.status = RETOURE
+	var keep := safe_left
+	safe_left = 1
+	var r := place(offer, int(o.qty), now, null)
+	safe_left = keep
+	r.total = 0.0
+	return r
+
+
+func open_orders() -> Array:
+	return orders.filter(func(o: Dictionary) -> bool: return o.status == UNTERWEGS or o.status == ANGEKOMMEN)
+
+
+func to_dict() -> Dictionary:
+	return {"orders": orders.duplicate(true), "safe_left": safe_left, "next_id": _next_id}
+
+
+func load_dict(d: Dictionary) -> void:
+	orders.clear()
+	for o: Dictionary in d.get("orders", []):
+		var c := o.duplicate()
+		c.id = int(c.id)
+		c.qty = int(c.qty)
+		c.item_id = StringName(c.item_id)
+		c.kind = StringName(c.kind)
+		c.status = StringName(c.status)
+		orders.append(c)
+	safe_left = int(d.get("safe_left", 0))
+	_next_id = int(d.get("next_id", orders.size() + 1))

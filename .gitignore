@@ -1,0 +1,6 @@
+/.godot/
+/android/
+*.tmp
+/screenshots/
+/build/
+.DS_Store

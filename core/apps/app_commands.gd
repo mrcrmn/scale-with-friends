@@ -1,0 +1,186 @@
+class_name AppCommands
+extends RefCounted
+## Befehle, die Laptop und Telefon auslösen. Jeder Befehl ist ein kleines Dictionary
+## {"cmd": StringName, …}. Lokal wendet der Host ihn direkt an; in Etappe 6 schicken Gäste
+## ihn per RPC, der Host prüft ihn mit sanitize() und führt ihn mit apply() aus.
+## Körperliche Handlungen (Ware annehmen, Sicherung, Tor, Einbau) laufen über die Welt, nicht hier.
+
+const ORDER := &"order"
+const RETURN_ORDER := &"return_order"
+const START_TRAINING := &"start_training"
+const RELEASE_MODEL := &"release_model"
+const SET_PRICES := &"set_prices"
+const SET_FREE_TIER := &"set_free_tier"
+const SET_ALLOCATION := &"set_allocation"
+const HIRE := &"hire"
+const ACCEPT_OFFER := &"accept_offer"
+const DECLINE_OFFER := &"decline_offer"
+const SET_RESEARCH := &"set_research"
+const SET_SAVE_MODE := &"set_save_mode"
+const EVALUATE_MODEL := &"evaluate_model"
+const RENT_SITE := &"rent_site"
+
+const ALL: Array[StringName] = [ORDER, RETURN_ORDER, START_TRAINING, RELEASE_MODEL, SET_PRICES,
+	SET_FREE_TIER, SET_ALLOCATION, HIRE, ACCEPT_OFFER, DECLINE_OFFER, SET_RESEARCH,
+	SET_SAVE_MODE, EVALUATE_MODEL, RENT_SITE]
+
+const MAX_QTY := 10
+
+
+static func order(item_id: StringName, qty := 1) -> Dictionary:
+	return {"cmd": ORDER, "item": item_id, "qty": qty}
+
+
+static func return_order(order_id: int) -> Dictionary:
+	return {"cmd": RETURN_ORDER, "order": order_id}
+
+
+static func start_training(model_id: StringName) -> Dictionary:
+	return {"cmd": START_TRAINING, "model": model_id}
+
+
+static func release_model() -> Dictionary:
+	return {"cmd": RELEASE_MODEL}
+
+
+static func set_prices(sub: float, api: float) -> Dictionary:
+	return {"cmd": SET_PRICES, "sub": sub, "api": api}
+
+
+static func set_free_tier(on: bool) -> Dictionary:
+	return {"cmd": SET_FREE_TIER, "on": on}
+
+
+static func set_allocation(inference: float, training: float, research: float) -> Dictionary:
+	return {"cmd": SET_ALLOCATION, "inference": inference, "training": training, "research": research}
+
+
+static func hire(candidate_id: StringName) -> Dictionary:
+	return {"cmd": HIRE, "id": candidate_id}
+
+
+static func accept_offer() -> Dictionary:
+	return {"cmd": ACCEPT_OFFER}
+
+
+static func decline_offer() -> Dictionary:
+	return {"cmd": DECLINE_OFFER}
+
+
+## Forschungsziel setzen; leere id hebt es auf.
+static func set_research(node: StringName) -> Dictionary:
+	return {"cmd": SET_RESEARCH, "node": node}
+
+
+## Wie oft der Trainingslauf sichert: &"often", &"normal" oder &"rare".
+static func set_save_mode(mode: StringName) -> Dictionary:
+	return {"cmd": SET_SAVE_MODE, "mode": mode}
+
+
+## Besten Checkpoint vor dem Release auf Ausreißer prüfen.
+static func evaluate_model() -> Dictionary:
+	return {"cmd": EVALUATE_MODEL}
+
+
+## Zweiten Standort mieten (Kaution und Miete laufen über den Host).
+static func rent_site(site_id: StringName) -> Dictionary:
+	return {"cmd": RENT_SITE, "site": site_id}
+
+
+## Prüft einen (womöglich fremden) Befehl und bringt ihn in Form.
+## Gibt {} zurück, wenn er unbrauchbar ist. Wirft nie: Netzdaten können alles enthalten.
+static func sanitize(raw: Variant) -> Dictionary:
+	if typeof(raw) != TYPE_DICTIONARY:
+		return {}
+	var d: Dictionary = raw
+	var cmd: Variant = d.get("cmd")
+	if not (cmd is StringName or cmd is String) or not ALL.has(StringName(cmd)):
+		return {}
+	var c := StringName(cmd)
+	match c:
+		ORDER:
+			var item: Variant = d.get("item")
+			var qty: Variant = d.get("qty", 1)
+			if not _is_id(item) or not _is_num(qty):
+				return {}
+			return order(StringName(item), clampi(int(qty), 1, MAX_QTY))
+		RETURN_ORDER:
+			return return_order(int(d.order)) if _is_num(d.get("order")) else {}
+		START_TRAINING:
+			return start_training(StringName(d.model)) if _is_id(d.get("model")) else {}
+		SET_PRICES:
+			if not _is_num(d.get("sub")) or not _is_num(d.get("api")):
+				return {}
+			return set_prices(_finite(d.sub), _finite(d.api))
+		SET_FREE_TIER:
+			return set_free_tier(bool(d.on)) if typeof(d.get("on")) == TYPE_BOOL else {}
+		SET_ALLOCATION:
+			for k: String in ["inference", "training", "research"]:
+				if not _is_num(d.get(k)):
+					return {}
+			return set_allocation(maxf(_finite(d.inference), 0.0), maxf(_finite(d.training), 0.0), maxf(_finite(d.research), 0.0))
+		HIRE:
+			return hire(StringName(d.id)) if _is_id(d.get("id")) else {}
+		SET_RESEARCH:
+			var node: Variant = d.get("node", &"")
+			if (node is StringName or node is String) and String(node).is_empty():
+				return set_research(&"")
+			return set_research(StringName(node)) if _is_id(node) else {}
+		SET_SAVE_MODE:
+			var mode: Variant = d.get("mode")
+			if not _is_id(mode) or not TrainingRun.SAVE_MODES.has(StringName(mode)):
+				return {}
+			return set_save_mode(StringName(mode))
+		RENT_SITE:
+			return rent_site(StringName(d.site)) if _is_id(d.get("site")) else {}
+	return {"cmd": c}
+
+
+static func _is_id(v: Variant) -> bool:
+	return (v is StringName or v is String) and not String(v).is_empty() and String(v).length() < 64
+
+
+static func _is_num(v: Variant) -> bool:
+	return typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT
+
+
+static func _finite(v: Variant) -> float:
+	var f := float(v)
+	return 0.0 if is_nan(f) or is_inf(f) else f
+
+
+## Führt einen Befehl auf dem Host aus. Ergebnis wie bei GameSim: {"ok", "reason", …}.
+static func apply(sim: GameSim, raw: Variant) -> Dictionary:
+	var c := sanitize(raw)
+	if c.is_empty():
+		return {"ok": false, "reason": "Unknown command"}
+	match c.cmd:
+		ORDER:
+			return sim.order(c.item, c.qty)
+		RETURN_ORDER:
+			return sim.return_order(c.order)
+		START_TRAINING:
+			return sim.start_training(c.model)
+		RELEASE_MODEL:
+			return sim.release_model()
+		SET_PRICES:
+			return sim.set_prices(c.sub, c.api)
+		SET_FREE_TIER:
+			return sim.set_free_tier(c.on)
+		SET_ALLOCATION:
+			return sim.set_allocation(c.inference, c.training, c.research)
+		HIRE:
+			return sim.hire(c.id)
+		ACCEPT_OFFER:
+			return sim.accept_offer()
+		DECLINE_OFFER:
+			return sim.decline_offer()
+		SET_RESEARCH:
+			return sim.set_research(c.node)
+		SET_SAVE_MODE:
+			return sim.set_save_mode(c.mode)
+		EVALUATE_MODEL:
+			return sim.evaluate_model()
+		RENT_SITE:
+			return sim.rent_site(c.site)
+	return {"ok": false, "reason": "Unknown command"}

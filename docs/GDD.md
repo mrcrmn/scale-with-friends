@@ -1,0 +1,633 @@
+# Scale with Friends – Game Design Document
+
+Dec 18, 2026 · @Marco Reimann
+
+## Überblick
+
+**Scale with Friends** ist ein Koop-Tycoon für 1–4 Spieler, in dem eine Gruppe Blob-Charaktere aus einer Garage heraus ein KI-Lab mit eigenem Rechenzentrum aufbaut. Alles passiert in einer befahrbaren 3D-Welt: Hardware wird bestellt, abgeholt, getragen und per Minigame eingebaut, Compute wird zwischen Training und Inferenz verteilt, und am Ende konkurriert man mit anderen Labs um Kunden und die beste Modellgeneration.
+
+| Eckdaten |  |
+| --- | --- |
+| Genre | Koop-Tycoon / Aufbausimulation mit Physik-Chaos |
+| Engine | Godot 4.x |
+| Spieler | 1–4, nur Koop, online über Peer-to-Peer (Host + Gäste) |
+| Plattform | PC, ausschließlich über Steam |
+| Perspektive | First-Person; kurz Third-Person bei Ragdoll-Momenten und im Customizing; Management über In-Game-Laptop |
+| Ton | Bissige Satire mit Sticheleien gegen die echten KI-Labs (über Parodienamen) |
+| Referenzen | Game Dev Tycoon (Management), Overcooked und PEAK (Koop-Chaos), Gang Beasts (Ragdolls), Satisfactory (Bauen in 3D) |
+
+### Spielsäulen
+
+1. **Alles ist physisch.** Kein Klick-Bau: Server kommen als Kisten, müssen transportiert, ausgepackt und eingebaut werden.
+2. **Compute ist die Währung.** Jede Entscheidung dreht sich darum, wofür die knappe Rechenleistung gerade eingesetzt wird.
+3. **Zusammen ist es lustiger.** Schwere Teile trägt man zu zweit, Aufgaben laufen parallel, und Ragdoll-Unfälle sorgen für Momente zum Weitererzählen.
+4. **Wachstum spürbar machen.** Von 15 kW in der Garage bis zum Campus mit eigenem Kraftwerk soll jeder Sprung sichtbar und hörbar sein.
+
+## Kernspielschleife
+
+Das Spiel dreht sich um einen Kreislauf: Geld wird zu Hardware, Hardware wird über Strom und Kühlung zu Compute, und Compute wird über Inferenz wieder zu Geld. Die wichtigste Entscheidung fällt am Compute-Pool, der zwischen sofortigem Umsatz und dem nächsten, besseren Modell aufgeteilt wird.
+
+*Diagram: Geld wird zu Hardware, Hardware zu Compute, Compute zu Geld (Kernspielschleife · 10 Schritte, Compute-Pool als Weiche)*
+
+Eine typische Runde von 20–30 Minuten: Ein Spieler holt eine Lieferung ab, zwei bauen Racks ein, einer passt am Laptop Preise und Compute-Verteilung an. Parallel erzeugen die KI-Forscher Punkte, bis ein Gate im Tech Tree den nächsten großen Trainingslauf freigibt.
+
+## Spielwelt und Fortbewegung
+
+Die Welt ist eine zusammenhängende, stilisierte Region von etwa 2 × 2 km („Valley County“), die man zu Fuß und mit Fahrzeugen erkundet. Man startet in der Garage eines Einfamilienhauses und erschließt nach und nach größere Grundstücke am Stadtrand.
+
+### Zonen der Karte
+
+- **Wohngebiet:** Start-Garage, Nachbarn als NPC-Blobs, die sich über Lüfterlärm beschweren.
+- **Gewerbegebiet:** leerstehende Hallen zum Mieten, Elektronikhändler, Café als Treffpunkt.
+- **Industriegebiet und Umspannwerk:** große Parzellen mit Netzanschluss bis in den Megawatt-Bereich.
+- **Logistikzentrum und Hafen:** hier kommen Großlieferungen an und müssen abgeholt werden.
+- **See und Fluss:** Wasserentnahme für Kühltürme, später Standort für wassergekühlte Hallen.
+- **Wüste und Freiflächen:** günstiges Land für Solarparks und den End-Game-Campus.
+
+### Land erschließen
+
+Ein Grundstück wird erst nutzbar, wenn es in mehreren Schritten erschlossen ist. Jeder Schritt kostet Geld und Zeit und ist ein kleines Ziel für die Gruppe.
+
+1. Grundstück kaufen oder pachten (Makler-Blob im Rathaus oder per Laptop).
+2. Baugenehmigung beantragen; Wartezeit lässt sich mit Lobby-Arbeit oder Geld verkürzen.
+3. Netzanschluss beim Energieversorger bestellen; die Anschlussleistung begrenzt später die Rack-Zahl.
+4. Wasser und Glasfaser anschließen; ohne Glasfaser keine Inferenz-Kunden an diesem Standort.
+5. Gebäude errichten: Fertighalle bestellen oder Module (Wände, Doppelboden, Rolltore) selbst platzieren.
+
+### Standortstufen
+
+| Stufe | Ort | Max. Anschlussleistung | Platz | Freischaltung |
+| --- | --- | --- | --- | --- |
+| Garage | Wohngebiet | 15 kW | 2 Racks | Spielstart |
+| Gewerbehalle | Gewerbegebiet | 250 kW | 20 Racks | Seed-Finanzierung |
+| Rechenzentrum | Industriegebiet | 5 MW | 200 Racks | Series A, Tech „Flüssigkühlung“ |
+| Campus | Stadtrand / Wüste | 50 MW | mehrere Hallen | Series C |
+| Hyperscale | Wüste + eigenes Kraftwerk | 500 MW+ | frei ausbaubar | End-Game |
+
+Die Werte sind Startwerte fürs Balancing.
+
+### Fahrzeuge
+
+| Fahrzeug | Zweck | Ladekapazität | Freischaltung |
+| --- | --- | --- | --- |
+| Alter Kombi | Start, Einkauf beim Elektronikhändler | 1 Server oder 4 GPUs | Start |
+| Pickup | Racks und Kühlteile | 1 Rack, ungesichert | früh |
+| Transporter | Sammelabholung im Logistikzentrum | 4 Racks | Gewerbehalle |
+| Gabelstapler | Paletten auf dem Gelände bewegen | 1 Palette | Gewerbehalle |
+| Lkw mit Auflieger | Trafos, Chiller, Großlieferungen | 20 Racks oder 1 Großteil | Rechenzentrum |
+| Golfcart | schnell über den Campus | 2 Blobs | Campus |
+
+Ladung ist physikalisch simuliert: Wer zu schnell fährt oder nicht festzurrt, verliert Kisten, und beschädigte Hardware hat eine höhere Ausfallrate. Fahrzeuge haben Platz für mehrere Blobs, damit die Gruppe gemeinsam zur Abholung fährt.
+
+## Infrastruktur: Räume, Racks, Kühlung, Strom
+
+Jedes Rack braucht drei Dinge, damit es Compute liefert: einen Stellplatz, genug Strom und genug Kühlung. Fehlt eines davon, drosselt die Hardware, fällt aus oder fängt im schlimmsten Fall Feuer.
+
+### Räume und Platzierung
+
+- Innenräume nutzen ein Raster aus Doppelboden-Kacheln (60 × 60 cm), auf das Racks, Kühlgeräte und Kabeltrassen einrasten.
+- Racks sind 42 HE hoch und werden in Reihen gestellt; Warmgang/Kaltgang-Ausrichtung gibt einen Kühlbonus.
+- Räume haben Typen: Serverraum, Technikraum (USV, Verteilung), Lager (Kisten), Büro (Forschung, Kundenservice), Aufenthaltsraum (Kaffee = Tempo-Buff), Besprechungsraum (Whiteboard, Planung).
+- Kabel werden sichtbar über Trassen gezogen. Lose Kabel auf dem Boden sind Stolperfallen für Ragdolls.
+
+### Stromversorgung
+
+Strom fließt als Kette: Netzanschluss → Trafo → Hauptverteilung → USV → PDU → Rack. Jede Stufe hat eine Kapazität; der Engpass bestimmt, wie viele Racks laufen.
+
+| Komponente | Funktion | Freischaltung |
+| --- | --- | --- |
+| Mehrfachsteckdose | Garage, bis 3 kW pro Kreis, Sicherung fliegt bei Überlast | Start |
+| Sicherungskasten | mehr Stromkreise in der Garage | Start |
+| Trafo | Mittelspannung auf Rack-Spannung | Gewerbehalle |
+| USV und Batterien | überbrückt Netzausfälle, schützt laufende Trainings | Gewerbehalle |
+| Dieselgenerator | Notstrom, muss betankt werden | Rechenzentrum |
+| Solarpark und Großspeicher | günstiger Strom tagsüber, Imagebonus | Campus |
+| Eigenes Kraftwerk | Endstufe, unabhängig vom Strompreis | Hyperscale |
+
+Strompreise schwanken im Tagesverlauf und bei Events. Ein Teil der Strategie ist, Trainingsläufe in günstige Stunden zu legen.
+
+### Kühlung
+
+Jedes Rack erzeugt Wärme in kW, die abgeführt werden muss. Die Kühlleistung pro Raum wird als einfache Bilanz simuliert: Wärmeeintrag minus Kühlleistung ergibt die Raumtemperatur.
+
+| Kühlstufe | Kühlleistung pro Rack | Besonderheit | Freischaltung |
+| --- | --- | --- | --- |
+| Standventilator und offenes Garagentor | bis 3 kW | wetterabhängig, im Sommer kritisch | Start |
+| Klimagerät (Split) | bis 10 kW | braucht Außeneinheit | früh |
+| Umluftkühler mit Gangeinhausung | bis 25 kW | Bonus bei korrekter Reihenausrichtung | Gewerbehalle |
+| Direkte Flüssigkühlung | bis 100 kW | Schläuche verlegen, Leckgefahr | Tech-Tree |
+| Immersionskühlung | bis 200 kW | Racks liegen im Tank, eigene Einbau-Minigames | Tech-Tree |
+| Chiller und Kühltürme | Wärme nach außen | braucht Wasseranschluss | Rechenzentrum |
+
+Als Effizienz-Kennzahl wird PUE angezeigt (Gesamtstrom geteilt durch IT-Strom). Gute Kühlung senkt die Stromrechnung und ist ein eigenes Optimierungsziel.
+
+### Folgen von Engpässen
+
+1. **Thermal Throttling:** Compute sinkt stufenweise, Lüfter werden hörbar lauter.
+2. **Ausfall:** einzelne Server schalten ab und müssen manuell neu gestartet oder repariert werden.
+3. **Brand:** selten, aber spektakulär; Blobs löschen mit Feuerlöschern, der Raum ist für eine Weile gesperrt.
+
+Die Lautstärke der Lüfter ist bewusst ein Feedback-Kanal: Man soll ein überhitztes Rechenzentrum hören, bevor man es im Menü sieht.
+
+## Kamera, Inventar und Werkzeuge
+
+Gespielt wird in der First-Person-Perspektive, und fast jede Handlung braucht das passende Werkzeug in der Hand. Das Inventar ist damit ein zentrales System: Wer das falsche Werkzeug dabei hat, muss zurück zum Lager oder einen Mitspieler fragen.
+
+### Kamera
+
+- Standard ist First-Person mit sichtbaren Blob-Ärmchen, die Werkzeuge und Kisten halten.
+- Wird der eigene Blob zum Ragdoll (angefahren, Stromschlag, Stolpern), wechselt die Kamera für einige Sekunden in Third-Person, damit man den Sturz sieht.
+- Im Fahrzeug: First-Person-Cockpit, optional Außenkamera.
+- Einbau-Minigames zoomen in eine feste Nahansicht des Bauteils.
+- Customizing und Emotes zeigen den eigenen Blob in Third-Person oder im Spiegel der Garage.
+
+### Inventar
+
+| Bereich | Inhalt | Regel |
+| --- | --- | --- |
+| Hotbar | 6 Plätze für Werkzeuge und Kleinteile | per Mausrad oder Zifferntaste wechseln |
+| Rucksack | Kleinteile: GPUs, RAM, Kabel, SSDs, Schrauben | begrenzt nach Gewicht; Upgrade über Werkzeuggürtel und größeren Rucksack |
+| Hände | große Objekte: Server, Kisten, Flüssigkeitskanister | belegt beide Hände, verlangsamt; Server ab 2 HE besser zu zweit tragen |
+| Lager und Regale | Lagerbestand pro Standort | im Laptop einsehbar, physisch abholen |
+| Fahrzeug-Ladefläche | Kisten und Paletten | muss festgezurrt werden |
+
+Gegenstände kann man Mitspielern zuwerfen. Daneben werfen, fallen lassen oder ins Wasser werfen beschädigt Hardware.
+
+### Werkzeuge
+
+| Werkzeug | Einsatz | Freischaltung |
+| --- | --- | --- |
+| Akkuschrauber | Server in Rack-Schienen verschrauben, Gehäuse öffnen | Start |
+| Cuttermesser | Lieferkisten und Verpackungen öffnen | Start |
+| Antistatik-Armband | GPU- und RAM-Einbau ohne Schadensrisiko | Start |
+| Kabelbinder-Pistole | Kabelmanagement, gibt Luftstrom-Bonus | früh |
+| Crimpzange und Netzwerktester | Netzwerkkabel konfektionieren und prüfen | früh |
+| Wärmeleitpaste | Prozessor- und GPU-Einbau | Start, Verbrauchsmaterial |
+| Multimeter | Stromkreise und PDUs prüfen, Fehlersuche | früh |
+| Diagnose-Tablet | defekte Komponenten im Rack anzeigen | Gewerbehalle |
+| Hubwagen | Paletten und schwere Kisten zu Fuß bewegen | Gewerbehalle |
+| Kabelzug und Kabeltrommel | Starkstromkabel zwischen Trafo und Verteilung ziehen | Gewerbehalle |
+| Schlauchschneider und Dichtungsset | Flüssigkühlung anschließen, Lecks abdichten | Tech „Flüssigkühlung“ |
+| Feuerlöscher | Brände löschen; schubst Ragdolls weg | Start |
+| Wischmop | ausgelaufene Kühlflüssigkeit aufwischen (Rutschgefahr) | Tech „Flüssigkühlung“ |
+
+Werkzeuge haben Qualitätsstufen (Baumarkt, Profi, Industrie): bessere Werkzeuge machen Minigames schneller und verzeihender. Akkus müssen geladen werden; Verbrauchsmaterial wird nachbestellt wie Hardware.
+
+## Besprechungsbereich und Smartphone
+
+Zwei Werkzeuge helfen der Gruppe beim Planen und Überblicken: ein Besprechungsbereich mit Whiteboard, auf das alle frei zeichnen können, und ein Smartphone, das jeder Blob immer dabei hat. Das Smartphone ist für schnelle Blicke unterwegs, der Laptop bleibt der Ort für große Entscheidungen.
+
+### Besprechungsbereich mit Whiteboard
+
+- In der Garage steht anfangs ein altes Whiteboard an der Wand; später gibt es einen eigenen Besprechungsraum mit Tisch, Stühlen und großer Tafel.
+- Spieler nehmen einen Marker in die Hand (Farben: Schwarz, Blau, Rot, Grün) und zeichnen frei in First-Person auf die Fläche. Schwamm zum Wischen, Magnete für Ausdrucke.
+- Typische Nutzung: Raumpläne skizzieren, Aufgaben verteilen, Pfeile zur nächsten Major-Version malen – oder einfach Unsinn.
+- Ein Knopf am Rand projiziert Kennzahlen, Karte oder den Tech Tree als Hintergrund auf das Whiteboard, sodass man direkt darauf planen kann.
+- Zeichnungen bleiben im Spielstand erhalten und sind für alle Mitspieler sichtbar; ein Foto davon landet auf Wunsch im Smartphone.
+- Mitarbeiter-Blobs halten dort Meetings ab. Ein Meeting zu Beginn eines Spieltags gibt einen kleinen Motivations-Bonus, zu viele Meetings kosten Produktivität.
+
+Technisch werden Striche als Punktlisten pro Spieler synchronisiert und lokal in eine Textur gezeichnet (SubViewport mit Line2D), nicht als Bild übertragen. Das hält den Netzwerkverkehr klein.
+
+### Smartphone
+
+Das Smartphone liegt auf einer eigenen Taste, belegt keinen Platz in der Hotbar und wird in First-Person in der Hand gehalten. Während man aufs Handy schaut, kann man langsam weitergehen, aber nichts tragen – wer beim Laufen aufs Handy starrt, läuft gegen Türen und wird zum Ragdoll.
+
+| App | Funktion |
+| --- | --- |
+| Bank | Kontostand, Einnahmen und Ausgaben des Tages, Runway |
+| Karte | Weltkarte mit Standorten, Mitspielern, Fahrzeugen und abholbereiten Lieferungen; Wegpunkte setzen |
+| Lieferungen | Status aller Bestellungen, Ankunftszeit, Abholort |
+| Status | Compute-Auslastung, Temperatur und Stromlast pro Standort, Warnungen bei Ausfällen |
+| Nachrichten | Gruppenchat, Nachrichten von Mitarbeitern, Investoren und Lieferanten |
+| News | Releases der Konkurrenz, Benchmark-Rangliste, Ereignisse |
+| Kamera | Fotos und Selfies, z. B. vom Whiteboard oder für Erinnerungen |
+| Shop-Express | kleine Nachbestellungen (Kabel, Wärmeleitpaste), große Bestellungen nur am Laptop |
+
+Push-Benachrichtigungen vibrieren sichtbar in der Hand des Blobs. Das Smartphone lässt sich später aufrüsten (größerer Bildschirm, mehr Apps, Fernsteuerung von Kühlung) und mit Hüllen individualisieren.
+
+## Hardware: Bestellung, Lieferung und Einbau
+
+Hardware wird nie automatisch platziert: Sie wird bestellt, geliefert oder abgeholt, ausgepackt und in Minigames Teil für Teil eingebaut. Daraus entsteht der Koop-Kern des Spiels.
+
+### Bestellen
+
+- Bestellt wird am In-Game-Laptop (Garage) oder später am Einkaufsterminal im Büro.
+- Händler sind fiktive Parodie-Marken, keine echten Hersteller (z. B. „Verdia“ für GPUs, „RackLord“ für Gehäuse, „Frostbyte“ für Kühlung).
+- Jedes Produkt hat Preis, Lieferzeit, Verfügbarkeit und Leistungsdaten (Compute, Stromaufnahme, Wärme, Ausfallrate).
+- Neue GPU-Generationen sind knapp: Zuteilungen, Wartelisten und Gebrauchtmarkt mit höherem Ausfallrisiko.
+- Großaufträge sind günstiger pro Stück, binden aber viel Kapital.
+
+### Lieferung
+
+| Bestellgröße | Lieferweg | Was die Spieler tun |
+| --- | --- | --- |
+| Kleinteile | Paketbote an die Haustür | Paket annehmen, ins Lager tragen |
+| Einzelne Server | Abholung beim Elektronikhändler | mit Kombi oder Pickup holen |
+| Racks und Paletten | Spedition zum Logistikzentrum | mit Transporter oder Lkw abholen |
+| Trafos, Chiller, Generatoren | Schwertransport, Termin vereinbart | Gelände freimachen, Kran-Minigame beim Absetzen |
+
+Lieferungen können sich verspäten, beschädigt ankommen oder falsch sein. Eine falsche Lieferung muss zurückgebracht werden.
+
+### Einbau-Minigames
+
+Jedes Minigame dauert 10–60 Sekunden, nutzt ein bestimmtes Werkzeug und hat eine Qualitätsbewertung. Gute Qualität senkt die Ausfallrate, schlechte führt später zu Störungen.
+
+| Minigame | Ablauf | Werkzeug | Koop-Element |
+| --- | --- | --- | --- |
+| Rack-Schienen montieren | Schienen auf Höheneinheit ausrichten und einhaken | Akkuschrauber | einer hält, einer schraubt |
+| Server einschieben | schweren Server gerade in die Schienen führen | Hände | ab 2 HE zu zweit |
+| GPU einsetzen | Slot treffen, Halteklammer einrasten, Stromstecker anschließen | Antistatik-Armband | – |
+| Wärmeleitpaste | richtige Menge dosieren: zu wenig = heiß, zu viel = Sauerei | Wärmeleitpaste | – |
+| RAM stecken | Kerbe ausrichten, im richtigen Moment drücken | Hände | – |
+| Verkabelung | Ports farblich zuordnen, Kabel bündeln; Ordnung gibt Luftstrom-Bonus | Kabelbinder-Pistole | einer reicht Kabel an |
+| Netzwerk crimpen | Adernfolge richtig sortieren | Crimpzange | – |
+| Firmware flashen | Fortschrittsbalken, Strom darf nicht unterbrochen werden | Laptop | einer bewacht die Stromleitung |
+| Flüssigkühlung anschließen | Schläuche zuschneiden, verbinden, Drucktest | Schlauchschneider | einer pumpt, einer prüft auf Lecks |
+| Fehlersuche | Diagnose-LEDs lesen, defektes Teil finden und tauschen | Diagnose-Tablet, Multimeter | einer liest, einer tauscht |
+
+### Automatisierung im späteren Spiel
+
+Bei hunderten Racks würde Handarbeit ermüden. Deshalb kann man ab der Gewerbehalle NPC-Techniker einstellen und vorkonfigurierte Racks („Rack-in-a-Box“) kaufen. Die Spieler kümmern sich dann um besondere Hardware, Notfälle und Prototypen, während Routinearbeit läuft. NPC-Techniker arbeiten langsamer und mit schwankender Qualität, sodass Handarbeit wertvoll bleibt.
+
+## Rechenleistung: Training und Inferenz
+
+Alle Racks zusammen liefern einen Compute-Pool, gemessen in Compute-Einheiten (CE), den die Spieler auf Aufgaben verteilen. Die Grundspannung des Spiels: Inferenz bringt heute Geld und zufriedene Kunden, Training bringt morgen ein besseres Modell.
+
+### Woraus sich der Compute-Pool ergibt
+
+- Jede GPU liefert eine Basisleistung in CE.
+- Abzüge durch Hitze (Throttling), Stromengpässe und schlechte Einbauqualität.
+- Ein Bonus für schnelle Vernetzung: Trainingsläufe brauchen einen zusammenhängenden Cluster mit Hochgeschwindigkeits-Netzwerk, sonst sinkt die Effizienz deutlich.
+- Mehrere Standorte bilden getrennte Pools. Inferenz lässt sich verteilen, ein Trainingslauf läuft immer an einem Standort.
+
+### Verteilung
+
+Am Laptop (später im Kontrollraum) gibt es eine Allokationsansicht mit Schiebereglern. Jeder Regler weist einen Anteil des Pools zu.
+
+| Ziel | Was es bringt | Was passiert bei zu wenig Compute |
+| --- | --- | --- |
+| Inferenz pro Modell | Umsatz pro Token, Kundenzufriedenheit | Wartezeiten, Fehler, Kündigungen, schlechte Presse |
+| Trainingslauf (nächstes Modell) | Fortschritt zur nächsten Minor- oder Major-Version | Lauf dauert länger, Konkurrenz zieht vorbei |
+| Forschungsexperimente | Punkte für den Tech Tree | Tech Tree stockt |
+| Interne Tools | Boni, z. B. schnellere Kundenservice-Antworten | entfällt |
+
+### Inferenz
+
+- Jedes veröffentlichte Modell hat eine Nachfrage in Tokens pro Sekunde, die von Qualität, Preis und Marketing abhängt.
+- Größere Modelle sind teurer im Betrieb (mehr CE pro Token), aber man kann mehr verlangen.
+- Lastspitzen zu Tageszeiten und bei Events (ein Modell geht viral) erzwingen schnelles Umverteilen.
+- Alte Modelle kann man abschalten, um Compute frei zu machen; Bestandskunden sind dann verärgert.
+
+### Training
+
+- Ein Trainingslauf hat ein Compute-Budget (z. B. 50.000 CE-Stunden für eine Minor-Version) und läuft so lange, bis das Budget verbraucht ist.
+- Während des Laufs fallen Server aus; ohne regelmäßige Checkpoints geht Fortschritt verloren. Die Spieler entscheiden über die Checkpoint-Häufigkeit (kostet etwas Compute).
+- Ein Stromausfall ohne USV wirft den Lauf auf den letzten Checkpoint zurück.
+- Trainingsdaten sind eine zweite Ressource: Lizenzen kaufen, eigene Daten sammeln oder synthetische Daten erzeugen (kostet Compute).
+- Am Ende steht eine Evaluation mit Benchmark-Werten. Erst danach entscheidet man, ob und zu welchem Preis das Modell veröffentlicht wird.
+
+## Mitarbeiter
+
+Mitarbeiter sind NPC-Blobs, die man einstellt, damit die Firma über das hinaus wächst, was die Spielergruppe selbst schafft. Am wichtigsten sind die KI-Forscher: Sie erzeugen Forschungspunkte für den Tech Tree und entscheiden mit, wie gut ein Trainingslauf wird.
+
+### Rollen
+
+| Rolle | Wirkung | Arbeitsplatz | Ab Stufe |
+| --- | --- | --- | --- |
+| KI-Forscher | erzeugen Forschungspunkte, schalten Tech-Tree-Knoten frei, erhöhen die Qualität von Trainingsläufen | Büro mit Workstation | Garage (der erste ist ein Studienfreund) |
+| ML-Ingenieur | senkt den Compute-Bedarf pro Token, beschleunigt Fine-Tuning und Minor-Versionen | Büro | Gewerbehalle |
+| Data Engineer | erzeugt und bereinigt Trainingsdaten | Büro | Gewerbehalle |
+| Rechenzentrums-Techniker | erledigt Einbau und Reparaturen automatisch, langsamer als Spieler | Serverraum, Lager | Gewerbehalle |
+| Elektriker und Kältetechniker | warten Strom- und Kühlanlagen, senken Ausfallrisiko | Technikraum | Rechenzentrum |
+| Fahrer und Logistiker | holen Lieferungen selbstständig ab | Logistikzentrum | Gewerbehalle |
+| Vertrieb | gewinnt Enterprise-Kunden, verhandelt Verträge | Büro | Gewerbehalle |
+| Support | hält Kundenzufriedenheit hoch, dämpft Folgen von Ausfällen | Büro | Gewerbehalle |
+| Sicherheitsforscher | senkt das Risiko von Skandalen, nötig für manche Major-Versionen | Büro | Rechenzentrum |
+
+### Eigenschaften
+
+- Jeder Mitarbeiter hat ein Skill-Level (1–5), Gehalt, Motivation und ein bis zwei Eigenschaften (z. B. „Nachteule“: nachts produktiver, „Perfektionist“: langsam, aber hohe Qualität).
+- KI-Forscher haben zusätzlich ein Fachgebiet passend zu den Tech-Tree-Ästen (Architektur, Daten, Effizienz, Sicherheit). Im eigenen Fachgebiet forschen sie doppelt so schnell.
+- Star-Forscher sind selten, teuer und schalten besondere Knoten frei.
+
+### Einstellen und Halten
+
+1. Bewerber kommen über ein Jobportal am Laptop, über Konferenzen (Event in der Stadt) oder über Abwerben bei der Konkurrenz.
+2. Vorstellungsgespräch als kurzer Dialog mit dem Blob; ein guter Eindruck senkt die Gehaltsforderung.
+3. Mitarbeiter brauchen einen Arbeitsplatz (Schreibtisch, Workstation), Kaffee und Ruhe. Ein Büro direkt neben lauten Racks senkt die Motivation.
+4. Motivation sinkt bei Überstunden, schlechter Ausstattung und wenn die Firma Ziele verfehlt. Unmotivierte Mitarbeiter arbeiten langsamer oder kündigen.
+5. Konkurrenz-Labs werben gute Leute ab. Gegenmittel: Gehaltserhöhung, Firmenanteile, schönere Büros.
+
+Gehälter sind neben Strom und Hardware der dritte große Kostenblock und machen das Einstellen zu einer echten Abwägung gegen den Kauf neuer GPUs.
+
+## Modelle, Versionen und Tech Tree
+
+Modelle verbessern sich auf zwei Wegen: Minor-Versionen (v1.1, v1.2) kosten nur Compute und bringen kleine Sprünge, Major-Versionen (v2, v3) brauchen zusätzlich ein freigeschaltetes Gate im Tech Tree und einen großen Trainingslauf. So lohnt es sich, in Forscher zu investieren, statt nur GPUs zu kaufen.
+
+### Eigenschaften eines Modells
+
+| Eigenschaft | Bedeutung im Spiel |
+| --- | --- |
+| Qualität (Benchmark-Wert) | wichtigster Nachfragetreiber, erscheint auf der öffentlichen Rangliste |
+| Größe (Mini, Standard, Pro) | größer = besser, aber mehr Compute pro Token |
+| Geschwindigkeit | wichtig für Entwickler und Unternehmen mit Latenz-SLA |
+| Kontextlänge | schaltet bestimmte Unternehmenskunden frei |
+| Sicherheit | senkt Skandalrisiko, Pflicht bei Regulierungs-Events |
+
+### Minor- und Major-Versionen
+
+|  | Minor-Version | Major-Version |
+| --- | --- | --- |
+| Beispiel | v1 → v1.1 | v1 → v2 |
+| Voraussetzung | nur Compute (Fine-Tuning oder kleiner Lauf) | Gate im Tech Tree + Standortstufe |
+| Compute-Budget | ca. 1× (z. B. 50.000 CE-Stunden) | ca. 10× |
+| Qualitätsgewinn | +3 bis +8 %, sinkt mit jeder weiteren Minor-Version | +30 bis +50 % |
+| Wirkung am Markt | hält ein Modell konkurrenzfähig | sorgt für Presse, Nachfrage-Schub, neue Kunden |
+
+Nach drei Minor-Versionen bringt eine weitere kaum noch etwas. Das zwingt die Gruppe, irgendwann den Sprung zur nächsten Major-Version zu wagen. Pro Generation lassen sich mehrere Größen trainieren; mit dem Knoten „Destillation“ entsteht ein Mini-Modell günstig aus einem Pro-Modell.
+
+### Tech Tree
+
+Forschungspunkte entstehen durch KI-Forscher und den Forschungs-Anteil am Compute-Pool. Der Baum hat fünf Äste mit je drei Stufen; dazwischen liegen die Gates für die Major-Versionen. v0 und v1 sind ohne Gate erreichbar, damit die Garagen-Phase schnell ein erstes Modell liefert.
+
+*Diagram: Major-Versionen brauchen Forschung aus mehreren Ästen (Tech Tree · 5 Äste, 3 Stufen, 3 Major-Gates)*
+
+Einige Knoten wirken zusätzlich außerhalb der Modelle: „Schnelles Netz“ verbessert die Cluster-Effizienz, „Flüssigkühlung“ schaltet neue Bauteile und Werkzeuge frei, „Quantisierung“ senkt die Inferenzkosten aller Modelle.
+
+## Wirtschaft: Kunden, Pricing, Konkurrenz
+
+Geld kommt aus drei Kundengruppen, die unterschiedlich auf Preis, Qualität und Zuverlässigkeit reagieren. Ausgegeben wird es für Hardware, Strom, Gehälter und Land; Investoren überbrücken die Phasen, in denen Training mehr kostet, als Inferenz einbringt.
+
+### Kundengruppen
+
+| Gruppe | Bezahlmodell | Achtet auf | Reaktion auf Probleme |
+| --- | --- | --- | --- |
+| Endnutzer | Abo pro Monat, Gratis-Stufe als Trichter | Preis, „Wow“-Faktor neuer Versionen | kündigen schnell, laut in sozialen Medien |
+| Entwickler | API, Preis pro 1 Mio. Tokens | Preis-Leistung, Geschwindigkeit | wechseln zum günstigsten Anbieter |
+| Unternehmen | Jahresvertrag mit SLA (Verfügbarkeit, Latenz) | Zuverlässigkeit, Sicherheit | Vertragsstrafen bei SLA-Bruch, aber träge beim Wechseln |
+
+### Pricing
+
+- Pro Modell legt man Preise fest: Input- und Output-Tokens für die API, Abo-Stufen für Endnutzer, Rabatte für Unternehmen.
+- Die Nachfrage reagiert auf den Preis im Verhältnis zur Konkurrenz und zur Modellqualität.
+- Ein Preis unter den Betriebskosten gewinnt Marktanteil, verbrennt aber Geld. Das Spiel zeigt die Marge pro Modell live an.
+- Preisänderungen wirken mit Verzögerung; häufiges Hin und Her kostet Vertrauen.
+
+### Konkurrenz
+
+Sechs Konkurrenz-Labs als KI-Gegner, jedes eine bissige Parodie auf ein echtes Lab mit eigener Strategie:
+
+- **ClosedAI:** Name und Wirklichkeit passen nicht zusammen. Kündigt jede Woche etwas Revolutionäres an, liefert später, und das Vorstandsdrama hat eigene News-Events.
+- **Goggle DeepThink:** der Gigant mit unbegrenztem Geld. Benennt seine Modelle ständig um und stellt Produkte ein, sobald Kunden sie lieben.
+- **Meta-Lama:** verschenkt Modelle als Open Source und drückt so die Preise im Entwicklermarkt; investiert nebenbei Milliarden in ein Metaverse, das niemand betritt.
+- **Misanthropic:** das Sicherheits-Lab. Bei Unternehmen beliebt, aber seine Modelle schreiben zu jeder Ablehnung einen Aufsatz über Verantwortung.
+- **CheapSeek:** taucht aus dem Nichts auf, trainiert mit einem Bruchteil des Budgets ein konkurrenzfähiges Modell und löst einen Markt-Schock aus.
+- **Grokk Industries:** gehört einem Milliardär, der Releases per Kurznachricht ankündigt; das Modell ist absichtlich frech und sorgt für Skandal-Events.
+
+Leitlinie für die Satire: Parodienamen und eigene Logos statt echter Marken, keine echten Personen beim Namen, Sticheleien gegen öffentlich bekannte Eigenheiten statt erfundener Vorwürfe. Vor dem Release sollte das jemand rechtlich prüfen.
+
+Konkurrenten veröffentlichen nach eigenem Zeitplan, erscheinen auf einer öffentlichen Benchmark-Rangliste, kaufen knappe GPUs weg und werben Mitarbeiter ab. Ein neues Konkurrenzmodell verschiebt sofort die Nachfrage.
+
+### Finanzierung
+
+1. Start mit Erspartem und einem Kreditrahmen.
+2. Finanzierungsrunden (Seed, Series A bis C) gegen Firmenanteile; Investoren-Blobs stellen Bedingungen wie Umsatzziele oder ein Release bis zu einem Datum.
+3. Kennzahlen im Dashboard: Umsatz, Kosten, Burn Rate, Runway (Monate bis zum Geldende), Marktanteil, Kundenzufriedenheit.
+
+### Ereignisse
+
+| Ereignis | Wirkung |
+| --- | --- |
+| GPU-Knappheit | Lieferzeiten verdoppelt, Gebrauchtpreise steigen |
+| Hitzewelle | Kühlleistung sinkt, Strompreis steigt |
+| Netzausfall | ohne USV und Generator stoppen alle Racks |
+| Viraler Moment | Nachfrage nach einem Modell verdreifacht sich für einige Tage |
+| Neue Regulierung | Sicherheitsprüfung vor Major-Releases wird Pflicht |
+| Ausfall in der Presse | Zufriedenheit sinkt, Unternehmen fordern Gutschriften |
+| Konferenz in der Stadt | Gelegenheit, Forscher zu rekrutieren und Modelle vorzustellen |
+
+### Fußabdruck: Die Welt zahlt mit
+
+Das Wachstum hinterlässt sichtbare Spuren in der Umgebung. Das ist der zweite Satire-Strang neben den Konkurrenten: Die Spieler sollen merken, dass ihr „Scale“ auf Kosten anderer geht, und dabei trotzdem lachen. Moralische Zeigefinger gibt es nicht; die Welt reagiert nur immer absurder.
+
+Ein verdeckter Wert „Fußabdruck“ wächst mit Stromverbrauch, Wasserentnahme, Lärm und Flächenverbrauch. Er schaltet Stufen von Reaktionen frei:
+
+| Bereich | Was passiert (steigernd) |
+| --- | --- |
+| Wasser | Kühltürme ziehen den See leer: Pegelmarken am Steg, gestrandete Tretboote, Duschverbot per Aushang in der Stadt, am Ende ein Wassertanker-Konvoi, der nur für den Campus fährt. |
+| Natur | Neue Bauflächen liegen im Naturschutzgebiet. Rodung per Bagger-Minigame, ein umgesiedelter Frosch bekommt eine Gedenktafel, Ausgleichsfläche ist ein einzelner Topfbaum auf dem Parkplatz. |
+| Strom | Laternen in der Nachbarschaft flackern bei jedem Trainingslauf, später ein eigenes Kraftwerk mit Werbeschild „100 % grün*“ (Sternchen führt ins Kleingedruckte). |
+| Lärm | Lüfterbrummen ist in der ganzen Siedlung hörbar. Erst Zettel am Gartenzaun, dann Anwohner-Blobs mit Schildern („Mein Kind träumt in 50 Hz“), später eine Dauer-Demo mit Zelten und Gulaschkanone. |
+| Politik | Bürgermeister-Blob eröffnet erst stolz das „KI-Innovationszentrum“, verlangt dann Abgaben und lässt sich am Ende mit einem Rechenzentrum im Rathauskeller bestechen. |
+| Medien | Lokalzeitung auf dem Smartphone: Schlagzeilen wandern von „Start-up aus der Garage“ zu „Wo ist unser See?“. |
+
+Spielmechanisch:
+
+- **Akzeptanz** der Anwohner sinkt mit dem Fußabdruck. Bei niedriger Akzeptanz dauern Genehmigungen länger, Demos blockieren die Zufahrt (Kombi muss außen herum), Sabotage-Events wie gezogene Stecker oder Kartoffeln im Auspuff werden möglich.
+- **Gegenmittel** sind bewusst zynisch: Sponsoring des Sommerfests, Schallschutzwand mit aufgemalter Landschaft, „Community-Beirat“ aus einem einzigen Praktikanten-Blob, Gratis-Chatbot fürs Rathaus.
+- Echte Verbesserungen (Abwärme ins Freibad, Lüfter mit weniger Drehzahl, Wasser im Kreislauf) kosten mehr, senken den Fußabdruck aber dauerhaft und bringen eigene, positive Schlagzeilen.
+- Die Reaktionen sind zuerst Hintergrund-Deko (Schilder, Geräusche, Zeitung) und werden erst ab der Gewerbehalle spielwirksam, damit die Garagen-Phase leicht bleibt.
+
+Leitlinie wie oben: keine echten Orte, Behörden oder Personen; die Pointe liegt beim Größenwahn der Spieler-Firma, nicht bei den Anwohnern.
+
+## Multiplayer über Peer-to-Peer
+
+Ein Spieler hostet die Firma, bis zu drei Freunde treten bei; es gibt keine eigenen Server. Technisch ist das ein Host-Client-Modell innerhalb eines P2P-Netzes: Der Host ist für Simulation und Spielstand maßgeblich, die Gäste schicken Eingaben und Aktionen.
+
+### Verbindung
+
+- **Empfohlen: Steam-Networking über GodotSteam.** Lobby, Freundeseinladungen und NAT-Traversal über Steam-Relays, ohne Portfreigabe.
+- **Nicht geplant: WebRTC** und eigene Server, da das Spiel nur über Steam erscheint.
+- **Für Entwicklung und LAN: ENet** (in Godot eingebaut), direkte IP-Verbindung.
+- Drop-in und Drop-out jederzeit; der Spielstand gehört dem Host. Gäste-Blobs bleiben mit ihren Freischaltungen gespeichert.
+
+### Was wie synchronisiert wird
+
+| System | Autorität | Synchronisation |
+| --- | --- | --- |
+| Wirtschaft, Compute, Tech Tree, Mitarbeiter | Host | Tick-basiert (z. B. 4× pro Sekunde), nur geänderte Werte |
+| Eigene Bewegung und Kamera | jeder Client für sich | Position und Blickrichtung, Interpolation bei den anderen |
+| Getragene Gegenstände und Werkzeuge | Träger | Besitz wechselt beim Aufheben und Zuwerfen |
+| Fahrzeuge | Fahrer | Fahrer simuliert, andere interpolieren |
+| Lose Physikobjekte (Kisten, Server am Boden) | Host | Snapshot mit Interpolation; ruhende Objekte schlafen und senden nichts |
+| Ragdolls | betroffener Spieler | grobe Pose synchronisiert, Feinbewegung lokal (rein kosmetisch) |
+| Minigames | ausführender Spieler | nur Start, Ergebnis und Qualität; Koop-Minigames mit geteiltem Zustand |
+| Platzierung von Racks und Geräten | Host prüft und bestätigt | Anfrage, Bestätigung, Spawn bei allen |
+
+### Zusammenarbeit
+
+- Keine festen Klassen: Jeder kann alles. Die Aufteilung entsteht durch Werkzeuge im Inventar und Absprache.
+- Optionale Rechte pro Spieler, die der Host vergibt: Geld ausgeben, Preise ändern, Mitarbeiter einstellen. Das verhindert, dass ein Gast das Budget verpulvert.
+- Ping-System und Markierungen in der Welt („Hier fehlt Kühlung“), Sprachchat über Steam oder Discord.
+- Aufgabenliste am Whiteboard in der Garage, die alle sehen und abhaken können.
+- Solo spielbar: Dann übernehmen früher eingestellte NPC-Helfer die Koop-Teile der Minigames.
+
+## Charaktere: Blobs, Customizing, Ragdolls
+
+Alle Figuren im Spiel, Spieler wie NPCs, sind weiche, runde Blobs mit kurzen Ärmchen und großen Augen. Sie wackeln beim Laufen, quetschen sich beim Aufprall und fallen bei jeder Gelegenheit als Ragdoll um.
+
+### Customizing
+
+| Kategorie | Beispiele | Freischaltung |
+| --- | --- | --- |
+| Körper | Farbe, Farbverlauf, Muster (Punkte, Streifen, Platinen-Muster), Größe, Glanz oder matt | Start |
+| Gesicht | Augenform, Augenfarbe, Brillen, Schnurrbart, Gesichtsausdruck im Ruhezustand | Start |
+| Kopf | Basecap, Mütze, Kopfhörer, Bauhelm, Doktorhut | Meilensteine |
+| Kleidung | Firmen-Hoodie, Weste, Laborkittel, Anzug fürs Investorengespräch | Meilensteine und Shop |
+| Accessoires | Lanyard mit Firmenausweis, Kaffeebecher, Rucksack-Skins, Werkzeug-Skins | Meilensteine |
+| Emotes | Jubeln, Facepalm, „Es kompiliert“-Tanz, auf den Boden legen | Meilensteine |
+
+Freischaltungen sind an Firmenerfolge geknüpft, etwa „Erste Major-Version“ oder „100 Racks in Betrieb“. In-Game-Käufe gibt es nicht; alle Kosmetik wird im Spiel freigeschaltet.
+
+Das Firmenlogo und die Firmenfarben lassen sich festlegen und erscheinen automatisch auf Hoodies, Fahrzeugen und Gebäuden.
+
+### Ragdoll-Physik
+
+Die Blobs nutzen ein aktives Ragdoll: Im Normalfall steuert die Animation, bei einem starken Stoß übernimmt die Physik, danach rappelt sich der Blob wieder auf.
+
+Auslöser für Ragdoll-Momente:
+
+- Von einem Fahrzeug angefahren werden (keine Verletzungen, nur komisches Wegfliegen und kurzes Benommensein).
+- Über lose Kabel oder Kisten stolpern.
+- Auf ausgelaufener Kühlflüssigkeit ausrutschen.
+- Stromschlag beim Hantieren an einer PDU ohne Abschalten.
+- Vom Feuerlöscher eines Mitspielers getroffen werden.
+- Zu schwere Last allein tragen: Der Blob kippt nach vorn.
+
+Ragdolls haben spielerische Folgen, ohne zu frustrieren: Was man trug, fällt herunter und kann beschädigt werden; nach zwei bis drei Sekunden steht man wieder.
+
+### NPC-Blobs
+
+- **Mitarbeiter** mit Rollen-Outfits (siehe Mitarbeiter).
+- **Paketboten und Spediteure**, die Lieferungen bringen und auf eine Unterschrift warten.
+- **Investoren** in Anzügen, die zu Besuch kommen und das Rechenzentrum inspizieren.
+- **Konkurrenz-CEOs**, die auf Konferenzen auftreten und Sprüche klopfen.
+- **Nachbarn und Beamte**, die sich über Lärm beschweren oder Genehmigungen prüfen.
+- **Kunden** als Blob-Menge, die bei einem Ausfall vor dem Gebäude protestiert.
+
+## Art-Style
+
+Empfehlung: **„Soft Toy Tech“ draußen, „Neon Server Glow“ drinnen.** Die Welt wirkt hell, rund und spielzeughaft, während Serverräume dunkel sind und von LEDs leuchten. Dieser Kontrast macht jeden Gang ins Rechenzentrum zu einem kleinen Moment und passt zu den Blobs.
+
+### Drei Richtungen im Vergleich
+
+| Richtung | Look | Vorteile | Nachteile | Aufwand in Godot |
+| --- | --- | --- | --- | --- |
+| **A: Soft Toy Tech** (empfohlen als Basis) | Abgerundete Low-Poly-Formen, Pastellfarben, Toon-Shading mit weichen Konturen, übertriebene Proportionen | passt perfekt zu Blobs und Ragdoll-Humor, lesbar, altert gut | wirkt allein auf Dauer etwas brav | gering: einfache Materialien, wenig Texturen |
+| **B: Neon Server Glow** (für Innenräume) | Dunkle Räume, blaue und grüne Status-LEDs, Bloom, volumetrischer Dunst vor den Kühlern | macht Wachstum sichtbar: mehr Racks = mehr Licht | als einziger Stil zu düster für eine Koop-Komödie | mittel: viele Lichtquellen, Bloom und Fog kosten Leistung |
+| **C: Miniatur-Diorama** | Tilt-Shift-Unschärfe, Modellbau-Optik, Holz- und Pappe-Materialien | sehr eigenständig, toll für Screenshots | passt kaum zur First-Person-Kamera | mittel: Tiefenunschärfe, handgemachte Texturen |
+
+### Leitlinien
+
+- **Formen:** Alles hat abgerundete Kanten, auch Racks und Fahrzeuge. Nichts ist ganz gerade, Gebäude stehen leicht schief.
+- **Farben:** Außen warme Pastelltöne, innen Kälte und Leuchten. Statusfarben sind konsistent: Grün läuft, Gelb drosselt, Rot fällt aus.
+- **Wachstum zeigen:** Garage voller Pizzakartons und Kabelsalat, später aufgeräumte Hallen; Kabelmanagement-Qualität ist sichtbar.
+- **Diegetische UI:** Kennzahlen auf Whiteboards, Monitoren und Rack-Displays; Management am In-Game-Laptop, den man in der Hand hält. Das klassische HUD bleibt minimal (Hotbar, Fadenkreuz, Benachrichtigungen).
+- **Sound als Feedback:** Lüfterrauschen steigt mit der Temperatur, Racks summen bei Last, ein Ausfall hat einen eindeutigen Warnton.
+- **Musik:** entspannter Lo-Fi in der Garage, elektronischer und größer mit jeder Standortstufe.
+
+Als nächster Schritt lohnt sich ein Moodboard mit Referenzen (z. B. Fall Guys für Figuren, A Short Hike für die Außenwelt, beleuchtete Serverräume für innen) und ein kleiner Graybox-Test der Garage in beiden Lichtstimmungen.
+
+## Technische Umsetzung in Godot
+
+Geplant ist Godot 4 in der aktuellen stabilen Version mit GDScript für Gameplay und optional C# oder GDExtension für rechenintensive Simulation. Die wichtigste Architekturentscheidung: Die Wirtschafts- und Compute-Simulation ist von der 3D-Darstellung getrennt und läuft nur beim Host.
+
+### Systeme und Godot-Bausteine
+
+| System | Godot-Bausteine | Hinweis |
+| --- | --- | --- |
+| Spielfigur (First-Person) | CharacterBody3D, Camera3D, AnimationTree | Blob-Ärmchen als eigenes Viewmodel |
+| Ragdoll | PhysicalBoneSimulator3D mit PhysicalBone3D | aktives Ragdoll: zwischen Animation und Physik überblenden |
+| Physik allgemein | Jolt Physics (seit Godot 4.4 eingebaut) | stabiler bei vielen gestapelten Kisten |
+| Fahrzeuge | VehicleBody3D, VehicleWheel3D | Ladung als RigidBody3D, Zurrgurte als Joints |
+| Inventar und Werkzeuge | Resources (.tres) pro Gegenstand, Item-Szenen | Werkzeug = Szene mit eigenem Interaktions-Skript |
+| Bauen und Platzieren | eigenes Grid-System, GridMap für Böden und Wände | Platzierung immer vom Host bestätigt |
+| Strom-, Kühl- und Netzwerknetze | eigener Graph-Solver (Knoten und Kanten) | pro Tick neu berechnen, nur bei Änderungen |
+| Wirtschaft, Compute, Mitarbeiter | Autoload-Singletons, fester Simulations-Tick | ein Spieltag = z. B. 20 Minuten Echtzeit |
+| Tech Tree, Hardware-Katalog, Modelle | Resources als Datendateien | Balancing ohne Code-Änderung |
+| Minigames | eigene Subszenen mit SubViewport oder Kamera-Zoom | gemeinsame Basisklasse für Qualitätsbewertung |
+| UI | Control-Nodes, Laptop als SubViewport auf einem 3D-Mesh | diegetisch und trotzdem gut lesbar |
+| Netzwerk | MultiplayerAPI, MultiplayerSpawner, MultiplayerSynchronizer, RPCs | Peer über GodotSteam, ENet nur für Entwicklung und LAN |
+| Speichern | Serialisierung des Host-Zustands als JSON oder binäre Resource | Autosave pro Spieltag |
+
+### Performance
+
+- Racks werden in der Simulation als Einheit gerechnet, nicht pro GPU. Einzelteile gibt es nur während des Einbaus und der Reparatur.
+- Viele gleiche Objekte (Racks, LEDs, Kabel) über MultiMeshInstance3D und LOD.
+- LEDs als emissive Materialien statt echter Lichtquellen; nur wenige dynamische Lichter pro Raum.
+- Ruhende Physikobjekte schlafen; Kisten, die lange liegen, werden zu statischen Objekten.
+- Entfernte Standorte simulieren ohne 3D-Szene weiter.
+
+### Projektstruktur (Vorschlag)
+
+```
+res://
+  core/        Autoloads: GameState, Economy, ComputePool, Net
+  data/        Resources: hardware/, models/, tech_tree/, staff/
+  world/       Karte, Zonen, Gebäude
+  actors/      Blob-Spieler, NPCs, Ragdoll
+  vehicles/
+  items/       Werkzeuge, Bauteile, Kisten
+  building/    Grid, Platzierung, Netz-Solver
+  minigames/
+  ui/          Laptop, HUD, Menüs
+```
+
+## Progression und Spielphasen
+
+Eine Kampagne führt in fünf Phasen von der Garage zum Hyperscaler; jede Phase endet mit einem Umzug oder Ausbau auf die nächste Standortstufe. Ein festes Ende gibt es nicht: Nach Phase 5 wird einfach weiter skaliert.
+
+| Phase | Standort | Typische Hardware | Modelle | Kunden | Ziel zum Abschluss |
+| --- | --- | --- | --- | --- | --- |
+| 1. Garage | Wohngebiet | gebrauchte Gaming-GPUs, 1–2 Server | v0 (Mini) | Endnutzer, wenige Entwickler | erstes veröffentlichtes Modell, Seed-Runde |
+| 2. Startup | Gewerbehalle | erste Datacenter-GPUs, Klimageräte | v1 und Minor-Versionen | Entwickler-API | 10 zahlende Unternehmen, Series A |
+| 3. Scale-up | Rechenzentrum | ganze Racks, Flüssigkühlung, Generator | v2, mehrere Größen parallel | Unternehmen mit SLA | Platz 1 auf einer Benchmark-Rangliste |
+| 4. Campus | mehrere Hallen | Immersion, Solarpark | v3 und Spezialmodelle | alle Gruppen | Marktführer in einem Segment |
+| 5. Hyperscale | Wüste und eigenes Kraftwerk | Großcluster | v4 und „Frontier“ | weltweit | kein festes Ende, weiter skalieren |
+
+### Spielmodi
+
+- **Kampagne:** die fünf Phasen mit Zielen, Investoren-Bedingungen und Story-Ereignissen.
+- **Sandbox:** freies Startkapital, Events einstellbar, alle Standorte offen.
+- **Herausforderungen:** kurze Szenarien, z. B. „Hitzewelle überstehen“ oder „Mit 5 Racks einen Konkurrenten schlagen“.
+
+### Scheitern
+
+Geht das Geld aus und kein Investor springt ein, ist die Firma pleite. Die Gruppe kann einen Spielstand vom Anfang des Monats laden oder neu gründen und behält ihre kosmetischen Freischaltungen.
+
+## MVP-Umfang und Roadmap
+
+Der erste spielbare Meilenstein ist die komplette Garagen-Phase im Koop für zwei Spieler. Wenn das Bestellen, Abholen, Einbauen und Verteilen von Compute dort Spaß macht, trägt das Konzept auch die späteren Phasen.
+
+1. **Prototyp:** Blob mit First-Person-Steuerung und Ragdoll, Kombi zum Fahren, Garage, ein Rack, Inventar mit drei Werkzeugen, zwei Einbau-Minigames, P2P-Verbindung für zwei Spieler über ENet.
+   - Erfolgskriterium: Zwei Spieler holen einen Server ab, bauen ihn ein und lachen dabei mindestens einmal über einen Ragdoll-Unfall.
+2. **Vertical Slice:** Garagen-Phase komplett mit Bestell-Laptop, Lieferungen, einfacher Strom- und Kühlbilanz, einem Modell, Inferenz-Kunden, Pricing, ersten Mitarbeitern und Steam-Networking.
+   - Erfolgskriterium: 60 Minuten Spielzeit bis zur Seed-Runde, ohne dass Tester nach dem nächsten Schritt fragen müssen.
+3. **Alpha:** Tech Tree mit Major- und Minor-Versionen, Trainingsläufe mit Checkpoints, zwei Konkurrenten, Gewerbehalle als zweiter Standort, Events, Customizing-Grundumfang, Fußabdruck mit ersten Anwohner-Reaktionen (Zettel, Schilder, Zeitung).
+4. **Beta / Early Access:** alle fünf Phasen, NPC-Techniker zur Automatisierung, alle Fahrzeuge, Sandbox, Balancing anhand von Playtests.
+5. **Release 1.0:** Herausforderungen, Feinschliff, Steam-Erfolge, Balancing für langes Weiterspielen.
+
+### Größte Risiken
+
+| Risiko | Gegenmaßnahme |
+| --- | --- |
+| Minigames werden im späten Spiel lästig | Automatisierung durch NPC-Techniker und vorkonfigurierte Racks; Spieler machen nur Sonderfälle |
+| Physik-Synchronisation im Netzwerk ist instabil | Host-Autorität, ruhende Objekte schlafen lassen, Ragdolls nur kosmetisch synchronisieren |
+| Management und Action stoßen sich (wer fährt, wer plant?) | Laptop und Smartphone sind mobil; die Zeit läuft im Koop ohne Pause weiter, also muss jede Aufgabe auch unterwegs gehen |
+| Balancing der Wirtschaft ist aufwändig | alle Werte als Resources, Simulations-Testläufe ohne 3D |
+| Umfang wächst zu schnell | jede Phase erst spielbar machen, dann die nächste beginnen |
+
+## Entscheidungen
+
+| Thema | Entscheidung |
+| --- | --- |
+| Spielerzahl | maximal 4 |
+| Zeit | läuft im Koop durchgehend weiter, kein Pausieren oder Beschleunigen |
+| Ton | sehr satirisch, mit Sticheleien gegen die echten KI-Labs über Parodienamen |
+| Geschäftsmodell | Kauf auf Steam, keine In-Game-Käufe |
+| Plattform | nur PC über Steam |
+| Spielende | offen, kein festes Kampagnenende |
+| Modus | nur Koop, kein PvP |
+| Gewichtung | Fahren und Bauen nehmen die meiste Spielzeit ein; Management am Laptop und Smartphone bleibt kurz |
+
+Folge der Gewichtung: Entscheidungen wie Preise, Compute-Verteilung oder Einstellungen sollen sich in wenigen Klicks erledigen lassen, damit die Gruppe schnell wieder unterwegs ist. Neue Inhalte gehen bevorzugt in Fahrzeuge, Bauteile, Werkzeuge und Minigames.

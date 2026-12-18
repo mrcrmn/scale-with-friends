@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"press_outage"
+display_name = "Outage in the press"
+description = "The Byte Gazette ran a story about your overloaded service. Business customers demand credits and some users quietly leave."
+end_text = ""
+app = &"bank"
+icon = "service-level"
+weight = 1.5
+duration_h = Vector2(0, 0)
+cooldown_h = 96.0
+requires = PackedStringArray("released", "outage")
+effects = {
+"credits_days": 1.0, "churn": 0.05
+}

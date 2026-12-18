@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"viral_moment"
+display_name = "Viral moment"
+description = "Someone posted your model writing a heartfelt breakup letter on behalf of a toaster. It went viral. Demand triples for a few days, hope the racks keep up."
+end_text = "The internet found a new toaster. Demand is back to normal."
+app = &"pricing"
+icon = "users"
+weight = 0.8
+duration_h = Vector2(48, 96)
+cooldown_h = 168.0
+requires = PackedStringArray("released")
+effects = {
+"demand": 3.0
+}

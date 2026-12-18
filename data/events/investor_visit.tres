@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"investor_visit"
+display_name = "Investor visit"
+description = "An investor blob is touring the data center today. If everything runs smoothly when they leave, there might be a cheque in it."
+end_text = ""
+app = &"status"
+icon = "money"
+weight = 0.7
+duration_h = Vector2(6, 10)
+cooldown_h = 240.0
+requires = PackedStringArray("released")
+effects = {
+"grant": 20000.0
+}

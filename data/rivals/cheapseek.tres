@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RivalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/rival_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cheapseek"
+display_name = "CheapSeek"
+description = "Nobody knows where they came from. Every so often they drop a model that nearly tops the leaderboard, trained on the budget of a used hatchback, and sell it for pocket change."
+strategy = "cheap"
+model_name = "Thrift"
+start_version = 2
+start_quality = 70.0
+sub_price = 3.0
+api_price = 0.4
+min_sub_price = 0.99
+price_cut = 0.35
+brand = 0.2
+brand_gain = 0.15
+first_h = 110.0
+release_every_h = 140.0
+release_jitter_h = 30.0
+gain_min = 4.0
+gain_max = 8.0
+catch_up_min = -3.0
+catch_up_max = 1.0

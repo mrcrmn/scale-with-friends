@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="HardwareData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/hardware_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gpu_verdia"
+display_name = "Verdia T40"
+description = "Compute card for training and inference. Sensitive to static discharge."
+category = 1
+color = Color(0.361, 0.373, 0.478, 1)
+weight_kg = 1.8
+size = Vector3(0.27, 0.04, 0.12)
+icon = "gpu"
+hardware_kind = &"gpu"
+esd_sensitive = true
+price = 2800
+base_failure_rate = 0.006
+compute_ce = 10.0
+idle_kw = 0.03
+max_kw = 0.45

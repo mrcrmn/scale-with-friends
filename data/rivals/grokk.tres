@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="RivalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/rival_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"grokk"
+display_name = "Grokk Industries"
+description = "Owned by a billionaire who announces releases in late-night posts. The model is cheeky on purpose, which keeps the scandal desk busy."
+strategy = "edgy"
+model_name = "Grokk"
+start_version = 2
+start_quality = 84.0
+sub_price = 16.0
+api_price = 3.0
+min_sub_price = 8.0
+price_cut = 0.2
+brand = 0.5
+brand_loss = 0.25
+gpu_buyout = 1.0
+first_h = 30.0
+release_every_h = 50.0
+release_jitter_h = 8.0
+gain_min = 4.0
+gain_max = 9.0
+announce_every_h = 18.0
+promise = 25.0
+drama_chance = 0.4

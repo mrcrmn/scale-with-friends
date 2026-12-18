@@ -1,0 +1,335 @@
+class_name Hud
+extends CanvasLayer
+## Spieler-HUD: Fadenkreuz, Hinweistext, Hotbar, Gewicht, Uhrzeit, Tacho und kurze Meldungen.
+## Zeichnet alles selbst (kein Szenenbaum nötig) und nimmt das Minigame-Overlay auf.
+
+const SLOT := 60.0
+const GAP := 8.0
+const ICON := 34.0
+const TOAST_TIME := 4.0
+
+var blob: Blob
+var world: Node
+var minigame: MinigameOverlay
+
+## Icon des Wegmarkers je Ziel (GoalGuide)
+const WAYPOINT_ICONS := {
+	&"laptop": "laptop", &"rack": "server", &"server": "server", &"gpu": "gpu",
+	&"server_crate": "package", &"gpu_crate": "package", &"cutter": "cutter", &"breaker": "breaker-tripped", &"door": "overheat",
+}
+
+var _canvas: Control
+var _toasts: Array = []   ## [{text, t, color}]
+var _goal_age := 10.0     ## Sekunden seit dem letzten Schrittwechsel (Einblendung der Zielkarte)
+var _goal_key := ""
+
+
+func _init(owner_blob: Blob, game_world: Node) -> void:
+	blob = owner_blob
+	world = game_world
+	name = "Hud"
+	layer = 5
+
+
+func _ready() -> void:
+	_canvas = Control.new()
+	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_canvas.draw.connect(_draw_hud)
+	add_child(_canvas)
+
+
+func toast(text: String, color := Palette.WHITE) -> void:
+	_toasts.append({"text": text, "t": TOAST_TIME, "color": color})
+	if _toasts.size() > 4:
+		_toasts.pop_front()
+
+
+## Öffnet ein Minigame; es gibt immer nur eins.
+func open_minigame(overlay: MinigameOverlay) -> void:
+	close_minigame()
+	minigame = overlay
+	add_child(overlay)
+
+
+func close_minigame() -> void:
+	if minigame and is_instance_valid(minigame):
+		minigame.queue_free()
+	minigame = null
+
+
+func _process(delta: float) -> void:
+	_goal_age += delta
+	var g: GoalTracker = world.get("goals") if world else null
+	if g:
+		var key := "%s|%s" % [g.step.get("step", 0), g.goal.get("target", &"")]
+		if key != _goal_key:
+			_goal_key = key
+			_goal_age = 0.0
+	for t: Dictionary in _toasts:
+		t.t -= delta
+	_toasts = _toasts.filter(func(t: Dictionary) -> bool: return t.t > 0.0)
+	_canvas.queue_redraw()
+
+
+func _draw_hud() -> void:
+	if blob == null or not is_instance_valid(blob):
+		return
+	var c := _canvas
+	var size := c.size
+	var font := UiKit.font(&"bold")
+	var in_game := minigame != null and is_instance_valid(minigame)
+	var driving := blob.vehicle != null
+
+	# Fadenkreuz: kleiner Punkt, bei Ziel ein Ring
+	if not in_game and not blob.is_ragdoll() and not driving:
+		var mid := size * 0.5
+		if blob.focus:
+			c.draw_arc(mid, 9.0, 0.0, TAU, 24, Color(Palette.WHITE, 0.95), 3.0, true)
+			c.draw_arc(mid, 11.0, 0.0, TAU, 24, Color(Palette.INK, 0.35), 1.5, true)
+		else:
+			c.draw_circle(mid, 3.5, Color(Palette.INK, 0.4))
+			c.draw_circle(mid, 2.5, Color(Palette.WHITE, 0.9))
+
+	# Hinweistext unter dem Fadenkreuz
+	if not in_game and blob.prompt != "":
+		_pill(c, font, Vector2(size.x * 0.5, size.y * 0.5 + 58), blob.prompt, 20, Color(Palette.WHITE, 0.92))
+
+	if not in_game:
+		_draw_waypoint(c, font, size)
+		_draw_goal(c, size)
+		_draw_hotbar(c, font, size)
+		_draw_status(c, font, size)
+	if driving and blob.vehicle.has_method("km_h"):
+		_draw_speedo(c, font, size)
+
+	# Meldungen oben mittig
+	var y := 64.0
+	for t: Dictionary in _toasts:
+		var a := clampf(t.t / 0.5, 0.0, 1.0)
+		_pill(c, font, Vector2(size.x * 0.5, y), t.text, 20, Color(t.color, 0.95 * a), Color(Palette.INK, a))
+		y += 46.0
+
+	# Uhrzeit oben rechts, darunter Geld, Strom und Temperatur
+	var dn = world.get("day_night") if world else null
+	if dn and dn.clock:
+		var txt := Fmt.t("Day %d · %s") % [dn.clock.day, dn.clock.clock_text()]
+		_icon_pill(c, font, size.x - 24.0, 34.0, "clock", txt, Color(Palette.WHITE, 0.85))
+	if not in_game:
+		_draw_vitals(c, font, size)
+
+
+func _draw_hotbar(c: Control, font: Font, size: Vector2) -> void:
+	var inv := blob.inventory
+	var n := inv.hotbar.size()
+	var w := n * SLOT + (n - 1) * GAP
+	var x0 := (size.x - w) * 0.5
+	var y0 := size.y - SLOT - 24.0
+	var mono := UiKit.font(&"mono")
+	for i in n:
+		var r := Rect2(Vector2(x0 + i * (SLOT + GAP), y0), Vector2(SLOT, SLOT))
+		var sel := i == inv.selected
+		var it: ItemInstance = inv.hotbar[i]
+		# Gewählter Platz hebt sich leicht an und wird buttergelb
+		if sel:
+			r.position.y -= 4.0
+		var bg := UiKit.BUTTER if sel else Color(UiKit.PAPER, 0.95 if it else 0.72)
+		c.draw_style_box(UiKit.box(bg, 14, 3 if sel else 2, UiKit.INK, 5 if sel else 4, 0), r)
+		if it:
+			var tex: Texture2D = UiKit.icon_tex(it.data.icon) if it.data.icon != "" else null
+			if tex:
+				var ir := Rect2(r.get_center() - Vector2(ICON, ICON) * 0.5, Vector2(ICON, ICON))
+				c.draw_texture_rect(tex, ir, false)
+			else:
+				# Ersatz ohne Icon: Farbfeld mit Kurzname
+				c.draw_style_box(UiKit.box(it.data.color, 10, 2, UiKit.INK, 0, 0), Rect2(r.position + Vector2(12, 10), Vector2(SLOT - 24, SLOT - 30)))
+				c.draw_string(font, r.position + Vector2(0, SLOT - 6), _short(it.data.display_name), HORIZONTAL_ALIGNMENT_CENTER, SLOT, 11, UiKit.INK)
+		c.draw_string(mono, r.position + Vector2(7, 16), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.SOFT)
+	# Name des gewählten Gegenstands über der Leiste
+	var sel_it := inv.selected_item()
+	if sel_it:
+		_pill(c, font, Vector2(size.x * 0.5, y0 - 30), sel_it.data.display_name, 16, Color(UiKit.PAPER, 0.95))
+	# Rucksack rechts neben der Leiste
+	var bp := inv.backpack_weight()
+	if bp > 0.0:
+		var t := Fmt.t("Backpack %s/%s kg") % [_kg(bp), _kg(inv.backpack_max_kg)]
+		var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 32.0
+		_pill(c, font, Vector2(x0 + w + 18 + tw * 0.5, y0 + SLOT * 0.5), t, 16, Color(Palette.WHITE, 0.8))
+
+
+func _draw_status(c: Control, font: Font, size: Vector2) -> void:
+	if blob.carried == null or blob.carry == null:
+		return
+	var ratio := blob.carry.load_ratio()
+	var col := Palette.LED_GREEN if ratio < 0.5 else (Palette.LED_YELLOW if ratio < 0.85 else Palette.LED_RED)
+	var who := tr("solo") if blob.carry.carriers <= 1 else tr("%d carrying") % blob.carry.carriers
+	var txt := "%s · %s kg · %s" % [tr(blob.carried.data.display_name), _kg(blob.carry.weight_kg), who]
+	var at := Vector2(size.x * 0.5, size.y - SLOT - 92)
+	_pill(c, font, at, txt, 18, Color(Palette.WHITE, 0.9))
+	var bar := Rect2(at + Vector2(-90, 20), Vector2(180, 8))
+	c.draw_style_box(UiTheme.box(Color(Palette.INK, 0.25), 4, 0), bar)
+	c.draw_style_box(UiTheme.box(col, 4, 0), Rect2(bar.position, Vector2(bar.size.x * clampf(ratio, 0.03, 1.0), 8)))
+
+
+func _draw_speedo(c: Control, font: Font, size: Vector2) -> void:
+	var k: Kombi = blob.vehicle
+	var at := Vector2(size.x - 120, size.y - 110)
+	c.draw_circle(at, 70.0, Color(Palette.WHITE, 0.85))
+	c.draw_arc(at, 60.0, PI * 0.75, PI * 2.25, 40, Color(Palette.INK, 0.2), 8.0, true)
+	var v := absf(k.km_h())
+	var f := clampf(v / 120.0, 0.0, 1.0)
+	c.draw_arc(at, 60.0, PI * 0.75, PI * 0.75 + f * PI * 1.5, 40, Palette.SHOP_SIGN, 8.0, true)
+	c.draw_string(font, at + Vector2(-70, 10), str(roundi(v)), HORIZONTAL_ALIGNMENT_CENTER, 140, 34, Palette.INK)
+	var g := "R" if k.gear < 0 else str(k.gear)
+	c.draw_string(font, at + Vector2(-70, 36), "km/h · %s" % g, HORIZONTAL_ALIGNMENT_CENTER, 140, 15, Color(Palette.INK, 0.7))
+
+
+## Zielkarte oben links: nächster Schritt mit Titel und Hinweis (Daten aus GoalTracker).
+func _draw_goal(c: Control, size: Vector2) -> void:
+	var g: GoalTracker = world.get("goals") if world else null
+	if g == null or g.step.is_empty():
+		return
+	var goal: Dictionary = g.goal
+	var urgent := bool(goal.get("urgent", false))
+	var done := bool(g.step.get("done", false))
+	var title: String = goal.get("title", "")
+	if title == "":
+		title = g.step.get("title", "")
+	var hint: String = goal.get("hint", "")
+	var bold := UiKit.font(&"bold")
+	var body := UiKit.font(&"body")
+	var w := clampf(size.x * 0.27, 300.0, 400.0)
+	var inner := w - 36.0
+	var head := Fmt.t("Urgent") if urgent else (Fmt.t("Goal reached") if done
+		else Fmt.t("Next step · %d of %d") % [int(g.step.step), int(g.step.total)])
+	var title_h := bold.get_multiline_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, inner, 21).y
+	var hint_h := body.get_multiline_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, inner, 15).y if hint != "" else 0.0
+	var h := 18.0 + 18.0 + 6.0 + title_h + (6.0 + hint_h if hint != "" else 0.0) + 16.0
+	# Neuer Schritt: Karte rutscht kurz von links herein
+	var slide := (1.0 - clampf(_goal_age / 0.35, 0.0, 1.0))
+	var r := Rect2(Vector2(24.0 - slide * (w + 30.0), 24.0), Vector2(w, h))
+	var bg := UiKit.ALARM_BG if urgent else Color(UiKit.PAPER, 0.96)
+	c.draw_style_box(UiKit.box(bg, 16, 2, UiKit.INK, 4, 0), r)
+	# Farbiger Streifen links zeigt die Dringlichkeit
+	var stripe := UiKit.ALARM if urgent else (UiKit.MINT if done else UiKit.BUTTER)
+	c.draw_style_box(UiKit.box(stripe, 4, 0, UiKit.INK, 0, 0), Rect2(r.position + Vector2(8, 10), Vector2(6, h - 20)))
+	var x := r.position.x + 24.0
+	var y := r.position.y + 18.0
+	var icon := UiKit.icon_tex("status-alarm" if urgent else "goal")
+	if icon:
+		c.draw_texture_rect(icon, Rect2(Vector2(x, y - 1.0), Vector2(18, 18)), false)
+	c.draw_string(bold, Vector2(x + 24.0, y + 13.0), head.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, inner - 24.0, 12,
+		UiKit.RED if urgent else UiKit.SOFT)
+	y += 18.0 + 6.0
+	c.draw_multiline_string(bold, Vector2(x, y + 19.0), title, HORIZONTAL_ALIGNMENT_LEFT, inner, 21, -1, UiKit.INK)
+	y += title_h
+	if hint != "":
+		c.draw_multiline_string(body, Vector2(x, y + 6.0 + 14.0), hint, HORIZONTAL_ALIGNMENT_LEFT, inner, 15, -1, UiKit.SOFT)
+
+
+## Wegmarker: schwebt über dem Ziel; liegt es außerhalb des Bildes, klebt er am Rand und zeigt hin.
+func _draw_waypoint(c: Control, font: Font, size: Vector2) -> void:
+	var g: GoalTracker = world.get("goals") if world else null
+	if g == null or g.point == Vector3.INF:
+		return
+	var cam := c.get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var dist := blob.global_position.distance_to(g.point)
+	if dist < 1.7:
+		return
+	var urgent := bool(g.goal.get("urgent", false))
+	var col := UiKit.ALARM if urgent else UiKit.BUTTER
+	var behind := cam.is_position_behind(g.point)
+	var sp := cam.unproject_position(g.point)
+	var center := size * 0.5
+	var margin := Vector2(70.0, 90.0)
+	var inside := not behind and Rect2(margin, size - margin * 2.0).has_point(sp)
+	var icon := UiKit.icon_tex(WAYPOINT_ICONS.get(g.goal.get("target", &""), "waypoint"))
+	var t := Time.get_ticks_msec() / 1000.0
+	if inside:
+		var at := sp + Vector2(0, -26.0 + sin(t * 3.2) * 4.0)
+		var tip := PackedVector2Array([at + Vector2(-9, 15), at + Vector2(9, 15), at + Vector2(0, 28)])
+		c.draw_colored_polygon(tip, UiKit.INK)
+		c.draw_circle(at, 21.0, UiKit.INK)
+		c.draw_circle(at, 18.5, col)
+		if icon:
+			c.draw_texture_rect(icon, Rect2(at - Vector2(12, 12), Vector2(24, 24)), false)
+		_pill(c, font, at + Vector2(0, 50), "%d m" % roundi(dist), 14, Color(UiKit.PAPER, 0.9))
+		return
+	# Am Rand: Richtung vom Bildmittelpunkt aus, hinter der Kamera gespiegelt
+	var d := sp - center
+	if behind:
+		d = -d
+	if d.length() < 1.0:
+		d = Vector2(0, 1)
+	var half := center - margin
+	var k := minf(half.x / maxf(absf(d.x), 0.001), half.y / maxf(absf(d.y), 0.001))
+	var at := center + d * k
+	var dir := d.normalized()
+	var side := dir.orthogonal()
+	var arrow := PackedVector2Array([at + dir * 34.0, at + dir * 22.0 + side * 10.0, at + dir * 22.0 - side * 10.0])
+	c.draw_colored_polygon(arrow, UiKit.INK)
+	c.draw_circle(at, 21.0, UiKit.INK)
+	c.draw_circle(at, 18.5, col)
+	if icon:
+		c.draw_texture_rect(icon, Rect2(at - Vector2(12, 12), Vector2(24, 24)), false)
+	_pill(c, font, at - dir * 44.0, "%d m" % roundi(dist), 14, Color(UiKit.PAPER, 0.9))
+
+
+## Geld, Stromlast und Garagentemperatur unter der Uhr (Werte aus der Simulation).
+func _draw_vitals(c: Control, font: Font, size: Vector2) -> void:
+	var snap := Game.snapshot()
+	var st: Dictionary = snap.get("stats", {})
+	if st.is_empty():
+		return
+	var tripped := bool(snap.get("main_tripped", false))
+	for ci: Dictionary in snap.get("circuits", []):
+		tripped = tripped or bool(ci.get("tripped", false))
+	var temp := float(st.get("temp", 20.0))
+	var temp_bg := Color(Palette.WHITE, 0.85)
+	if temp >= Cooling.THROTTLE_FULL:
+		temp_bg = UiKit.ALARM_BG
+	elif temp >= Cooling.THROTTLE_START:
+		temp_bg = UiKit.BUTTER_BG
+	var x := size.x - 24.0
+	var y := 80.0
+	x = _icon_pill(c, font, x, y, "temperature", "%d °C" % roundi(temp), temp_bg) - 8.0
+	var kw := float(st.get("power_kw", 0.0))
+	var power_txt := tr("Power out") if tripped else "%s kW" % ("%.1f" % kw).replace(".", ",")
+	x = _icon_pill(c, font, x, y, "breaker-tripped" if tripped else "power", power_txt,
+		UiKit.ALARM_BG if tripped else Color(Palette.WHITE, 0.85)) - 8.0
+	var cash := float(st.get("cash", 0.0))
+	_icon_pill(c, font, x, y, "money", Fmt.money_short(cash), UiKit.ALARM_BG if cash < 0.0 else Color(Palette.WHITE, 0.85))
+
+
+## Pille mit Icon, rechtsbündig an right_x; gibt die linke Kante zurück.
+func _icon_pill(c: Control, font: Font, right_x: float, y: float, icon: String, text: String, bg: Color) -> float:
+	var fs := 17
+	var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var w := tw + 32.0 + 24.0
+	var h := fs + 16.0
+	var r := Rect2(Vector2(right_x - w, y - h * 0.5), Vector2(w, h))
+	c.draw_style_box(UiKit.box(bg, int(h * 0.5), 2, Color(UiKit.INK, bg.a), 3, 0), r)
+	var tex := UiKit.icon_tex(icon)
+	if tex:
+		c.draw_texture_rect(tex, Rect2(Vector2(r.position.x + 12.0, y - 10.0), Vector2(20, 20)), false)
+	c.draw_string(font, Vector2(r.position.x + 38.0, y + fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.INK)
+	return r.position.x
+
+
+## Text in einer runden Pille, zentriert auf at.
+func _pill(c: Control, font: Font, at: Vector2, text: String, fs: int, bg: Color, fg := Palette.INK) -> void:
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 32.0
+	var h := fs + 16.0
+	c.draw_style_box(UiKit.box(bg, int(h * 0.5), 2, Color(UiKit.INK, bg.a), 3, 0), Rect2(at - Vector2(w, h) * 0.5, Vector2(w, h)))
+	c.draw_string(font, Vector2(at.x - w * 0.5, at.y + fs * 0.36), text, HORIZONTAL_ALIGNMENT_CENTER, w, fs, fg)
+
+
+static func _short(name_text: String) -> String:
+	var first := name_text.split(" ")[0]
+	return first if first.length() <= 9 else first.substr(0, 8) + "."
+
+
+static func _kg(v: float) -> String:
+	return ("%.1f" % v).replace(".", ",").trim_suffix(",0")

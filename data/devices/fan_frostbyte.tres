@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DeviceData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/device_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fan_frostbyte"
+display_name = "Frostbyte fan"
+description = "Pedestal fan with a \"gaming\" sticker. Pushes warm air around, barely draws power."
+category = 2
+color = Color(0.62, 0.82, 0.92, 1)
+weight_kg = 3.5
+size = Vector3(0.35, 0.9, 0.35)
+price = 90
+device_kind = &"fan"

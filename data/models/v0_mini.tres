@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ModelData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/model_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"v0_mini"
+display_name = "Mini"
+description = "A small language model, trained on whatever the garage router could pull down. Good enough for a chatbot with a subscription."
+major = 0
+budget_ce_h = 340.0
+max_quality = 55.0
+requires = Array[StringName]([])
+min_site_tier = 1

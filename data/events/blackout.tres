@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"blackout"
+display_name = "Grid outage"
+description = "A digger found a power cable the hard way. The grid hiccuped and every site without backup power lost its main breaker. Reset it at the breaker box."
+end_text = ""
+app = &"status"
+icon = "power"
+weight = 0.8
+duration_h = Vector2(0, 0)
+cooldown_h = 96.0
+requires = PackedStringArray()
+effects = {
+"blackout": 1.0
+}

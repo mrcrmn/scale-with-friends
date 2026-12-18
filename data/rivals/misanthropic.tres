@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="RivalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/rival_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"misanthropic"
+display_name = "Misanthropic"
+description = "The safety lab. Enterprises love it. Its models answer every refusal with an essay on responsibility, and every release comes with a longer system card."
+strategy = "safety"
+model_name = "Ode"
+start_version = 3
+start_quality = 90.0
+sub_price = 20.0
+api_price = 6.0
+min_sub_price = 10.0
+price_cut = 0.15
+brand = 0.6
+brand_gain = 0.05
+gpu_buyout = 0.3
+first_h = 50.0
+release_every_h = 90.0
+release_jitter_h = 10.0
+gain_min = 4.0
+gain_max = 8.0
+announce_every_h = 30.0
+drama_chance = 0.35
+drama_delay_h = 30.0

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CrateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/crate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"karton_fan"
+display_name = "Frostbyte fan box"
+description = "Some assembly required. None provided."
+category = 2
+color = Color(0.70, 0.84, 0.90, 1)
+weight_kg = 4.2
+size = Vector3(0.42, 0.95, 0.42)
+icon = "package"
+contents = &"fan_frostbyte"
+open_time = 1.0

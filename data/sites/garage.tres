@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="SiteData" load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/site_data.gd" id="1_site"]
+[ext_resource type="Script" path="res://core/sim/data/catalog_entry.gd" id="2_entry"]
+[ext_resource type="Script" path="res://core/sim/data/model_data.gd" id="10_mscript"]
+[ext_resource type="Script" path="res://core/sim/data/candidate_data.gd" id="11_cscript"]
+[ext_resource type="Resource" path="res://data/hardware/gpu_verdia.tres" id="3_gpu"]
+[ext_resource type="Resource" path="res://data/hardware/server_racklord_2u.tres" id="4_server"]
+[ext_resource type="Resource" path="res://data/devices/fan_frostbyte.tres" id="5_fan"]
+[ext_resource type="Resource" path="res://data/devices/ac_split.tres" id="6_ac"]
+[ext_resource type="Resource" path="res://data/models/v0_mini.tres" id="7_model"]
+[ext_resource type="Resource" path="res://data/models/v1_base.tres" id="12_v1"]
+[ext_resource type="Resource" path="res://data/models/v2_pro.tres" id="13_v2"]
+[ext_resource type="Resource" path="res://data/models/v3_max.tres" id="14_v3"]
+[ext_resource type="Resource" path="res://data/candidates/jonas.tres" id="8_jonas"]
+[ext_resource type="Resource" path="res://data/candidates/lea.tres" id="9_lea"]
+[ext_resource type="Resource" path="res://data/candidates/noor.tres" id="15_noor"]
+
+[sub_resource type="Resource" id="e_gpu"]
+script = ExtResource("2_entry")
+item = ExtResource("3_gpu")
+shop = "Compuzon"
+hours = 3.0
+stock = 3
+
+[sub_resource type="Resource" id="e_server"]
+script = ExtResource("2_entry")
+item = ExtResource("4_server")
+shop = "Classified Kai (used, pickup only)"
+delivery = 1
+hours = 1.0
+stock = 2
+
+[sub_resource type="Resource" id="e_fan"]
+script = ExtResource("2_entry")
+item = ExtResource("5_fan")
+shop = "Compuzon"
+hours = 2.0
+
+[sub_resource type="Resource" id="e_ac"]
+script = ExtResource("2_entry")
+item = ExtResource("6_ac")
+shop = "DIY Bliss hardware store"
+hours = 8.0
+
+[resource]
+script = ExtResource("1_site")
+tier = 1
+id = &"garage"
+display_name = "Suburban garage"
+cash = 12000.0
+credit = 8000.0
+start_hour = 9.0
+circuits = 3
+circuit_kw = 2.3
+site_kw = 15.0
+catalog = Array[ExtResource("2_entry")]([SubResource("e_gpu"), SubResource("e_server"), SubResource("e_fan"), SubResource("e_ac")])
+models = Array[ExtResource("10_mscript")]([ExtResource("7_model"), ExtResource("12_v1"), ExtResource("13_v2"), ExtResource("14_v3")])
+candidates = Array[ExtResource("11_cscript")]([ExtResource("8_jonas"), ExtResource("9_lea"), ExtResource("15_noor")])

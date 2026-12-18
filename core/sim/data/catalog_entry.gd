@@ -1,0 +1,24 @@
+class_name CatalogEntry
+extends Resource
+## Ein Angebot im Bestell-Laptop: was, bei wem, wie es kommt und wie viel auf Lager ist.
+
+enum Delivery { PAKET, ABHOLUNG }
+
+@export var item: ItemData
+## Händler, wie er im Laptop erscheint
+@export var shop := ""
+@export var delivery: Delivery = Delivery.PAKET
+## Lieferzeit (Paket) bzw. Zeit bis zur Abholbereitschaft, in Spielstunden
+@export var hours := 3.0
+## Lagerbestand; -1 = unbegrenzt
+@export var stock := -1
+## Abweichender Preis; 0 = Listenpreis des Gegenstands
+@export var price_override := 0
+
+
+func price() -> int:
+	return price_override if price_override > 0 else (item.price if item else 0)
+
+
+func delivery_kind() -> StringName:
+	return &"abholung" if delivery == Delivery.ABHOLUNG else &"paket"

@@ -1,0 +1,34 @@
+class_name SiteData
+extends Resource
+## Ein Standort: die Garage (Startbedingungen) oder eine mietbare Halle. SimConfig baut
+## daraus die Konfiguration der GameSim.
+
+@export var id: StringName
+@export var display_name := ""
+## Standortstufe: 1 Garage, 2 Gewerbehalle, 3 Rechenzentrum (schaltet Modellgenerationen frei)
+@export var tier := 1
+## Startkapital und Dispo-Kredit (Euro)
+@export var cash := 12000.0
+@export var credit := 8000.0
+## Uhrzeit beim Start
+@export var start_hour := 9.0
+## Stromkreise mit eigener Sicherung, Belastbarkeit je Kreis und Hausanschluss (kW)
+@export var circuits := 3
+@export var circuit_kw := 3.0
+@export var site_kw := 15.0
+@export var catalog: Array[CatalogEntry] = []
+@export var models: Array[ModelData] = []
+@export var candidates: Array[CandidateData] = []
+## Racks am Standort (Anzeige; die Szene baut sie)
+@export var racks := 1
+## Miete je Geschäftsmonat (= Spieltag) und Kaution beim Einzug; 0 = gehört schon dir
+@export var rent_month := 0.0
+@export var deposit := 0.0
+## Voraussetzung zum Mieten: leer = sofort, &"seed" = nach der Seed-Runde
+@export var unlock: StringName
+## Raumklima: Wärmeleitwert der Wände, Zusatz bei offenem Tor (kW/K), Wärmekapazität (kWh/K)
+@export var k_walls := 0.08
+@export var k_door := 0.35
+@export var heat_capacity := 0.35
+## USV oder Generator: ein Netzausfall lässt die Hauptsicherung hier nicht fallen
+@export var backup_power := false
