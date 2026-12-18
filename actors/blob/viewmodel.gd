@@ -43,6 +43,14 @@ func _ready() -> void:
 	_tool_anchor.position = Vector3(-0.02, 0.05, -0.04)
 
 
+## Neue Blob-Farbe für Ärmchen und Fäuste.
+func recolor(c: Color) -> void:
+	color = c
+	for hand in _hands:
+		(hand.get_child(0) as MeshInstance3D).material_override = Palette.mat(color.darkened(0.06))
+		(hand.get_child(1) as MeshInstance3D).material_override = Palette.mat(color)
+
+
 ## Blickbewegung (Maus-Delta in Radiant) lässt die Ärmchen nachschwingen.
 func look_kick(dx: float, dy: float) -> void:
 	_sway.kick(Vector3(dx, dy, 0.0) * 6.0)

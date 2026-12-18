@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HatData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://actors/blob/hat_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"beanie"
+display_name = "Beanie"
+hint = ""
+unlock = &""
+shape = &"beanie"
+color = Color(0.220, 0.851, 0.663, 1)
+accent = Color(0.984, 0.973, 0.949, 1)
+order = 2

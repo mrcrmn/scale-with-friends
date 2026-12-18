@@ -180,8 +180,16 @@ func from_event(e: Dictionary) -> Dictionary:
 			var title := _t("Your model is live!")
 			if not first:
 				title = (_t("%s is live: new generation!") if bool(e.get("major", false)) else _t("%s is live")) % mname
+			var company := String(e.get("company", ""))
+			if first and company != "" and mname != "":
+				# Die erste Veröffentlichung schafft es sogar in die Lokalzeitung
+				_add(_n(t, NEWS, _t(LOCAL_PAPER) + ": " + _t("%s releases %s from a garage") % [company, mname],
+					_t("\"We are basically a frontier lab now,\" says the founder, standing next to a lawnmower."), INFO, false))
 			return _n(t, PRICING, title,
 				_t("Quality %d. Watch users and set your prices.") % roundi(float(e.get("quality", 0.0))), GOOD)
+		&"rebrand":
+			return _n(t, NEWS, _t(LOCAL_PAPER) + ": " + _t("%s is now %s") % [e.get("old", ""), e.get("name", "")],
+				_t("New name, new colors, same garage. Signs and car are already repainted."), INFO, false)
 		&"training_rollback":
 			var why := _t("A GPU failed") if e.get("reason", &"") == &"gpu" else _t("The power went out")
 			var body := _t("%s. Training rolled back to the last save at %s.") % [why, Fmt.percent(float(e.get("saved", 0.0)))]

@@ -420,6 +420,8 @@ func _load_profile() -> void:
 	if cfg.load(PROFILE) == OK:
 		_saved_name = str(cfg.get_value("player", "name", ""))
 		_color = clampi(int(cfg.get_value("player", "color", 0)), 0, UiKit.BLOBS.size() - 1)
+		if Args.hat == "":
+			Net.preferred_hat = str(cfg.get_value("player", "hat", ""))
 	else:
 		_color = randi() % UiKit.BLOBS.size()
 	if _saved_name == "" and Args.player_name != "":
@@ -432,6 +434,7 @@ func _load_profile() -> void:
 
 func _save_profile(n: String) -> void:
 	var cfg := ConfigFile.new()
+	cfg.load(PROFILE)   # Hut und andere Werte behalten
 	cfg.set_value("player", "name", n)
 	cfg.set_value("player", "color", _color)
 	cfg.save(PROFILE)

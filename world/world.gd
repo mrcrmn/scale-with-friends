@@ -43,6 +43,9 @@ func _ready() -> void:
 			push_warning("--event %s: %s" % [Args.event, r.get("reason", "?")])
 	if multiplayer.is_server() and Args.footprint >= 0 and Game.sim:
 		Game.sim.force_footprint(Args.footprint)
+	# Jetzt sind die Meilensteine bekannt: Hut des Hosts prüfen und eintragen
+	if multiplayer.is_server():
+		Net.request_look(Net.preferred_color, StringName(Net.preferred_hat))
 	var saved_world: Dictionary = save.get("world", {})
 	sync = WorldSync.new(self)
 	add_child(sync)
@@ -113,6 +116,10 @@ func _ready() -> void:
 		get_tree().create_timer(0.8).timeout.connect(func() -> void:
 			if phone:
 				phone.open(StringName(Args.phone)))
+	if Args.wardrobe:
+		get_tree().create_timer(0.8).timeout.connect(func() -> void:
+			if garage and garage.mirror and local_blob:
+				garage.mirror.open_for(local_blob))
 	print("WORLD bereit (%s)" % ("Host" if Net.is_host() else "Gast, warte auf Snapshot"))
 
 
@@ -192,6 +199,8 @@ func _spawn_local_blob(xf: Transform3D) -> void:
 		var d := spawn_blob(99, false, Transform3D(Basis(Vector3.UP, PI), xf.origin + Vector3(0.6, 0, -1.7)))
 		d.visual.set_name_tag("Dummy")
 		d.set_meta("dummy", true)
+		if Args.hat != "":
+			d.set_look(Palette.blob(2), StringName(Args.hat))
 		local_blob.look_pitch = -0.25
 		# Nach kurzer Zeit einen Server in die Hände legen: zeigt Tragepose und Durchhängen
 		if Net.is_host():
@@ -212,7 +221,7 @@ func on_snapshot(spawn: Transform3D, inventory := {}) -> void:
 
 func spawn_blob(id: int, is_local: bool, xf: Transform3D) -> Blob:
 	var b := Blob.new()
-	b.setup(id, is_local, Net.player_color(id), Net.player_name(id))
+	b.setup(id, is_local, Net.player_color(id), Net.player_name(id), Net.player_hat(id))
 	b.transform = xf
 	add_child(b)
 	blobs[id] = b
@@ -233,6 +242,12 @@ func _sync_remote_blobs() -> void:
 		if id == Net.my_id() or b.has_meta("dummy") or Net.players.has(id):
 			continue
 		_remove_blob(id)
+	# Farbe oder Hut geändert (Kleiderschrank)
+	for id: int in blobs:
+		var b: Blob = blobs[id]
+		if Net.players.has(id) and is_instance_valid(b) and not b.has_meta("dummy"):
+			if b.color != Net.player_color(id) or b.hat != Net.player_hat(id):
+				b.set_look(Net.player_color(id), Net.player_hat(id))
 
 
 func _remove_blob(id: int) -> void:

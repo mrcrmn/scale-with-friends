@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HatData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://actors/blob/hat_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"party"
+display_name = "Party hat"
+hint = "Release your first model."
+unlock = &"released"
+shape = &"party"
+color = Color(0.941, 0.396, 0.584, 1)
+accent = Color(1.000, 0.831, 0.231, 1)
+order = 3

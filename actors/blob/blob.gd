@@ -27,6 +27,7 @@ const TP_BLEND := 0.25         ## s für den Wechsel zwischen den Kameras
 var peer_id := 1
 var local := false
 var color := Color.WHITE
+var hat: StringName          ## id aus data/hats/, leer = ohne Hut
 var display_name := ""
 
 var motor := BlobMotor.new()
@@ -60,6 +61,8 @@ var _jump_held := false
 var ragdoll_state := RagdollState.new()
 var ragdoll_body: BlobRagdoll
 var _tp := 0.0                 ## 0 = First-Person, 1 = Third-Person
+## Kamera schaut von vorn auf den eigenen Blob (Kleiderschrank am Spiegel)
+var mirror_view := false
 var _rag_jump := false
 var _net_rag := false
 var _net_rot := Quaternion.IDENTITY
@@ -85,10 +88,11 @@ var _net_vel := Vector3.ZERO
 var _net_age := 0.0
 
 
-func setup(id: int, is_local: bool, c: Color, nick: String) -> void:
+func setup(id: int, is_local: bool, c: Color, nick: String, hat_id := &"") -> void:
 	peer_id = id
 	local = is_local
 	color = c
+	hat = hat_id
 	display_name = nick
 	name = "Blob_%d" % id
 
@@ -108,6 +112,7 @@ func _ready() -> void:
 	add_child(col)
 	look_yaw = rotation.y
 	visual = BlobVisual.new(color, self)
+	visual.hat = hat
 	add_child(visual)
 	add_to_group("blobs")
 	if local:
@@ -132,6 +137,16 @@ func _make_camera() -> void:
 	camera.current = true
 	viewmodel = Viewmodel.new(color)
 	camera.add_child(viewmodel)
+
+
+## Farbe und Hut wechseln (Kleiderschrank, Sync vom Host).
+func set_look(c: Color, hat_id: StringName) -> void:
+	color = c
+	hat = hat_id
+	if visual:
+		visual.restyle(c, hat_id)
+	if viewmodel:
+		viewmodel.recolor(c)
 
 
 func capture_mouse(on: bool) -> void:
@@ -671,12 +686,13 @@ func _process(delta: float) -> void:
 		return
 	if input_enabled:
 		_pad_look(delta)
-	_tp = move_toward(_tp, 1.0 if is_ragdoll() else 0.0, delta / TP_BLEND)
+	_tp = move_toward(_tp, 1.0 if is_ragdoll() or mirror_view else 0.0, delta / TP_BLEND)
 	if _tp > 0.0:
 		var t := smoothstep(0.0, 1.0, _tp)
 		visual.set_first_person(t < 0.35)
 		viewmodel.visible = t < 0.35
-		camera.global_transform = _first_person_transform(delta).interpolate_with(_third_person_transform(), t)
+		var far := _mirror_transform() if mirror_view and not is_ragdoll() else _third_person_transform()
+		camera.global_transform = _first_person_transform(delta).interpolate_with(far, t)
 		camera.fov = lerpf(camera.fov, FOV + 4.0, 1.0 - exp(-delta * 6.0))
 		return
 	if not viewmodel.visible:
@@ -706,6 +722,20 @@ func _first_person_transform(delta: float) -> Transform3D:
 	var yaw_basis := Basis(Vector3.UP, look_yaw)
 	var basis := yaw_basis * Basis(Vector3.RIGHT, look_pitch + bump.y * 0.08) * Basis(Vector3.FORWARD, roll)
 	return Transform3D(basis, origin + Vector3.UP * (EYE_HEIGHT + bump.y * 0.25 - sway * 0.05) + yaw_basis * Vector3(bob.x, bob.y, 0))
+
+
+## Spiegelansicht: Kamera schräg vor dem Blob, Blick auf Gesicht und Hut.
+func _mirror_transform() -> Transform3D:
+	var focus_pos := global_position + Vector3.UP * 0.95
+	var dir := Basis(Vector3.UP, look_yaw + 0.35) * Vector3(0.0, 0.12, -1.0).normalized()
+	var pos := focus_pos + dir * 1.9
+	var q := PhysicsRayQueryParameters3D.create(focus_pos, pos, 1)
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty():
+		pos = focus_pos + dir * maxf(focus_pos.distance_to(hit.position) - 0.2, 0.7)
+	# Etwas über die Mitte schauen, damit der Hut ganz im Bild ist
+	return Transform3D.IDENTITY.translated(pos).looking_at(focus_pos + Vector3.UP * 0.1, Vector3.UP)
 
 
 ## Kamera hinter dem umgefallenen Blob, Maus dreht um ihn herum, Wände schieben sie heran.

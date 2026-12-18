@@ -55,10 +55,11 @@ Einzeln: `$GODOT --path . -- --host --pos 0,40` und `$GODOT --path . -- --join 1
 - `--event <id>`: Ereignis sofort auslösen (Host/offline), z. B. `--event heat_wave`; ids in `data/events/`
 - `--footprint <0–3>`: Nachbarschaft der Garage sofort auf diese Stufe setzen (Host/offline): Zettel an der Tür, Schilder im Garten, Protest am Bordstein
 - `--minigame server|gpu`: Minigame sofort als Probelauf öffnen; `--minigame-bot <0–1>` lässt einen Bot mit diesem Können spielen
+- `--hat <id>`: Wunschhut (ids in `data/hats/`; gesperrte Hüte setzt der Host nicht), mit `--dummy` trägt ihn auch der Test-Blob; `--wardrobe`: Kleiderschrank am Spiegel sofort öffnen
 
 ## Steuerung
 
-Zu Fuß: WASD, Leertaste springen, Shift rennen, E benutzen/einsteigen (am Rack mit freien Händen: Server ausbauen), F fallen lassen, G umplumpsen, LMB Werkzeug, 1–6 Hotbar, I Steam-Freunde einladen.
+Zu Fuß: WASD, Leertaste springen, Shift rennen, E benutzen/einsteigen (am Rack mit freien Händen: Server ausbauen), F fallen lassen, G umplumpsen, E am Spiegel Farbe und Hut wählen, LMB Werkzeug, 1–6 Hotbar, I Steam-Freunde einladen.
 Im Kombi (Sitz 0 fährt): W/S Gas, Bremse und Rückwärts, A/D lenken, Leertaste Handbremse, R aufrichten, H hupen, V Außenkamera, E aussteigen.
 Minigames (E am Rack mit Server in den Händen bzw. GPU in der Hand): Maus ausrichten, LMB halten schieben/absenken, LMB im grünen Bereich schrauben/einrasten, Q/R Stecker drehen, Esc abbrechen.
 

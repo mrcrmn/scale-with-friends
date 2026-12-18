@@ -12,5 +12,5 @@ windows.release.x86_64 = "res://addons/godotsteam/win64/libgodotsteam.windows.te
 
 [dependencies]
 linux.x86_64 = { "res://addons/godotsteam/linux64/libsteam_api.so": "" }
-macos.universal = { "res://addons/godotsteam/osx/libsteam_api.dylib": "" }
+macos = { "res://addons/godotsteam/osx/libsteam_api.dylib": "" }
 windows.x86_64 = { "res://addons/godotsteam/win64/steam_api64.dll": "" }

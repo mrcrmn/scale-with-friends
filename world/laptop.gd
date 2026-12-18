@@ -303,7 +303,14 @@ func _push_mouse(ev: InputEventMouse) -> void:
 func _input(ev: InputEvent) -> void:
 	if user == null:
 		return
-	if ev.is_action_pressed("pause") or ev.is_action_pressed("interact"):
+	if ev is InputEventKey and viewport.gui_get_focus_owner() is LineEdit:
+		# Beim Tippen gehören alle Tasten dem Feld (auch E); Esc verlässt nur das Feld
+		if ev.is_action_pressed("pause"):
+			viewport.gui_release_focus()
+		else:
+			viewport.push_input(ev)
+		get_viewport().set_input_as_handled()
+	elif ev.is_action_pressed("pause") or ev.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()
 		close()
 	elif ev is InputEventMouse:

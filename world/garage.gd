@@ -15,6 +15,7 @@ var rack: Rack
 var laptop: Laptop
 var door: GarageDoor
 var breaker: BreakerBox
+var mirror: WardrobeMirror
 ## Steckdosenleisten: {"pos" (lokal), "circuit", "led"}
 var strips: Array[Dictionary] = []
 var _lights: Array[OmniLight3D] = []
@@ -61,6 +62,11 @@ func _build_shell() -> void:
 	# Flachdach, minimal schief wie im Art-Style gewünscht
 	var roof := Shapes.static_box(self, Vector3(INNER.x + 0.8, 0.22, INNER.z + 0.9), Vector3(0, h + 0.11, 0.1), Palette.ROOF, 0.08, Vector3(0.015, 0, -0.01))
 	roof.name = "Dach"
+	# Firmenschild auf dem Dach über dem Tor
+	var sign := BrandSign.new()
+	sign.name = "BrandSign"
+	sign.position = Vector3(0, h + 0.22, hz + 0.12)
+	add_child(sign)
 	# Helle Innendecke, damit es drinnen nicht nach Dachpappe aussieht
 	add_child(Shapes.at(Shapes.box(Vector3(INNER.x, 0.03, INNER.z), Color("f6efe6"), 0.01), Vector3(0, h - 0.015, 0)))
 	# Sockelleiste innen als weicher Übergang
@@ -139,6 +145,11 @@ func _build_furniture() -> void:
 	breaker.position = Vector3(hx - 0.06, 1.5, 2.6)
 	breaker.rotation.y = PI * 0.5
 	add_child(breaker)
+	# Spiegel mit Hutablage an der rechten Wand zwischen Rack und Whiteboard
+	mirror = WardrobeMirror.new()
+	mirror.position = Vector3(hx - 0.05, 0.95, -1.45)
+	mirror.rotation.y = PI * 0.5
+	add_child(mirror)
 	_build_satire(bench_pos)
 
 

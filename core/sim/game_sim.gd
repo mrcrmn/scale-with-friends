@@ -54,6 +54,8 @@ var events := WorldEvents.new()
 var staff := Staff.new()
 var orders := OrderBook.new()
 var funding := Funding.new()
+## Firmenname, Modellfamilie, Logo-Farben (Etappe 7)
+var brand := Brand.new()
 var training: TrainingRun = null
 ## Gewählter Sicherungsmodus, gilt auch für die nächsten Läufe
 var save_mode: StringName = &"normal"
@@ -850,14 +852,32 @@ func release_model() -> Dictionary:
 	var q := raw - flaw + release_bonus()
 	var first := not market.released
 	var new_major := not lineup.has(training.major)
-	market.release(training.display_name, q, new_major)
+	var title := brand.model_title(training.display_name)
+	market.release(title, q, new_major)
 	lineup[training.major] = {"minor": training.minor, "quality": raw - flaw}
-	_emit({"type": &"model_released", "model": training.model_id, "name": training.display_name,
-		"quality": q, "first": first, "major": new_major, "flaw": flaw})
+	_emit({"type": &"model_released", "model": training.model_id, "name": title,
+		"quality": q, "first": first, "major": new_major, "flaw": flaw, "company": brand.company})
 	if scandal:
 		market.scandal()
-		_emit({"type": &"release_scandal", "name": training.display_name, "flaw": flaw})
+		_emit({"type": &"release_scandal", "name": title, "flaw": flaw})
 	return {"ok": true, "quality": q, "scandal": scandal}
+
+
+## Firmenauftritt ändern. Neue Modelle heißen danach „<Familie> v1 Base“, alte behalten ihren Namen.
+func set_brand(company: Variant, family: Variant, primary: Variant, secondary: Variant) -> Dictionary:
+	var before := brand.company
+	var r := brand.set_identity(company, family, primary, secondary)
+	if not r.ok:
+		return _fail(r.reason)
+	if brand.company != before:
+		_emit({"type": &"rebrand", "old": before, "name": brand.company})
+	return {"ok": true}
+
+
+## Was Hüte und andere Kleinigkeiten freischaltet (bleibt, einmal erreicht, erreicht).
+func milestone_flags() -> Dictionary:
+	return {&"released": market.released or not lineup.is_empty(), &"seed": funding.seed_done,
+		&"team": staff.size() > 0, &"second_site": sites.rented().size() > 1}
 
 
 ## Prüft den besten Checkpoint auf Ausreißer (kostet Compute, pausiert das Training).
@@ -1074,6 +1094,7 @@ func to_dict() -> Dictionary:
 		"unlocked": _unlocked.keys(), "tech": tech.to_dict(),
 		"lineup": lineup.duplicate(true), "save_mode": save_mode, "rivals": rivals.to_dict(),
 		"sites": sites.to_dict(), "events": events.to_dict(), "gone": _gone.keys(),
+		"brand": brand.to_dict(),
 	}
 
 
@@ -1093,6 +1114,7 @@ func load_dict(d: Dictionary) -> void:
 	staff.load_dict(d.get("staff", {}))
 	orders.load_dict(d.get("orders", {}))
 	funding.load_dict(d.get("funding", {}))
+	brand.load_dict(d.get("brand", {}))
 	var t: Dictionary = d.get("training", {})
 	training = TrainingRun.from_dict(t) if not t.is_empty() else null
 	save_mode = StringName(d.get("save_mode", &"normal"))

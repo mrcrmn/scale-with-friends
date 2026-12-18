@@ -23,6 +23,7 @@ const ResearchApp := preload("res://ui/garagos/apps/research_app.gd")
 const BankApp := preload("res://ui/garagos/apps/bank_app.gd")
 const SitesApp := preload("res://ui/garagos/apps/sites_app.gd")
 const MessagesApp := preload("res://ui/garagos/apps/messages_app.gd")
+const BrandApp := preload("res://ui/garagos/apps/brand_app.gd")
 
 ## id, Icon, Beschriftung, Untertitel, Icon-Farbe, Skript, Feed-App für Badges
 var apps: Array = [
@@ -36,6 +37,7 @@ var apps: Array = [
 	[&"sites", "app-realestate", "Property", "Rent more space, move your racks", UiKit.LILAC_BG, SitesApp, PhoneFeed.SITES],
 	[&"bank", "app-bank", "Bank", "Money in, money out, runway", UiKit.MINT_BG, BankApp, PhoneFeed.BANK],
 	[&"messages", "app-mail", "Messages", "Investors, suppliers, family", UiKit.SKY_BG, MessagesApp, PhoneFeed.MESSAGES],
+	[&"brand", "graphics", "Brand", "Name, logo colors, model family", UiKit.CORAL_BG, BrandApp, &""],
 ]
 
 var app := &"home"
@@ -77,11 +79,16 @@ func _process(delta: float) -> void:
 	_update_topbar()
 	if _since < REFRESH_S and not _dirty:
 		return
-	if hold > 0 or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	if hold > 0 or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or typing():
 		return
 	_since = 0.0
 	_dirty = false
 	_refresh(false)
+
+
+## Tippt gerade jemand in ein Feld? Dann nicht neu aufbauen, sonst ginge der Fokus verloren.
+func typing() -> bool:
+	return get_viewport() != null and get_viewport().gui_get_focus_owner() is LineEdit
 
 
 ## Wechselt die App (mit Klang, Scroll nach oben).

@@ -23,6 +23,7 @@ var carry_strain := 0.0      ## 0..1, zittert bei schwerer Last
 var look_pitch := 0.0        ## Kopfneigung (Augen folgen ein wenig)
 var seated := false          ## im Kombi: keine Lauf- und Hüpfanimation, nur sanftes Mitschwingen
 var ragdoll: BlobRagdoll     ## gesetzt: Aussehen folgt den Physikkörpern
+var hat: StringName          ## id aus data/hats/, leer = ohne Hut
 
 const FOOT_SCALE := Vector3(1.0, 0.55, 1.35)
 
@@ -34,6 +35,8 @@ var _feet: Array[Node3D] = []
 var _pupils: Array[Node3D] = []
 var _arm_rest: Array[Vector3] = []
 var _label: Label3D
+var _antenna: Array[Node3D] = []
+var _first_person := false
 var _squash := Jiggle.new(260.0, 8.0)
 var _lean := Jiggle.new(110.0, 6.5)
 var _prev_pos := Vector3.ZERO
@@ -53,6 +56,38 @@ func _init(c: Color, follow: Node3D) -> void:
 
 
 func _ready() -> void:
+	_build()
+	if target:
+		_prev_pos = target.global_position
+		global_transform = target.global_transform
+
+
+## Neue Farbe oder neuer Hut: Körper neu bauen, Bewegungszustand bleibt.
+func restyle(c: Color, hat_id: StringName) -> void:
+	if c == color and hat_id == hat:
+		return
+	color = c
+	hat = hat_id
+	if _pivot == null:
+		return   # noch nicht im Baum, _ready baut mit den neuen Werten
+	_pivot.free()
+	for f in _feet:
+		f.free()
+	_eyes.clear()
+	_arms.clear()
+	_feet.clear()
+	_pupils.clear()
+	_arm_rest.clear()
+	_antenna.clear()
+	_build()
+	_set_shadow_mode(self, _first_person)
+	if _label:
+		_label.modulate = color.darkened(0.45)
+	if ragdoll == null:
+		_squash.kick(Vector3(0, 2.5, 0))
+
+
+func _build() -> void:
 	_pivot = Node3D.new()
 	add_child(_pivot)
 	_body = Node3D.new()
@@ -99,9 +134,16 @@ func _ready() -> void:
 	stem.position = Vector3(0.05, BODY_Y + BODY_R * SHAPE.y + 0.05, 0.04)
 	stem.rotation = Vector3(0.15, 0, -0.25)
 	_body.add_child(stem)
+	_antenna.append(stem)
 	var bulb := Shapes.sphere(0.045, color.lightened(0.5), 1.2)
 	bulb.position = Vector3(0.08, BODY_Y + BODY_R * SHAPE.y + 0.15, 0.055)
 	_body.add_child(bulb)
+	_antenna.append(bulb)
+	var h := Wardrobe.find(hat)
+	if h:
+		_body.add_child(HatBuilder.build(h))
+		for a in _antenna:
+			a.visible = false
 	# Ärmchen: Drehpunkt an der Schulter, die Kapsel hängt nach unten
 	for side: float in [-1.0, 1.0]:
 		var shoulder := Node3D.new()
@@ -118,9 +160,6 @@ func _ready() -> void:
 		foot.position = Vector3(side * 0.2, 0.06, -0.05)
 		add_child(foot)
 		_feet.append(foot)
-	if target:
-		_prev_pos = target.global_position
-		global_transform = target.global_transform
 
 
 ## Punkt auf der Vorderseite des Bauchs (x seitlich, dy über der Bauchmitte), um `out` nach vorn versetzt.
@@ -142,6 +181,7 @@ func set_name_tag(text: String) -> void:
 
 ## Eigener Blob in First-Person: unsichtbar, wirft aber Schatten.
 func set_first_person(on: bool) -> void:
+	_first_person = on
 	_set_shadow_mode(self, on)
 	if _label:
 		_label.visible = not on

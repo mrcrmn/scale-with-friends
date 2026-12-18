@@ -123,6 +123,21 @@ static func theme() -> Theme:
 	t.set_color("font_color", "TooltipLabel", PAPER)
 	t.set_constant("separation", "HBoxContainer", 8)
 	t.set_constant("separation", "VBoxContainer", 8)
+	# Eingabefelder: cremefarben, beim Tippen weiß mit Koralle-Rand
+	var field := box(CREAM, 12, 2, INK, 0, 12)
+	field.content_margin_top = 10
+	field.content_margin_bottom = 10
+	t.set_stylebox("normal", "LineEdit", field)
+	var focus := box(PAPER, 12, 3, CORAL, 0, 12)
+	focus.content_margin_top = 10
+	focus.content_margin_bottom = 10
+	t.set_stylebox("focus", "LineEdit", focus)
+	t.set_stylebox("read_only", "LineEdit", box(SAND, 12, 2, SOFT, 0, 12))
+	t.set_color("font_color", "LineEdit", INK)
+	t.set_color("font_placeholder_color", "LineEdit", Color(SOFT, 0.7))
+	t.set_color("caret_color", "LineEdit", CORAL)
+	t.set_color("selection_color", "LineEdit", Color(LILAC, 0.6))
+	t.set_font_size("font_size", "LineEdit", 18)
 	_theme = t
 	return t
 

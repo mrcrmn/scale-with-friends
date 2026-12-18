@@ -85,6 +85,7 @@ static func build(sim: GameSim) -> Dictionary:
 		devices.append({"uid": int(dev.uid), "kind": dev.kind, "circuit": int(dev.circuit), "powered": bool(dev.powered)})
 	return {
 		"stats": sim.stats(),
+		"brand": sim.brand.to_dict(),
 		"rivals": sim.rivals_public(),
 		"catalog": catalog,
 		"orders": orders,

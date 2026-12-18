@@ -26,6 +26,38 @@ static func _t(key: String) -> String:
 	return Fmt.t(key)
 
 
+## Firmenauftritt aus dem Snapshot (leer = Standard)
+static func _brand(snap: Dictionary) -> Dictionary:
+	return snap.get("brand", {})
+
+
+## Modellname mit Familie davor, etwa „Blob v1 Base“
+static func _model_title(snap: Dictionary, version_name: String) -> String:
+	var fam := String(_brand(snap).get("family", Brand.DEFAULT_FAMILY))
+	return "%s %s" % [fam, version_name] if version_name != "" else fam
+
+
+# --- Firmenauftritt (Brand-App) ---------------------------------------------------------
+
+## Aktueller Auftritt plus Beispiele, wie er in der Welt auftaucht.
+static func brand(snap: Dictionary) -> Dictionary:
+	var b := Brand.new()
+	b.load_dict(_brand(snap))
+	var next := ""
+	for m: Dictionary in snap.get("models", []):
+		if bool(m.get("available", false)):
+			next = String(m.get("name", ""))
+			break
+	var st := _stats(snap)
+	return {
+		"company": b.company, "family": b.family, "primary": b.primary, "secondary": b.secondary,
+		"initials": b.initials(), "ink": b.ink_on_primary(),
+		"colors": Brand.COLORS, "max_name": Brand.MAX_NAME, "max_family": Brand.MAX_FAMILY,
+		"next_model": b.model_title(next if next != "" else "v1 Base"),
+		"live_model": String(st.get("model", "")) if bool(st.get("released", false)) else "",
+	}
+
+
 static func _stats(snap: Dictionary) -> Dictionary:
 	return snap.get("stats", {})
 
@@ -191,7 +223,7 @@ static func training(snap: Dictionary) -> Dictionary:
 		var q := _t("Up to Q%d") % roundi(float(m.max_quality))
 		if int(m.get("minor", 0)) > 0:
 			q = _t("Q%d → Q%d") % [roundi(float(m.base_quality)), roundi(float(m.max_quality))]
-		models.append({"id": m.id, "name": m.name, "max_quality_text": q,
+		models.append({"id": m.id, "name": _model_title(snap, String(m.name)), "max_quality_text": q,
 			"cost_text": _t("%s CE·h") % Fmt.count(float(m.budget_ce_h)), "can_start": not running and available,
 			"available": available, "lock_text": lock, "minor": int(m.get("minor", 0)),
 			"tooltip": lock if not available else (_t("A training run is already going") if running else "")})
@@ -234,7 +266,7 @@ static func training(snap: Dictionary) -> Dictionary:
 	if evaluating and frac < 1.0:
 		eta_text = _t("Paused · evaluating")
 	return {
-		"active": true, "name": run.name, "running": running, "fraction": frac,
+		"active": true, "name": _model_title(snap, String(run.name)), "running": running, "fraction": frac,
 		"percent_text": Fmt.percent(frac),
 		"eta_text": eta_text,
 		"checkpoints": run.get("checkpoints", []),
@@ -718,7 +750,7 @@ static func market(snap: Dictionary) -> Dictionary:
 			"share": float(r.get("share", 0.0)), "mine": false})
 	var released := bool(st.get("released", false))
 	var share := float(rv.get("share", 0.0))
-	rows.append({"name": _t("You"), "model": String(st.get("model", "")) if released else _t("Not released"),
+	rows.append({"name": String(_brand(snap).get("company", _t("You"))), "model": String(st.get("model", "")) if released else _t("Not released"),
 		"quality": float(st.get("quality", 0.0)) if released else -1.0,
 		"sub_text": Fmt.price(float(st.get("sub_price", 0.0))), "api_text": Fmt.price(float(st.get("api_price", 0.0))),
 		"share": share, "mine": true})

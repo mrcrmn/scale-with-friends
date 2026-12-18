@@ -25,6 +25,10 @@ static func build(k: Kombi) -> void:
 	body.name = "Body"
 	k.add_child(body)
 	_shell(body)
+	var sign := BrandSign.new()
+	sign.name = "BrandSign"
+	sign.kind = BrandSign.Kind.CAR
+	body.add_child(sign)
 	_cabin(k, body)
 	_wheels(k)
 

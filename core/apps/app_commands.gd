@@ -20,10 +20,11 @@ const SET_SAVE_MODE := &"set_save_mode"
 const EVALUATE_MODEL := &"evaluate_model"
 const RENT_SITE := &"rent_site"
 const SPONSOR_PARTY := &"sponsor_party"
+const SET_BRAND := &"set_brand"
 
 const ALL: Array[StringName] = [ORDER, RETURN_ORDER, START_TRAINING, RELEASE_MODEL, SET_PRICES,
 	SET_FREE_TIER, SET_ALLOCATION, HIRE, ACCEPT_OFFER, DECLINE_OFFER, SET_RESEARCH,
-	SET_SAVE_MODE, EVALUATE_MODEL, RENT_SITE, SPONSOR_PARTY]
+	SET_SAVE_MODE, EVALUATE_MODEL, RENT_SITE, SPONSOR_PARTY, SET_BRAND]
 
 const MAX_QTY := 10
 
@@ -93,6 +94,11 @@ static func sponsor_party(site_id: StringName) -> Dictionary:
 	return {"cmd": SPONSOR_PARTY, "site": site_id}
 
 
+## Firmenname, Modellfamilie und die beiden Logo-Farben (Indizes in Brand.COLORS).
+static func set_brand(company: String, family: String, primary: int, secondary: int) -> Dictionary:
+	return {"cmd": SET_BRAND, "company": company, "family": family, "primary": primary, "secondary": secondary}
+
+
 ## Prüft einen (womöglich fremden) Befehl und bringt ihn in Form.
 ## Gibt {} zurück, wenn er unbrauchbar ist. Wirft nie: Netzdaten können alles enthalten.
 static func sanitize(raw: Variant) -> Dictionary:
@@ -141,6 +147,12 @@ static func sanitize(raw: Variant) -> Dictionary:
 			return rent_site(StringName(d.site)) if _is_id(d.get("site")) else {}
 		SPONSOR_PARTY:
 			return sponsor_party(StringName(d.site)) if _is_id(d.get("site")) else {}
+		SET_BRAND:
+			if not _is_num(d.get("primary")) or not _is_num(d.get("secondary")):
+				return {}
+			# Texte nur grob kürzen; was erlaubt ist, entscheidet Brand.set_identity
+			return set_brand(Brand.clean(d.get("company"), Brand.MAX_NAME), Brand.clean(d.get("family"), Brand.MAX_FAMILY),
+				int(d.primary), int(d.secondary))
 	return {"cmd": c}
 
 
@@ -193,4 +205,6 @@ static func apply(sim: GameSim, raw: Variant) -> Dictionary:
 			return sim.rent_site(c.site)
 		SPONSOR_PARTY:
 			return sim.sponsor_party(c.site)
+		SET_BRAND:
+			return sim.set_brand(c.company, c.family, c.primary, c.secondary)
 	return {"ok": false, "reason": "Unknown command"}
