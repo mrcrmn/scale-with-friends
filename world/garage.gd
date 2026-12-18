@@ -27,6 +27,7 @@ func _ready() -> void:
 	_build_lights()
 	_build_furniture()
 	_build_house()
+	add_child(Neighbors.new())
 	rack = Rack.new()
 	rack.name = "Rack1"
 	rack.site = SITE

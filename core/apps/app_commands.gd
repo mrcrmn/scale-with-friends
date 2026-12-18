@@ -19,10 +19,11 @@ const SET_RESEARCH := &"set_research"
 const SET_SAVE_MODE := &"set_save_mode"
 const EVALUATE_MODEL := &"evaluate_model"
 const RENT_SITE := &"rent_site"
+const SPONSOR_PARTY := &"sponsor_party"
 
 const ALL: Array[StringName] = [ORDER, RETURN_ORDER, START_TRAINING, RELEASE_MODEL, SET_PRICES,
 	SET_FREE_TIER, SET_ALLOCATION, HIRE, ACCEPT_OFFER, DECLINE_OFFER, SET_RESEARCH,
-	SET_SAVE_MODE, EVALUATE_MODEL, RENT_SITE]
+	SET_SAVE_MODE, EVALUATE_MODEL, RENT_SITE, SPONSOR_PARTY]
 
 const MAX_QTY := 10
 
@@ -87,6 +88,11 @@ static func rent_site(site_id: StringName) -> Dictionary:
 	return {"cmd": RENT_SITE, "site": site_id}
 
 
+## Straßenfest für die Nachbarn eines Standorts sponsern.
+static func sponsor_party(site_id: StringName) -> Dictionary:
+	return {"cmd": SPONSOR_PARTY, "site": site_id}
+
+
 ## Prüft einen (womöglich fremden) Befehl und bringt ihn in Form.
 ## Gibt {} zurück, wenn er unbrauchbar ist. Wirft nie: Netzdaten können alles enthalten.
 static func sanitize(raw: Variant) -> Dictionary:
@@ -133,6 +139,8 @@ static func sanitize(raw: Variant) -> Dictionary:
 			return set_save_mode(StringName(mode))
 		RENT_SITE:
 			return rent_site(StringName(d.site)) if _is_id(d.get("site")) else {}
+		SPONSOR_PARTY:
+			return sponsor_party(StringName(d.site)) if _is_id(d.get("site")) else {}
 	return {"cmd": c}
 
 
@@ -183,4 +191,6 @@ static func apply(sim: GameSim, raw: Variant) -> Dictionary:
 			return sim.evaluate_model()
 		RENT_SITE:
 			return sim.rent_site(c.site)
+		SPONSOR_PARTY:
+			return sim.sponsor_party(c.site)
 	return {"ok": false, "reason": "Unknown command"}

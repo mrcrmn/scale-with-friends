@@ -39,3 +39,5 @@ k_walls = 2.0
 k_door = 4.0
 heat_capacity = 3.0
 backup_power = true
+neighbor_sensitivity = 0.12
+party_cost = 9000.0

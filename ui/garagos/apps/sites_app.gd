@@ -60,6 +60,7 @@ static func _site(os: Control, s: Dictionary) -> Control:
 		tags.add_child(UiKit.tag(s.gpus_text, &"cream", "gpu"))
 		tags.add_child(UiKit.tag(s.door_text, &"cream"))
 		v.add_child(tags)
+		v.add_child(_neighbors(os, s))
 	elif s.can_rent:
 		var b := UiKit.button(Fmt.t("Rent it"), &"ok", "check", 44)
 		b.disabled = not s.affordable
@@ -77,3 +78,30 @@ static func _line(caption: String, value: String) -> Control:
 	h.add_child(UiKit.hspace())
 	h.add_child(UiKit.mono(value, 15))
 	return h
+
+
+## Nachbarschaft: Zustimmung als Balken, Stimmung als Schild, dazu das Straßenfest.
+static func _neighbors(os: Control, s: Dictionary) -> Control:
+	var v := UiKit.vbox(8)
+	v.add_child(UiKit.rule())
+	var row := UiKit.hbox(8)
+	row.add_child(UiKit.caps(Fmt.t("Neighbors")))
+	var acc := float(s.acceptance)
+	var bar := UiKit.bar(acc, UiKit.ALARM if acc < 0.3 else (UiKit.BUTTER if acc < 0.6 else UiKit.MINT), 10)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(bar)
+	row.add_child(UiKit.mono(s.acceptance_text, 13))
+	v.add_child(row)
+	var tag := UiKit.tag(s.mood_text, UiKit.level_tone(s.mood_level), "neighbor-complaint")
+	tag.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	v.add_child(tag)
+	var b := UiKit.button(s.party_text, &"lilac", "users", 40)
+	b.disabled = not s.can_party or not s.party_affordable
+	b.tooltip_text = s.party_hint if not s.can_party else ("" if s.party_affordable else Fmt.t("Not enough money"))
+	var id: StringName = s.id
+	b.pressed.connect(func() -> void: os.run(AppCommands.sponsor_party(id), Fmt.t("Party's on! The neighbors love a bouncy castle.")))
+	v.add_child(b)
+	if s.party_hint != "":
+		v.add_child(UiKit.caps(s.party_hint))
+	return v

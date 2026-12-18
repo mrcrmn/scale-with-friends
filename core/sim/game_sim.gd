@@ -229,6 +229,7 @@ func _substep(dt: float) -> void:
 		elif was_critical and not cool.critical:
 			_emit({"type": &"cooled_down", "temp": cool.temp, "site": s.id, "site_name": s.name})
 		kwh += (s.grid as PowerGrid).total_kw * dt * ECON_SCALE
+		_step_footprint(s, dt)
 	ledger.book(-kwh * power_price(), &"strom", "Electricity", time_h)
 	ledger.book(-sites.rent_per_hour() * dt * ECON_SCALE, &"miete", "Rent", time_h)
 
@@ -738,6 +739,50 @@ func rent_site(id: StringName) -> Dictionary:
 	return {"ok": true}
 
 
+## Nachbarschaft: Lärm und Strom des Standorts bewegen seinen Fußabdruck; ein Stufenwechsel
+## wird zur Meldung (Zettel, Schilder, Protest – oder wieder Ruhe).
+func _step_footprint(s: Dictionary, dt: float) -> void:
+	var fp: Footprint = s.footprint
+	var cool: Cooling = s.cooling
+	var before := fp.stage
+	var inputs := {"fans": cool.fans, "acs": cool.ac_units, "it_kw": pool.it_kw(s.id),
+		"power_kw": (s.grid as PowerGrid).total_kw, "door_open": cool.door_open, "hour": clock.hours}
+	if fp.step(dt, inputs):
+		_emit({"type": &"neighbors", "site": s.id, "site_name": s.name, "stage": fp.stage, "up": fp.stage > before,
+			"main": s.id == sites.resolve(&"")})
+
+
+## Straßenfest am Standort sponsern: kostet sofort, bringt ein paar Tage Wohlwollen.
+func sponsor_party(id: StringName) -> Dictionary:
+	var s := sites.get_site(sites.resolve(id))
+	if s.is_empty() or not s.rented:
+		return _fail("Unknown site")
+	var fp: Footprint = s.footprint
+	if not fp.can_party(time_h):
+		return _fail("The neighbors are still recovering from the last party")
+	var cost := float(s.party_cost)
+	if not ledger.spend(cost, &"gemeinde", "Street party: %s" % s.name, time_h):
+		return _fail("Not enough money")
+	var before := fp.stage
+	fp.sponsor_party(time_h)
+	_emit({"type": &"street_party", "site": s.id, "site_name": s.name, "cost": cost, "stage": fp.stage, "before": before,
+		"main": s.id == sites.resolve(&"")})
+	return {"ok": true}
+
+
+## Debug (--footprint): Nachbarschaft eines Standorts sofort auf eine Stufe setzen.
+func force_footprint(stage: int, id: StringName = &"") -> void:
+	var s := sites.get_site(sites.resolve(id))
+	if s.is_empty():
+		return
+	var fp: Footprint = s.footprint
+	var before := fp.stage
+	fp.force_stage(stage)
+	if fp.stage != before:
+		_emit({"type": &"neighbors", "site": s.id, "site_name": s.name, "stage": fp.stage, "up": fp.stage > before,
+			"main": s.id == sites.resolve(&"")})
+
+
 ## Öffentlicher Stand der Standorte (für Snapshot, Apps und Welt).
 func sites_public() -> Array:
 	var out: Array = []
@@ -750,13 +795,16 @@ func sites_public() -> Array:
 		for ci: Dictionary in g.circuits:
 			tripped += 1 if ci.tripped else 0
 		var n := pool.site_counts(id)
+		var fp: Footprint = s.footprint
 		out.append({"id": id, "name": s.name, "tier": int(s.tier), "rented": bool(s.rented),
 			"available": SiteRoster.is_unlocked(s, flags), "unlock": s.unlock,
 			"rent_month": float(s.rent_month), "deposit": float(s.deposit), "racks": int(s.racks),
 			"circuits": g.circuits.size(), "circuit_kw": g.circuit_kw, "site_kw": g.site_kw,
 			"power_kw": g.total_kw, "tripped": tripped, "main_tripped": g.main_tripped,
 			"temp": c.temp, "throttle": c.throttle_factor(), "critical": c.critical, "door_open": c.door_open,
-			"ce": float(s.ce), "gpus": int(n.gpus), "servers": int(n.servers)})
+			"ce": float(s.ce), "gpus": int(n.gpus), "servers": int(n.servers),
+			"neighbors": fp.stage, "acceptance": fp.acceptance(), "noise": fp.noise, "goodwill": fp.goodwill,
+			"party_cost": float(s.party_cost), "party_in_h": maxf(0.0, fp.party_ready_h - time_h)})
 	return out
 
 

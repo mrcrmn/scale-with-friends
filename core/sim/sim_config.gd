@@ -81,6 +81,7 @@ static func site_dict(s: SiteData) -> Dictionary:
 		"deposit": s.deposit, "unlock": s.unlock, "racks": s.racks, "circuits": s.circuits,
 		"circuit_kw": s.circuit_kw, "site_kw": s.site_kw, "k_walls": s.k_walls,
 		"k_door": s.k_door, "heat_capacity": s.heat_capacity, "backup_power": s.backup_power,
+		"neighbor_sensitivity": s.neighbor_sensitivity, "party_cost": s.party_cost,
 	}
 
 

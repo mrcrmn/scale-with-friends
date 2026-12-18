@@ -271,6 +271,10 @@ const UNLOCK_TEXT := {&"seed": "Close the seed round first"}
 # --- Standorte ------------------------------------------------------------------------
 
 ## Standorte für die Immobilien-App: gemietet, zu haben oder noch gesperrt.
+## Stimmung der Nachbarschaft je Fußabdruck-Stufe
+const NEIGHBOR_TEXT := ["Quiet street", "A note on the door", "Signs in the gardens", "Protest outside"]
+
+
 static func sites(snap: Dictionary) -> Dictionary:
 	var rows: Array = []
 	var avail := float(_stats(snap).get("available", 0.0))
@@ -313,6 +317,19 @@ static func sites(snap: Dictionary) -> Dictionary:
 			"affordable": avail >= deposit,
 			"can_rent": state == &"available",
 		})
+		var stage := clampi(int(s.get("neighbors", 0)), 0, NEIGHBOR_TEXT.size() - 1)
+		var cost := float(s.get("party_cost", 0.0))
+		var wait := float(s.get("party_in_h", 0.0))
+		var row: Dictionary = rows[-1]
+		row.neighbors = stage
+		row.mood_text = _t(NEIGHBOR_TEXT[stage])
+		row.mood_level = [OK, OK, WARN, ALERT][stage]
+		row.acceptance = clampf(float(s.get("acceptance", 1.0)), 0.0, 1.0)
+		row.acceptance_text = "%d%%" % roundi(float(row.acceptance) * 100.0)
+		row.party_text = _t("Sponsor the street party · %s") % Fmt.money(cost)
+		row.party_affordable = avail >= cost
+		row.can_party = is_rented and wait <= 0.0
+		row.party_hint = _t("Next party in %s") % Fmt.duration(wait) if wait > 0.0 else ""
 	return {"rows": rows, "rented": rented,
 		"pool_text": _t("All rented sites share one compute pool over fiber."),
 		"move_text": _t("Load servers into the car, drive them over and rack them in. E on a rack with free hands takes a server out.")}
@@ -495,9 +512,9 @@ static func _effect(m: Dictionary) -> String:
 ## Buchungskategorien des Ledgers für die Bank-App
 const CATEGORY_TEXT := {&"abo": "Subscriptions", &"api": "API", &"strom": "Power", &"gehalt": "Salary",
 	&"zinsen": "Interest", &"einkauf": "Hardware", &"finanzierung": "Funding", &"start": "Savings",
-	&"miete": "Rent", &"kaution": "Deposit", &"gutschrift": "Credits"}
+	&"miete": "Rent", &"kaution": "Deposit", &"gutschrift": "Credits", &"gemeinde": "Community"}
 const CATEGORY_TONE := {&"abo": &"ok", &"api": &"ok", &"strom": &"warn", &"gehalt": &"lilac",
-	&"zinsen": &"alarm", &"einkauf": &"info", &"finanzierung": &"ok", &"miete": &"warn", &"kaution": &"info", &"gutschrift": &"alarm"}
+	&"zinsen": &"alarm", &"einkauf": &"info", &"finanzierung": &"ok", &"miete": &"warn", &"kaution": &"info", &"gutschrift": &"alarm", &"gemeinde": &"lilac"}
 
 
 static func bank(snap: Dictionary) -> Dictionary:

@@ -69,6 +69,23 @@ const SCANDALS := [
 const SUPPLIER := "Compuzon Support"
 const REPORTER := "Byte Gazette"
 const REALTOR := "Brick & Mortgage Lettings"
+## Nachbarin aus dem Haus nebenan und die Lokalzeitung (Fußabdruck)
+const NEIGHBOR := "Doris (No. 42)"
+const LOCAL_PAPER := "Cul-de-Sac Courier"
+
+## Je Fußabdruck-Stufe beim Anstieg: [Schlagzeile, Text mit %s = Standort, Nachricht der Nachbarin]
+const NEIGHBOR_UP := [
+	[],
+	["Startup in a garage, neighbors \"curious\"",
+		"A friendly note is taped next to the door of %s. It mentions \"the humming\" three times.",
+		"Hello! Just wondering what the humming is. My cat hasn't slept since Tuesday. Warm regards, Doris"],
+	["\"My kid dreams in 50 Hz\"",
+		"Neighbors put up signs near %s. Acceptance is dropping.",
+		"Doris again. The street has a group chat now. You are the only topic."],
+	["Residents protest outside %s",
+		"A small crowd with homemade signs. They brought a thermos. They plan to stay.",
+		"We're outside. Bring earplugs or come talk. We have tea. Doris"],
+]
 
 var items: Array = []
 ## contact → {"name", "role", "messages": [...], "unread": int}
@@ -275,6 +292,26 @@ func from_event(e: Dictionary) -> Dictionary:
 				return {}
 			return _n(t, StringName(e.get("app", NEWS)), _t("Over: %s") % _t(String(e.get("name", ""))),
 				_t(String(e.end_text)), GOOD, false)
+		&"neighbors":
+			var stage := clampi(int(e.get("stage", 0)), 0, NEIGHBOR_UP.size() - 1)
+			var site_name := _t(String(e.get("site_name", "")))
+			if bool(e.get("up", true)) and stage > 0:
+				var up: Array = NEIGHBOR_UP[stage]
+				if bool(e.get("main", true)):
+					_message(NEIGHBOR, _t("Neighbor"), t, _t(up[2]))
+				return _n(t, NEWS, _t(LOCAL_PAPER) + ": " + _fill(_t(up[0]), site_name),
+					_fill(_t(up[1]), site_name), [INFO, INFO, WARN, ALERT][stage])
+			if stage == 0:
+				return _n(t, NEWS, _t(LOCAL_PAPER) + ": " + _t("Quiet returns"),
+					_t("The signs near %s are gone. Someone even waved.") % site_name, GOOD, false)
+			return _n(t, NEWS, _t(LOCAL_PAPER) + ": " + _t("Neighbors \"cautiously calmer\""),
+				_t("Things settle down a little around %s. The signs stay, for now.") % site_name, GOOD, false)
+		&"street_party":
+			if bool(e.get("main", true)):
+				_message(NEIGHBOR, _t("Neighbor"), t, _t("Lovely party! The bouncy castle was a nice touch. The humming is still there, though."))
+			return _n(t, NEWS, _t(LOCAL_PAPER) + ": " + _t("Local tech firm sponsors street party"),
+				_t("Free sausages, a bouncy castle and a speech about \"community\". Cost: %s. The goodwill lasts a few days.")
+				% Fmt.money(float(e.get("cost", 0.0))), GOOD)
 		&"blackout":
 			var hit: Array = e.get("sites", [])
 			if hit.is_empty():
@@ -353,6 +390,11 @@ func _add(n: Dictionary) -> Dictionary:
 
 
 ## Neue Chat-Nachricht; legt den Verlauf bei Bedarf an.
+## Setzt den Standort ein, wenn der Text einen Platzhalter hat.
+static func _fill(text: String, site_name: String) -> String:
+	return text % site_name if text.contains("%s") else text
+
+
 func _message(contact: String, role: String, t: float, text: String, mine := false) -> void:
 	if not threads.has(contact):
 		threads[contact] = {"name": contact, "role": role, "messages": [], "unread": 0}

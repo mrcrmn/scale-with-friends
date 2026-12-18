@@ -178,3 +178,44 @@ func test_konferenz_kandidatin_schreibt_anders() -> void:
 	var c := {"id": &"noor", "name": "Noor", "role": &"researcher", "salary": 4200.0}
 	f.push_events([{"type": &"candidate_available", "candidate": c, "conference": true, "t": 80.0}])
 	assert_string_contains(f.threads["Noor"].messages[0].text, "Neural Nonsense Summit")
+
+
+# --- Nachbarschaft ------------------------------------------------------------------------
+
+func test_nachbarn_eskalieren_in_der_lokalzeitung() -> void:
+	var f := PhoneFeed.new()
+	var levels := []
+	for stage in [1, 2, 3]:
+		var n := f.push_events([{"type": &"neighbors", "site": &"garage", "site_name": "Suburban garage",
+			"stage": stage, "up": true, "main": true, "t": float(stage)}])
+		assert_eq(n.size(), 1)
+		assert_eq(n[0].app, PhoneFeed.NEWS)
+		assert_string_contains(n[0].title, PhoneFeed.LOCAL_PAPER)
+		assert_false(n[0].title.contains("%s") or n[0].body.contains("%s"), "Platzhalter gefüllt")
+		levels.append(n[0].level)
+	assert_eq(levels, [PhoneFeed.INFO, PhoneFeed.WARN, PhoneFeed.ALERT])
+	assert_eq(f.unread_messages(), 3, "Doris schreibt bei jeder Stufe")
+
+
+func test_nachbarn_beruhigen_sich() -> void:
+	var f := PhoneFeed.new()
+	var n := f.push_events([{"type": &"neighbors", "site": &"garage", "site_name": "Suburban garage",
+		"stage": 0, "up": false, "main": true, "t": 1.0}])
+	assert_eq(n[0].level, PhoneFeed.GOOD)
+	assert_eq(f.unread_messages(), 0)
+
+
+func test_halle_ohne_nachbarin() -> void:
+	var f := PhoneFeed.new()
+	f.push_events([{"type": &"neighbors", "site": &"hall", "site_name": "Business park hall",
+		"stage": 1, "up": true, "main": false, "t": 1.0}])
+	assert_eq(f.unread_messages(), 0, "Doris wohnt neben der Garage")
+
+
+func test_strassenfest() -> void:
+	var f := PhoneFeed.new()
+	var n := f.push_events([{"type": &"street_party", "site": &"garage", "site_name": "Suburban garage",
+		"cost": 1500.0, "stage": 1, "before": 2, "main": true, "t": 1.0}])
+	assert_eq(n[0].level, PhoneFeed.GOOD)
+	assert_string_contains(n[0].body, "1,500")
+	assert_eq(f.unread_messages(), 1)

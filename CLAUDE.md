@@ -53,6 +53,7 @@ Einzeln: `$GODOT --path . -- --host --pos 0,40` und `$GODOT --path . -- --join 1
 - `--load <name>`: Spielstand aus `user://saves/<name>.json` laden (Host/offline); `--save <name>`: in diesen Spielstand speichern. Der Host speichert automatisch bei jedem neuen Spieltag und beim Schließen des Fensters, im Smoke- und Ablauf-Test nur mit `--save`. Namen mit `_` vorn (z. B. `_check` aus `tools/check.sh`) erscheinen nicht im Menü.
 - `--laptop [app]`: GaragOS auf der Werkbank sofort öffnen, `--scroll <px>` rollt die App nach unten; `--phone [app]`: Telefon sofort zücken (z. B. `--phone news`)
 - `--event <id>`: Ereignis sofort auslösen (Host/offline), z. B. `--event heat_wave`; ids in `data/events/`
+- `--footprint <0–3>`: Nachbarschaft der Garage sofort auf diese Stufe setzen (Host/offline): Zettel an der Tür, Schilder im Garten, Protest am Bordstein
 - `--minigame server|gpu`: Minigame sofort als Probelauf öffnen; `--minigame-bot <0–1>` lässt einen Bot mit diesem Können spielen
 
 ## Steuerung

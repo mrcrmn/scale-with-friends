@@ -41,6 +41,8 @@ func _ready() -> void:
 		var r := Game.sim.force_event(StringName(Args.event))
 		if not bool(r.get("ok", false)):
 			push_warning("--event %s: %s" % [Args.event, r.get("reason", "?")])
+	if multiplayer.is_server() and Args.footprint >= 0 and Game.sim:
+		Game.sim.force_footprint(Args.footprint)
 	var saved_world: Dictionary = save.get("world", {})
 	sync = WorldSync.new(self)
 	add_child(sync)

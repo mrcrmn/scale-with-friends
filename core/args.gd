@@ -27,6 +27,7 @@ var minigame := &""        ## --minigame server|gpu: Minigame sofort öffnen (zu
 var laptop := ""           ## --laptop [app]: GaragOS auf der Werkbank sofort öffnen (ohne app: "1")
 var phone := ""            ## --phone [app]: Telefon sofort zücken (ohne app: Startseite)
 var event := ""            ## --event <id>: dieses Ereignis sofort auslösen (Host/offline, zum Prüfen)
+var footprint := -1        ## --footprint <0–3>: Nachbarschaft der Garage sofort auf diese Stufe setzen (Host/offline)
 var scroll := 0            ## --scroll px: geöffnete Laptop-App so weit nach unten rollen (Screenshots)
 var minigame_bot := -1.0   ## --minigame-bot s: ein Bot mit Können s (0–1) spielt es
 var spawn := Vector4(INF, 0, 0, 0)   ## --spawn x,y,z[,yaw]: Startpunkt zum Testen (yaw in Grad)
@@ -110,6 +111,9 @@ func _init() -> void:
 				i += 1
 			"--event":
 				event = v
+				i += 1
+			"--footprint":
+				footprint = clampi(int(v), 0, Footprint.STAGES)
 				i += 1
 			"--phone":
 				phone = "home"

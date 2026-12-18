@@ -87,3 +87,15 @@ func test_standort_mieten() -> void:
 	assert_true(AppCommands.apply(s, cmd).ok)
 	assert_eq(s.site_tier, 2)
 	assert_false(AppCommands.apply(s, AppCommands.rent_site(&"nowhere")).ok)
+
+
+func test_strassenfest_sponsern() -> void:
+	var s := GameSim.new(Fixture.config_with_hall())
+	assert_true(AppCommands.sanitize({"cmd": "sponsor_party", "site": []}).is_empty())
+	assert_true(AppCommands.sanitize({"cmd": "sponsor_party"}).is_empty())
+	var cmd := AppCommands.sanitize(bytes_to_var(var_to_bytes({"cmd": "sponsor_party", "site": "garage"})))
+	assert_eq(cmd.cmd, AppCommands.SPONSOR_PARTY)
+	var cash := s.ledger.cash
+	assert_true(AppCommands.apply(s, cmd).ok)
+	assert_lt(s.ledger.cash, cash)
+	assert_false(AppCommands.apply(s, cmd).ok, "gleich noch eins geht nicht")

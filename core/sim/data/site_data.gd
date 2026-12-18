@@ -32,3 +32,6 @@ extends Resource
 @export var heat_capacity := 0.35
 ## USV oder Generator: ein Netzausfall lässt die Hauptsicherung hier nicht fallen
 @export var backup_power := false
+## Nachbarschaft: wie empfindlich sie auf Lärm und Strom reagiert (Fußabdruck) und was ein Straßenfest kostet
+@export var neighbor_sensitivity := 1.0
+@export var party_cost := 1500.0

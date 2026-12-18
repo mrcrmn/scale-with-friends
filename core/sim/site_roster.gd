@@ -8,6 +8,7 @@ extends RefCounted
 ##   "id", "name", "tier", "rent_month" (€ pro Spieltag = Geschäftsmonat), "deposit",
 ##   "unlock" (&"" sofort, &"seed" nach der Seed-Runde), "racks", "rented", "announced",
 ##   "grid" (PowerGrid), "cooling" (Cooling), "ce" (zuletzt berechnete Rechenleistung)
+##   "footprint" (Footprint, Nachbarschaft), "party_cost" (€ für ein Straßenfest)
 
 ## Ein Spieltag ist ein Geschäftsmonat (siehe GameSim.ECON_SCALE): Monatsmiete / 720 h
 const HOURS_PER_MONTH := 720.0
@@ -33,6 +34,8 @@ func add(cfg: Dictionary, rented := false) -> Dictionary:
 		"grid": PowerGrid.new(int(cfg.get("circuits", 3)), float(cfg.get("circuit_kw", PowerGrid.CIRCUIT_KW)),
 			float(cfg.get("site_kw", PowerGrid.SITE_KW))),
 		"cooling": cooling,
+		"footprint": Footprint.new(float(cfg.get("neighbor_sensitivity", 1.0))),
+		"party_cost": float(cfg.get("party_cost", 1500.0)),
 	}
 	sites[id] = s
 	if not order.has(id):
@@ -130,7 +133,8 @@ func to_dict() -> Dictionary:
 	for id: StringName in order:
 		var s: Dictionary = sites[id]
 		out[String(id)] = {"rented": s.rented, "announced": s.announced,
-			"grid": (s.grid as PowerGrid).to_dict(), "cooling": (s.cooling as Cooling).to_dict()}
+			"grid": (s.grid as PowerGrid).to_dict(), "cooling": (s.cooling as Cooling).to_dict(),
+			"footprint": (s.footprint as Footprint).to_dict()}
 	return out
 
 
@@ -145,3 +149,4 @@ func load_dict(d: Dictionary) -> void:
 		s.announced = bool(e.get("announced", s.rented))
 		(s.grid as PowerGrid).load_dict(e.get("grid", {}))
 		(s.cooling as Cooling).load_dict(e.get("cooling", {}))
+		(s.footprint as Footprint).load_dict(e.get("footprint", {}))

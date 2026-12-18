@@ -283,3 +283,28 @@ func test_laufende_ereignisse_und_regulierung() -> void:
 	assert_eq(ev[0].tone, &"warn")
 	assert_string_contains(ev[0].left_text, "left")
 	assert_eq(AppViews.status(snap).events.size(), 1)
+
+
+func test_nachbarschaft_in_der_standortkarte() -> void:
+	var c := Fixture.config_with_hall()
+	c.cash = 50000.0
+	var s := GameSim.new(c)
+	var g: Dictionary = AppViews.sites(AppSnapshot.build(s)).rows[0]
+	assert_eq(g.neighbors, 0)
+	assert_eq(g.mood_level, &"ok")
+	assert_true(g.can_party)
+	assert_true(g.party_affordable)
+	assert_string_contains(g.party_text, "1,500")
+	assert_eq(g.party_hint, "")
+	s.force_footprint(3)
+	g = AppViews.sites(AppSnapshot.build(s)).rows[0]
+	assert_eq(g.mood_level, &"alert")
+	assert_eq(g.mood_text, "Protest outside")
+	assert_lt(float(g.acceptance), 0.5)
+	assert_true(s.sponsor_party(&"garage").ok)
+	g = AppViews.sites(AppSnapshot.build(s)).rows[0]
+	assert_false(g.can_party, "Pause nach dem Fest")
+	assert_string_contains(g.party_hint, "Next party in")
+	assert_false(AppViews.sites(AppSnapshot.build(s)).rows[1].can_party, "nicht gemietet")
+	var cats: Array = AppViews.CATEGORY_TEXT.keys()
+	assert_has(cats, &"gemeinde")
