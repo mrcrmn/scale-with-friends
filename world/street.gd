@@ -12,17 +12,13 @@ func _ready() -> void:
 	name = "Strasse"
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4242
-	# Bäume an beiden Straßenseiten, Lücken für Einfahrt und Händler
+	# Bäume an beiden Straßenseiten, Lücke für die Einfahrt der Garage
 	for i in 18:
 		var tx := -70.0 + i * 8.5 + rng.randf_range(-1.5, 1.5)
 		for s: float in [-1.0, 1.0]:
 			var tz := Z + s * (WIDTH * 0.5 + 2.2)
 			if absf(tx) < 4.0 and s < 0.0:
 				continue   # Einfahrt der Garage
-			if tx > 24.0 and tx < 48.0 and s > 0.0:
-				continue   # Parkplatz des Händlers
-			if tx > Hall.ORIGIN.x - 11.0 and tx < Hall.ORIGIN.x + 11.0 and s < 0.0:
-				continue   # Hof der Gewerbehalle
 			if rng.randf() < 0.3:
 				continue
 			_tree(Vector3(tx, 0, tz), rng)

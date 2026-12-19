@@ -1,12 +1,14 @@
 class_name Hall
 extends Node3D
-## Gewerbehalle an der Straße (Etappe 4): großer Raum mit vier Racks an der Rückwand,
-## sechs Stromkreisen, eigenem Sicherungskasten und breitem Rolltor nach +Z.
+## Gewerbehalle im Gewerbegebiet, Nordseite der Main Street: großer Raum mit vier Racks an der
+## Rückwand, sechs Stromkreisen, eigenem Sicherungskasten und breitem Rolltor nach +Z.
 ## Bis sie gemietet ist, bleibt das Tor zu und ein „To let“-Schild steht davor.
 ## Ursprung = Mitte des Hallenbodens.
 
 const SITE := &"hall"
-const ORIGIN := Vector3(-40.0, 0.0, 1.0)    ## Lage in der Welt
+const ORIGIN := TownPlan.HALL               ## Lage in der Welt
+## Hier stellt der Kurier Pakete für die Halle ab (lokal, neben dem Tor im Hof)
+const PARCEL_SPOT := Vector3(4.2, 0.35, 8.2)
 const INNER := Vector3(16.0, 5.0, 12.0)     ## lichte Maße
 const WALL := 0.25
 const DOOR_WIDTH := 5.0

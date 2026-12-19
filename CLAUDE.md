@@ -78,8 +78,8 @@ Minigames (E am Rack mit Server in den Händen bzw. GPU in der Hand): Maus ausri
 - Daten als Resources: Werkzeuge in `data/tools/*.tres`, Hardware in `data/hardware/*.tres`.
 - Steam (`core/steam_lobby.gd`, Hilfen ohne Steam in `core/steam_connect.gd`): GodotSteam 4.24 als GDExtension in `addons/godotsteam/` (nur macOS, Windows 64, Linux 64; Updater weggelassen). Liefert nur den `SteamMultiplayerPeer`, alles darüber bleibt wie bei ENet.
 - Netzwerk (`core/net.gd`, `world/world.gd`): Host-autoritativ nach GDD-Tabelle. Eigene Bewegung = Client, getragene Objekte = Träger, lose Objekte = Host, Kombi und seine Ladung = Fahrer, Minigames = Ausführender schickt Ergebnis, Host prüft und baut ein.
-- Gelände (`docs/WELT.md`): Terrain3D, Karte in `world/terrain/valley_layout.gd`, Straßennetz in `world/terrain/road_network.gd` (Meshes und Schilder: `world/road_builder.gd`). Nach Änderungen an der Karte `$GODOT --headless --path . -s tools/build_terrain.gd` laufen lassen und `world/terrain/data/` mit einchecken.
-- Grafik nur aus Primitiven (`core/shapes.gd`, `core/palette.gd`), Stil „Soft Toy Tech“.
+- Gelände (`docs/WELT.md`): Terrain3D, Karte in `world/terrain/valley_layout.gd`, Straßennetz in `world/terrain/road_network.gd` (Meshes und Schilder: `world/road_builder.gd`), Orte und Kulissen-Parzellen in `world/terrain/town_plan.gd` (gebaut von `world/scenery.gd`). Nach Änderungen an der Karte `$GODOT --headless --path . -s tools/build_terrain.gd` laufen lassen und `world/terrain/data/` mit einchecken.
+- Grafik aus Primitiven (`core/shapes.gd`, `core/palette.gd`), Stil „Soft Toy Tech“. Ausnahme: Gebäude-Bausatz `assets/models/kit.glb` aus `tools/blender/build_kit.py` (in Blender ausführen, dann die `.glb` einchecken; Materialnamen → Farben in `world/kit.gd`).
 - Fahrphysik des Kombis stammt aus `../road-trip/scripts/vehicle/car.gd` (Raycast-Räder, Pacejka-Reifen).
 
 ## Regeln

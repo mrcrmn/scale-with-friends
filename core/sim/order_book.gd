@@ -34,7 +34,7 @@ func place(offer: Dictionary, qty: int, now: float, rng: RandomNumberGenerator, 
 		offer.stock = maxi(0, stock - qty)
 	var o := {
 		"id": _next_id, "item_id": StringName(offer.get("id", &"")), "name": String(offer.get("name", "")),
-		"shop": String(offer.get("shop", "")),
+		"shop": String(offer.get("shop", "")), "site": StringName(offer.get("site", &"")),
 		"qty": qty, "total": float(offer.get("price", 0.0)) * qty, "kind": StringName(offer.get("kind", &"paket")),
 		"placed_h": now, "eta_h": now + hours, "status": UNTERWEGS,
 		"delay_h": 0.0, "delay_told": false, "damaged": false, "wrong": false,

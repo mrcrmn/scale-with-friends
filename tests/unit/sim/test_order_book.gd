@@ -71,3 +71,12 @@ func test_speichern_und_laden() -> void:
 	c.load_dict(JSON.parse_string(JSON.stringify(b.to_dict())))
 	assert_eq(c.open_orders().size(), 1)
 	assert_eq(c.get_order(1).item_id, &"gpu_verdia")
+
+
+func test_bestellung_merkt_sich_den_standort() -> void:
+	# Großhandel der Halle liefert an die Halle, nicht an die Garage
+	var b := OrderBook.new()
+	var offer := GPU.duplicate()
+	offer.site = &"hall"
+	assert_eq(b.place(offer, 1, 0.0, _rng()).site, &"hall")
+	assert_eq(b.place(GPU.duplicate(), 1, 0.0, _rng()).site, &"", "ohne Standort: Garage")

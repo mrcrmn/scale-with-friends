@@ -1,10 +1,12 @@
 class_name Shop
 extends Node3D
-## Elektronikhändler „Blitzbyte“ auf der anderen Straßenseite (fiktive Marke).
+## Elektronikhändler „Blitzbyte“ im Gewerbegebiet an der Main Street (fiktive Marke).
 ## Bestellte Ware wartet in der gelben Abholzone vor dem Laden.
 
 const BUILDING := Vector3(12.0, 4.6, 9.0)
-const ZONE_SIZE := Vector3(5.0, 0.02, 3.0)
+const ZONE_SIZE := Vector3(13.0, 0.02, 2.8)
+const SLOT_COLUMNS := [3, 4, 2, 5, 1, 6, 0, 7]   ## von der Mitte nach außen
+const SLOTS := 32                                ## danach beginnt es wieder vorn
 
 var zone_center := Vector3.ZERO   ## lokal, wird in _ready gesetzt
 
@@ -40,9 +42,7 @@ func _ready() -> void:
 	add_child(sub)
 	# Parkplatz zwischen Straße und Laden
 	add_child(Shapes.at(Shapes.box(Vector3(BUILDING.x + 6.0, 0.02, front_z + 0.2), Palette.CONCRETE, 0.005), Vector3(0, 0.005, front_z * 0.5 - 0.1)))
-	for i in 4:
-		add_child(Shapes.at(Shapes.box(Vector3(0.12, 0.01, 2.6), Palette.ROAD_LINE, 0.003), Vector3(-8.0 + i * 3.0 + (8.0 if i > 1 else 0.0), 0.016, 1.6)))
-	# Abholzone vor dem Eingang
+	# Abholzone vor dem Eingang, über die ganze Breite des Ladens
 	zone_center = Vector3(0, 0.0, front_z - 1.9)
 	var zone := Shapes.box(ZONE_SIZE, Color(Palette.ZONE, 0.85), 0.004)
 	zone.material_override = Palette.flat(Color(Palette.ZONE, 0.85))
@@ -62,8 +62,15 @@ func _ready() -> void:
 	add_child(lamp)
 
 
-## Weltposition des i-ten Abholplatzes (nebeneinander in der Zone).
+## Weltposition des i-ten Abholplatzes: zwei Reihen à acht Plätze von der Mitte nach außen,
+## danach eine Lage höher; nach SLOTS Plätzen geht es wieder vorn los.
+static func slot(i: int) -> Vector3:
+	i = posmod(i, SLOTS)
+	var col: int = SLOT_COLUMNS[i % SLOT_COLUMNS.size()]
+	var row := (i / SLOT_COLUMNS.size()) % 2
+	var layer := i / (SLOT_COLUMNS.size() * 2)
+	return Vector3((col - 3.5) * 1.6, 0.4 + layer * 0.6, -0.6 + row * 1.2)
+
+
 func pickup_transform(i: int) -> Transform3D:
-	var x := -1.6 + (i % 3) * 1.6
-	var z := -0.6 + (i / 3) * 1.2
-	return global_transform * Transform3D(Basis(), zone_center + Vector3(x, 0.4, z))
+	return global_transform * Transform3D(Basis(), zone_center + slot(i))

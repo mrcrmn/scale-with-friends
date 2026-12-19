@@ -22,6 +22,7 @@ var goals: GoalTracker
 var saver: WorldSaver
 var deliveries := Deliveries.new()
 var valley := ValleyLayout.new()   ## Karte von Valley County (Höhen, Bodenarten)
+var town: TownPlan                 ## Händler, Halle und Kulisse je Zone
 var terrain: Terrain3D
 var _clip_target := Node3D.new()   ## folgt der aktiven Kamera; Terrain3D braucht es auch ohne Kamera
 var _next_uid := 1
@@ -86,8 +87,10 @@ func _ready() -> void:
 	street = Street.new()
 	add_child(street)
 	add_child(RoadBuilder.new(valley))
+	town = TownPlan.new(valley)
+	add_child(Scenery.new(town))
 	shop = Shop.new()
-	shop.position = Vector3(36.0, 0.0, Street.Z + Street.WIDTH * 0.5 + 0.3)
+	shop.position = TownPlan.SHOP
 	add_child(shop)
 	Kombi.ensure_input_actions()
 	kombi = Kombi.new()
@@ -171,7 +174,7 @@ func surface_at(pos: Vector3, _collider: Object) -> int:
 	var asphalt := valley.roads.on_road(pos.x, pos.z, 0.3) \
 		or (absf(pos.x) < 2.3 and pos.z > 3.5 and pos.z < Street.Z) \
 		or (absf(pos.x) < 3.6 and absf(pos.z) < 4.2) \
-		or (pos.x > 24.0 and pos.x < 48.0 and pos.z > Street.Z and pos.z < Street.Z + 14.0) \
+		or (absf(pos.x - TownPlan.SHOP.x) < 9.5 and pos.z > Street.Z and pos.z < TownPlan.SHOP.z + 4.2) \
 		or Hall.is_paved(pos)
 	if asphalt:
 		return Kombi.Surface.ASPHALT
@@ -735,11 +738,14 @@ func _on_sim_event(e: Dictionary) -> void:
 				_deliver(e.order)
 
 
-## Bestellung kommt in der Welt an: Kurier bringt Pakete, Abholware liegt beim Händler.
+## Bestellung kommt in der Welt an: Kurier bringt Pakete an die Tür des Standorts (Garage oder
+## Gewerbehalle), Abholware liegt beim Händler im Gewerbegebiet.
 func _deliver(order: Dictionary) -> void:
 	var parcel := Deliveries.parcel_for(order)
 	var pickup: bool = order.get("kind", &"paket") == &"abholung"
 	var door := garage.global_transform * Vector3(1.2, 0.35, 5.6)
+	if StringName(order.get("site", &"")) == Hall.SITE:
+		door = hall.global_transform * Hall.PARCEL_SPOT
 	for i in clampi(int(order.get("qty", 1)), 1, 4):
 		var item := make_item(parcel.id)
 		if item == null:

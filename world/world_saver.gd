@@ -98,6 +98,7 @@ func capture() -> Dictionary:
 		"pickups": world._pickups,
 		"deliveries": world.deliveries.pending.duplicate(),
 		"inventories": inv,
+		"layout": TownPlan.LAYOUT_VERSION,
 	}
 	d.summary = {"day": Game.sim.clock.day, "cash": Game.sim.ledger.cash}
 	return d
@@ -112,12 +113,14 @@ func apply_rack(w: Dictionary) -> void:
 func apply_world(w: Dictionary) -> void:
 	world._next_uid = maxi(int(w.get("next_uid", 1)), world._next_uid)
 	world._pickups = int(w.get("pickups", 0))
+	# Spielstände vor Etappe 3: Ware in der alten Halle bzw. beim alten Händler zieht mit um
+	var version := int(w.get("layout", 1))
 	for e: Dictionary in w.get("props", []):
 		var it := ItemInstance.from_dict(e.get("item", {}))
 		if it == null or world.props.has(it.uid):
 			continue
 		world._next_uid = maxi(world._next_uid, it.uid)
-		var p: Prop = world.create_prop(it, e.get("xf", Transform3D()))
+		var p: Prop = world.create_prop(it, TownPlan.moved(e.get("xf", Transform3D()), version))
 		p.cut_progress = float(e.get("cut", 0.0))
 	var pending: Dictionary = w.get("deliveries", {})
 	for uid: int in pending:
@@ -126,7 +129,7 @@ func apply_world(w: Dictionary) -> void:
 			world.deliveries.remember(uid, int(pending[uid]))
 			p.carriers_changed.connect(world._claim_delivery.bind(p))
 	if w.has("kombi"):
-		world.kombi.place(w.kombi)
+		world.kombi.place(TownPlan.moved(w.kombi, version))
 	world.sync.apply_doors(w)
 	inventories = (w.get("inventories", {}) as Dictionary).duplicate(true)
 

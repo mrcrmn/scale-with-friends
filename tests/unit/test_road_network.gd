@@ -102,9 +102,9 @@ func test_strassen_fuehren_nicht_durchs_wasser() -> void:
 
 func test_heutige_strasse_bleibt_wo_sie_ist() -> void:
 	assert_true(net.on_road(0.0, Street.Z))
-	assert_true(net.on_road(-40.0, Street.Z + Street.WIDTH * 0.5 - 0.1))
+	assert_true(net.on_road(TownPlan.HALL.x, Street.Z + Street.WIDTH * 0.5 - 0.1))
 	assert_false(net.on_road(0.0, 5.0), "Garage")
-	assert_false(net.on_road(36.0, Street.Z + 10.0), "Händler")
+	assert_false(net.on_road(TownPlan.SHOP.x, Street.Z + 10.0), "Händler")
 	assert_almost_eq(net.roads[net.road_index(&"main")].half, Street.WIDTH * 0.5, 0.001)
 
 

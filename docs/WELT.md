@@ -72,7 +72,31 @@ Neue Straßen: Eintrag in `RoadNetwork.ROADS` (nach der Straße, an der sie begi
 - Kreuzungen, Kurven, eine Landstraße zum See und eine zur Wüste.
 - Straßenschilder ohne eingebackenen Text (Text über `Label3D` und `tr()`).
 
-## Etappe 3: Zonen und Orte
+## Etappe 3: Zonen und Orte ✅
+
+Erledigt: `world/terrain/town_plan.gd` (TownPlan, RefCounted, mit Tests) legt fest, wo was steht.
+Der Händler „Blitzbyte“ steht im Gewerbegebiet an der Südseite der Main Street (x -300), die
+Gewerbehalle gegenüber auf eigener Parzelle (x -345); von der Garage sind es rund 300 m Fahrt.
+Dazu kommen 78 Kulissen-Parzellen: Häuserzeilen an Main Street und Birch Road, im Gewerbegebiet
+leere Hallen, Büros und das Café „Bean There“, auf dem Industrie-Plateau Fabriken, Schornsteine
+und das Umspannwerk mit Strommasten bis ins Gewerbegebiet, am Hafen drei Containerbrücken,
+Containerstapel und Lagerhallen, in der Wüste ein Diner mit Wasserturm. Die Tests prüfen, dass
+jede Parzelle eben steht, keine Straße berührt und sich nichts überlappt.
+
+Gebäude entstehen aus einem Bausatz in Blender (`tools/blender/build_kit.py`, über das
+Blender-MCP oder `blender -b -P` ausführen) mit 19 Teilen im 3-m-Raster: Wände mit Fenster, Tür und
+Schaufenster, Satteldach, Giebel, Markise, Hallenwände mit Rolltor, Container, Kran, Trafo,
+Strommast, Zaun, Wasserturm, Schornstein. Export nach `assets/models/kit.glb`. `world/kit.gd` ordnet
+die Blender-Materialien der Palette zu; Flächen mit „tint“ nehmen die Farbe je Gebäude.
+`world/scenery.gd` setzt die Teile zusammen und zeichnet gleiche Teile einer Zone als eine
+MultiMesh; jedes Gebäude hat eine einfache Kastenkollision.
+
+Lieferungen: Pakete aus dem Großhandel der Halle stellt der Kurier jetzt vor das Hallentor (die
+Bestellung merkt sich ihren Standort). Abholware wartet beim Händler auf 32 Plätzen in der
+Abholzone; vorher landete sie ab dem zehnten Stück im Laden. Lieferzeiten bleiben in Spielstunden
+(Katalog in `data/sites/`), unabhängig von der Strecke; neu ist die Fahrt selbst (rund 300 m).
+Alte Spielstände ziehen beim Laden mit um: Gegenstände in der alten Halle oder beim alten Händler
+wandern an den neuen Ort (`TownPlan.moved`).
 
 - Heutige Orte bekommen ihren Platz: Händler ins Gewerbegebiet, die Gewerbehalle an eine eigene
   Parzelle. Fahrtzeiten für Lieferungen und Kurier neu abstimmen.

@@ -9,7 +9,7 @@ func before_all() -> void:
 
 
 func test_heutige_orte_liegen_exakt_auf_null() -> void:
-	# Garage, Straße (±90 m), Gewerbehalle, Händlerparkplatz und Einfahrt
+	# Garage, Straße (±90 m) und Einfahrt; Händler und Halle stehen im Gewerbegebiet (test_town_plan)
 	var worst := 0.0
 	for xi in range(-90, 91, 6):
 		for zi in range(-20, 36, 4):

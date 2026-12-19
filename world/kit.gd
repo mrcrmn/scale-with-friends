@@ -1,0 +1,72 @@
+class_name Kit
+## Gebäude-Bausatz aus Blender (assets/models/kit.glb, erzeugt von tools/blender/build_kit.py).
+## Liefert die Meshes der Bauteile mit Materialien im Stil „Soft Toy Tech“: Flächen mit dem
+## Material „tint“ nehmen die Farbe aus der MultiMesh-Instanz, der Rest ist fest.
+
+const PATH := "res://assets/models/kit.glb"
+const GLASS := Color("ffe6a8")
+
+static var _meshes := {}
+
+
+## Mesh eines Bauteils (z. B. &"wall_window"); null, wenn es das Teil nicht gibt.
+static func mesh(piece: StringName) -> Mesh:
+	if _meshes.is_empty():
+		_load()
+	return _meshes.get(piece)
+
+
+static func pieces() -> Array:
+	if _meshes.is_empty():
+		_load()
+	return _meshes.keys()
+
+
+static func _load() -> void:
+	var scene := load(PATH) as PackedScene
+	if scene == null:
+		push_error("Bausatz fehlt: %s" % PATH)
+		return
+	var root := scene.instantiate()
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var m := mi.mesh
+		if m == null:
+			continue
+		for i in m.get_surface_count():
+			var src := m.surface_get_material(i)
+			m.surface_set_material(i, material(src.resource_name if src else ""))
+		_meshes[StringName(mi.name)] = m
+	root.free()
+
+
+static var _mats := {}
+
+
+## Material je Name aus Blender („kit_tint“ usw.).
+static func material(blender_name: String) -> Material:
+	var key := blender_name.trim_prefix("kit_")
+	if _mats.has(key):
+		return _mats[key]
+	var m: StandardMaterial3D
+	match key:
+		"tint":
+			m = (Palette.mat(Palette.WHITE) as StandardMaterial3D).duplicate()
+			m.vertex_color_use_as_albedo = true
+		"trim":
+			m = Palette.mat(Palette.WHITE)
+		"glass":
+			m = Palette.mat(GLASS, 0.25)
+		"door":
+			m = Palette.mat(Palette.SERVER_FRONT)
+		"metal":
+			m = Palette.mat(Color("a9adc2"))
+		"base":
+			m = Palette.mat(Palette.CONCRETE)
+		"accent":
+			m = Palette.mat(Palette.SHOP_SIGN)
+		"fence":
+			m = Palette.mat(Color(0.66, 0.68, 0.76, 0.35))
+		_:
+			m = Palette.mat(Palette.WHITE)
+	_mats[key] = m
+	return m
