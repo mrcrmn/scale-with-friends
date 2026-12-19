@@ -1,0 +1,77 @@
+# Etappenplan: 3D-Welt „Valley County“
+
+Ziel laut GDD (Spielwelt und Fortbewegung): eine zusammenhängende, stilisierte Region von etwa
+2 × 2 km, die man zu Fuß und mit Fahrzeugen erkundet. Heute steht alles auf einer flachen Kiste von
+200 × 200 m mit einer Straße. Die Welt ist fertig, wenn alle sechs Zonen aus dem GDD über Straßen
+erreichbar sind, die heutigen Orte (Garage, Händler, Gewerbehalle) darin ihren Platz haben und die
+Fahrt zwischen ihnen Spaß macht.
+
+Jede Etappe endet mit grünem `tools/check.sh`, GUT-Tests für die neue Logik und einem Blick ins Spiel.
+
+## Grundsätze
+
+- **Boden mit Terrain3D** (GDExtension, `addons/terrain_3d/`). Höhen und Farben entstehen nicht von
+  Hand im Editor, sondern aus einem Generator (`tools/build_terrain.gd`), der aus einer testbaren
+  Beschreibung der Karte (`ValleyLayout`, RefCounted) die Terrain-Daten nach `world/terrain/data/`
+  schreibt. So bleibt die Karte reproduzierbar und im Git nachvollziehbar.
+- **Stil bleibt „Soft Toy Tech“:** Pastellfarben über die Farbkarte von Terrain3D statt
+  Fototexturen, weiche Hügel, keine scharfen Kanten.
+- **Bebaute Flächen sind exakt eben** (Höhe 0 bzw. eine feste Plateauhöhe), damit Gebäude, Racks und
+  lose Kisten nicht rutschen. Gelände formt sich nur dazwischen.
+- **Netzwerk:** Das Gelände ist statisch und liegt bei allen Spielern gleich auf der Platte. Es wird
+  nichts übertragen.
+- **Modelle aus Blender** (per MCP) für größere Gebäude, als `.glb` in `assets/models/`. Kleinkram
+  bleibt aus Primitiven (`core/shapes.gd`).
+
+## Karte (Entwurf, Ursprung = Garage)
+
+| Zone | Lage | Gelände |
+| --- | --- | --- |
+| Wohngebiet | Mitte (heutige Straße) | eben, Gärten, Bäume |
+| Gewerbegebiet | Westen | eben, große Parkplätze |
+| Industriegebiet und Umspannwerk | Nordwesten | Plateau, breite Straßen |
+| Logistikzentrum und Hafen | Süden am See | Kaimauer, Hallen |
+| See und Fluss | Südosten | Senke mit Wasser, Fluss nach Süden |
+| Wüste und Freiflächen | Nordosten | trockenes Hochland, Sandfarben |
+
+Rundherum steigen Hügel an und begrenzen die Karte auf natürliche Weise.
+
+## Etappe 1: Terrain3D als Boden ✅
+
+Erledigt: Terrain3D 1.1.0 (nur Desktop-Binaries), `world/terrain/valley_layout.gd` mit Tests,
+`tools/build_terrain.gd` schreibt 16 Regionen à 256 Punkte (2 m Abstand, 2048 m Kantenlänge,
+5,4 MB) nach `world/terrain/data/`, Kollision für das ganze Gelände (`FULL_GAME`), Kombi kennt Sand.
+Farbkarte wird linear gespeichert, sonst wirken die Pastelltöne ausgewaschen.
+
+- Terrain3D installieren, Export (macOS, Windows, Linux) und headless Start prüfen.
+- `ValleyLayout`: Höhe und Bodenart für jeden Punkt der Karte (ebener Kern, Hügel, Seesenke,
+  Wüstenplateau); GUT-Tests, dass bebaute Flächen eben bleiben und die Ränder ansteigen.
+- Generator schreibt Höhen- und Farbkarte, `world.gd` ersetzt die 200-m-Kiste durch das Terrain.
+- Kollision mit Jolt prüfen: Blob läuft, Kombi fährt über Hügel, Kisten bleiben liegen.
+- `surface_at` kennt Gras, Asphalt und Sand (Kombi rutscht im Sand mehr).
+
+## Etappe 2: Straßennetz
+
+- Straßen als Daten (Punkte und Breiten), daraus Fahrbahn-Meshes, Bordsteine und Mittellinien.
+- Der Generator ebnet das Gelände unter jeder Straße und rundet die Böschungen ab.
+- Kreuzungen, Kurven, eine Landstraße zum See und eine zur Wüste.
+- Straßenschilder ohne eingebackenen Text (Text über `Label3D` und `tr()`).
+
+## Etappe 3: Zonen und Orte
+
+- Heutige Orte bekommen ihren Platz: Händler ins Gewerbegebiet, die Gewerbehalle an eine eigene
+  Parzelle. Fahrtzeiten für Lieferungen und Kurier neu abstimmen.
+- Kulissen für jede Zone: Nachbarhäuser, Café, leere Hallen, Umspannwerk, Kräne am Hafen.
+- Gebäude aus Blender, gemeinsamer Bausatz (Wände, Dächer, Fenster) für Abwechslung.
+
+## Etappe 4: Natur und Wasser
+
+- Bäume, Büsche, Steine und Kakteen über den Instancer von Terrain3D (MultiMesh, schnell).
+- See und Fluss mit Wasseroberfläche (Terrain3D bringt ab 1.1 ein Wasser-Mesh mit).
+- Weite Sicht: Nebel, Detailstufen, Schatten auf Distanz abgestimmt.
+
+## Etappe 5: Orientierung
+
+- Karten-App im Telefon mit eigenem Standort, Mitspielern und Zielen.
+- Wegweiser an Kreuzungen, Markierung für Lieferungen.
+- Leistung prüfen: zwei Spieler, Kombi in voller Fahrt, keine Ruckler beim Nachladen.

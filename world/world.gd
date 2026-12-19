@@ -21,6 +21,9 @@ var devices: GarageDevices
 var goals: GoalTracker
 var saver: WorldSaver
 var deliveries := Deliveries.new()
+var valley := ValleyLayout.new()   ## Karte von Valley County (Höhen, Bodenarten)
+var terrain: Terrain3D
+var _clip_target := Node3D.new()   ## folgt der aktiven Kamera; Terrain3D braucht es auch ohne Kamera
 var _next_uid := 1
 var _pickups := 0
 
@@ -54,8 +57,11 @@ func _ready() -> void:
 	day_night = DayNight.new()
 	day_night.name = "DayNight"
 	add_child(day_night)
-	var ground := Shapes.static_box(self, Vector3(200, 1, 200), Vector3(0, -0.5, 0), Palette.GRASS, 0.0)
-	ground.name = "Boden"
+	_clip_target.name = "GelaendeZiel"
+	add_child(_clip_target)
+	terrain = ValleyTerrain.make()
+	terrain.clipmap_target = _clip_target
+	add_child(terrain)
 	garage = Garage.new()
 	add_child(garage)
 	hall = Hall.new()
@@ -130,6 +136,13 @@ const CARGO_CRATE := Vector3(0.0, 0.72, 1.45)
 const KOMBI_START := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.12, 10.6))
 
 
+## Gelände-Detail folgt der Kamera, die gerade zeigt (Blob, Kombi, Laptop).
+func _process(_delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		_clip_target.global_position = cam.global_position
+
+
 ## Untergrund für die Reifen (Kombi.Surface).
 func surface_at(pos: Vector3, _collider: Object) -> int:
 	var asphalt := absf(pos.z - Street.Z) < Street.WIDTH * 0.5 + 0.3 \
@@ -137,7 +150,12 @@ func surface_at(pos: Vector3, _collider: Object) -> int:
 		or (absf(pos.x) < 3.6 and absf(pos.z) < 4.2) \
 		or (pos.x > 24.0 and pos.x < 48.0 and pos.z > Street.Z and pos.z < Street.Z + 14.0) \
 		or Hall.is_paved(pos)
-	return Kombi.Surface.ASPHALT if asphalt else Kombi.Surface.GRASS
+	if asphalt:
+		return Kombi.Surface.ASPHALT
+	match valley.ground(pos.x, pos.z):
+		ValleyLayout.Ground.SAND, ValleyLayout.Ground.SHORE, ValleyLayout.Ground.LAKEBED:
+			return Kombi.Surface.SAND
+	return Kombi.Surface.GRASS
 
 
 ## Sitzbelegung hat sich geändert: Blobs ein- bzw. aussteigen lassen.

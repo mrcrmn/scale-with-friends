@@ -6,11 +6,11 @@ extends RigidBody3D
 ## Hier dazu: Karosserie aus Primitiven (KombiBody), hohler Laderaum, zwei Sitze,
 ## Netzabgleich (der Fahrer simuliert, alle anderen folgen) und Umfahren von Blobs.
 
-enum Surface { ASPHALT, GRASS }
+enum Surface { ASPHALT, GRASS, SAND }
 
-const SURFACE_GRIP := {Surface.ASPHALT: 1.05, Surface.GRASS: 0.72}
-const SURFACE_ROLL := {Surface.ASPHALT: 0.015, Surface.GRASS: 0.06}
-const SURFACE_NAMES := {Surface.ASPHALT: "Asphalt", Surface.GRASS: "Gras"}
+const SURFACE_GRIP := {Surface.ASPHALT: 1.05, Surface.GRASS: 0.72, Surface.SAND: 0.6}
+const SURFACE_ROLL := {Surface.ASPHALT: 0.015, Surface.GRASS: 0.06, Surface.SAND: 0.11}
+const SURFACE_NAMES := {Surface.ASPHALT: "Asphalt", Surface.GRASS: "Gras", Surface.SAND: "Sand"}
 
 const LAYER := 8
 const MASK := 1 | 4 | 8 | 16   ## ohne Spieler: Blobs weichen selbst aus oder fallen um

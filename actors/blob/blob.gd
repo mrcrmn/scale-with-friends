@@ -131,7 +131,7 @@ func _make_camera() -> void:
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	camera.fov = FOV
 	camera.near = 0.04
-	camera.far = 900.0
+	camera.far = 2400.0   # Randgebirge von Valley County noch sichtbar
 	add_child(camera)
 	camera.global_position = global_position + Vector3.UP * EYE_HEIGHT
 	camera.current = true
