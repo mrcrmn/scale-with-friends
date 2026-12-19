@@ -8,10 +8,11 @@ Konventionen (in Godot-Koordinaten, Y oben, Vorderseite +Z):
   Wand nach innen bis z = -0.25. Hallenwände sind 6 m hoch.
 - Ursprung jedes Teils unten in der Mitte seiner Außenfläche (Dächer: Mitte der Traufhöhe).
 - Materialnamen bestimmen in Godot die Farbe: tint (Farbe je Gebäude), trim, glass, door,
-  metal, base, accent, fence. Scenery.gd ordnet sie der Palette zu.
+  metal, base, accent, fence, wood. Kit.gd ordnet sie der Palette zu.
 """
 
 import math
+import random
 import os
 
 import bmesh
@@ -21,11 +22,11 @@ from mathutils import Matrix, Vector
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))) if "__file__" in globals() else "D:/Godot/scale-with-friends"
 OUT = os.path.join(ROOT, "assets", "models", "kit.glb")
 SCENE = "SWF_Kit"
-MATS = ["tint", "trim", "glass", "door", "metal", "base", "accent", "fence"]
+MATS = ["tint", "trim", "glass", "door", "metal", "base", "accent", "fence", "wood"]
 PREVIEW = {
     "tint": (0.95, 0.89, 0.78, 1), "trim": (0.98, 0.97, 0.95, 1), "glass": (1.0, 0.9, 0.66, 1),
     "door": (0.6, 0.65, 0.78, 1), "metal": (0.66, 0.68, 0.76, 1), "base": (0.85, 0.82, 0.77, 1),
-    "accent": (1.0, 0.6, 0.64, 1), "fence": (0.66, 0.68, 0.76, 0.35),
+    "accent": (1.0, 0.6, 0.64, 1), "fence": (0.66, 0.68, 0.76, 0.35), "wood": (0.7, 0.53, 0.4, 1),
 }
 
 # Godot (x, y, z) -> Blender (x, -z, y)
@@ -63,6 +64,17 @@ class Piece:
         # Kegel steht in Blender entlang Z, in Godot-Koordinaten also entlang Y: zurückdrehen
         xf = Matrix.Translation(Vector(center)) @ _rot(rot) @ G2B.inverted()
         self._add(r["verts"], mat, xf)
+
+    def ball(self, center, radius, mat="tint", scale=(1, 1, 1), subdiv=2, jitter=0.0, seed=1):
+        """Kugel (Ikosaeder), optional gestaucht und unregelmäßig (Steine, Laub)."""
+        r = bmesh.ops.create_icosphere(self.bm, subdivisions=subdiv, radius=radius)
+        verts = [v for v in r["verts"] if isinstance(v, bmesh.types.BMVert)]
+        if jitter > 0.0:
+            rnd = random.Random(seed)
+            for v in verts:
+                v.co *= 1.0 + rnd.uniform(-jitter, jitter)
+        xf = Matrix.Translation(Vector(center)) @ Matrix.Diagonal(Vector((*scale, 1.0))) @ G2B.inverted()
+        self._add(verts, mat, xf)
 
     def prism(self, pts, depth, mat="tint", z0=0.0):
         """Senkrechtes Prisma aus einem Umriss in der x-y-Ebene, von z0 nach z0 - depth."""
@@ -407,9 +419,59 @@ def smokestack(at):
     p.build(bevel=0.04, at=at)
 
 
+# --- Natur (Laub und Steine nehmen die Farbe je Instanz) ----------------------------------
+
+def tree_round(at):
+    """Laubbaum: Stamm und drei weiche Kronen-Kugeln, etwa 5 m hoch."""
+    p = Piece("tree_round")
+    p.cyl((0, 1.3, 0), 0.2, 2.6, "wood", seg=10, radius2=0.14)
+    p.cyl((0.35, 2.4, 0.1), 0.08, 1.0, "wood", seg=8, rot=(0, 0, -0.7))
+    p.ball((0, 3.6, 0), 1.5, scale=(1, 0.92, 1), jitter=0.05, seed=3)
+    p.ball((0.75, 3.1, 0.35), 1.05, jitter=0.05, seed=4)
+    p.ball((-0.6, 3.0, -0.45), 1.0, jitter=0.05, seed=5)
+    p.ball((0.1, 4.6, -0.2), 0.85, jitter=0.05, seed=6)
+    p.build(bevel=0.0, at=at)
+
+
+def tree_pine(at):
+    """Nadelbaum aus drei weichen Kegeln, etwa 7 m hoch."""
+    p = Piece("tree_pine")
+    p.cyl((0, 0.8, 0), 0.22, 1.6, "wood", seg=10, radius2=0.16)
+    for y, r, h in ((2.4, 1.9, 2.6), (4.0, 1.45, 2.3), (5.5, 0.95, 2.0)):
+        p.cyl((0, y, 0), r, h, "tint", seg=14, radius2=0.12)
+    p.build(bevel=0.12, at=at)
+
+
+def bush(at):
+    p = Piece("bush")
+    p.ball((0, 0.45, 0), 0.8, scale=(1.1, 0.8, 1.0), jitter=0.06, seed=7)
+    p.ball((0.65, 0.35, 0.2), 0.55, jitter=0.06, seed=8)
+    p.ball((-0.55, 0.32, -0.25), 0.5, jitter=0.06, seed=9)
+    p.build(bevel=0.0, at=at)
+
+
+def rock(at):
+    p = Piece("rock")
+    p.ball((0, 0.35, 0), 1.0, scale=(1.25, 0.75, 1.0), subdiv=1, jitter=0.18, seed=11)
+    p.ball((0.9, 0.15, 0.5), 0.45, scale=(1.1, 0.8, 1.0), subdiv=1, jitter=0.2, seed=12)
+    p.build(bevel=0.08, at=at)
+
+
+def cactus(at):
+    """Säulenkaktus mit zwei Armen, etwa 3 m hoch."""
+    p = Piece("cactus")
+    p.cyl((0, 1.4, 0), 0.32, 2.8, seg=12)
+    p.ball((0, 2.8, 0), 0.32, subdiv=2)
+    for s, y, h in ((1, 1.2, 1.0), (-1, 1.6, 0.8)):
+        p.cyl((s * 0.45, y, 0), 0.2, 0.5, seg=10, rot=(0, 0, math.pi * 0.5))
+        p.cyl((s * 0.68, y + h * 0.5, 0), 0.2, h, seg=10)
+        p.ball((s * 0.68, y + h, 0), 0.2, subdiv=2)
+    p.build(bevel=0.0, at=at)
+
+
 BUILDERS = [wall, wall_window, wall_door, wall_shop, corner, roof_gable, gable_end, chimney, awning,
             hall_wall, hall_window, hall_door, container, crane, transformer, pylon, fence,
-            water_tower, smokestack]
+            water_tower, smokestack, tree_round, tree_pine, bush, rock, cactus]
 
 
 def build():

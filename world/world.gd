@@ -89,6 +89,8 @@ func _ready() -> void:
 	add_child(RoadBuilder.new(valley))
 	town = TownPlan.new(valley)
 	add_child(Scenery.new(town))
+	add_child(Nature.new(NaturePlan.new(valley, town)))
+	add_child(Water.new(valley))
 	shop = Shop.new()
 	shop.position = TownPlan.SHOP
 	add_child(shop)

@@ -103,11 +103,31 @@ wandern an den neuen Ort (`TownPlan.moved`).
 - Kulissen für jede Zone: Nachbarhäuser, Café, leere Hallen, Umspannwerk, Kräne am Hafen.
 - Gebäude aus Blender, gemeinsamer Bausatz (Wände, Dächer, Fenster) für Abwechslung.
 
-## Etappe 4: Natur und Wasser
+## Etappe 4: Natur und Wasser ✅
 
 - Bäume, Büsche, Steine und Kakteen über den Instancer von Terrain3D (MultiMesh, schnell).
 - See und Fluss mit Wasseroberfläche (Terrain3D bringt ab 1.1 ein Wasser-Mesh mit).
 - Weite Sicht: Nebel, Detailstufen, Schatten auf Distanz abgestimmt.
+
+Umgesetzt:
+
+- `world/terrain/nature_plan.gd` verteilt rund 8 600 Stück Natur reproduzierbar per Seed, also
+  ohne Netzwerkverkehr: Wäldchen nach Rauschen auf den Wiesen, Nadelwald und Felsen am Rand,
+  Kakteen und Sandstein in der Wüste. Frei bleiben Straßen, Wasser, Parzellen, Gewerbe,
+  Industrie und Hafen; im Wohngebiet stehen nur vereinzelte Gartenbäume.
+- Abweichung vom Plan: Statt des Terrain3D-Instancers zeichnet `world/nature.gd` eigene
+  MultiMeshes je 256-m-Kachel und Art. Die Verteilung liegt so als testbare Daten vor, und jede
+  Art hat eine eigene Sichtweite (Büsche 320 m, Bäume bis 1 100 m, weich ausgeblendet).
+  Stämme, Kakteen und große Steine haben Kollision über den PhysicsServer (ein Körper je Kachel).
+- Die Modelle (Laub- und Nadelbaum, Busch, Stein, Kaktus) gehören zum Blender-Bausatz
+  `kit.glb`; Laub und Steine färbt jede Instanz selbst ein, Stämme nutzen das neue Material `wood`.
+- Hafenbecken (`ValleyLayout.BASIN`): Bucht vom See bis an die Nordkante des Hafens, 6 m tief,
+  mit Kaimauer und Pollern aus `Scenery._quay`. `water_weight` fasst See, Fluss und Becken zusammen.
+- `world/water.gd` legt ein Netz aus 8-m-Zellen nur über das Wasser (das installierte Terrain3D 1.1
+  bringt kein Wasser-Mesh mit). Der Shader `water.gdshader` färbt nach Tiefe, malt Schaum am Ufer und bewegt
+  Wellen und Glanz.
+- Ferne: Tiefennebel der Umgebung ab 180 m mit Luftperspektive (nimmt die Himmelsfarbe an, auch
+  in der Dämmerung). Der Sonnenschatten hat vier Kaskaden bis 220 m.
 
 ## Etappe 5: Orientierung
 

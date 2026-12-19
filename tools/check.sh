@@ -36,6 +36,8 @@ step "Unit-Tests (GUT)"
 GUT_RC=$?
 grep -E "^(Tests|Passing|Failing|Pending|Asserts|Time)|---- All tests passed|\[Failed\]|ERROR" "$TMP/gut.log" | grep -v "gut_" | head -40
 if [ $GUT_RC -ne 0 ]; then echo "GUT Exit-Code $GUT_RC"; FAIL=1; fi
+# GUT überspringt Testskripte, die nicht laden, und endet trotzdem mit 0
+if grep -qE "Parse Error|Failed to load script" "$TMP/gut.log"; then echo "Testskript lädt nicht"; FAIL=1; fi
 
 if [ "${1:-}" != "--quick" ]; then
 	PORT=$((25000 + RANDOM % 2000))

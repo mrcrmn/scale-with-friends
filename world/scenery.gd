@@ -57,7 +57,35 @@ func _ready() -> void:
 				_collide(sunk, Vector3(3.2, 6.0, 3.2))
 				pylons.append(lot)
 	_wires(pylons)
+	_quay()
 	_commit()
+
+
+## Kaimauer rund um das Hafenbecken (Süd-, West- und Ostkante), oben Poller.
+func _quay() -> void:
+	var b: Dictionary = ValleyLayout.BASIN
+	var c: Vector2 = b.center
+	var half: Vector2 = b.half
+	var e: float = b.edge
+	var top := 1.3
+	var bottom := float(b.depth) - 0.5
+	var h := top - bottom
+	var north := c.y - half.y + 15.0       # Seitenmauern reichen bis ins offene Wasser
+	var south := c.y + half.y
+	var walls := [
+		[Vector3(c.x, bottom + h * 0.5, south + e * 0.5), Vector3(half.x * 2.0 + e * 2.0, h, e)],
+		[Vector3(c.x - half.x - e * 0.5, bottom + h * 0.5, (north + south + e) * 0.5), Vector3(e, h, south + e - north)],
+		[Vector3(c.x + half.x + e * 0.5, bottom + h * 0.5, (north + south + e) * 0.5), Vector3(e, h, south + e - north)],
+	]
+	for w: Array in walls:
+		Shapes.static_box(self, w[1], w[0], Palette.CONCRETE.darkened(0.08), 0.15)
+		# Kante oben heller abgesetzt
+		add_child(Shapes.at(Shapes.box(Vector3(w[1].x + 0.1, 0.18, w[1].z + 0.1), Palette.CONCRETE.lightened(0.2), 0.06), Vector3(w[0].x, top + 0.05, w[0].z)))
+	var x := c.x - half.x + 4.0
+	while x < c.x + half.x:
+		add_child(Shapes.at(Shapes.cylinder(0.22, 0.6, Palette.RACK), Vector3(x, top + 0.3, south + 0.6)))
+		add_child(Shapes.at(Shapes.cylinder(0.3, 0.1, Palette.RACK), Vector3(x, top + 0.62, south + 0.6)))
+		x += 12.0
 
 
 # --- Gebäude ----------------------------------------------------------------------------

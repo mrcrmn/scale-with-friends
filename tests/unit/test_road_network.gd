@@ -95,7 +95,7 @@ func test_strassen_fuehren_nicht_durchs_wasser() -> void:
 		var s := 0.0
 		while s <= r.length:
 			var p := net.point_at(ri, s)
-			var wet := maxf(layout.lake_weight(p.x, p.y), layout.river_weight(p.x, p.y))
+			var wet := layout.water_weight(p.x, p.y)
 			assert_eq(wet, 0.0, "%s bei %.0f m liegt in See oder Fluss" % [r.id, s])
 			s += 8.0
 

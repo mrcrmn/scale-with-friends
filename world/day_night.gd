@@ -42,8 +42,10 @@ func _style() -> void:
 		dome.atm_horizon_light_tint = Color(1.0, 0.72, 0.6)
 		dome.cumulus_coverage = 0.5
 		dome.cirrus_coverage = 0.4
-		# Kein Atmosphärennebel: Die Garage ist klein, der Nebel würde nur grau machen
+		# Sky3D-Nebel bleibt aus: Er liegt als Bildschirm-Quad über allem (auch über dem
+		# Wasser). Den Dunst in der Ferne macht der Tiefennebel der Umgebung (_haze).
 		dome.fog_visible = false
+	_haze()
 	# Ort und Datum: Mitteldeutschland Anfang Juni (Sommerzeit), Sonne ca. 5–21:30 Uhr
 	if sky.tod:
 		sky.tod.latitude = deg_to_rad(51.0)
@@ -53,7 +55,33 @@ func _style() -> void:
 		sky.tod.day = 1
 	if sky.sun:
 		sky.sun.shadow_enabled = true
-		sky.sun.directional_shadow_max_distance = 80.0
+		# Vier Kaskaden: scharf am Blob, Bäume und Häuser bis 220 m mit Schatten
+		sky.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		sky.sun.directional_shadow_max_distance = 220.0
+		sky.sun.directional_shadow_split_1 = 0.06
+		sky.sun.directional_shadow_split_2 = 0.18
+		sky.sun.directional_shadow_split_3 = 0.45
+		sky.sun.directional_shadow_blend_splits = true
+		sky.sun.directional_shadow_fade_start = 0.85
+
+
+## Dunst in der Ferne: Tiefennebel ab 180 m, der die Farbe des Himmels annimmt (Luftperspektive),
+## damit Randgebirge und Wälder weich ausblenden statt hart vor dem Himmel zu stehen.
+func _haze() -> void:
+	var env := sky.environment
+	if env == null:
+		return
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_light_color = Color(0.78, 0.86, 0.96)
+	env.fog_light_energy = 1.0
+	env.fog_density = 1.0
+	env.fog_depth_begin = 180.0
+	env.fog_depth_end = 2000.0
+	env.fog_depth_curve = 1.1
+	env.fog_aerial_perspective = 0.75
+	env.fog_sky_affect = 0.0
+	env.fog_sun_scatter = 0.15
 
 
 func _process(delta: float) -> void:

@@ -29,6 +29,8 @@ const RIVER: Array[Vector2] = [Vector2(690, 430), Vector2(760, 600), Vector2(800
 const RIVER_WIDTH := 12.0      ## halbe Breite der Rinne
 const RIVER_BANK := 26.0       ## Böschung bis zum Gelände
 const RIVER_DEPTH := -4.0
+## Hafenbecken: Bucht vom See bis an die Kaimauer (Nordkante des Hafens), steil abfallend.
+const BASIN := {"center": Vector2(510, 520), "half": Vector2(80, 44), "depth": -6.0, "edge": 3.0}
 
 const GRASS := Color("a8d5a2")
 const GRASS_LIGHT := Color("bfe3a6")
@@ -79,7 +81,22 @@ func base_height(x: float, z: float) -> float:
 		var w := flat_weight(f, x, z)
 		if w > 0.0:
 			h = lerpf(h, f.height, w)
+	# Hafenbecken zuletzt: schneidet steil in die Hafenfläche (dort steht die Kaimauer)
+	var bw := basin_weight(x, z)
+	if bw > 0.0:
+		h = lerpf(h, minf(h, BASIN.depth), bw)
 	return h
+
+
+## 1 im Hafenbecken, auf BASIN.edge Metern steil auf 0 am Rand.
+func basin_weight(x: float, z: float) -> float:
+	var d := _rect_distance(Vector2(x, z), BASIN.center, BASIN.half)
+	return 1.0 - smoothstep(0.0, BASIN.edge, d)
+
+
+## Wasser an dieser Stelle: See, Fluss oder Hafenbecken (0 bis 1).
+func water_weight(x: float, z: float) -> float:
+	return maxf(maxf(lake_weight(x, z), river_weight(x, z)), basin_weight(x, z))
 
 
 ## Bodenart für Fahrphysik und Farbe.
@@ -87,7 +104,7 @@ func ground(x: float, z: float) -> Ground:
 	var h := height(x, z)
 	if h < WATER_LEVEL - 0.4:
 		return Ground.LAKEBED
-	if h < WATER_LEVEL + 0.6 and (lake_weight(x, z) > 0.0 or river_weight(x, z) > 0.0):
+	if h < WATER_LEVEL + 0.6 and water_weight(x, z) > 0.0:
 		return Ground.SHORE
 	if desert_weight(x, z) > 0.5:
 		return Ground.SAND
@@ -103,7 +120,7 @@ func color(x: float, z: float) -> Color:
 	var c := GRASS.lerp(GRASS_LIGHT, clampf(t * 1.6, 0.0, 1.0)).lerp(GRASS_DARK, clampf(-t * 1.6, 0.0, 1.0))
 	c = c.lerp(SAND.lerp(SAND.darkened(0.06), clampf(t + 0.5, 0.0, 1.0)), smoothstep(0.25, 0.75, desert_weight(x, z)))
 	c = c.lerp(ROCK.lerp(ROCK.lightened(0.15), clampf(t + 0.5, 0.0, 1.0)), smoothstep(BORDER_HEIGHT * 0.45, BORDER_HEIGHT * 0.7, h))
-	var wet := maxf(lake_weight(x, z), river_weight(x, z))
+	var wet := water_weight(x, z)
 	if wet > 0.0:
 		c = c.lerp(SHORE, smoothstep(WATER_LEVEL + 1.6, WATER_LEVEL + 0.3, h))
 		c = c.lerp(LAKEBED, smoothstep(WATER_LEVEL - 0.2, WATER_LEVEL - 2.0, h))

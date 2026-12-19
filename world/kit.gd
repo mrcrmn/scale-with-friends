@@ -52,6 +52,7 @@ static func material(blender_name: String) -> Material:
 		"tint":
 			m = (Palette.mat(Palette.WHITE) as StandardMaterial3D).duplicate()
 			m.vertex_color_use_as_albedo = true
+			m.vertex_color_is_srgb = true   # Instanzfarben sind Palettenfarben (sRGB)
 		"trim":
 			m = Palette.mat(Palette.WHITE)
 		"glass":
@@ -64,6 +65,8 @@ static func material(blender_name: String) -> Material:
 			m = Palette.mat(Palette.CONCRETE)
 		"accent":
 			m = Palette.mat(Palette.SHOP_SIGN)
+		"wood":
+			m = Palette.mat(Palette.WOOD.darkened(0.2))
 		"fence":
 			m = Palette.mat(Color(0.66, 0.68, 0.76, 0.35))
 		_:
