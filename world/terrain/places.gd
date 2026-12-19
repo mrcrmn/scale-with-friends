@@ -1,0 +1,52 @@
+class_name Places
+extends RefCounted
+## Benannte Orte von Valley County für Karte, Wegweiser und Ziele.
+## Eintrag: {id, name, pos (Vector2), kind (PIN = Punkt mit Icon, AREA = Gebietsname),
+## icon, sign (steht auf Wegweisern)}. Namen sind englisch wie die übrige Oberfläche.
+
+const PIN := &"pin"
+const AREA := &"area"
+
+## Vor dem Garagentor (die Garage steht am Ursprung, das Tor zeigt nach +Z zur Main Street)
+const GARAGE := Vector2(1.0, 8.0)
+
+var list: Array[Dictionary] = []
+
+
+func _init(layout: ValleyLayout, town: TownPlan) -> void:
+	_add(&"garage", "Garage", GARAGE, PIN, "server", true)
+	_add(&"shop", "Blitzbyte", Vector2(TownPlan.SHOP.x, TownPlan.SHOP.z), PIN, "app-shop", false)
+	_add(&"hall", "Unit 7", Vector2(TownPlan.HALL.x, TownPlan.HALL.z), PIN, "app-realestate", false)
+	for lot in town.of_kind(&"cafe"):
+		_add(&"cafe", "Bean There", lot.pos, PIN, "waypoint", false)
+	for lot in town.of_kind(&"diner"):
+		_add(&"diner", "Mesa Diner", lot.pos, PIN, "waypoint", true)
+	var areas := {
+		&"wohngebiet": "Residential", &"gewerbegebiet": "Business Park", &"industrie": "Industrial Park",
+		&"hafen": "Harbor", &"wueste": "Desert",
+	}
+	for zone: StringName in areas:
+		var f := layout.flat(zone)
+		if not f.is_empty():
+			_add(zone, areas[zone], f.center, AREA, "", zone in [&"gewerbegebiet", &"industrie", &"hafen"])
+	_add(&"lake", "Lake", ValleyLayout.LAKE.center, AREA, "", false)
+
+
+func _add(id: StringName, label: String, pos: Vector2, kind: StringName, icon: String, sign: bool) -> void:
+	list.append({"id": id, "name": label, "pos": pos, "kind": kind, "icon": icon, "sign": sign})
+
+
+func get_place(id: StringName) -> Dictionary:
+	for p in list:
+		if p.id == id:
+			return p
+	return {}
+
+
+## Orte, die auf Wegweisern stehen.
+func signed() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for p in list:
+		if p.sign:
+			out.append(p)
+	return out

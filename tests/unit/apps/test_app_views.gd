@@ -308,3 +308,23 @@ func test_nachbarschaft_in_der_standortkarte() -> void:
 	assert_false(AppViews.sites(AppSnapshot.build(s)).rows[1].can_party, "nicht gemietet")
 	var cats: Array = AppViews.CATEGORY_TEXT.keys()
 	assert_has(cats, &"gemeinde")
+
+
+func test_angekommene_lieferungen_je_ort() -> void:
+	var snap := {"orders": [
+		{"status": OrderBook.ANGEKOMMEN, "kind": &"abholung", "qty": 2, "name": "GPU"},
+		{"status": OrderBook.ANGEKOMMEN, "kind": &"paket", "qty": 1, "name": "Fan", "site": &""},
+		{"status": OrderBook.ANGEKOMMEN, "kind": &"paket", "qty": 1, "name": "AC", "site": &"hall"},
+		{"status": OrderBook.ANGEKOMMEN, "kind": &"paket", "qty": 1, "name": "Fan 2", "site": &""},
+		{"status": OrderBook.UNTERWEGS, "kind": &"paket", "qty": 1, "name": "Server"},
+		{"status": OrderBook.ERHALTEN, "kind": &"abholung", "qty": 1, "name": "Alt"},
+	]}
+	var a := AppViews.arrived(snap)
+	assert_eq(a.size(), 3)
+	assert_eq(a[0].site, &"shop")
+	assert_true(a[0].pickup)
+	assert_eq(int(a[0].count), 2)
+	assert_eq(a[1].site, &"garage")
+	assert_eq(int(a[1].count), 2)
+	assert_eq(a[2].site, &"hall")
+	assert_true(AppViews.arrived({}).is_empty())

@@ -2,6 +2,7 @@ extends SceneTree
 ## Schreibt Valley County als Terrain3D-Daten nach world/terrain/data/.
 ## Aufruf: $GODOT --headless --path . -s tools/build_terrain.gd
 ## Nach Änderungen an ValleyLayout erneut laufen lassen und die .res-Dateien einchecken.
+## Malt auch das Kartenbild der Karten-App neu (assets/map/valley_map.png).
 
 const OUT := "res://world/terrain/data"
 
@@ -49,4 +50,5 @@ func _build() -> void:
 	for p: Vector3 in probe:
 		print("  Höhe bei %s: Terrain %.2f, Layout %.2f" % [p, terrain.data.get_height(p), layout.height(p.x, p.z)])
 	print("Regionen: %d, gespeichert in %s" % [terrain.data.get_region_count(), OUT])
+	MapPainter.bake(layout)
 	quit()

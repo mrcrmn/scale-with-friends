@@ -129,8 +129,35 @@ Umgesetzt:
 - Ferne: Tiefennebel der Umgebung ab 180 m mit Luftperspektive (nimmt die Himmelsfarbe an, auch
   in der Dämmerung). Der Sonnenschatten hat vier Kaskaden bis 220 m.
 
-## Etappe 5: Orientierung
+## Etappe 5: Orientierung ✅
 
 - Karten-App im Telefon mit eigenem Standort, Mitspielern und Zielen.
 - Wegweiser an Kreuzungen, Markierung für Lieferungen.
 - Leistung prüfen: zwei Spieler, Kombi in voller Fahrt, keine Ruckler beim Nachladen.
+
+Umgesetzt:
+
+- `world/terrain/places.gd` sammelt die benannten Orte (Garage, Blitzbyte, Unit 7, Bean There,
+  Mesa Diner) und Gebiete (Residential, Business Park, Industrial Park, Harbor, Desert, Lake).
+- Kartenbild `assets/map/valley_map.png` (1024², 2 m je Pixel) aus `world/terrain/map_painter.gd`:
+  ruhige Flächenfarben mit Schummerung, Wasser, Bäume als Tupfer, Straßen und Gebäude. Es wird
+  gebacken, weil eine Million Höhenabfragen den Spielstart um 15 s verlängern würden:
+  `tools/build_terrain.gd` malt es am Ende mit, `tools/build_map.gd` nur das Bild.
+- Karten-App im Telefon (`ui/phone/map_view.gd`): folgt dem eigenen Blob (Pfeil in
+  Blickrichtung), zeigt Mitspieler in ihrer Farbe mit Namen, den Kombi, das Ziel des nächsten
+  Schritts und angekommene Lieferungen, dazu Maßstab und Nordpfeil. Drei Zoomstufen über Mausrad
+  oder Knöpfe; darunter eine Liste mit Ziel, Lieferungen und Orten nach Entfernung.
+- Wegweiser (`world/terrain/signposts.gd`): Das Straßennetz wird zum Graphen aus Kreuzungen,
+  Straßenenden und Zielpunkten. Jede Ausfahrt einer Kreuzung zeigt die Ziele, die man über sie
+  am schnellsten erreicht, mit Entfernung auf der Straße (bis zu zwei je Richtung, alle an
+  einem Mast). Ziele unter 60 m stehen nicht drauf.
+- Lieferungen: `AppViews.arrived` fasst angekommene Bestellungen je Ort zusammen (Abholzone bei
+  Blitzbyte, vor der Garage, vor Unit 7). Der GoalTracker löst sie auf Weltpunkte auf; das HUD
+  zeigt dort einen blauen Marker (Paket bzw. Auto für Abholungen), die Karte ebenso.
+- Leistung: `--perf <s>` misst die Frame-Zeiten (FrameStats) und nennt die längsten Frames mit
+  Ort. `--drive` lenkt jetzt mit einem Autopiloten (`vehicles/kombi/road_pilot.gd`) die nächste
+  Straße entlang. Messung auf dem Entwicklungsrechner, zwei Instanzen (960×540), Host fährt
+  von der Garage über Main Street und Lakeshore Road bis zum Hafen (bis 86 km/h), Gast als
+  Beifahrer: beide 75 fps (Bildwiederholrate), längster Frame 19 ms, kein Ruckler über 33 ms.
+  Nachgeladen wird nichts: Terrain3D, Natur und Kulissen liegen ab Start im Speicher, die
+  Natur blendet nur über Sichtweiten ein und aus.

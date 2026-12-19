@@ -1,0 +1,219 @@
+class_name MapView
+extends Control
+## Karte im Telefon: das gebackene Kartenbild von Valley County mit Orten, Mitspielern, Kombi,
+## dem nächsten Ziel und angekommenen Lieferungen. Folgt dem eigenen Blob, drei Zoomstufen
+## (Mausrad oder Knöpfe). Zeichnet sich selbst und holt die Lage mehrmals pro Sekunde.
+##
+## Markierung: {kind, pos (Vector2, Welt x/z), label, icon, color, dir (Blickrichtung, nur eigener Blob)}
+
+const ZOOMS := [1.0, 2.5, 6.0]   ## sichtbarer Anteil der Karte = 1 / Zoom
+const REFRESH := 0.1
+const PLAYER := &"player"
+const ME := &"me"
+const GOAL := &"goal"
+const DELIVERY := &"delivery"
+const CAR := &"car"
+
+signal zoom_changed(i: int)
+
+var world: Node
+var zoom_i := 1
+var marks: Array[Dictionary] = []
+var _tex: Texture2D
+var _t := 0.0
+var _center := Vector2.ZERO
+
+
+func _ready() -> void:
+	clip_contents = true
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	if ResourceLoader.exists(MapPainter.PATH):
+		_tex = load(MapPainter.PATH)
+	_update()
+
+
+func _process(delta: float) -> void:
+	_t -= delta
+	if _t > 0.0:
+		return
+	_t = REFRESH
+	_update()
+
+
+func _update() -> void:
+	marks = collect(world)
+	for m in marks:
+		if m.kind == ME:
+			_center = m.pos
+	queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			set_zoom(zoom_i + 1)
+			accept_event()
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			set_zoom(zoom_i - 1)
+			accept_event()
+
+
+func set_zoom(i: int) -> void:
+	i = clampi(i, 0, ZOOMS.size() - 1)
+	if i == zoom_i:
+		return
+	zoom_i = i
+	zoom_changed.emit(i)
+	queue_redraw()
+
+
+# --- Rechnen (statisch, getestet) ------------------------------------------------------------
+
+## Sichtbarer Kartenausschnitt in Bildkoordinaten 0..1, um center_uv, am Kartenrand gestoppt.
+static func view_rect(center_uv: Vector2, zoom: float) -> Rect2:
+	var span := 1.0 / maxf(zoom, 1.0)
+	var pos := center_uv - Vector2.ONE * span * 0.5
+	pos = pos.clamp(Vector2.ZERO, Vector2.ONE * (1.0 - span))
+	return Rect2(pos, Vector2.ONE * span)
+
+
+## Weltpunkt (x, z) → Pixel im Kartenfenster der Größe px.
+static func to_screen(p: Vector2, view: Rect2, px: Vector2) -> Vector2:
+	return (MapPainter.to_uv(p) - view.position) / view.size * px
+
+
+## Länge der Maßstabsleiste in Metern: runde Zahl, die etwa max_px Pixel lang ist.
+static func scale_meters(meters_per_px: float, max_px: float) -> float:
+	var want := meters_per_px * max_px
+	var best := 10.0
+	for m: float in [10.0, 20.0, 50.0, 100.0, 200.0, 250.0, 500.0, 1000.0]:
+		if m <= want:
+			best = m
+	return best
+
+
+# --- Lage aus der Welt -------------------------------------------------------------------------
+
+static func collect(w: Node) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if w == null or not is_instance_valid(w):
+		return out
+	var pl: Places = w.get("places")
+	if pl:
+		for p in pl.list:
+			out.append({"kind": p.kind, "pos": p.pos, "label": p.name, "icon": p.icon, "color": UiKit.PAPER})
+	var k: Node3D = w.get("kombi")
+	if k and is_instance_valid(k):
+		out.append({"kind": CAR, "pos": _xz(k.global_position), "label": "", "icon": "car", "color": UiKit.CORAL_BG})
+	var g: GoalTracker = w.get("goals")
+	if g:
+		for d: Dictionary in g.deliveries:
+			var label := "%d× %s" % [int(d.count), d.title] if int(d.count) > 1 else String(d.title)
+			out.append({"kind": DELIVERY, "pos": _xz(d.pos), "label": label,
+				"icon": "car" if bool(d.pickup) else "package", "color": UiKit.SKY})
+		if g.point != Vector3.INF:
+			out.append({"kind": GOAL, "pos": _xz(g.point), "label": String(g.goal.get("title", "")),
+				"icon": "goal", "color": UiKit.ALARM if bool(g.goal.get("urgent", false)) else UiKit.BUTTER})
+	var blobs: Dictionary = w.get("blobs") if w.get("blobs") != null else {}
+	for id: int in blobs:
+		var b: Blob = blobs[id]
+		if b == null or not is_instance_valid(b):
+			continue
+		var m := {"kind": ME if b.local else PLAYER, "pos": _xz(b.global_position), "label": b.display_name,
+			"icon": "", "color": b.color}
+		if b.local:
+			var fwd := -b.global_transform.basis.z
+			if b.camera:
+				fwd = -b.camera.global_transform.basis.z
+			m.dir = Vector2(fwd.x, fwd.z).normalized()
+		out.append(m)
+	return out
+
+
+static func _xz(v: Vector3) -> Vector2:
+	return Vector2(v.x, v.z)
+
+
+# --- Zeichnen ----------------------------------------------------------------------------------
+
+func _draw() -> void:
+	var px := size
+	draw_rect(Rect2(Vector2.ZERO, px), UiKit.CREAM)
+	var view := view_rect(MapPainter.to_uv(_center), ZOOMS[zoom_i])
+	if _tex:
+		var ts := _tex.get_size()
+		draw_texture_rect_region(_tex, Rect2(Vector2.ZERO, px), Rect2(view.position * ts, view.size * ts))
+	var font := UiKit.font(&"bold")
+	var zoom: float = ZOOMS[zoom_i]
+	# Gebiete als Schriftzug, dann Orte, Kombi, Lieferungen, Ziel, Mitspieler, eigener Blob
+	for m in marks:
+		if m.kind == Places.AREA:
+			var at := to_screen(m.pos, view, px)
+			if Rect2(Vector2.ZERO, px).has_point(at):
+				_text(font, at, String(m.label).to_upper(), 11 if zoom < 2.0 else 13, Color(UiKit.INK, 0.6), true)
+	for kind: StringName in [Places.PIN, CAR, DELIVERY, GOAL]:
+		for m in marks:
+			if m.kind != kind:
+				continue
+			var at := to_screen(m.pos, view, px)
+			var pinned := kind in [DELIVERY, GOAL]
+			if pinned:
+				at = at.clamp(Vector2(14, 14), px - Vector2(14, 14))
+			elif not Rect2(Vector2.ZERO, px).grow(12.0).has_point(at):
+				continue
+			var r := 11.0 if kind == Places.PIN else 12.0
+			draw_circle(at, r + 2.0, UiKit.INK)
+			draw_circle(at, r, m.color)
+			var icon := UiKit.icon_tex(m.icon) if String(m.icon) != "" else null
+			if icon:
+				draw_texture_rect(icon, Rect2(at - Vector2(8, 8), Vector2(16, 16)), false)
+			if kind == Places.PIN and zoom >= 5.0:   # weiter draußen liegen die Namen übereinander
+				_text(font, at + Vector2(0, r + 12.0), m.label, 12, UiKit.INK, true)
+	for m in marks:
+		if m.kind != PLAYER:
+			continue
+		var at := to_screen(m.pos, view, px).clamp(Vector2(8, 8), px - Vector2(8, 8))
+		draw_circle(at, 8.0, UiKit.INK)
+		draw_circle(at, 6.0, m.color)
+		if String(m.label) != "":
+			_text(font, at + Vector2(0, -15.0), m.label, 12, UiKit.INK, true)
+	for m in marks:
+		if m.kind != ME:
+			continue
+		var at := to_screen(m.pos, view, px)
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 260.0)
+		draw_arc(at, 14.0 + pulse * 4.0, 0.0, TAU, 32, Color(UiKit.INK, 0.35 * (1.0 - pulse)), 2.0, true)
+		var dir: Vector2 = m.get("dir", Vector2(0, -1))
+		var side := dir.orthogonal()
+		var tri := PackedVector2Array([at + dir * 13.0, at - dir * 8.0 + side * 9.0, at - dir * 4.0, at - dir * 8.0 - side * 9.0])
+		var outline := PackedVector2Array([at + dir * 16.5, at - dir * 10.5 + side * 11.5, at - dir * 5.5, at - dir * 10.5 - side * 11.5])
+		draw_colored_polygon(outline, UiKit.INK)
+		draw_colored_polygon(tri, m.color)
+	_scale_bar(font, view, px)
+	# Norden oben rechts
+	var n := Vector2(px.x - 20.0, 20.0)
+	draw_circle(n, 13.0, UiKit.INK)
+	draw_circle(n, 11.0, UiKit.PAPER)
+	_text(font, n + Vector2(0, 5), "N", 13, UiKit.INK, false)
+
+
+func _scale_bar(font: Font, view: Rect2, px: Vector2) -> void:
+	var mpp := view.size.x * ValleyLayout.HALF * 2.0 / px.x
+	var meters := scale_meters(mpp, px.x * 0.3)
+	var len := meters / mpp
+	var at := Vector2(14.0, px.y - 16.0)
+	draw_rect(Rect2(at + Vector2(-2, -6), Vector2(len + 4, 10)), Color(UiKit.PAPER, 0.85))
+	draw_line(at, at + Vector2(len, 0), UiKit.INK, 3.0)
+	for x: float in [0.0, len]:
+		draw_line(at + Vector2(x, -5), at + Vector2(x, 3), UiKit.INK, 2.0)
+	_text(font, at + Vector2(len * 0.5, -10.0), RoadBuilder.distance_text(meters), 12, UiKit.INK, true)
+
+
+## Zentrierter Text, optional mit hellem Rand (lesbar über der Karte).
+func _text(font: Font, at: Vector2, text: String, fs: int, col: Color, outlined: bool) -> void:
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var p := at - Vector2(w * 0.5, 0)
+	if outlined:
+		draw_string_outline(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(UiKit.PAPER, 0.9))
+	draw_string(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)

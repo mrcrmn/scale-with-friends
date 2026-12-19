@@ -23,6 +23,7 @@ var saver: WorldSaver
 var deliveries := Deliveries.new()
 var valley := ValleyLayout.new()   ## Karte von Valley County (Höhen, Bodenarten)
 var town: TownPlan                 ## Händler, Halle und Kulisse je Zone
+var places: Places                 ## benannte Orte (Karte, Wegweiser)
 var terrain: Terrain3D
 var _clip_target := Node3D.new()   ## folgt der aktiven Kamera; Terrain3D braucht es auch ohne Kamera
 var _next_uid := 1
@@ -86,8 +87,9 @@ func _ready() -> void:
 	Game.sim_event.connect(_on_sim_event)
 	street = Street.new()
 	add_child(street)
-	add_child(RoadBuilder.new(valley))
 	town = TownPlan.new(valley)
+	places = Places.new(valley, town)
+	add_child(RoadBuilder.new(valley, Signposts.new(valley.roads, places.signed())))
 	add_child(Scenery.new(town))
 	add_child(Nature.new(NaturePlan.new(valley, town)))
 	add_child(Water.new(valley))
@@ -118,6 +120,8 @@ func _ready() -> void:
 				Game.save_name, Game.sim.clock.day, Game.sim.ledger.cash, props.size(),
 				rack_devices(), Game.sim.pool.servers.size()])
 	_sync_remote_blobs()
+	if Args.perf > 0.0:
+		add_child(PerfProbe.new(self, Args.perf))
 	if Args.smoke:
 		add_child(SmokeCheck.new(self))
 	if Args.autotest:
@@ -169,6 +173,11 @@ func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam:
 		_clip_target.global_position = cam.global_position
+	# --drive: Autopilot folgt der nächsten Straße
+	if Args.drive > 0.0 and kombi and not kombi.auto_input.is_empty():
+		var fwd := -kombi.global_transform.basis.z
+		var p := Vector2(kombi.global_position.x, kombi.global_position.z)
+		kombi.auto_input.steer = RoadPilot.steer(valley.roads, p, Vector2(fwd.x, fwd.z).normalized())
 
 
 ## Untergrund für die Reifen (Kombi.Surface).
@@ -231,7 +240,7 @@ func _spawn_local_blob(xf: Transform3D) -> void:
 			sync.request_seat(Args.seat)
 			local_blob._outside_cam = Args.car_cam
 			if Args.drive > 0.0:
-				kombi.auto_input = {"throttle": Args.drive, "steer": 0.15}
+				kombi.auto_input = {"throttle": Args.drive, "steer": 0.0}
 			if Args.bail >= 0.0:
 				get_tree().create_timer(Args.bail).timeout.connect(func() -> void: sync.request_seat(-1)))
 	if Args.tools:

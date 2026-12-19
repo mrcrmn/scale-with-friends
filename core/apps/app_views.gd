@@ -777,6 +777,25 @@ static func market(snap: Dictionary) -> Dictionary:
 
 # --- Zielführung ---------------------------------------------------------------------------
 
+## Angekommene Lieferungen, die noch jemand holen muss, je Ort: [{site, pickup, count, title}].
+## site: &"shop" (Abholung beim Händler), &"garage" oder &"hall" (vor der Tür).
+static func arrived(snap: Dictionary) -> Array[Dictionary]:
+	var by_site := {}
+	for o: Dictionary in snap.get("orders", []):
+		if o.get("status") != OrderBook.ANGEKOMMEN:
+			continue
+		var pickup: bool = o.get("kind", &"") == &"abholung"
+		var site: StringName = &"shop" if pickup else (&"hall" if StringName(o.get("site", &"")) == &"hall" else &"garage")
+		if not by_site.has(site):
+			by_site[site] = {"site": site, "pickup": pickup, "count": 0, "title": String(o.get("name", ""))}
+		by_site[site].count += maxi(int(o.get("qty", 1)), 1)
+	var out: Array[Dictionary] = []
+	for site: StringName in [&"shop", &"garage", &"hall"]:
+		if by_site.has(site):
+			out.append(by_site[site])
+	return out
+
+
 ## Der nächste sinnvolle Schritt bis zur Seed-Runde (Laptop-Desktop, Telefon, HUD).
 ## app: welche Laptop-App dabei hilft (leer = Arbeit in der Garage).
 static func next_step(snap: Dictionary) -> Dictionary:

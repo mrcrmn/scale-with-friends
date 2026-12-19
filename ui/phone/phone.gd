@@ -1,6 +1,6 @@
 class_name Phone
 extends Control
-## Smartphone: schlanke Ansicht auf Bank, Lieferungen, Status und Nachrichten.
+## Smartphone: schlanke Ansicht auf Bank, Lieferungen, Status, Nachrichten und Karte.
 ## Wer mehr will (Shop, Preise, Team), muss an den Laptop. Bedient wird mit der Maus.
 
 const SIZE := Vector2i(390, 844)
@@ -15,9 +15,12 @@ const APPS := [
 	[&"status", "app-status", "Status", UiKit.BUTTER_BG, PhoneFeed.STATUS],
 	[&"messages", "app-mail", "Messages", UiKit.LILAC_BG, PhoneFeed.MESSAGES],
 	[&"news", "app-news", "News", UiKit.CORAL_BG, PhoneFeed.NEWS],
+	[&"map", "app-map", "Map", UiKit.MINT_BG, &""],
 ]
 
 var screen := &"home"
+var world: Node          ## für die Karte (setzt PhoneOverlay)
+var map_zoom := 1
 var thread := ""
 
 var _body: VBoxContainer
@@ -49,14 +52,14 @@ func _process(delta: float) -> void:
 	_refresh(false)
 
 
-## Wechselt den Bildschirm (home, bank, deliveries, status, messages, news, thread).
+## Wechselt den Bildschirm (home, bank, deliveries, status, messages, news, map, thread).
 func open(id: StringName, contact := "") -> void:
 	if id != screen or contact != thread:
 		Sfx.play("ui_tab", null, -12.0)
 	screen = id
 	thread = contact
 	for a: Array in APPS:
-		if a[0] == id and Game.feed:
+		if a[0] == id and Game.feed and a[4] != &"":
 			Game.feed.mark_app_read(a[4])
 	if id == &"thread" and Game.feed:
 		Game.feed.open_thread(contact)
@@ -164,6 +167,8 @@ func _refresh(force: bool) -> void:
 			_build_status(data)
 		&"messages":
 			_build_messages(data)
+		&"map":
+			_build_map(data)
 		&"news":
 			_build_news(data)
 		&"thread":
@@ -184,6 +189,8 @@ func _data(snap: Dictionary) -> Dictionary:
 			return AppViews.status(snap)
 		&"messages":
 			return {"threads": Game.feed.thread_list(st) if Game.feed else []}
+		&"map":
+			return {"zoom": map_zoom, "legend": _legend()}
 		&"news":
 			return {"market": AppViews.market(snap),
 				"items": Game.feed.view(st, PhoneFeed.NEWS).slice(0, MAX_NOTES) if Game.feed else []}
@@ -200,11 +207,12 @@ func _data(snap: Dictionary) -> Dictionary:
 				"offer": not offer.is_empty() and String(offer.get("investor", "")) == thread}
 	var unread := {}
 	for a: Array in APPS:
-		unread[a[0]] = Game.feed.unread(a[4]) if Game.feed else 0
+		unread[a[0]] = Game.feed.unread(a[4]) if Game.feed and a[4] != &"" else 0
 	if Game.feed:
 		unread[&"messages"] = Game.feed.unread_messages()
 	var notes: Array = Game.feed.view(st).slice(0, MAX_NOTES) if Game.feed else []
 	return {"home": AppViews.home(snap), "next": AppViews.next_step(snap), "unread": unread, "notes": notes,
+		"near_text": _nearest_place_text(),
 		"share_text": AppViews.market(snap).share_text}
 
 
@@ -240,6 +248,7 @@ func _build_home(d: Dictionary) -> void:
 		&"bank": h.cash_text, &"deliveries": Fmt.t("%d open") % int(h.orders),
 		&"status": h.temp_text, &"messages": Fmt.t("Seed %s") % h.seed_text,
 		&"news": Fmt.t("Share %s") % d.share_text,
+		&"map": d.near_text,
 	}
 	var tones := {&"bank": h.bank_level, &"status": h.temp_level}
 	for a: Array in APPS:
@@ -304,7 +313,7 @@ func _note(it: Dictionary) -> Control:
 			target = a[0]
 	if contact != "":
 		return OsUi.clickable(c, func() -> void: open(&"thread", contact))
-	if target in [&"bank", &"deliveries", &"status", &"messages", &"news"]:
+	if target in [&"bank", &"deliveries", &"status", &"messages", &"news", &"map"]:
 		return OsUi.clickable(c, func() -> void: open(target))
 	return c
 
@@ -510,6 +519,100 @@ func _build_thread(d: Dictionary) -> void:
 	if bool(d.offer):
 		_body.add_child(UiKit.callout("seed-offer", Fmt.t("Term sheet attached"),
 			Fmt.t("Too big for a phone screen. Open it on the laptop to read and sign."), &"lilac"))
+
+
+## Karte: Ausschnitt um den eigenen Blob, darunter Ziele und Orte mit Luftlinie.
+func _build_map(d: Dictionary) -> void:
+	_head("app-map", Fmt.t("Map"), UiKit.MINT_BG)
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", UiKit.box(UiKit.PAPER, 18, 2, UiKit.INK, 0, 0))
+	var view := MapView.new()
+	view.world = world
+	view.zoom_i = int(d.zoom)
+	view.custom_minimum_size = Vector2(350, 350)
+	view.zoom_changed.connect(func(i: int) -> void: map_zoom = i)
+	frame.add_child(view)
+	frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	_body.add_child(frame)
+	var zoom := UiKit.hbox(8)
+	var minus := UiKit.button("−", &"secondary", "", 36)
+	minus.pressed.connect(func() -> void: view.set_zoom(view.zoom_i - 1))
+	var plus := UiKit.button("+", &"secondary", "", 36)
+	plus.pressed.connect(func() -> void: view.set_zoom(view.zoom_i + 1))
+	zoom.add_child(minus)
+	zoom.add_child(plus)
+	var hint := UiKit.label(Fmt.t("Scroll to zoom"), 13, UiKit.SOFT)
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	zoom.add_child(hint)
+	_body.add_child(zoom)
+	for row: Dictionary in d.legend:
+		var h := UiKit.hbox(10)
+		h.add_child(UiKit.icon_tile(row.icon, row.bg, 30, 15))
+		var t := UiKit.label(String(row.title), 14, UiKit.INK, &"bold")
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		t.custom_minimum_size.x = 150
+		h.add_child(t)
+		h.add_child(UiKit.mono(String(row.dist_text), 13, UiKit.SOFT))
+		_body.add_child(h)
+
+
+## Liste unter der Karte: Ziel und Lieferungen zuerst, dann Orte nach Luftlinie.
+func _legend() -> Array:
+	var out: Array = []
+	var here := _here()
+	if here == Vector2.INF:
+		return out
+	var pins: Array = []
+	for m in MapView.collect(world):
+		var dist := here.distance_to(m.pos)
+		var row := {"icon": m.icon, "title": m.label, "dist": dist,
+			"dist_text": RoadBuilder.distance_text(roundf(dist / 10.0) * 10.0)}
+		match m.kind:
+			MapView.GOAL:
+				row.bg = UiKit.BUTTER_BG
+				row.title = Fmt.t("Next: %s") % m.label
+				out.push_front(row)
+			MapView.DELIVERY:
+				row.bg = UiKit.SKY_BG
+				row.title = Fmt.t("Delivery: %s") % m.label
+				out.append(row)
+			Places.PIN:
+				row.bg = UiKit.CREAM
+				pins.append(row)
+	pins.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.dist < b.dist)
+	out.append_array(pins)
+	for row: Dictionary in out:
+		row.erase("dist")   # nur die gerundete Anzeige zählt für die Signatur
+	return out
+
+
+func _here() -> Vector2:
+	var b: Blob = world.get("local_blob") if world else null
+	if b == null or not is_instance_valid(b):
+		return Vector2.INF
+	return Vector2(b.global_position.x, b.global_position.z)
+
+
+## Kachel der Karte: nächster Ort
+func _nearest_place_text() -> String:
+	var here := _here()
+	var pl: Places = world.get("places") if world else null
+	if here == Vector2.INF or pl == null:
+		return "Valley County"
+	var best := {}
+	var best_d := INF
+	for p in pl.list:
+		if p.kind != Places.PIN:
+			continue
+		var d := here.distance_to(p.pos)
+		if d < best_d:
+			best_d = d
+			best = p
+	if best.is_empty():
+		return "Valley County"
+	return "%s · %s" % [best.name, RoadBuilder.distance_text(roundf(best_d / 10.0) * 10.0)]
 
 
 func _laptop_hint() -> Control:

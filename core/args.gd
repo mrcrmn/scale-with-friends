@@ -22,6 +22,7 @@ var save_name := ""          ## --save <name>: in diesen Spielstand speichern (a
 var seat := -1             ## --seat n: im Kombi starten (0 Fahrer, 1 Beifahrer)
 var bail := -1.0           ## --bail s: nach s Sekunden aus dem (fahrenden) Kombi springen
 var drive := 0.0           ## --drive t: Kombi fährt mit Gas t (0–1) von selbst, zum Prüfen der Fahrkamera
+var perf := 0.0            ## --perf s: s Sekunden Frame-Zeiten messen, Zusammenfassung ausgeben, beenden
 var car_cam := false       ## --carcam: im Kombi die Außenkamera statt Cockpit
 var minigame := &""        ## --minigame server|gpu: Minigame sofort öffnen (zum Ausprobieren)
 var laptop := ""           ## --laptop [app]: GaragOS auf der Werkbank sofort öffnen (ohne app: "1")
@@ -92,6 +93,9 @@ func _init() -> void:
 				i += 1
 			"--seat":
 				seat = int(v)
+				i += 1
+			"--perf":
+				perf = float(v)
 				i += 1
 			"--drive":
 				drive = float(v)

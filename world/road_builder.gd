@@ -2,7 +2,7 @@ class_name RoadBuilder
 extends Node3D
 ## Baut das Straßennetz (RoadNetwork) als Meshes: Fahrbahn als Band über dem eingeebneten
 ## Gelände, gestrichelte Mittellinie, bei Landstraßen weiße Randlinien, bei Ortsstraßen
-## Bordsteine. An Kreuzungen Straßenschilder und Wegweiser; der Text kommt über Label3D und
+## Bordsteine. An Kreuzungen Straßenschilder und Wegweiser (Ziele aus Signposts); der Text kommt über Label3D und
 ## tr(), nichts ist ins Bild gebacken. Reine Optik: Gefahren wird auf dem Terrain3D-Boden.
 
 const LIFT := 0.05             ## Fahrbahn über dem Gelände
@@ -24,12 +24,16 @@ const POLE := 2.3                  ## Masthöhe; Straßenschilder sitzen oben dr
 const BLADE_LOW := POLE + 0.17     ## Schild der abzweigenden Straße
 const BLADE_HIGH := POLE + 0.5     ## Schild der Hauptstraße (quer dazu)
 const FINGER_Y := 1.85
+const FINGER_STEP := 0.4         ## Abstand der Wegweiser übereinander
+const FINGER_TARGETS := 2        ## Ziele je Richtung auf einem Wegweiser
 
 var net: RoadNetwork
 var layout: ValleyLayout
+var posts: Signposts             ## Ziele der Wegweiser (null = nur die Straßenziele "to")
 
 
-func _init(valley: ValleyLayout) -> void:
+func _init(valley: ValleyLayout, signposts: Signposts = null) -> void:
+	posts = signposts
 	layout = valley
 	net = valley.roads
 	name = "Strassen"
@@ -38,11 +42,12 @@ func _init(valley: ValleyLayout) -> void:
 func _ready() -> void:
 	for ri in net.roads.size():
 		_build_road(ri)
-	for j: Dictionary in net.junctions:
+	for ji in net.junctions.size():
+		var j: Dictionary = net.junctions[ji]
 		if j.link:
-			_link_sign(j)
+			_link_sign(j, ji)
 		else:
-			_junction_signs(j)
+			_junction_signs(j, ji)
 
 
 # --- Fahrbahn und Markierungen --------------------------------------------------------
@@ -52,7 +57,8 @@ func _span(ri: int) -> Vector2:
 	var r: Dictionary = net.roads[ri]
 	var s0 := 0.0
 	var s1: float = r.length
-	for j: Dictionary in net.junctions:
+	for ji in net.junctions.size():
+		var j: Dictionary = net.junctions[ji]
 		if j.link or j.host == ri or ri not in j.roads:
 			continue
 		var host_half: float = net.roads[j.host].half
@@ -67,7 +73,8 @@ func _span(ri: int) -> Vector2:
 ## Abschnitte auf dieser Straße, in denen andere einmünden (keine Linien, keine Bordsteine).
 func _gaps(ri: int) -> Array[Vector2]:
 	var out: Array[Vector2] = []
-	for j: Dictionary in net.junctions:
+	for ji in net.junctions.size():
+		var j: Dictionary = net.junctions[ji]
 		if j.link or j.host != ri:
 			continue
 		var widest := 0.0
@@ -204,10 +211,11 @@ static func _double_sided(color: Color) -> Material:
 # --- Schilder -------------------------------------------------------------------------
 
 ## Straßenschilder (und Wegweiser) an jeder Ecke, an der eine Straße abzweigt.
-func _junction_signs(j: Dictionary) -> void:
+func _junction_signs(j: Dictionary, ji: int) -> void:
 	var host: int = j.host
 	var host_half: float = net.roads[host].half
 	var host_dir := net.direction_at(host, net.nearest_on(host, j.pos).s)
+	var first_post: Node3D = null
 	for bi: int in j.roads:
 		if bi == host:
 			continue
@@ -223,22 +231,51 @@ func _junction_signs(j: Dictionary) -> void:
 		var post := _post(pos)
 		_blade(post, BLADE_HIGH, host_dir, tr(net.roads[host].name), SIGN_GREEN)
 		_blade(post, BLADE_LOW, out, tr(b.name), SIGN_GREEN)
-		if b.to != "":
+		if first_post == null:
+			first_post = post
+		if posts == null and b.to != "":
 			_finger(post, FINGER_Y, out, "%s · %.1f km" % [tr(b.to), b.length / 1000.0])
+	# Alle Richtungen der Kreuzung an einem Mast, übereinander
+	if posts and first_post:
+		_fingers(first_post, posts.exits(ji), -1)
+
+
+## Wegweiser je Ausfahrt (except = diese Straße auslassen, -1 = keine), von oben nach unten.
+func _fingers(post: Node3D, exits: Array[Dictionary], except: int) -> void:
+	var y := FINGER_Y
+	for ex in exits:
+		if ex.road == except:
+			continue
+		for t: Dictionary in (ex.targets as Array).slice(0, FINGER_TARGETS):
+			_finger(post, y, ex.dir, "%s · %s" % [tr(t.name), distance_text(t.dist)])
+			y -= FINGER_STEP
+			if y < 0.5:
+				return
+
+
+## Entfernung auf Schildern: unter 1 km auf 10 m gerundet, darüber in km.
+static func distance_text(m: float) -> String:
+	if m < 950.0:
+		return "%d m" % (roundi(m / 10.0) * 10)
+	return "%.1f km" % (m / 1000.0)
 
 
 ## Wegweiser kurz vor dem Übergang in die nächste Straße (Main Street → Lakeshore Road).
-func _link_sign(j: Dictionary) -> void:
+func _link_sign(j: Dictionary, ji: int) -> void:
 	var nxt: int = j.roads[1]
 	var b: Dictionary = net.roads[nxt]
-	if b.to == "":
+	if b.to == "" and posts == null:
 		return
 	var host: int = j.host
 	var dir := net.direction_at(host, net.nearest_on(host, j.pos).s)
 	var right := Vector2(-dir.y, dir.x)
 	var pos: Vector2 = j.pos - dir * 14.0 + right * (float(net.roads[host].half) + 1.6)
 	var post := _post(pos)
-	_finger(post, FINGER_Y, dir, "%s · %.1f km" % [tr(b.to), b.length / 1000.0])
+	if posts:
+		# Nur nach vorn: wer hier steht, kommt von der Hauptstraße
+		_fingers(post, posts.exits(ji), host)
+	else:
+		_finger(post, FINGER_Y, dir, "%s · %.1f km" % [tr(b.to), b.length / 1000.0])
 	_blade(post, BLADE_LOW, dir, tr(b.name), SIGN_GREEN)
 
 

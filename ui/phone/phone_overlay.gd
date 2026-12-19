@@ -39,6 +39,7 @@ func _ready() -> void:
 	_holder.visible = false
 	root.add_child(_holder)
 	phone = Phone.new()
+	phone.world = world
 	_holder.add_child(phone)
 	_peeks = VBoxContainer.new()
 	_peeks.add_theme_constant_override("separation", 10)

@@ -227,26 +227,38 @@ func _draw_goal(c: Control, size: Vector2) -> void:
 		c.draw_multiline_string(body, Vector2(x, y + 6.0 + 14.0), hint, HORIZONTAL_ALIGNMENT_LEFT, inner, 15, -1, UiKit.SOFT)
 
 
-## Wegmarker: schwebt über dem Ziel; liegt es außerhalb des Bildes, klebt er am Rand und zeigt hin.
+## Wegmarker für das Ziel des nächsten Schritts und für angekommene Lieferungen.
 func _draw_waypoint(c: Control, font: Font, size: Vector2) -> void:
 	var g: GoalTracker = world.get("goals") if world else null
-	if g == null or g.point == Vector3.INF:
+	if g == null:
 		return
+	if g.point != Vector3.INF:
+		var urgent := bool(g.goal.get("urgent", false))
+		_marker(c, font, size, g.point, WAYPOINT_ICONS.get(g.goal.get("target", &""), "waypoint"),
+			UiKit.ALARM if urgent else UiKit.BUTTER)
+	for d: Dictionary in g.deliveries:
+		var p: Vector3 = d.pos
+		if g.point != Vector3.INF and p.distance_to(g.point) < 4.0:
+			continue   # Das Ziel zeigt schon hierher
+		_marker(c, font, size, p, "car" if bool(d.pickup) else "package", UiKit.SKY)
+
+
+## Ein Marker: schwebt über dem Punkt; liegt er außerhalb des Bildes, klebt er am Rand und zeigt hin.
+func _marker(c: Control, font: Font, size: Vector2, point: Vector3, icon_name: String, col: Color) -> void:
 	var cam := c.get_viewport().get_camera_3d()
 	if cam == null:
 		return
-	var dist := blob.global_position.distance_to(g.point)
+	var dist := blob.global_position.distance_to(point)
 	if dist < 1.7:
 		return
-	var urgent := bool(g.goal.get("urgent", false))
-	var col := UiKit.ALARM if urgent else UiKit.BUTTER
-	var behind := cam.is_position_behind(g.point)
-	var sp := cam.unproject_position(g.point)
+	var behind := cam.is_position_behind(point)
+	var sp := cam.unproject_position(point)
 	var center := size * 0.5
 	var margin := Vector2(70.0, 90.0)
 	var inside := not behind and Rect2(margin, size - margin * 2.0).has_point(sp)
-	var icon := UiKit.icon_tex(WAYPOINT_ICONS.get(g.goal.get("target", &""), "waypoint"))
+	var icon := UiKit.icon_tex(icon_name)
 	var t := Time.get_ticks_msec() / 1000.0
+	var dist_text := RoadBuilder.distance_text(dist)
 	if inside:
 		var at := sp + Vector2(0, -26.0 + sin(t * 3.2) * 4.0)
 		var tip := PackedVector2Array([at + Vector2(-9, 15), at + Vector2(9, 15), at + Vector2(0, 28)])
@@ -255,7 +267,7 @@ func _draw_waypoint(c: Control, font: Font, size: Vector2) -> void:
 		c.draw_circle(at, 18.5, col)
 		if icon:
 			c.draw_texture_rect(icon, Rect2(at - Vector2(12, 12), Vector2(24, 24)), false)
-		_pill(c, font, at + Vector2(0, 50), "%d m" % roundi(dist), 14, Color(UiKit.PAPER, 0.9))
+		_pill(c, font, at + Vector2(0, 50), dist_text, 14, Color(UiKit.PAPER, 0.9))
 		return
 	# Am Rand: Richtung vom Bildmittelpunkt aus, hinter der Kamera gespiegelt
 	var d := sp - center
@@ -274,7 +286,7 @@ func _draw_waypoint(c: Control, font: Font, size: Vector2) -> void:
 	c.draw_circle(at, 18.5, col)
 	if icon:
 		c.draw_texture_rect(icon, Rect2(at - Vector2(12, 12), Vector2(24, 24)), false)
-	_pill(c, font, at - dir * 44.0, "%d m" % roundi(dist), 14, Color(UiKit.PAPER, 0.9))
+	_pill(c, font, at - dir * 44.0, dist_text, 14, Color(UiKit.PAPER, 0.9))
 
 
 ## Geld, Stromlast und Garagentemperatur unter der Uhr (Werte aus der Simulation).

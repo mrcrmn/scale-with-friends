@@ -12,6 +12,8 @@ var world: Node
 ## Aktueller Schritt (AppViews.next_step) und Ziel (GoalGuide.plan)
 var step := {}
 var goal := {}
+## Angekommene Lieferungen zum Abholen: [{pos (Vector3), pickup, count, title}]
+var deliveries: Array[Dictionary] = []
 ## Weltpunkt des Ziels, INF = keiner
 var point := Vector3.INF
 
@@ -43,6 +45,11 @@ func refresh() -> void:
 	_last_title = String(step.get("title", ""))
 	goal = GoalGuide.plan(step, facts(snap))
 	point = _resolve(goal.get("target", GoalGuide.NONE))
+	deliveries.clear()
+	for a: Dictionary in AppViews.arrived(snap):
+		var p := _site_point(a.site)
+		if p != Vector3.INF:
+			deliveries.append({"pos": p, "pickup": a.pickup, "count": a.count, "title": a.title, "site": a.site})
 
 
 ## Lage der Welt für GoalGuide.
@@ -169,3 +176,17 @@ static func _loose_key(p: Prop) -> StringName:
 
 static func _kind(d: ItemData) -> StringName:
 	return (d as HardwareData).hardware_kind if d is HardwareData else &""
+
+
+## Wo eine angekommene Lieferung liegt: Abholzone beim Händler oder vor der Tür (wie world._deliver).
+func _site_point(site: StringName) -> Vector3:
+	match site:
+		&"shop":
+			var s: Shop = world.shop
+			return s.global_transform * (s.zone_center + Vector3.UP * 1.2) if s else Vector3.INF
+		&"hall":
+			var h: Hall = world.hall
+			return h.global_transform * Hall.PARCEL_SPOT + Vector3.UP * 0.9 if h else Vector3.INF
+		_:
+			var g: Garage = world.garage
+			return g.global_transform * Vector3(1.2, 1.2, 5.6) if g else Vector3.INF
