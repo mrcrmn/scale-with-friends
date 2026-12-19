@@ -270,7 +270,7 @@ func test_standorte() -> void:
 	assert_eq(typeof(bytes_to_var(var_to_bytes(AppSnapshot.build(s)))), TYPE_DICTIONARY)
 
 
-func test_naechster_schritt_halle_und_v2() -> void:
+func test_naechster_schritt_halle_firmen_series_a_und_v2() -> void:
 	var st := {"released": true, "users": Funding.MIN_USERS, "mrr": Funding.MIN_MRR, "team": Funding.MIN_TEAM,
 		"seed_done": true, "site_tier": 1, "top_major": 1}
 	var snap := {"stats": st, "servers": [{"gpus": [{}]}], "training": {},
@@ -285,6 +285,16 @@ func test_naechster_schritt_halle_und_v2() -> void:
 	assert_eq(step.title, "Move GPUs to the hall")
 	assert_eq(step.place, &"hall")
 	snap.sites[1].gpus = 4
+	step = AppViews.next_step(snap)
+	assert_eq(step.title, "Sign %d paying companies" % Funding.A_CLIENTS)
+	assert_eq(step.app, &"clients")
+	st.clients = Funding.A_CLIENTS
+	step = AppViews.next_step(snap)
+	assert_eq(step.title, "Close Series A")
+	assert_string_contains(step.body, "MRR")
+	st.offer = {"round": &"series_a"}
+	assert_eq(AppViews.next_step(snap).body, "Read the offer and sign it.")
+	st.series_a_done = true
 	step = AppViews.next_step(snap)
 	assert_eq(step.title, "Release a v2 model")
 	st.top_major = 2
@@ -353,3 +363,31 @@ func test_angekommene_lieferungen_je_ort() -> void:
 	assert_eq(int(a[1].count), 2)
 	assert_eq(a[2].site, &"hall")
 	assert_true(AppViews.arrived({}).is_empty())
+
+
+func test_clients_ansicht() -> void:
+	var snap := {"stats": {"quality": 60.0, "time_h": 10.0, "ce": 40.0, "client_ce": 12.0, "client_mrr": 5000.0},
+		"alloc": {&"inference": 0.5},
+		"clients": {"enabled": true,
+			"leads": [{"id": 3, "company": "Quantum Socks", "ce": 12.0, "price": 5000.0, "sla": 0.99, "min_q": 70.0, "expires": 20.0}],
+			"contracts": [{"company": "Agile Accountants", "ce": 12.0, "price": 5000.0, "sla": 0.98, "strikes": 1,
+				"uptime": 0.9, "service": 0.5}]}}
+	var v := AppViews.clients(snap)
+	assert_false(v.leads[0].fits, "Modell zu schwach")
+	assert_eq(v.leads[0].sla_text, "99% uptime")
+	assert_eq(v.contracts[0].level, AppViews.ALERT)
+	assert_false(v.tight, "12 von 20 CE Inferenz")
+	assert_eq(v.count_text, "1 / %d" % Funding.A_CLIENTS)
+	snap.clients.enabled = false
+	snap.clients.leads = []
+	assert_string_contains(AppViews.clients(snap).hint, "seed")
+
+
+func test_series_a_in_der_bank() -> void:
+	var st := {"seed_done": true, "round": &"series_a", "offer": {"round": &"series_a", "investor": "B", "fund": "H",
+		"amount": Funding.A_AMOUNT, "equity": 0.2, "conditions": []}}
+	var sd := AppViews.seed_round({"stats": st, "criteria": Funding.criteria_a({"clients": 3})})
+	assert_eq(sd.title, "Road to Series A")
+	assert_eq(sd.offer.title, "Series A offer")
+	assert_eq(sd.total, 4)
+	assert_eq(sd.label, "Series A")

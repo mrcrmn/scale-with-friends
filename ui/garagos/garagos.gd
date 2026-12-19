@@ -9,8 +9,8 @@ signal close_requested
 const SIZE := Vector2i(1280, 800)
 ## Neuaufbau höchstens so oft (Sekunden echt), und nur wenn sich die Anzeige geändert hat
 const REFRESH_S := 1.0
-## App-Leiste: Knopfhöhe und Abstand. 11 Apps passen so unter die Topbar (10 + 11·62 + 10·4 < 756).
-const DOCK_BUTTON := 62
+## App-Leiste: Knopfhöhe und Abstand. 12 Apps passen so unter die Topbar (10 + 12·58 + 11·4 < 756).
+const DOCK_BUTTON := 58
 const DOCK_GAP := 4
 
 const HomeApp := preload("res://ui/garagos/apps/home_app.gd")
@@ -22,6 +22,7 @@ const TeamApp := preload("res://ui/garagos/apps/team_app.gd")
 const ResearchApp := preload("res://ui/garagos/apps/research_app.gd")
 const BankApp := preload("res://ui/garagos/apps/bank_app.gd")
 const SitesApp := preload("res://ui/garagos/apps/sites_app.gd")
+const ClientsApp := preload("res://ui/garagos/apps/clients_app.gd")
 const MessagesApp := preload("res://ui/garagos/apps/messages_app.gd")
 const BrandApp := preload("res://ui/garagos/apps/brand_app.gd")
 
@@ -35,6 +36,7 @@ var apps: Array = [
 	[&"team", "app-team", "Team", "Hire people who believe in you", UiKit.MINT_BG, TeamApp, PhoneFeed.TEAM],
 	[&"research", "app-research", "Research", "Unlock better models", UiKit.BUTTER_BG, ResearchApp, PhoneFeed.RESEARCH],
 	[&"sites", "app-realestate", "Property", "Rent more space, move your racks", UiKit.LILAC_BG, SitesApp, PhoneFeed.SITES],
+	[&"clients", "app-clients", "Clients", "Company contracts with an SLA", UiKit.SKY_BG, ClientsApp, PhoneFeed.CLIENTS],
 	[&"bank", "app-bank", "Bank", "Money in, money out, runway", UiKit.MINT_BG, BankApp, PhoneFeed.BANK],
 	[&"messages", "app-mail", "Messages", "Investors, suppliers, family", UiKit.SKY_BG, MessagesApp, PhoneFeed.MESSAGES],
 	[&"brand", "graphics", "Brand", "Name, logo colors, model family", UiKit.CORAL_BG, BrandApp, &""],

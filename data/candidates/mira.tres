@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CandidateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/candidate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"vertrieb"
+display_name = "Mira"
+role = &"sales"
+skill = 3
+salary = 3800.0
+motivation = 0.9
+traits = PackedStringArray("ambitious")
+unlock = &"seed"
+bio = "Sold cloud storage to a cloud. Calls every meeting a \"quick sync\" and has never lost a game of golf on purpose."

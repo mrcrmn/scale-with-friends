@@ -12,10 +12,17 @@ const MIN_VALUATION := 1500000.0
 const ARR_MULTIPLE := 40.0
 ## Nach einer Absage dauert es, bis sie wieder anfragt (Spielstunden)
 const RETRY_H := 12.0
+## Series A: zehn zahlende Unternehmen, Halle gemietet, v1 oder besser, MRR-Ziel
+const A_CLIENTS := 10
+const A_MRR := 75000.0
+const A_AMOUNT := 4000000.0
+const A_MIN_VALUATION := 16000000.0
+const A_ARR_MULTIPLE := 25.0
 
 var founder_equity := 1.0
 var seed_done := false
-## Offenes Angebot: {"investor", "fund", "amount", "equity", "conditions"}; leer = keins
+var series_a_done := false
+## Offenes Angebot: {"round", "investor", "fund", "amount", "equity", "conditions"}; leer = keins
 var offer := {}
 var _quiet_until := -1.0
 
@@ -32,8 +39,30 @@ static func criteria(stats: Dictionary) -> Array[Dictionary]:
 	]
 
 
-static func all_met(stats: Dictionary) -> bool:
-	for c: Dictionary in criteria(stats):
+## Kriterien für die Series A mit Fortschritt.
+static func criteria_a(stats: Dictionary) -> Array[Dictionary]:
+	return [
+		{"id": &"v1", "text": "v1 or better released", "done": int(stats.get("top_major", 0)) >= 1},
+		{"id": &"hall", "text": "A second site rented", "done": int(stats.get("sites_rented", 1)) >= 2},
+		{"id": &"clients", "text": "%d paying companies" % A_CLIENTS, "done": int(stats.get("clients", 0)) >= A_CLIENTS,
+			"value": float(stats.get("clients", 0)), "goal": float(A_CLIENTS)},
+		{"id": &"mrr", "text": "€%dk MRR" % int(A_MRR / 1000.0), "done": float(stats.get("mrr", 0.0)) >= A_MRR,
+			"value": float(stats.get("mrr", 0.0)), "goal": A_MRR},
+	]
+
+
+## Die Runde, um die es gerade geht: &"seed", &"series_a" oder &"" (alles erledigt).
+func current_round() -> StringName:
+	if not seed_done:
+		return &"seed"
+	if not series_a_done:
+		return &"series_a"
+	return &""
+
+
+static func all_met(stats: Dictionary, round_id: StringName = &"seed") -> bool:
+	var list := criteria_a(stats) if round_id == &"series_a" else criteria(stats)
+	for c: Dictionary in list:
 		if not c.done:
 			return false
 	return true
@@ -41,11 +70,25 @@ static func all_met(stats: Dictionary) -> bool:
 
 ## Prüft, ob jetzt ein Angebot kommt. Gibt dann das Ereignis zurück, sonst {}.
 func check(stats: Dictionary, now: float) -> Dictionary:
-	if seed_done or not offer.is_empty() or now < _quiet_until or not all_met(stats):
+	var r := current_round()
+	if r == &"" or not offer.is_empty() or now < _quiet_until or not all_met(stats, r):
 		return {}
-	var valuation := maxf(MIN_VALUATION, float(stats.get("mrr", 0.0)) * 12.0 * ARR_MULTIPLE)
+	var arr := float(stats.get("mrr", 0.0)) * 12.0
+	if r == &"series_a":
+		var val_a := maxf(A_MIN_VALUATION, arr * A_ARR_MULTIPLE)
+		offer = {
+			"round": r, "investor": "Bertram Burnrate", "fund": "Hockeystick Capital",
+			"amount": A_AMOUNT, "equity": snappedf(A_AMOUNT / (val_a + A_AMOUNT), 0.001),
+			"conditions": PackedStringArray([
+				"A board seat with a strong opinion on everything",
+				"Quarterly all-hands with a hockey-stick chart",
+				"A real data centre within a year",
+			]),
+		}
+		return {"type": &"series_a_offer", "offer": offer}
+	var valuation := maxf(MIN_VALUATION, arr * ARR_MULTIPLE)
 	offer = {
-		"investor": "Henrike Hebel", "fund": "Leverage Ventures",
+		"round": r, "investor": "Henrike Hebel", "fund": "Leverage Ventures",
 		"amount": SEED_AMOUNT, "equity": snappedf(SEED_AMOUNT / (valuation + SEED_AMOUNT), 0.001),
 		"conditions": PackedStringArray([
 			"Monthly reporting to the fund",
@@ -62,7 +105,10 @@ func accept() -> float:
 		return 0.0
 	var amount := float(offer.amount)
 	founder_equity *= 1.0 - float(offer.equity)
-	seed_done = true
+	if StringName(offer.get("round", &"seed")) == &"series_a":
+		series_a_done = true
+	else:
+		seed_done = true
 	offer = {}
 	return amount
 
@@ -73,11 +119,12 @@ func decline(now: float) -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"equity": founder_equity, "seed_done": seed_done, "offer": offer.duplicate(true), "quiet": _quiet_until}
+	return {"equity": founder_equity, "seed_done": seed_done, "a_done": series_a_done, "offer": offer.duplicate(true), "quiet": _quiet_until}
 
 
 func load_dict(d: Dictionary) -> void:
 	founder_equity = float(d.get("equity", 1.0))
 	seed_done = bool(d.get("seed_done", false))
+	series_a_done = bool(d.get("a_done", false))
 	offer = (d.get("offer", {}) as Dictionary).duplicate(true)
 	_quiet_until = float(d.get("quiet", -1.0))

@@ -230,6 +230,8 @@ static func _app_icon(app: StringName) -> String:
 			return "app-research"
 		PhoneFeed.NEWS:
 			return "app-news"
+		PhoneFeed.CLIENTS:
+			return "app-clients"
 		PhoneFeed.SITES:
 			return "app-realestate"
 	return "phone"

@@ -104,7 +104,7 @@ static func _offer(os: Control, o: Dictionary) -> Control:
 	var p := UiKit.panel(UiKit.MINT_BG, 18, 6, 18)
 	var v := UiKit.vbox(12)
 	p.add_child(v)
-	v.add_child(UiKit.card_head("seed-offer", Fmt.t("Seed offer"), UiKit.tag(o.from, &"ok")))
+	v.add_child(UiKit.card_head("seed-offer", o.title, UiKit.tag(o.from, &"ok")))
 	var g := OsUi.grid(3, 10)
 	g.add_child(OsUi.figure(Fmt.t("Investment"), o.amount_text, 22, UiKit.PAPER))
 	g.add_child(OsUi.figure(Fmt.t("Equity"), o.equity_pct, 22, UiKit.PAPER))

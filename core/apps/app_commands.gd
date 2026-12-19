@@ -21,10 +21,12 @@ const EVALUATE_MODEL := &"evaluate_model"
 const RENT_SITE := &"rent_site"
 const SPONSOR_PARTY := &"sponsor_party"
 const SET_BRAND := &"set_brand"
+const ACCEPT_LEAD := &"accept_lead"
+const DECLINE_LEAD := &"decline_lead"
 
 const ALL: Array[StringName] = [ORDER, RETURN_ORDER, START_TRAINING, RELEASE_MODEL, SET_PRICES,
 	SET_FREE_TIER, SET_ALLOCATION, HIRE, ACCEPT_OFFER, DECLINE_OFFER, SET_RESEARCH,
-	SET_SAVE_MODE, EVALUATE_MODEL, RENT_SITE, SPONSOR_PARTY, SET_BRAND]
+	SET_SAVE_MODE, EVALUATE_MODEL, RENT_SITE, SPONSOR_PARTY, SET_BRAND, ACCEPT_LEAD, DECLINE_LEAD]
 
 const MAX_QTY := 10
 
@@ -99,6 +101,15 @@ static func set_brand(company: String, family: String, primary: int, secondary: 
 	return {"cmd": SET_BRAND, "company": company, "family": family, "primary": primary, "secondary": secondary}
 
 
+## Firmenanfrage annehmen oder ablehnen (id aus der Clients-App).
+static func accept_lead(lead_id: int) -> Dictionary:
+	return {"cmd": ACCEPT_LEAD, "id": lead_id}
+
+
+static func decline_lead(lead_id: int) -> Dictionary:
+	return {"cmd": DECLINE_LEAD, "id": lead_id}
+
+
 ## Prüft einen (womöglich fremden) Befehl und bringt ihn in Form.
 ## Gibt {} zurück, wenn er unbrauchbar ist. Wirft nie: Netzdaten können alles enthalten.
 static func sanitize(raw: Variant) -> Dictionary:
@@ -147,6 +158,10 @@ static func sanitize(raw: Variant) -> Dictionary:
 			return rent_site(StringName(d.site)) if _is_id(d.get("site")) else {}
 		SPONSOR_PARTY:
 			return sponsor_party(StringName(d.site)) if _is_id(d.get("site")) else {}
+		ACCEPT_LEAD:
+			return accept_lead(int(d.id)) if _is_num(d.get("id")) else {}
+		DECLINE_LEAD:
+			return decline_lead(int(d.id)) if _is_num(d.get("id")) else {}
 		SET_BRAND:
 			if not _is_num(d.get("primary")) or not _is_num(d.get("secondary")):
 				return {}
@@ -205,6 +220,10 @@ static func apply(sim: GameSim, raw: Variant) -> Dictionary:
 			return sim.rent_site(c.site)
 		SPONSOR_PARTY:
 			return sim.sponsor_party(c.site)
+		ACCEPT_LEAD:
+			return sim.accept_lead(c.id)
+		DECLINE_LEAD:
+			return sim.decline_lead(c.id)
 		SET_BRAND:
 			return sim.set_brand(c.company, c.family, c.primary, c.secondary)
 	return {"ok": false, "reason": "Unknown command"}

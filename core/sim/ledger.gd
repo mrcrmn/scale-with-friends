@@ -5,7 +5,7 @@ extends RefCounted
 
 ## Einnahmen und Kosten des laufenden Betriebs (zählen für Burn und Runway).
 ## Hardware und Finanzierung sind Einmalbuchungen und bleiben draußen.
-const INCOME: Array[StringName] = [&"abo", &"api"]
+const INCOME: Array[StringName] = [&"abo", &"api", &"firmen"]
 const OPEX: Array[StringName] = [&"strom", &"gehalt", &"zinsen", &"miete"]
 const MAX_ENTRIES := 200
 const WINDOW_H := 24.0

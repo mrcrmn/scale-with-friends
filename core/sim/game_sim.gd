@@ -54,6 +54,8 @@ var events := WorldEvents.new()
 var staff := Staff.new()
 var orders := OrderBook.new()
 var funding := Funding.new()
+## Firmenkunden mit Vertrag und SLA (nach der Seed-Runde)
+var clients := EnterpriseBook.new()
 ## Firmenname, Modellfamilie, Logo-Farben (Etappe 7)
 var brand := Brand.new()
 var training: TrainingRun = null
@@ -122,6 +124,7 @@ func _init(config: Dictionary = {}) -> void:
 	rivals = RivalMarket.new(config.get("rivals", []), int(config.get("seed", 1)))
 	events = WorldEvents.new(config.get("events", []), int(config.get("seed", 1)))
 	events.enabled = bool(config.get("events_enabled", true))
+	clients = EnterpriseBook.new(int(config.get("seed", 1)))
 	_sync_refs()
 	_apply_tech()
 	_last_day = clock.day
@@ -192,6 +195,17 @@ func _substep(dt: float) -> void:
 		trn += inf
 		inf = 0.0
 
+	# Firmenkunden zuerst: Verträge haben Vorrang vor Endnutzern und Entwicklern
+	clients.enabled = funding.seed_done and market.released
+	var ent := clients.step(dt, time_h, inf, market.quality, staff.sales_skill())
+	var ent_used := float(ent.used_ce)
+	inf -= ent_used
+	ledger.book(float(ent.income) * ECON_SCALE, &"firmen", "Enterprise contracts", time_h)
+	if float(ent.credit) > 0.0:
+		ledger.book(-float(ent.credit), &"gutschrift", "SLA credits", time_h)
+	for e: Dictionary in ent.events:
+		_emit(e)
+
 	# Konkurrenz, dann Markt und Umsatz
 	_step_rivals()
 	var m := market.step(dt, inf)
@@ -201,7 +215,7 @@ func _substep(dt: float) -> void:
 	if training_on and inf > used_inf:
 		trn += inf - used_inf   # freie Inferenz-Leistung fließt ins Training
 		inf = used_inf
-	ce_inference = used_inf if market.released else 0.0
+	ce_inference = used_inf + ent_used if market.released else 0.0
 	ce_training = trn
 
 	# Training
@@ -550,6 +564,8 @@ func _is_unlocked(c: Dictionary) -> bool:
 			return market.released
 		&"training":
 			return training != null
+		&"seed":
+			return funding.seed_done
 		&"conference":
 			return false
 		_:
@@ -725,7 +741,7 @@ func reset_breaker(circuit: int, site := &"") -> Dictionary:
 
 
 func _site_flags() -> Dictionary:
-	return {"seed": funding.seed_done}
+	return {"seed": funding.seed_done, "series_a": funding.series_a_done}
 
 
 ## Mietet einen weiteren Standort: Kaution sofort, Miete laufend je Spieltag.
@@ -880,7 +896,7 @@ func set_brand(company: Variant, family: Variant, primary: Variant, secondary: V
 ## Was Hüte und andere Kleinigkeiten freischaltet (bleibt, einmal erreicht, erreicht).
 func milestone_flags() -> Dictionary:
 	return {&"released": market.released or not lineup.is_empty(), &"seed": funding.seed_done,
-		&"team": staff.size() > 0, &"second_site": sites.rented().size() > 1}
+		&"team": staff.size() > 0, &"second_site": sites.rented().size() > 1, &"series_a": funding.series_a_done}
 
 
 ## Prüft den besten Checkpoint auf Ausreißer (kostet Compute, pausiert das Training).
@@ -1021,12 +1037,32 @@ func hire(id: StringName) -> Dictionary:
 
 
 func accept_offer() -> Dictionary:
+	var round_id := StringName(funding.offer.get("round", &"seed"))
 	var amount := funding.accept()
 	if amount <= 0.0:
 		return _fail("No offer")
-	ledger.book(amount, &"finanzierung", "Seed round", time_h)
-	_emit({"type": &"seed_closed", "amount": amount})
-	return {"ok": true, "amount": amount}
+	var a := round_id == &"series_a"
+	ledger.book(amount, &"finanzierung", "Series A" if a else "Seed round", time_h)
+	_emit({"type": &"series_a_closed" if a else &"seed_closed", "amount": amount})
+	_check_unlocks()
+	return {"ok": true, "amount": amount, "round": round_id}
+
+
+## Firmenanfrage annehmen: Ab jetzt reserviert der Vertrag Inferenz-Leistung.
+func accept_lead(id: int) -> Dictionary:
+	var r := clients.accept(id, market.quality, time_h)
+	if not r.ok:
+		return _fail(r.reason)
+	var c: Dictionary = r.contract
+	_emit({"type": &"contract_signed", "company": c.company, "ce": c.ce, "price": c.price, "sla": c.sla,
+		"clients": clients.paying()})
+	return {"ok": true, "company": c.company}
+
+
+func decline_lead(id: int) -> Dictionary:
+	if not clients.decline(id):
+		return _fail("This request is gone")
+	return {"ok": true}
 
 
 func decline_offer() -> Dictionary:
@@ -1052,7 +1088,7 @@ func stats() -> Dictionary:
 		"burn_day": ledger.burn_per_day(time_h), "runway_days": ledger.runway_days(time_h),
 		"released": market.released, "model": market.model_name, "quality": market.quality,
 		"users": market.users, "subscribers": market.subscribers, "devs": market.devs,
-		"mrr": market.mrr(), "service": market.service, "demand_ce": market.demand_ce(),
+		"mrr": market.mrr() + clients.mrr(), "service": market.service, "demand_ce": market.demand_ce() + clients.reserved_ce(),
 		"sub_price": market.sub_price, "api_price": market.api_price, "free_tier": market.free_tier,
 		"training": training.public_dict() if training != null else {},
 		"training_eta_h": training.eta_hours(ce_training * staff.training_multiplier()) if training != null else INF,
@@ -1067,7 +1103,9 @@ func stats() -> Dictionary:
 		"rp_rate": staff.research_rate(tech.active_branch(), ce_research) * (1.0 + modifier(&"rp")),
 		"tech_done": tech.done.size(), "site_tier": site_tier,
 		"top_major": int(lineup.keys().max()) if not lineup.is_empty() else 0,
-		"seed_done": funding.seed_done, "offer": funding.offer, "equity": funding.founder_equity,
+		"seed_done": funding.seed_done, "series_a_done": funding.series_a_done, "round": funding.current_round(),
+		"offer": funding.offer, "equity": funding.founder_equity,
+		"clients": clients.paying(), "client_mrr": clients.mrr(), "client_ce": clients.reserved_ce(),
 		"open_orders": orders.open_orders().size(),
 		"ref_quality": market.ref_quality, "ref_sub": market.ref_sub_price, "ref_api": market.ref_api_price,
 	}
@@ -1077,6 +1115,11 @@ func stats() -> Dictionary:
 func rivals_public() -> Dictionary:
 	return rivals.public({"released": market.released, "model": market.model_name, "quality": market.quality,
 		"sub": market.sub_price, "api": market.api_price, "users": market.users})
+
+
+## Kriterien der laufenden Runde (Seed, danach Series A).
+func round_criteria() -> Array[Dictionary]:
+	return Funding.criteria_a(stats()) if funding.current_round() == &"series_a" else Funding.criteria(stats())
 
 
 func seed_criteria() -> Array[Dictionary]:
@@ -1097,7 +1140,7 @@ func to_dict() -> Dictionary:
 		"unlocked": _unlocked.keys(), "tech": tech.to_dict(),
 		"lineup": lineup.duplicate(true), "save_mode": save_mode, "rivals": rivals.to_dict(),
 		"sites": sites.to_dict(), "events": events.to_dict(), "gone": _gone.keys(),
-		"brand": brand.to_dict(), "setup": setup.duplicate(),
+		"brand": brand.to_dict(), "setup": setup.duplicate(), "clients": clients.to_dict(),
 	}
 
 
@@ -1117,6 +1160,7 @@ func load_dict(d: Dictionary) -> void:
 	staff.load_dict(d.get("staff", {}))
 	orders.load_dict(d.get("orders", {}))
 	funding.load_dict(d.get("funding", {}))
+	clients.load_dict(d.get("clients", {}))
 	brand.load_dict(d.get("brand", {}))
 	setup = (d.get("setup", {}) as Dictionary).duplicate()
 	var t: Dictionary = d.get("training", {})

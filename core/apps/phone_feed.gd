@@ -21,6 +21,7 @@ const MESSAGES := &"messages"
 const STATUS := &"status"
 const NEWS := &"news"
 const SITES := &"sites"
+const CLIENTS := &"clients"
 
 const INFO := &"info"
 const GOOD := &"good"
@@ -290,6 +291,39 @@ func from_event(e: Dictionary) -> Dictionary:
 					_t("%d GPUs gone. The owner wanted the biggest cluster on Earth. Stock refills tomorrow.") % int(e.get("count", 0)), WARN, false)
 			return _n(t, DELIVERIES, _t("%s buys up GPUs") % e.get("name", ""),
 				_t("%d GPUs vanished from the shops. Stock refills tomorrow.") % int(e.get("count", 0)), WARN, false)
+		&"series_a_offer":
+			var oa: Dictionary = e.get("offer", {})
+			var vc := String(oa.get("investor", "Investor"))
+			var terms := PackedStringArray()
+			for c in oa.get("conditions", []):
+				terms.append("• " + _t(String(c)))
+			_message(vc, String(oa.get("fund", "")), t,
+				_t("Ten paying companies in a garage-born startup? We're in. %s offers %s for %s of the company. Terms:") % [oa.get("fund", ""),
+					Fmt.money_short(float(oa.get("amount", 0.0))), Fmt.percent(float(oa.get("equity", 0.0)))]
+				+ "\n" + "\n".join(terms))
+			return _n(t, MESSAGES, _t("Message from %s") % vc, _t("Series A offer: %s") % Fmt.money_short(float(oa.get("amount", 0.0))),
+				ALERT, true, vc)
+		&"series_a_closed":
+			return _n(t, BANK, _t("Series A closed"),
+				_t("%s landed in your account. Time to think about a real data centre.") % Fmt.money(float(e.get("amount", 0.0))), GOOD)
+		&"lead_new":
+			var l: Dictionary = e.get("lead", {})
+			return _n(t, CLIENTS, _t("%s wants a contract") % String(l.get("company", "")),
+				_t("%d CE for %s a month. Answer in the Clients app.") % [int(l.get("ce", 0)), Fmt.money(float(l.get("price", 0.0)))]
+				+ ("" if bool(e.get("fits", true)) else " " + _t("They want a better model, though.")), INFO, true)
+		&"lead_expired":
+			return _n(t, CLIENTS, _t("%s went elsewhere") % String(e.get("company", "")),
+				_t("Nobody answered their request."), INFO, false)
+		&"contract_signed":
+			return _n(t, CLIENTS, _t("Contract with %s") % String(e.get("company", "")),
+				_t("%s a month. %d CE are now reserved for them.") % [Fmt.money(float(e.get("price", 0.0))), int(e.get("ce", 0))], GOOD, false)
+		&"sla_breach":
+			return _n(t, CLIENTS, _t("SLA missed: %s") % String(e.get("company", "")),
+				_t("Uptime %s instead of %s. Credit: %s. Strike %d of %d.") % [Fmt.percent(float(e.get("uptime", 0.0))),
+					Fmt.percent(float(e.get("sla", 0.0))), Fmt.money(float(e.get("credit", 0.0))), int(e.get("strikes", 1)), int(e.get("max", 3))], WARN, true)
+		&"contract_lost":
+			return _n(t, CLIENTS, _t("%s cancelled") % String(e.get("company", "")),
+				_t("Three missed SLAs were enough. %s a month less.") % Fmt.money(float(e.get("mrr", 0.0))), ALERT, true)
 		&"seed_closed":
 			return _n(t, BANK, _t("Seed round closed"),
 				_t("%s landed in your account.") % Fmt.money(float(e.get("amount", 0.0))), GOOD)

@@ -18,7 +18,7 @@ const RUNWAY_ALERT := 3.0
 ## Höchstmenge pro Bestellung im Shop
 const MAX_QTY := 4
 
-const ROLE_TEXT := {&"researcher": "AI researcher", &"engineer": "Engineer", &"ops": "Operations"}
+const ROLE_TEXT := {&"researcher": "AI researcher", &"sales": "Sales", &"engineer": "Engineer", &"ops": "Operations"}
 const TRAIT_TEXT := {&"ambitious": "Ambitious", &"night_owl": "Night owl", &"perfectionist": "Perfectionist"}
 
 
@@ -537,6 +537,8 @@ static func _effect(m: Dictionary) -> String:
 			if sp != &"":
 				text += "\n" + _t("Specialty: %s (double research)") % _t(BRANCH_TEXT.get(sp, String(sp).capitalize()))
 			return text
+		&"sales":
+			return _t("More and bigger company requests")
 		&"engineer":
 			return _t("Keeps the hardware alive")
 		&"ops":
@@ -549,9 +551,9 @@ static func _effect(m: Dictionary) -> String:
 ## Buchungskategorien des Ledgers für die Bank-App
 const CATEGORY_TEXT := {&"abo": "Subscriptions", &"api": "API", &"strom": "Power", &"gehalt": "Salary",
 	&"zinsen": "Interest", &"einkauf": "Hardware", &"finanzierung": "Funding", &"start": "Savings",
-	&"miete": "Rent", &"kaution": "Deposit", &"gutschrift": "Credits", &"gemeinde": "Community"}
+	&"miete": "Rent", &"kaution": "Deposit", &"gutschrift": "Credits", &"gemeinde": "Community", &"firmen": "Enterprise"}
 const CATEGORY_TONE := {&"abo": &"ok", &"api": &"ok", &"strom": &"warn", &"gehalt": &"lilac",
-	&"zinsen": &"alarm", &"einkauf": &"info", &"finanzierung": &"ok", &"miete": &"warn", &"kaution": &"info", &"gutschrift": &"alarm", &"gemeinde": &"lilac"}
+	&"zinsen": &"alarm", &"einkauf": &"info", &"finanzierung": &"ok", &"miete": &"warn", &"kaution": &"info", &"gutschrift": &"alarm", &"gemeinde": &"lilac", &"firmen": &"ok"}
 
 
 static func bank(snap: Dictionary) -> Dictionary:
@@ -608,12 +610,83 @@ static func seed_round(snap: Dictionary) -> Dictionary:
 			"equity_text": _t("for %s of the company") % Fmt.percent(float(offer.equity)),
 			"conditions": offer.conditions,
 		}
-	var done := bool(st.get("seed_done", false))
+	var round_id := StringName(st.get("round", &"" if bool(st.get("series_a_done", false)) else (&"series_a" if bool(st.get("seed_done", false)) else &"seed")))
+	var a := round_id == &"series_a"
+	if not offer_view.is_empty():
+		offer_view.title = _t("Series A offer") if StringName(offer.get("round", &"seed")) == &"series_a" else _t("Seed offer")
+	var done := round_id == &""
+	var title := _t("Road to the seed round")
+	if a:
+		title = _t("Road to Series A")
+	elif done:
+		title = _t("Series A closed")
 	return {
-		"rows": rows, "met": met, "total": rows.size(), "done": done,
-		"title": _t("Seed round closed") if done else _t("Road to the seed round"),
+		"rows": rows, "met": met, "total": rows.size(), "done": done, "round": round_id,
+		"title": title, "label": _t("Funded") if done else (_t("Series A") if a else _t("Seed round")),
+		"short": _t("Funded") if done else (_t("Series A") if a else _t("Seed")),
 		"offer": offer_view,
 	}
+
+
+# --- Firmenkunden (Clients-App) ---------------------------------------------------------
+
+## Anfragen mit Bedingungen und Verträge mit Verfügbarkeit gegen das SLA.
+static func clients(snap: Dictionary) -> Dictionary:
+	var st := _stats(snap)
+	var c: Dictionary = snap.get("clients", {})
+	var q := float(st.get("quality", 0.0))
+	var now := float(st.get("time_h", 0.0))
+	var leads: Array = []
+	for l: Dictionary in c.get("leads", []):
+		var fits := q >= float(l.min_q)
+		leads.append({
+			"id": int(l.id), "company": String(l.company),
+			"ce_text": _t("%d CE reserved") % int(l.ce),
+			"price_text": Fmt.money(float(l.price)) + _t("/month"),
+			"sla_text": _t("%s uptime") % _sla(float(l.sla)),
+			"quality_text": _t("Quality %d+") % int(l.min_q),
+			"fits": fits, "why": "" if fits else _t("Your live model is not good enough yet"),
+			"expires_text": _t("Answer within %s") % Fmt.duration(maxf(float(l.expires) - now, 0.0)),
+		})
+	var contracts: Array = []
+	for k: Dictionary in c.get("contracts", []):
+		var strikes := int(k.get("strikes", 0))
+		var service := float(k.get("service", 1.0))
+		var level := OK
+		if strikes >= EnterpriseBook.MAX_STRIKES - 1 or service < float(k.sla) - 0.1:
+			level = ALERT
+		elif strikes > 0 or service + 0.0001 < float(k.sla):
+			level = WARN
+		contracts.append({
+			"company": String(k.company), "ce_text": "%d CE" % int(k.ce),
+			"price_text": Fmt.money(float(k.price)) + _t("/month"),
+			"sla_text": _t("SLA %s") % _sla(float(k.sla)),
+			"uptime_text": _t("Yesterday %s") % Fmt.percent(float(k.get("uptime", 1.0))),
+			"service": service, "service_text": _t("Now %s") % Fmt.percent(service),
+			"strikes": strikes, "strikes_text": _t("%d of %d strikes") % [strikes, EnterpriseBook.MAX_STRIKES],
+			"level": level,
+		})
+	var reserved := float(st.get("client_ce", 0.0))
+	var inference := float(st.get("ce", 0.0)) * float((snap.get("alloc", {}) as Dictionary).get(&"inference", 1.0))
+	var enabled := bool(c.get("enabled", false))
+	var hint := ""
+	if not enabled:
+		hint = _t("Companies start calling once the seed round is closed.")
+	elif leads.is_empty() and contracts.is_empty():
+		hint = _t("No requests right now. A salesperson brings more of them.")
+	return {
+		"leads": leads, "contracts": contracts, "enabled": enabled, "hint": hint,
+		"count_text": "%d / %d" % [contracts.size(), Funding.A_CLIENTS],
+		"mrr_text": Fmt.money(float(st.get("client_mrr", 0.0))) + _t("/month"),
+		"reserved_text": "%s / %s" % [_num(reserved), _num(inference)],
+		"reserved_fraction": clampf(reserved / maxf(inference, 0.001), 0.0, 1.0) if reserved > 0.0 else 0.0,
+		"tight": reserved > inference + 0.01,
+		"signed": int(c.get("signed", 0)), "lost": int(c.get("lost", 0)),
+	}
+
+
+static func _sla(v: float) -> String:
+	return "%s%%" % String.num(v * 100.0, 0 if is_equal_approx(v * 100.0, roundf(v * 100.0)) else 1)
 
 
 # --- Telefon: Status ----------------------------------------------------------------------
@@ -686,7 +759,7 @@ static func home(snap: Dictionary) -> Dictionary:
 		"cash_text": b.cash_text, "runway_text": b.runway_text, "bank_level": b.level,
 		"temp_text": s.temp_text, "temp_level": s.temp_level,
 		"orders": int(st.get("open_orders", 0)),
-		"seed_text": "%d/%d" % [sd.met, sd.total],
+		"seed_text": "%d/%d" % [sd.met, sd.total], "round_text": sd.label, "round_short": sd.short,
 	}
 
 
@@ -874,6 +947,11 @@ static func next_step(snap: Dictionary) -> Dictionary:
 			"The garage fuse box has given all it can. Sign for the hall in Property.", &"sites"],
 		[hall_gpus > 0, "Move GPUs to the hall",
 			"Drive servers over in the car, or have new ones delivered. Rack them in the hall.", &"sites", &"hall"],
+		[int(st.get("clients", 0)) >= Funding.A_CLIENTS or bool(st.get("series_a_done", false)), "Sign %d paying companies" % Funding.A_CLIENTS,
+			"Companies call with requests. Sign them in Clients and keep enough inference for their SLA.", &"clients"],
+		[bool(st.get("series_a_done", false)), "Close Series A",
+			"Read the offer and sign it." if StringName((st.get("offer", {}) as Dictionary).get("round", &"")) == &"series_a"
+				else "Ten companies, v1, the hall and €%dk MRR. Then the VCs call." % int(Funding.A_MRR / 1000.0), &"messages"],
 		[int(st.get("top_major", 0)) >= 2, "Release a v2 model",
 			"Research the v2 architecture, then train it on the hall's compute.", &"models"],
 	]

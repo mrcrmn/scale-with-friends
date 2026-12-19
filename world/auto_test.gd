@@ -35,6 +35,10 @@ var _econ_log_h := 0.0
 var _breaker := false
 var _hire := &""
 var _seed_seen := false
+var _seed_text := ""
+var _lead_sent := false
+var _lead_t := 0.0
+var _contract_seen := false
 var _seed_t := 0.0
 
 
@@ -184,7 +188,28 @@ func _guest_step() -> void:
 			if int(st.site_tier) < 2 or not hall_open:
 				_finish(false, "Spiegel nach der Hallenmiete falsch: Stufe %s, Tor offen %s" % [st.site_tier, hall_open])
 				return
-			_finish(true, _rack_text + ", Ragdoll ok, Seed-Runde über Gast-Befehl abgeschlossen (Kasse %s), Halle gemietet" % Fmt.money(st.cash))
+			_seed_text = "Seed-Runde über Gast-Befehl abgeschlossen (Kasse %s), Halle gemietet" % Fmt.money(st.cash)
+			log_line("Gast wartet auf die erste Firmenanfrage")
+			_step = 10
+		10:
+			# M4 Etappe 1: Der Gast unterschreibt die erste Firmenanfrage, der Host führt den Befehl aus
+			var sim: GameSim = Game.sim
+			if _contract_seen and sim.clients.paying() > 0:
+				var c: Dictionary = sim.clients.contracts[0]
+				_finish(true, _rack_text + ", Ragdoll ok, " + _seed_text + ", Vertrag mit %s (%d CE, %s) im Spiegel" % [
+					c.company, int(c.ce), Fmt.money(float(c.price))])
+				return
+			_lead_t += get_physics_process_delta_time()
+			if _lead_sent and _lead_t > 3.0:
+				_lead_sent = false   # Host kannte die Anfrage noch nicht: nochmal
+			if sim.clients.leads.is_empty() or _lead_sent:
+				return
+			var l: Dictionary = sim.clients.leads[0]
+			var r := Game.command(AppCommands.accept_lead(int(l.id)))
+			log_line("Gast unterschreibt bei %s (%d CE, Qualität %d+): %s" % [l.company, int(l.ce), int(l.min_q),
+				"gesendet" if r.get("ok", false) else r.get("reason", "?")])
+			_lead_sent = true
+			_lead_t = 0.0
 
 
 # ---------------------------------------------------------------------------
@@ -295,8 +320,13 @@ func _host_step() -> void:
 					return
 				_step = 9
 		9:
+			# Zeitraffer, bis der Gast die erste Firmenanfrage unterschrieben hat
+			var sim: GameSim = Game.sim
+			Game.speed = 1.0 if sim.clients.paying() > 0 else ECON_SPEED
 			if Net.players.size() == 1:
-				_finish(true, "Host: Ablauf bis zur Seed-Runde komplett, Gast ist gegangen")
+				var ok := sim.clients.paying() > 0
+				_finish(ok, "Host: Ablauf bis zum ersten Firmenvertrag komplett (%d Vertrag, %s), Gast ist gegangen" % [
+					sim.clients.paying(), Fmt.money(sim.clients.mrr())] if ok else "Host: Gast ging ohne Firmenvertrag")
 
 
 # ---------------------------------------------------------------------------
@@ -374,6 +404,9 @@ func _on_host_event(e: Dictionary) -> void:
 
 
 func _on_guest_event(e: Dictionary) -> void:
+	if e.get("type", &"") == &"contract_signed":
+		_contract_seen = true
+		log_line("Gast bekommt vom Host: Vertrag mit %s" % e.company)
 	if e.get("type", &"") == &"seed_closed":
 		_seed_seen = true
 		log_line("Gast bekommt vom Host: Seed-Runde über %s abgeschlossen" % Fmt.money(e.amount))

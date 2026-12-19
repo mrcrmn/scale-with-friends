@@ -101,11 +101,13 @@ static func build(sim: GameSim) -> Dictionary:
 		"credit_limit": sim.ledger.credit_limit,
 		"team": team,
 		"candidates": candidates,
-		"criteria": sim.seed_criteria(),
+		"criteria": sim.round_criteria(),
 		"servers": servers,
 		"devices": devices,
 		"tech": tech(sim),
 		"sites": sim.sites_public().duplicate(true),
+		"clients": {"leads": sim.clients.leads.duplicate(true), "contracts": sim.clients.contracts.duplicate(true),
+			"signed": sim.clients.signed, "lost": sim.clients.lost, "enabled": sim.clients.enabled},
 	}
 
 

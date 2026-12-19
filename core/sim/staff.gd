@@ -81,6 +81,15 @@ func _researcher_skill() -> float:
 	return sum
 
 
+## Summe aus Skill mal Motivation im Vertrieb (mehr und größere Firmenanfragen).
+func sales_skill() -> float:
+	var sum := 0.0
+	for m: Dictionary in members:
+		if m.role == &"sales":
+			sum += float(m.skill) * float(m.motivation)
+	return sum
+
+
 ## Faktor auf die Trainingsleistung.
 func training_multiplier() -> float:
 	return 1.0 + TRAIN_BOOST_PER_SKILL * _researcher_skill()

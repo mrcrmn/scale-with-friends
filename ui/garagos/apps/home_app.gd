@@ -63,7 +63,7 @@ static func _company(os: Control, d: Dictionary) -> Control:
 	g.add_child(_tile(os, "temperature", UiKit.SKY_BG, Fmt.t("Garage"), h.temp_text, &"compute", UiKit.tag(d.compute.ce_text, &"info", "compute")))
 	var pr: Dictionary = d.pricing
 	g.add_child(_tile(os, "users", UiKit.LILAC_BG, Fmt.t("Users"), pr.users_text, &"models", UiKit.tag(pr.mrr_text + Fmt.t(" MRR"), &"ok" if pr.mrr > 0 else &"neutral")))
-	g.add_child(_tile(os, "seed-offer", UiKit.BUTTER_BG, Fmt.t("Seed round"), h.seed_text, &"bank", UiKit.tag(Fmt.t("%d open orders") % int(h.orders), &"neutral", "package")))
+	g.add_child(_tile(os, "seed-offer", UiKit.BUTTER_BG, h.round_text, h.seed_text, &"bank", UiKit.tag(Fmt.t("%d open orders") % int(h.orders), &"neutral", "package")))
 	OsUi.add(s, g)
 	return s
 
@@ -125,6 +125,8 @@ static func _feed_app(app: StringName) -> StringName:
 			return &"research"
 		PhoneFeed.MESSAGES:
 			return &"messages"
+		PhoneFeed.CLIENTS:
+			return &"clients"
 		PhoneFeed.SITES:
 			return &"sites"
 	return &""

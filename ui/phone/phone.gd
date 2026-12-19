@@ -246,7 +246,7 @@ func _build_home(d: Dictionary) -> void:
 	grid.add_theme_constant_override("v_separation", 12)
 	var values := {
 		&"bank": h.cash_text, &"deliveries": Fmt.t("%d open") % int(h.orders),
-		&"status": h.temp_text, &"messages": Fmt.t("Seed %s") % h.seed_text,
+		&"status": h.temp_text, &"messages": "%s %s" % [h.round_short, h.seed_text],
 		&"news": Fmt.t("Share %s") % d.share_text,
 		&"map": d.near_text,
 	}
