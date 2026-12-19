@@ -37,7 +37,9 @@ const SAND := Color("f1dca6")
 const SHORE := Color("ead9b5")
 const LAKEBED := Color("8fbfbf")
 const ROCK := Color("c8c2d4")
+const ROAD_SHOULDER := Color("ddd3bd")   ## heller Kiesstreifen neben der Fahrbahn
 
+var roads: RoadNetwork          ## Straßennetz; das Gelände darunter ist eben
 var _hills := FastNoiseLite.new()
 var _detail := FastNoiseLite.new()
 var _tint := FastNoiseLite.new()
@@ -54,10 +56,20 @@ func _init(seed_value := 7) -> void:
 	_tint.seed = seed_value + 2
 	_tint.frequency = 1.0 / 60.0
 	_tint.fractal_octaves = 2
+	roads = RoadNetwork.new(base_height, _flat_info)
 
 
-## Geländehöhe in Metern.
+## Geländehöhe in Metern, unter Straßen eben auf Fahrbahnhöhe.
 func height(x: float, z: float) -> float:
+	var h := base_height(x, z)
+	var inf := roads.influence(x, z, h)
+	if inf.x > 0.0:
+		h = lerpf(h, inf.y, inf.x)
+	return h
+
+
+## Geländehöhe ohne Straßen (Grundlage für deren Höhenprofil).
+func base_height(x: float, z: float) -> float:
 	var h := _natural(x, z)
 	h = lerpf(h, minf(h, LAKE.depth), lake_weight(x, z))
 	var rw := river_weight(x, z)
@@ -95,7 +107,22 @@ func color(x: float, z: float) -> Color:
 	if wet > 0.0:
 		c = c.lerp(SHORE, smoothstep(WATER_LEVEL + 1.6, WATER_LEVEL + 0.3, h))
 		c = c.lerp(LAKEBED, smoothstep(WATER_LEVEL - 0.2, WATER_LEVEL - 2.0, h))
+	# Kiesstreifen nur an Landstraßen; im Ort reicht das Gras bis an den Bordstein
+	var n := roads.nearest(x, z)
+	if n.road >= 0 and roads.roads[n.road].kind == RoadNetwork.COUNTRY:
+		var half: float = roads.roads[n.road].half
+		c = c.lerp(ROAD_SHOULDER, 0.6 * (1.0 - smoothstep(half, half + RoadNetwork.SHOULDER + 1.0, n.dist)))
 	return c
+
+
+## Gewicht und Höhe der stärksten ebenen Fläche an dieser Stelle (für die Straßenprofile).
+func _flat_info(x: float, z: float) -> Vector2:
+	var best := Vector2.ZERO
+	for f: Dictionary in FLATS:
+		var w := flat_weight(f, x, z)
+		if w > best.x:
+			best = Vector2(w, f.height)
+	return best
 
 
 ## 1 in einer ebenen Fläche, weich abfallend bis 0 am Ende des Übergangs.

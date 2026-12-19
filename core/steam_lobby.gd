@@ -15,6 +15,7 @@ enum Mode { NONE, HOSTING, JOINING }
 const LOBBY_FRIENDS_ONLY := 1   ## Steam.LOBBY_TYPE_FRIENDS_ONLY
 const RESULT_OK := 1            ## Steam.RESULT_OK
 const INIT_OK := 0              ## Steam.STEAM_API_INIT_RESULT_OK
+const FRIEND_FLAG_IMMEDIATE := 4   ## Steam.FRIEND_FLAG_IMMEDIATE: echte Freunde
 
 var available := false
 var lobby_id := 0
@@ -64,12 +65,6 @@ func _process(_delta: float) -> void:
 		_st.run_callbacks()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if lobby_id != 0 and event.is_action_pressed("invite"):
-		invite()
-		get_viewport().set_input_as_handled()
-
-
 func _exit_tree() -> void:
 	leave()
 
@@ -104,6 +99,38 @@ func make_peer(as_host: bool) -> MultiplayerPeer:
 		print("STEAM Peer-Fehler %d (Lobby %d)" % [err, lobby_id])
 		return null
 	return peer
+
+
+## Freunde für die Einladungsliste im Spiel (SteamFriends.make), unsortiert.
+func friends() -> Array:
+	if not available:
+		return []
+	var here := {}
+	if lobby_id != 0:
+		for i in int(_st.getNumLobbyMembers(lobby_id)):
+			here[int(_st.getLobbyMemberByIndex(lobby_id, i))] = true
+	var out := []
+	for i in int(_st.getFriendCount(FRIEND_FLAG_IMMEDIATE)):
+		var id := int(_st.getFriendByIndex(i, FRIEND_FLAG_IMMEDIATE))
+		var game: Dictionary = _st.getFriendGamePlayed(id)
+		out.append(SteamFriends.make(id, str(_st.getFriendPersonaName(id)),
+				int(_st.getFriendPersonaState(id)), int(game.get("id", 0)), here.has(id)))
+	return out
+
+
+## Einen Freund in die Lobby einladen; er bekommt die Einladung im Steam-Chat.
+func invite_friend(steam_id: int) -> bool:
+	if not available or lobby_id == 0:
+		return false
+	var ok := bool(_st.inviteUserToLobby(lobby_id, steam_id))
+	print("STEAM Einladung an %d: %s" % [steam_id, "ok" if ok else "fehlgeschlagen"])
+	return ok
+
+
+## Steam-Overlay eingehängt? Startet man die .exe nicht über Steam, hängt es sich nicht in
+## die Grafik ein (Steam startet hier erst nach dem Grafikgerät).
+func overlay_ready() -> bool:
+	return available and bool(_st.isOverlayEnabled())
 
 
 ## Steam-Overlay mit der Freundesliste öffnen. Falsch, wenn es keine Lobby gibt.

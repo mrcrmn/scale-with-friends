@@ -36,10 +36,18 @@ tools/two.sh
 
 Einzeln: `$GODOT --path . -- --host --pos 0,40` und `$GODOT --path . -- --join 127.0.0.1 --pos 960,40`.
 
+Testbuilds (Presets „macOS“ und „Windows“ in `export_presets.cfg`, landen in `build/`):
+
+```bash
+$GODOT --headless --path . --export-release "Windows" build/windows/ScaleWithFriends.exe
+```
+
+Das Windows-Icon `assets/icon/icon.ico` entsteht aus `assets/icon/icon.svg`: nach Änderungen am SVG `$GODOT --headless --path . -s tools/make_icon.gd` laufen lassen und die `.ico` einchecken. Das Steam-Overlay geht nur, wenn Steam das Spiel startet; I öffnet deshalb eine eigene Freundesliste.
+
 ## Startargumente (nach `--`)
 
 - `--host` / `--join <ip>` / `--port <n>` (Standard 24565) / `--name <text>`
-- Steam: läuft der Steam-Client, startet das Spiel ihn mit der Test-App 480 (Spacewar); „Host“ im Menü öffnet dann eine Lobby nur für Freunde, I lädt im Spiel über das Overlay ein, angenommene Einladungen treten automatisch bei. `--steam` mit `--host` öffnet die Lobby direkt, `--lobby <id>` tritt einer Lobby bei, `--no-steam` schaltet Steam ab (nur ENet). Headless, Smoke-, Ablauf-Test und Screenshots starten Steam nie.
+- Steam: läuft der Steam-Client, startet das Spiel ihn mit der Test-App 480 (Spacewar); „Host“ im Menü öffnet dann eine Lobby nur für Freunde, I öffnet im Spiel eine eigene Freundesliste zum Einladen (das Steam-Overlay hängt sich nur ein, wenn Steam das Spiel startet), angenommene Einladungen treten automatisch bei. `--steam` mit `--host` öffnet die Lobby direkt, `--lobby <id>` tritt einer Lobby bei, `--no-steam` schaltet Steam ab (nur ENet). Headless, Smoke-, Ablauf-Test und Screenshots starten Steam nie.
 - `--pos x,y` und `--size w,h` für die Fensterlage
 - `--smoke`: verbinden, prüfen, dass jeder beide Blobs sieht, beenden (Exit-Code 0/1)
 - `--autotest`: kompletter Ablauf ohne Eingaben (Kiste öffnen, Server tragen, einbauen, GPU einsetzen), danach Wirtschaft im Zeitraffer bis zur Seed-Runde; der Gast nimmt das Angebot per Befehl an
@@ -56,6 +64,7 @@ Einzeln: `$GODOT --path . -- --host --pos 0,40` und `$GODOT --path . -- --join 1
 - `--footprint <0–3>`: Nachbarschaft der Garage sofort auf diese Stufe setzen (Host/offline): Zettel an der Tür, Schilder im Garten, Protest am Bordstein
 - `--minigame server|gpu`: Minigame sofort als Probelauf öffnen; `--minigame-bot <0–1>` lässt einen Bot mit diesem Können spielen
 - `--hat <id>`: Wunschhut (ids in `data/hats/`; gesperrte Hüte setzt der Host nicht), mit `--dummy` trägt ihn auch der Test-Blob; `--wardrobe`: Kleiderschrank am Spiegel sofort öffnen
+- `--friends`: Freundesliste zum Einladen sofort öffnen (ohne Steam, also auch mit `--screenshot`, mit Beispielfreunden)
 
 ## Steuerung
 
@@ -69,7 +78,7 @@ Minigames (E am Rack mit Server in den Händen bzw. GPU in der Hand): Maus ausri
 - Daten als Resources: Werkzeuge in `data/tools/*.tres`, Hardware in `data/hardware/*.tres`.
 - Steam (`core/steam_lobby.gd`, Hilfen ohne Steam in `core/steam_connect.gd`): GodotSteam 4.24 als GDExtension in `addons/godotsteam/` (nur macOS, Windows 64, Linux 64; Updater weggelassen). Liefert nur den `SteamMultiplayerPeer`, alles darüber bleibt wie bei ENet.
 - Netzwerk (`core/net.gd`, `world/world.gd`): Host-autoritativ nach GDD-Tabelle. Eigene Bewegung = Client, getragene Objekte = Träger, lose Objekte = Host, Kombi und seine Ladung = Fahrer, Minigames = Ausführender schickt Ergebnis, Host prüft und baut ein.
-- Gelände (`docs/WELT.md`): Terrain3D, Karte in `world/terrain/valley_layout.gd`. Nach Änderungen an der Karte `$GODOT --headless --path . -s tools/build_terrain.gd` laufen lassen und `world/terrain/data/` mit einchecken.
+- Gelände (`docs/WELT.md`): Terrain3D, Karte in `world/terrain/valley_layout.gd`, Straßennetz in `world/terrain/road_network.gd` (Meshes und Schilder: `world/road_builder.gd`). Nach Änderungen an der Karte `$GODOT --headless --path . -s tools/build_terrain.gd` laufen lassen und `world/terrain/data/` mit einchecken.
 - Grafik nur aus Primitiven (`core/shapes.gd`, `core/palette.gd`), Stil „Soft Toy Tech“.
 - Fahrphysik des Kombis stammt aus `../road-trip/scripts/vehicle/car.gd` (Raycast-Räder, Pacejka-Reifen).
 

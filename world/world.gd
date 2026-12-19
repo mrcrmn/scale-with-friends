@@ -85,6 +85,7 @@ func _ready() -> void:
 	Game.sim_event.connect(_on_sim_event)
 	street = Street.new()
 	add_child(street)
+	add_child(RoadBuilder.new(valley))
 	shop = Shop.new()
 	shop.position = Vector3(36.0, 0.0, Street.Z + Street.WIDTH * 0.5 + 0.3)
 	add_child(shop)
@@ -126,7 +127,29 @@ func _ready() -> void:
 		get_tree().create_timer(0.8).timeout.connect(func() -> void:
 			if garage and garage.mirror and local_blob:
 				garage.mirror.open_for(local_blob))
+	if Args.friends:
+		get_tree().create_timer(0.8).timeout.connect(open_friends.bind(true))
 	print("WORLD bereit (%s)" % ("Host" if Net.is_host() else "Gast, warte auf Snapshot"))
+
+
+## I: Steam-Freunde einladen. Die Liste im Spiel geht auch, wenn das Steam-Overlay fehlt.
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("invite") and not event.is_echo():
+		if open_friends():
+			get_viewport().set_input_as_handled()
+
+
+## Freundesliste öffnen; nur in einer Steam-Lobby (preview: auch ohne, mit Beispielfreunden).
+func open_friends(preview := false) -> bool:
+	if local_blob == null or get_node_or_null("Friends") != null:
+		return false
+	var lobby := Net.steam
+	if not (Net.via_steam and lobby.lobby_id != 0) and not (preview and not lobby.available):
+		return false
+	var o := FriendsOverlay.new(local_blob, lobby)
+	add_child(o)
+	o.open()
+	return true
 
 
 ## Startladung: Serverkiste mitten im Laderaum (lokal im Kombi).
@@ -145,7 +168,7 @@ func _process(_delta: float) -> void:
 
 ## Untergrund für die Reifen (Kombi.Surface).
 func surface_at(pos: Vector3, _collider: Object) -> int:
-	var asphalt := absf(pos.z - Street.Z) < Street.WIDTH * 0.5 + 0.3 \
+	var asphalt := valley.roads.on_road(pos.x, pos.z, 0.3) \
 		or (absf(pos.x) < 2.3 and pos.z > 3.5 and pos.z < Street.Z) \
 		or (absf(pos.x) < 3.6 and absf(pos.z) < 4.2) \
 		or (pos.x > 24.0 and pos.x < 48.0 and pos.z > Street.Z and pos.z < Street.Z + 14.0) \

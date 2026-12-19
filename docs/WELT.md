@@ -41,7 +41,8 @@ Rundherum steigen Hügel an und begrenzen die Karte auf natürliche Weise.
 Erledigt: Terrain3D 1.1.0 (nur Desktop-Binaries), `world/terrain/valley_layout.gd` mit Tests,
 `tools/build_terrain.gd` schreibt 16 Regionen à 256 Punkte (2 m Abstand, 2048 m Kantenlänge,
 5,4 MB) nach `world/terrain/data/`, Kollision für das ganze Gelände (`FULL_GAME`), Kombi kennt Sand.
-Farbkarte wird linear gespeichert, sonst wirken die Pastelltöne ausgewaschen.
+Farbkarte wird linear gespeichert, sonst wirken die Pastelltöne ausgewaschen. Export geprüft für
+macOS und Windows (Preset „Windows“, D3D12, Gelände und Steam-DLLs im Build).
 
 - Terrain3D installieren, Export (macOS, Windows, Linux) und headless Start prüfen.
 - `ValleyLayout`: Höhe und Bodenart für jeden Punkt der Karte (ebener Kern, Hügel, Seesenke,
@@ -50,7 +51,21 @@ Farbkarte wird linear gespeichert, sonst wirken die Pastelltöne ausgewaschen.
 - Kollision mit Jolt prüfen: Blob läuft, Kombi fährt über Hügel, Kisten bleiben liegen.
 - `surface_at` kennt Gras, Asphalt und Sand (Kombi rutscht im Sand mehr).
 
-## Etappe 2: Straßennetz
+## Etappe 2: Straßennetz ✅
+
+Erledigt: `world/terrain/road_network.gd` (RoadNetwork, RefCounted, mit Tests) beschreibt fünf
+Straßen als Punktlisten: Main Street (Gewerbegebiet bis Ortsausgang Ost, auf der Linie der alten
+Straße), Birch Road (kreuzt sie, Vierer-Kreuzung), Lakeshore Road (Fortsetzung zum Hafen am
+Westufer des Sees), Mesa Road (aufs Wüstenplateau) und Mill Road (zum Industrie-Plateau). Ecken
+werden mit Chaikin gerundet, das Höhenprofil folgt dem Gelände geglättet, bleibt in ebenen
+Flächen exakt auf deren Höhe, steigt höchstens 8 % (davor ein Damm) und trifft an Kreuzungen die
+Höhe der Hauptstraße. `ValleyLayout.height` ebnet das Gelände darunter und rundet die Böschung ab
+(breiter, je größer der Höhenunterschied); Landstraßen bekommen einen Kiesstreifen in der
+Farbkarte. `world/road_builder.gd` baut Fahrbahn, Mittel- und Randlinien, Bordsteine (Ort) und
+Schilder: Straßennamen oben auf dem Mast, gelbe Wegweiser mit Ziel und Entfernung, Text über
+`Label3D` und `tr()`. Die Reifen erkennen Asphalt über `RoadNetwork.on_road`.
+Neue Straßen: Eintrag in `RoadNetwork.ROADS` (nach der Straße, an der sie beginnt), dann
+`tools/build_terrain.gd` laufen lassen.
 
 - Straßen als Daten (Punkte und Breiten), daraus Fahrbahn-Meshes, Bordsteine und Mittellinien.
 - Der Generator ebnet das Gelände unter jeder Straße und rundet die Böschungen ab.

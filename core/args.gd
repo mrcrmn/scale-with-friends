@@ -31,6 +31,7 @@ var footprint := -1        ## --footprint <0–3>: Nachbarschaft der Garage sofo
 var scroll := 0            ## --scroll px: geöffnete Laptop-App so weit nach unten rollen (Screenshots)
 var hat := ""              ## --hat <id>: Wunschhut (data/hats/); am Dummy auch gesperrte Hüte zum Ansehen
 var wardrobe := false      ## --wardrobe: Kleiderschrank sofort öffnen
+var friends := false       ## --friends: Freundesliste zum Einladen sofort öffnen (ohne Steam mit Beispielfreunden)
 var minigame_bot := -1.0   ## --minigame-bot s: ein Bot mit Können s (0–1) spielt es
 var spawn := Vector4(INF, 0, 0, 0)   ## --spawn x,y,z[,yaw]: Startpunkt zum Testen (yaw in Grad)
 var window_pos := Vector2i(-1, -1)
@@ -130,6 +131,8 @@ func _init() -> void:
 				i += 1
 			"--wardrobe":
 				wardrobe = true
+			"--friends":
+				friends = true
 			"--spawn":
 				var parts := v.split(",")
 				if parts.size() >= 3:

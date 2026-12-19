@@ -1,24 +1,15 @@
 class_name Street
 extends Node3D
-## Wohnstraße vor der Garage: Fahrbahn entlang X, Bordstein, Bäume und Büsche.
-## Reine Kulisse mit ein paar Kollisionen (Baumstämme), damit der Kombi Platz hat.
+## Kulisse an der Main Street vor der Garage: Bäume und Hecke. Die Fahrbahn selbst baut
+## RoadBuilder aus dem Straßennetz (RoadNetwork, Straße „main“ auf dieser Linie).
+## Ein paar Kollisionen (Baumstämme), sonst Platz für den Kombi.
 
-const Z := 19.5            ## Mitte der Fahrbahn
+const Z := 19.5            ## Mitte der Fahrbahn (= Main Street im RoadNetwork)
 const WIDTH := 7.0
-const LENGTH := 180.0
 
 
 func _ready() -> void:
 	name = "Strasse"
-	add_child(Shapes.at(Shapes.box(Vector3(LENGTH, 0.02, WIDTH), Palette.ROAD, 0.005), Vector3(0, 0.006, Z)))
-	# Mittellinie gestrichelt
-	var x := -LENGTH * 0.5 + 2.0
-	while x < LENGTH * 0.5:
-		add_child(Shapes.at(Shapes.box(Vector3(2.0, 0.01, 0.16), Palette.ROAD_LINE, 0.003), Vector3(x, 0.018, Z)))
-		x += 4.5
-	# Bordsteine als weiche Wülste (nur Optik, damit der Kombi nicht hängen bleibt)
-	for s: float in [-1.0, 1.0]:
-		add_child(Shapes.at(Shapes.box(Vector3(LENGTH, 0.06, 0.25), Palette.CONCRETE, 0.03), Vector3(0, 0.02, Z + s * (WIDTH * 0.5 + 0.12))))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4242
 	# Bäume an beiden Straßenseiten, Lücken für Einfahrt und Händler

@@ -43,13 +43,13 @@ joypads/ignore_joypad_on_unfocused_application=true
 
 [layer_names]
 
+3d_render/layer_1="welt"
+3d_render/layer_2="eigener_koerper"
 3d_physics/layer_1="welt"
 3d_physics/layer_2="spieler"
 3d_physics/layer_3="gegenstaende"
 3d_physics/layer_4="fahrzeuge"
 3d_physics/layer_5="ragdoll"
-3d_render/layer_1="welt"
-3d_render/layer_2="eigener_koerper"
 
 [physics]
 
@@ -59,8 +59,7 @@ common/physics_interpolation=true
 
 [rendering]
 
-textures/vram_compression/import_etc2_astc=true
-
 rendering_device/driver.windows="d3d12"
+textures/vram_compression/import_etc2_astc=true
 lights_and_shadows/multi_bounce_occlusion/enabled=true
 anti_aliasing/quality/msaa_3d=2
