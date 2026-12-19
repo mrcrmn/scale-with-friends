@@ -91,9 +91,12 @@ func _draw_hud() -> void:
 			c.draw_circle(mid, 3.5, Color(Palette.INK, 0.4))
 			c.draw_circle(mid, 2.5, Color(Palette.WHITE, 0.9))
 
-	# Hinweistext unter dem Fadenkreuz
+	# Hinweistext unter dem Fadenkreuz; im Kombi klein über der Hotbar, damit die Straße frei bleibt
 	if not in_game and blob.prompt != "":
-		_pill(c, font, Vector2(size.x * 0.5, size.y * 0.5 + 58), blob.prompt, 20, Color(Palette.WHITE, 0.92))
+		if driving:
+			_pill(c, font, Vector2(size.x * 0.5, size.y - SLOT - 52.0), blob.prompt, 15, Color(Palette.WHITE, 0.78))
+		else:
+			_pill(c, font, Vector2(size.x * 0.5, size.y * 0.5 + 58), blob.prompt, 20, Color(Palette.WHITE, 0.92))
 
 	if not in_game:
 		_draw_waypoint(c, font, size)

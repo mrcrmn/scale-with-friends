@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RackKitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/rack_kit_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rack_kit"
+display_name = "Server rack (flat pack)"
+description = "42U, some assembly required. Bring a cordless drill."
+category = 2
+color = Color(0.851, 0.706, 0.561, 1)
+weight_kg = 28.0
+size = Vector3(1.3, 0.2, 0.6)
+price = 380
+icon = "server"

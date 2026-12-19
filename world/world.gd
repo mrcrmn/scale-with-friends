@@ -73,6 +73,7 @@ func _ready() -> void:
 	for i in racks.size():
 		racks[i].install_requested.connect(_on_install_requested.bind(i))
 		racks[i].uninstall_requested.connect(_on_uninstall_requested.bind(i))
+		racks[i].build_requested.connect(_on_build_requested.bind(i))
 	if not saved_world.is_empty():
 		saver.apply_rack(saved_world)
 	for i in racks.size():
@@ -110,7 +111,10 @@ func _ready() -> void:
 	if Net.is_host():
 		# Nur der Host legt Gegenstände an und vergibt uids; Gäste bekommen einen Snapshot
 		if saved_world.is_empty():
-			_spawn_start_props()
+			if Args.starter or Args.autotest or Args.smoke or Args.minigame != &"":
+				_spawn_start_props()
+			else:
+				_new_game()
 		else:
 			saver.apply_world(saved_world)
 		_spawn_local_blob(spawn_transform(1))
@@ -120,6 +124,10 @@ func _ready() -> void:
 				Game.save_name, Game.sim.clock.day, Game.sim.ledger.cash, props.size(),
 				rack_devices(), Game.sim.pool.servers.size()])
 	_sync_remote_blobs()
+	if Args.trunk != "" and kombi and (not multiplayer.has_multiplayer_peer() or multiplayer.is_server()):
+		get_tree().create_timer(0.3).timeout.connect(func() -> void: sync.request_trunk(Args.trunk == "open"))
+	if Intro.wanted(saved_world.is_empty()):
+		add_child(Intro.new(self))
 	if Args.perf > 0.0:
 		add_child(PerfProbe.new(self, Args.perf))
 	if Args.smoke:
@@ -163,6 +171,7 @@ func open_friends(preview := false) -> bool:
 
 ## Startladung: Serverkiste mitten im Laderaum (lokal im Kombi).
 const CARGO_CRATE := Vector3(0.0, 0.72, 1.45)
+var _setup_t := 0.0
 
 ## Kombi parkt rückwärts in der Einfahrt, Heckklappe offen zur Garage.
 const KOMBI_START := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.12, 10.6))
@@ -178,6 +187,11 @@ func _process(_delta: float) -> void:
 		var fwd := -kombi.global_transform.basis.z
 		var p := Vector2(kombi.global_position.x, kombi.global_position.z)
 		kombi.auto_input.steer = RoadPilot.steer(valley.roads, p, Vector2(fwd.x, fwd.z).normalized())
+	if Game.sim and not Game.mirror:
+		_setup_t -= _delta
+		if _setup_t <= 0.0:
+			_setup_t = 1.0
+			_report_setup()
 
 
 ## Untergrund für die Reifen (Kombi.Surface).
@@ -247,6 +261,14 @@ func _spawn_local_blob(xf: Transform3D) -> void:
 		get_tree().create_timer(0.5).timeout.connect(func() -> void:
 			for id: StringName in [&"akkuschrauber", &"cuttermesser", &"antistatik_armband"]:
 				local_blob.inventory.add(make_item(id)))
+	if Args.kit and Net.is_host():
+		get_tree().create_timer(1.0).timeout.connect(func() -> void:
+			if not Args.tools:
+				for id: StringName in [&"akkuschrauber", &"cuttermesser", &"antistatik_armband"]:
+					local_blob.inventory.add(make_item(id))
+			var p := spawn_prop(make_item(&"rack_kit"), Transform3D(local_blob.global_basis, local_blob.hold_point()))
+			local_blob.pick_up(p)
+			get_tree().create_timer(2.0).timeout.connect(local_blob.interact))
 	if Args.minigame != &"":
 		get_tree().create_timer(0.8).timeout.connect(_try_minigame.bind(Args.minigame))
 	if Args.dummy:
@@ -668,6 +690,59 @@ func _spawn_start_props() -> void:
 	_pickups = 3
 	# Ventilator steht schon neben dem Rack (zum Einstecken an Leiste 1)
 	spawn_prop(make_item(&"fan_frostbyte"), at.call(Vector3(2.9, 0.5, -1.9), -0.4))
+
+
+## Neues Spiel: leere Garage, nur der Laptop. Alles andere kauft man im Tutorial.
+func _new_game() -> void:
+	garage.rack.set_built(false)
+
+
+## E mit dem Rack-Bausatz am leeren Platz (lokaler Blob).
+func _on_build_requested(blob: Node, rack_i: int) -> void:
+	var b := blob as Blob
+	if b == null or not b.local or b.carried == null:
+		return
+	var uid := b.carried.uid()
+	b.let_go()
+	sync.request_build_rack(rack_i, uid)
+
+
+## Host: Bausatz verschwindet, das Rack steht. Schickt es allen.
+func host_build_rack(rack_i: int, kit_uid: int) -> void:
+	var rack := rack_at(rack_i)
+	var p: Prop = props.get(kit_uid)
+	if rack == null or rack.built or p == null or not is_instance_valid(p) or not (p.data is RackKitData):
+		return
+	_claim_delivery(p)
+	remove_prop(p)
+	rack.set_built(true, true)
+	sync.host_rack_built(rack_i)
+	sync.fx_all(&"crate", rack.global_position + Vector3.UP * 0.4, [p.data.color, Vector3(0.7, 0.3, 1.2)])
+	_report_setup()
+
+
+## Host meldet der Simulation, was schon aufgebaut ist (fürs Tutorial). Werkzeug zählt,
+## sobald es irgendwo ist: im Inventar eines Spielers oder als Gegenstand in der Welt.
+func _report_setup() -> void:
+	if Game.sim == null or Game.mirror:
+		return
+	var tools := {}
+	for p in props.values():
+		if p is Prop and is_instance_valid(p) and (p as Prop).data is ToolData:
+			tools[(p as Prop).data.id] = true
+	var invs: Array = saver.inventories.values()
+	if local_blob:
+		invs.append(local_blob.inventory.to_dict())
+	for inv: Variant in invs:
+		if not (inv is Dictionary):
+			continue
+		var all: Array = ((inv as Dictionary).get("hotbar", []) as Array) + ((inv as Dictionary).get("backpack", []) as Array)
+		for e: Variant in all:
+			if e is Dictionary and ItemDB.get_item(StringName((e as Dictionary).get("id", &""))) is ToolData:
+				tools[StringName(e.id)] = true
+	var s: Dictionary = Game.sim.setup
+	s.rack = garage.rack.built
+	s.tools = maxi(int(s.get("tools", 0)), tools.size())
 
 
 ## Startoption --laptop [app]: GaragOS sofort öffnen (zum Prüfen und für Screenshots).

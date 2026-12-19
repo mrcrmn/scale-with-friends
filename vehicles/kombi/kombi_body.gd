@@ -2,7 +2,7 @@ class_name KombiBody
 extends RefCounted
 ## Baut Karosserie, Kollision und Räder des Kombis aus Primitiven („Soft Toy Tech“).
 ## Lokal: -Z ist vorne, Y = 0 ist der Boden in Ruhelage. Der Laderaum hinten ist hohl
-## und hinten offen (Heckklappe steht hoch), damit Ladung physikalisch drin liegt.
+## und hat eine Heckklappe (Kombi.set_trunk), damit Ladung physikalisch drin liegt.
 
 const LENGTH := 4.5
 const WIDTH := 1.8
@@ -14,6 +14,10 @@ const CARGO_FLOOR := 0.5
 ## Innenmaße des Laderaums (lokal)
 const CARGO_MIN := Vector3(-0.76, 0.5, 0.42)
 const CARGO_MAX := Vector3(0.76, 1.72, 2.12)
+## Heckklappe: Scharnier an der Dachkante, Höhe bis knapp über die Ladekante, Winkel offen
+const GATE_HINGE := Vector3(0, 1.82, 2.2)
+const GATE_HEIGHT := 1.22
+const GATE_OPEN := -1.9
 
 const DARK := Color("5b5870")
 const LIGHT_FRONT := Color("fff3c4")
@@ -50,6 +54,13 @@ static func _collision(k: Kombi) -> void:
 		_col(k, Vector3(0.12, 1.45, 1.95), Vector3(s * 0.84, 1.1, 1.27))  # Seitenwände Laderaum
 	_col(k, Vector3(WIDTH, 0.12, 1.95), Vector3(0, 1.8, 1.27))          # Dach über dem Laderaum
 	_col(k, Vector3(WIDTH, 0.14, 0.12), Vector3(0, 0.43, 2.19))         # Ladekante hinten, bündig mit dem Boden: schwere Kisten rutschen heraus statt festzuhaken
+	# Geschlossene Heckklappe (Kombi.set_trunk schaltet sie ab, wenn sie offen ist)
+	k.gate_col = CollisionShape3D.new()
+	var gate_shape := BoxShape3D.new()
+	gate_shape.size = Vector3(WIDTH - 0.1, GATE_HEIGHT, 0.1)
+	k.gate_col.shape = gate_shape
+	k.gate_col.position = GATE_HINGE + Vector3(0, -GATE_HEIGHT * 0.5, 0)
+	k.add_child(k.gate_col)
 
 
 static func _add(parent: Node3D, mi: Node3D, pos: Vector3, rot := Vector3.ZERO) -> Node3D:
@@ -94,14 +105,14 @@ static func _shell(b: Node3D) -> void:
 		_add(b, Shapes.box(Vector3(0.08, 0.88, 0.1), Palette.KOMBI, 0.03), Vector3(s * 0.85, 1.375, -1.25), Vector3(0.48, 0, 0))
 	# Frontscheibe, nach hinten geneigt
 	_add(b, Shapes.box(Vector3(1.66, 0.87, 0.04), Palette.GLASS, 0.02), Vector3(0, 1.375, -1.25), Vector3(0.48, 0, 0))
-	# Heckklappe steht offen nach oben
+	# Heckklappe: hängt an der Dachkante, geschlossen bis zur Ladekante, offen steht sie hoch
 	var gate := Node3D.new()
 	gate.name = "Tailgate"
-	gate.position = Vector3(0, 1.82, 2.2)
-	gate.rotation.x = -1.9
+	gate.position = GATE_HINGE
 	b.add_child(gate)
-	_add(gate, Shapes.box(Vector3(1.7, 0.9, 0.07), Palette.KOMBI, 0.05), Vector3(0, -0.45, 0))
-	_add(gate, Shapes.box(Vector3(1.4, 0.5, 0.02), Palette.GLASS, 0.02), Vector3(0, -0.36, -0.045))
+	_add(gate, Shapes.box(Vector3(1.7, GATE_HEIGHT, 0.07), Palette.KOMBI, 0.05), Vector3(0, -GATE_HEIGHT * 0.5, 0))
+	_add(gate, Shapes.box(Vector3(1.4, 0.5, 0.02), Palette.GLASS, 0.02), Vector3(0, -0.36, 0.045))
+	_add(gate, Shapes.box(Vector3(0.3, 0.05, 0.05), Palette.KOMBI_TRIM, 0.02), Vector3(0, -GATE_HEIGHT + 0.12, 0.05))
 
 
 static func _cabin(k: Kombi, b: Node3D) -> void:

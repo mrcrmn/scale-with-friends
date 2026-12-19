@@ -19,7 +19,7 @@ const RETOURE := &"retoure"
 
 var orders: Array = []
 ## Die ersten Bestellungen kommen immer heil und pünktlich (Einstieg)
-var safe_left := 2
+var safe_left := 6   ## die Einkäufe des Tutorials (Werkzeug, Rack, Server, GPU) gehen nie schief
 var _next_id := 1
 
 

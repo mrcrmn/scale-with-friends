@@ -255,6 +255,8 @@ func _fingers(post: Node3D, exits: Array[Dictionary], except: int) -> void:
 
 ## Entfernung auf Schildern: unter 1 km auf 10 m gerundet, darüber in km.
 static func distance_text(m: float) -> String:
+	if m < 10.0:
+		return "%d m" % roundi(m)
 	if m < 950.0:
 		return "%d m" % (roundi(m / 10.0) * 10)
 	return "%.1f km" % (m / 1000.0)

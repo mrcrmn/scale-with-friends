@@ -10,6 +10,7 @@ description = "Protects GPUs and RAM during installation. Works from your invent
 category = 0
 color = Color(0.604, 0.816, 0.761, 1)
 weight_kg = 0.1
+price = 12
 size = Vector3(0.1, 0.03, 0.1)
 icon = "antistatic-strap"
 tool_kind = &"esd_strap"

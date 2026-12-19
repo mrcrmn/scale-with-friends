@@ -5,6 +5,8 @@ extends StaticBody3D
 ## Die Vorderseite zeigt nach +Z (lokal). Eingebaute Server sind reine Optik, keine Props.
 
 signal install_requested(blob: Node, kind: StringName, target: int)
+## E mit dem Rack-Bausatz in den Händen am leeren Platz: aufbauen
+signal build_requested(blob: Node)
 ## E mit leeren Händen auf einen eingebauten Server: ausbauen (zum Umziehen)
 signal uninstall_requested(blob: Node, server_uid: int)
 
@@ -28,6 +30,11 @@ var _gpu_leds: Array[Dictionary] = []
 var _hum: AudioStreamPlayer3D
 var _status_t := 0.0
 var _blink := 0.0
+## Steht das Rack schon? Die Garage beginnt mit einem leeren, abgeklebten Platz.
+var built := true
+var _frame: Node3D
+var _col: CollisionShape3D
+var _spot: Area3D
 
 
 func _ready() -> void:
@@ -40,6 +47,10 @@ func _ready() -> void:
 	col.shape = shape
 	col.position.y = HEIGHT * 0.5
 	add_child(col)
+	_col = col
+	_frame = Node3D.new()
+	_frame.name = "Frame"
+	add_child(_frame)
 	_build_frame()
 	_devices = Node3D.new()
 	_devices.name = "Geraete"
@@ -48,7 +59,68 @@ func _ready() -> void:
 	_ghost.material_override = Palette.flat(Color(Palette.LED_GREEN, 0.35))
 	_ghost.visible = false
 	add_child(_ghost)
+	_build_spot()
 	model.changed.connect(_rebuild_devices)
+	set_built(built)
+
+
+## Leerer Platz: gelbes Klebeband auf dem Boden und ein Feld, auf das der Blick trifft.
+func _build_spot() -> void:
+	_spot = Area3D.new()
+	_spot.name = "Spot"
+	_spot.collision_mask = 0
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(WIDTH + 0.2, HEIGHT, DEPTH + 0.2)
+	col.shape = shape
+	col.position.y = HEIGHT * 0.5
+	_spot.add_child(col)
+	var tape := Vector3(WIDTH + 0.16, 0.02, DEPTH + 0.16)
+	for s: float in [-1.0, 1.0]:
+		_spot.add_child(Shapes.at(Shapes.box(Vector3(tape.x, tape.y, 0.08), Palette.TAPE, 0.0, 0.3), Vector3(0, 0.01, s * tape.z * 0.5)))
+		_spot.add_child(Shapes.at(Shapes.box(Vector3(0.08, tape.y, tape.z), Palette.TAPE, 0.0, 0.3), Vector3(s * tape.x * 0.5, 0.01, 0)))
+	var word := Shapes.label(tr("RACK"), 96, Palette.TAPE)
+	word.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	word.rotation = Vector3(-PI * 0.5, 0, 0)
+	word.position = Vector3(0, 0.03, 0.05)
+	_spot.add_child(word)
+	add_child(_spot)
+
+
+## Rack aufgebaut oder (noch) nicht da. animate: wächst sichtbar aus dem Boden.
+func set_built(on: bool, animate := false) -> void:
+	built = on
+	if _frame == null:
+		return
+	_frame.visible = on
+	_devices.visible = on
+	_col.disabled = not on
+	_spot.visible = not on
+	_spot.collision_layer = 0 if on else 1
+	if on and animate and is_inside_tree():
+		_frame.scale = Vector3(1, 0.05, 1)
+		var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_frame, "scale", Vector3.ONE, 0.7)
+		Sfx.play("clack", global_position + Vector3.UP, 0.0, 0.8)
+		tw.tween_callback(func() -> void: Sfx.play("clack", global_position + Vector3.UP * 1.6, -2.0, 1.1))
+	else:
+		_frame.scale = Vector3.ONE
+
+
+func _carried_kit(blob: Node) -> bool:
+	var c: Variant = blob.get("carried")
+	if not is_instance_valid(c):
+		return false
+	var p := c as Prop
+	return p != null and p.data is RackKitData
+
+
+func _build_prompt(blob: Node) -> String:
+	if not _carried_kit(blob):
+		return tr("The rack goes here. Order one on the laptop.")
+	if not (blob.get("inventory") as Inventory).has_tool(&"screwdriver"):
+		return tr("You need the cordless drill to build it")
+	return tr("E: Build the rack")
 
 
 func _build_frame() -> void:
@@ -58,33 +130,33 @@ func _build_frame() -> void:
 	var hz := DEPTH * 0.5 - 0.025
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
-			add_child(Shapes.at(Shapes.box(post, Palette.RACK, 0.02), Vector3(sx * hx, h * 0.5, sz * hz)))
+			_frame.add_child(Shapes.at(Shapes.box(post, Palette.RACK, 0.02), Vector3(sx * hx, h * 0.5, sz * hz)))
 		# Seitenwand, leicht zurückgesetzt, damit die Pfosten weich hervorstehen
-		add_child(Shapes.at(Shapes.box(Vector3(0.02, h - 0.1, DEPTH - 0.08), Palette.RACK, 0.008), Vector3(sx * (WIDTH * 0.5 - 0.02), h * 0.5, 0)))
+		_frame.add_child(Shapes.at(Shapes.box(Vector3(0.02, h - 0.1, DEPTH - 0.08), Palette.RACK, 0.008), Vector3(sx * (WIDTH * 0.5 - 0.02), h * 0.5, 0)))
 		# Schiene vorn mit HE-Raster
 		var rail_x := sx * (OPENING * 0.5 + 0.012)
-		add_child(Shapes.at(Shapes.box(Vector3(0.022, h - BASE - 0.05, 0.02), Palette.RACK_RAIL, 0.006), Vector3(rail_x, BASE + (h - BASE - 0.05) * 0.5, DEPTH * 0.5 - 0.06)))
+		_frame.add_child(Shapes.at(Shapes.box(Vector3(0.022, h - BASE - 0.05, 0.02), Palette.RACK_RAIL, 0.006), Vector3(rail_x, BASE + (h - BASE - 0.05) * 0.5, DEPTH * 0.5 - 0.06)))
 		for u in range(1, RackModel.UNITS + 1, 1):
 			var y := BASE + RackModel.unit_y(u)
 			var big := (u - 1) % 5 == 0
-			add_child(Shapes.at(Shapes.box(Vector3(0.008 if big else 0.005, 0.004, 0.004), Palette.WHITE, 0.0), Vector3(rail_x - sx * 0.016, y, DEPTH * 0.5 - 0.048)))
+			_frame.add_child(Shapes.at(Shapes.box(Vector3(0.008 if big else 0.005, 0.004, 0.004), Palette.WHITE, 0.0), Vector3(rail_x - sx * 0.016, y, DEPTH * 0.5 - 0.048)))
 	# Sockel, Deckel, Rückwand
-	add_child(Shapes.at(Shapes.box(Vector3(WIDTH, BASE, DEPTH), Palette.RACK, 0.03), Vector3(0, BASE * 0.5, 0)))
-	add_child(Shapes.at(Shapes.box(Vector3(WIDTH, 0.06, DEPTH), Palette.RACK, 0.03), Vector3(0, h - 0.03, 0)))
-	add_child(Shapes.at(Shapes.box(Vector3(WIDTH - 0.06, h - 0.1, 0.02), Palette.RACK.darkened(0.25), 0.008), Vector3(0, h * 0.5, -DEPTH * 0.5 + 0.03)))
+	_frame.add_child(Shapes.at(Shapes.box(Vector3(WIDTH, BASE, DEPTH), Palette.RACK, 0.03), Vector3(0, BASE * 0.5, 0)))
+	_frame.add_child(Shapes.at(Shapes.box(Vector3(WIDTH, 0.06, DEPTH), Palette.RACK, 0.03), Vector3(0, h - 0.03, 0)))
+	_frame.add_child(Shapes.at(Shapes.box(Vector3(WIDTH - 0.06, h - 0.1, 0.02), Palette.RACK.darkened(0.25), 0.008), Vector3(0, h * 0.5, -DEPTH * 0.5 + 0.03)))
 	# Kleine Füße und ein Typenschild
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
-			add_child(Shapes.at(Shapes.cylinder(0.025, 0.02, Palette.INK), Vector3(sx * 0.24, 0.0, sz * 0.4)))
+			_frame.add_child(Shapes.at(Shapes.cylinder(0.025, 0.02, Palette.INK), Vector3(sx * 0.24, 0.0, sz * 0.4)))
 	var tag := Shapes.label("RACK %d" % rack_id, 40, Palette.WHITE)
 	tag.outline_modulate = Palette.RACK
 	tag.position = Vector3(0, h - 0.03, DEPTH * 0.5 + 0.005)
-	add_child(tag)
+	_frame.add_child(tag)
 	# Status-LED oben: grün, sobald etwas eingebaut ist
 	var led := Shapes.sphere(0.012, Palette.LED_YELLOW, 2.0)
 	led.name = "StatusLed"
 	led.position = Vector3(WIDTH * 0.5 - 0.06, h - 0.03, DEPTH * 0.5 + 0.005)
-	add_child(led)
+	_frame.add_child(led)
 
 
 ## Höhe der Unterkante einer HE in lokalen Koordinaten
@@ -106,7 +178,10 @@ func target_unit(height_units: int, aim_world := Vector3.INF) -> int:
 
 
 func _carried_server(blob: Node) -> HardwareData:
-	var p: Prop = blob.get("carried")
+	var c: Variant = blob.get("carried")
+	if not is_instance_valid(c):
+		return null
+	var p := c as Prop
 	if p and p.data is HardwareData and (p.data as HardwareData).hardware_kind == &"server":
 		return p.data
 	return null
@@ -121,10 +196,12 @@ func _selected_gpu(blob: Node) -> ItemInstance:
 
 ## Racks in ungemieteten Standorten nehmen nichts an.
 func available() -> bool:
-	return Game.sim == null or not Game.sim.sites.has_site(site) or Game.sim.sites.is_rented(site)
+	return built and (Game.sim == null or not Game.sim.sites.has_site(site) or Game.sim.sites.is_rented(site))
 
 
 func interaction_prompt(blob: Node) -> String:
+	if not built:
+		return _build_prompt(blob)
 	if not available():
 		return tr("Not rented yet")
 	var aim: Vector3 = blob.get("focus_point") if blob.get("focus_point") != null else Vector3.INF
@@ -152,6 +229,10 @@ func interaction_prompt(blob: Node) -> String:
 
 
 func interact(blob: Node) -> void:
+	if not built:
+		if _carried_kit(blob) and (blob.get("inventory") as Inventory).has_tool(&"screwdriver"):
+			build_requested.emit(blob)
+		return
 	if not available():
 		return
 	var aim: Vector3 = blob.get("focus_point") if blob.get("focus_point") != null else Vector3.INF
@@ -247,7 +328,7 @@ func _update_status(delta: float) -> void:
 	if cooling == null:
 		cooling = sim.cooling
 	var crit := cooling.critical
-	var status := get_node_or_null("StatusLed") as MeshInstance3D
+	var status := get_node_or_null("Frame/StatusLed") as MeshInstance3D
 	if status and (_status_t <= 0.0 or crit):
 		_status_t = 0.25
 		var any_on := false

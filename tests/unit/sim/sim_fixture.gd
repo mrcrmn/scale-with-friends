@@ -7,7 +7,7 @@ static func config(seed := 1) -> Dictionary:
 		"seed": seed, "start_hour": 9.0, "cash": 12000.0, "credit": 8000.0, "circuits": 3,
 		"catalog": [
 			{"id": &"gpu_verdia", "name": "Verdia T40", "price": 2800.0, "kind": &"paket", "hours": 3.0, "stock": 3},
-			{"id": &"server_racklord_2u", "name": "RackLord 2U", "price": 4200.0, "kind": &"abholung", "hours": 1.0, "stock": 2},
+			{"id": &"server_racklord_2u", "name": "RackLord 2U", "price": 4200.0, "kind": &"paket", "hours": 1.5, "stock": 2},
 			{"id": &"fan_frostbyte", "name": "Frostbyte-Ventilator", "price": 90.0, "kind": &"paket", "hours": 2.0, "stock": -1},
 			{"id": &"ac_split", "name": "Split-Klima", "price": 1600.0, "kind": &"paket", "hours": 8.0, "stock": -1},
 		],

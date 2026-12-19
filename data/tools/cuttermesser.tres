@@ -10,6 +10,7 @@ description = "Opens shipping crates and boxes."
 category = 0
 color = Color(0.969, 0.843, 0.455, 1)
 weight_kg = 0.2
+price = 15
 size = Vector3(0.04, 0.03, 0.16)
 icon = "cutter"
 tool_kind = &"cutter"

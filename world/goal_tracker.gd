@@ -55,13 +55,16 @@ func refresh() -> void:
 ## Lage der Welt für GoalGuide.
 func facts(snap: Dictionary) -> Dictionary:
 	var b: Blob = world.local_blob
-	var w := {"loose": {"server": 0, "gpu": 0, "server_crate": 0, "gpu_crate": 0, "cutter": 0}}
+	var w := {"loose": {"server": 0, "gpu": 0, "server_crate": 0, "gpu_crate": 0, "cutter": 0, "tool": 0, "rack_kit": 0}}
 	if b and is_instance_valid(b):
 		w.has_cutter = b.inventory.has_tool(&"cutter")
 		w.carrying_server = b.carried != null and _kind(b.carried.data) == &"server"
 		w.holding_gpu = b.inventory.find_hardware(&"gpu") != null
+		w.has_drill = b.inventory.has_tool(&"screwdriver")
+		w.carrying_rack_kit = b.carried != null and b.carried.data is RackKitData
 	var rack: Rack = world.garage.rack if world.garage else null
 	if rack:
+		w.rack_built = rack.built
 		var servers := 0
 		var gpus := 0
 		var free := 0
@@ -111,7 +114,10 @@ func _resolve(target: StringName) -> Vector3:
 			return h.door.switch_position() + Vector3.UP * 0.25 if h and h.door else Vector3.INF
 		GoalGuide.HALL_RACK:
 			return _free_hall_rack()
-		GoalGuide.SERVER, GoalGuide.GPU, GoalGuide.SERVER_CRATE, GoalGuide.GPU_CRATE, GoalGuide.CUTTER:
+		GoalGuide.RACK_SPOT:
+			return g.rack.global_position + Vector3.UP * (Rack.HEIGHT + 0.25)
+		GoalGuide.SERVER, GoalGuide.GPU, GoalGuide.SERVER_CRATE, GoalGuide.GPU_CRATE, GoalGuide.CUTTER, \
+				GoalGuide.TOOL, GoalGuide.RACK_KIT:
 			var p := _nearest(target)
 			return p.global_position + Vector3.UP * 0.55 if p else Vector3.INF
 	return Vector3.INF
@@ -161,6 +167,10 @@ func _loose_props() -> Array[Prop]:
 static func _loose_key(p: Prop) -> StringName:
 	if p.data is ToolData and (p.data as ToolData).tool_kind == &"cutter":
 		return GoalGuide.CUTTER
+	if p.data is ToolData:
+		return GoalGuide.TOOL
+	if p.data is RackKitData:
+		return GoalGuide.RACK_KIT
 	if p.data is HardwareData:
 		var k := _kind(p.data)
 		return k if k in [&"server", &"gpu"] else &""

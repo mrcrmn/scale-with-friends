@@ -89,6 +89,9 @@ var _unlocked := {}
 var _gone := {}
 ## Summen der Tech-Wirkungen (bei jeder fertigen Forschung neu berechnet)
 var _mods := {}
+## Was in der Welt schon aufgebaut ist (vom Host gemeldet, fürs Tutorial):
+## {"rack": bool, "tools": int (Werkzeugarten im Besitz)}
+var setup := {}
 
 
 func _init(config: Dictionary = {}) -> void:
@@ -1094,7 +1097,7 @@ func to_dict() -> Dictionary:
 		"unlocked": _unlocked.keys(), "tech": tech.to_dict(),
 		"lineup": lineup.duplicate(true), "save_mode": save_mode, "rivals": rivals.to_dict(),
 		"sites": sites.to_dict(), "events": events.to_dict(), "gone": _gone.keys(),
-		"brand": brand.to_dict(),
+		"brand": brand.to_dict(), "setup": setup.duplicate(),
 	}
 
 
@@ -1115,6 +1118,7 @@ func load_dict(d: Dictionary) -> void:
 	orders.load_dict(d.get("orders", {}))
 	funding.load_dict(d.get("funding", {}))
 	brand.load_dict(d.get("brand", {}))
+	setup = (d.get("setup", {}) as Dictionary).duplicate()
 	var t: Dictionary = d.get("training", {})
 	training = TrainingRun.from_dict(t) if not t.is_empty() else null
 	save_mode = StringName(d.get("save_mode", &"normal"))

@@ -48,7 +48,7 @@ func test_shop_karten() -> void:
 	assert_has(gpu.specs, "10 CE")
 	assert_string_contains(gpu.delivery_text, "Delivery")
 	var server: Dictionary = cards.filter(func(c: Dictionary) -> bool: return c.id == &"server_racklord_2u")[0]
-	assert_true(server.pickup)
+	assert_false(server.pickup, "der Server kommt per Paket")
 	assert_has(server.specs, "4 GPU slots")
 	assert_eq(server.stock_text, "2 left")
 
@@ -144,22 +144,47 @@ func test_status_und_startseite() -> void:
 
 
 func test_naechster_schritt() -> void:
-	var s := _sim()
+	var c := Fixture.config()
+	for id: StringName in [&"cuttermesser", &"akkuschrauber", &"antistatik_armband"]:
+		c.catalog.append({"id": id, "name": String(id), "price": 20.0, "kind": &"paket", "hours": 1.0, "stock": -1})
+		c.hardware[id] = {"kind": &"tool"}
+	c.catalog.append({"id": &"rack_kit", "name": "Rack", "price": 380.0, "kind": &"paket", "hours": 1.5, "stock": -1})
+	c.hardware[&"rack_kit"] = {"kind": &"rack"}
+	var s := GameSim.new(c)
 	var step := AppViews.next_step(AppSnapshot.build(s))
 	assert_eq(step.step, 1)
+	assert_eq(step.title, "Buy your tools")
 	assert_eq(step.app, &"shop")
+	s.order(&"cuttermesser")
+	s.order(&"akkuschrauber")
+	assert_eq(AppViews.next_step(AppSnapshot.build(s)).step, 1, "ein Werkzeug fehlt noch")
+	s.order(&"antistatik_armband")
+	assert_eq(AppViews.next_step(AppSnapshot.build(s)).title, "Buy a rack")
+	s.order(&"rack_kit")
+	assert_eq(AppViews.next_step(AppSnapshot.build(s)).step, 3, "Rack bestellt: als Nächstes der Server")
 	s.order(&"server_racklord_2u")
-	assert_eq(AppViews.next_step(AppSnapshot.build(s)).step, 2, "Server bestellt: als Nächstes die GPU")
+	assert_eq(AppViews.next_step(AppSnapshot.build(s)).step, 4, "Server bestellt: als Nächstes die GPU")
 	s.order(&"gpu_verdia")
-	assert_eq(AppViews.next_step(AppSnapshot.build(s)).step, 3, "Beides bestellt: einbauen")
+	assert_eq(AppViews.next_step(AppSnapshot.build(s)).step, 5, "alles bestellt: einbauen")
 	s.add_server(1, &"server_racklord_2u", 0)
 	s.add_gpu(2, 1, &"gpu_verdia", 80.0)
 	step = AppViews.next_step(AppSnapshot.build(s))
-	assert_eq(step.step, 4)
+	assert_eq(step.step, 6)
 	assert_eq(step.app, &"models")
 	s.start_training(&"v0_mini")
-	assert_eq(AppViews.next_step(AppSnapshot.build(s)).step, 5)
+	assert_eq(AppViews.next_step(AppSnapshot.build(s)).step, 7)
 	assert_false(step.done)
+
+
+func test_aufbau_in_der_welt_zaehlt_wie_gekauft() -> void:
+	var c := Fixture.config()
+	c.catalog.append({"id": &"cuttermesser", "name": "Cutter", "price": 15.0, "kind": &"paket", "hours": 1.0, "stock": -1})
+	c.hardware[&"cuttermesser"] = {"kind": &"tool"}
+	var s := GameSim.new(c)
+	s.setup = {"tools": 1, "rack": true}
+	assert_eq(AppViews.next_step(AppSnapshot.build(s)).title, "Buy a server", "Startpaket oder alter Spielstand")
+	s.setup = {}
+	assert_eq(GameSim.new(c).to_dict().get("setup"), {}, "setup wird gespeichert")
 
 
 func test_rack_und_markt() -> void:

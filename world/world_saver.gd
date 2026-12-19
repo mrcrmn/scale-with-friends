@@ -93,6 +93,8 @@ func capture() -> Dictionary:
 		"props": list,
 		"racks": world.sync.racks_dict(),
 		"kombi": world.kombi.global_transform,
+		"trunk": world.kombi.trunk_open,
+		"rack_built": world.garage.rack.built,
 		"doors": world.sync.doors_dict(),
 		"next_uid": world._next_uid,
 		"pickups": world._pickups,
@@ -130,6 +132,8 @@ func apply_world(w: Dictionary) -> void:
 			p.carriers_changed.connect(world._claim_delivery.bind(p))
 	if w.has("kombi"):
 		world.kombi.place(TownPlan.moved(w.kombi, version))
+	world.kombi.set_trunk(bool(w.get("trunk", true)), true)
+	world.garage.rack.set_built(bool(w.get("rack_built", true)))
 	world.sync.apply_doors(w)
 	inventories = (w.get("inventories", {}) as Dictionary).duplicate(true)
 

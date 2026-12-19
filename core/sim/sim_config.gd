@@ -157,6 +157,10 @@ static func hardware_spec(item: ItemData) -> Dictionary:
 				"failure_rate": h.base_failure_rate}
 		return {"kind": h.hardware_kind, "idle_kw": h.idle_kw, "gpu_slots": h.gpu_slots,
 			"failure_rate": h.base_failure_rate}
+	if item is ToolData:
+		return {"kind": &"tool"}
+	if item is RackKitData:
+		return {"kind": &"rack"}
 	if item is DeviceData:
 		var d := item as DeviceData
 		return {"kind": d.device_kind}

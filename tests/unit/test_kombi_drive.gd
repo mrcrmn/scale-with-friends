@@ -57,3 +57,21 @@ func test_lenkt_und_bremst() -> void:
 	await wait_physics_frames(120)
 	assert_eq(_kombi.gear, -1, "danach Rückwärtsgang")
 	assert_lt(_kombi.speed, -1.0, "rollt rückwärts")
+
+
+func test_heckklappe_schliesst_den_laderaum() -> void:
+	assert_true(_kombi.trunk_open, "startet offen")
+	assert_true(_kombi.gate_col.disabled, "offen: keine Wand hinten")
+	_kombi.set_trunk(false, true)
+	assert_false(_kombi.gate_col.disabled, "zu: Klappe hält die Ladung")
+	assert_almost_eq(_kombi.tailgate.rotation.x, 0.0, 0.001, "Klappe hängt senkrecht")
+	_kombi.set_trunk(true, true)
+	assert_almost_eq(_kombi.tailgate.rotation.x, KombiBody.GATE_OPEN, 0.001, "Klappe steht hoch")
+
+
+func test_heck_erkennt_nur_den_blick_aufs_heck() -> void:
+	var xf := _kombi.global_transform
+	assert_true(_kombi.at_trunk(xf * Vector3(0, 1.0, 2.25)), "Klappe")
+	assert_true(_kombi.at_trunk(xf * Vector3(0.3, 0.6, 1.8)), "hinterer Laderaum")
+	assert_false(_kombi.at_trunk(xf * Vector3(0.9, 1.2, -0.3)), "Fahrertür")
+	assert_false(_kombi.at_trunk(Vector3.INF), "nichts im Blick")

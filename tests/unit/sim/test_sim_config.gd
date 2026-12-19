@@ -15,7 +15,7 @@ func before_each() -> void:
 func test_garage_laedt_mit_katalog_modell_und_kandidaten() -> void:
 	assert_not_null(site)
 	assert_eq(config.seed, 7)
-	assert_eq(config.catalog.filter(func(o: Dictionary) -> bool: return not o.has("site")).size(), 4)
+	assert_eq(config.catalog.filter(func(o: Dictionary) -> bool: return not o.has("site")).size(), 8, "Hardware, Kühlung, Werkzeug und Rack")
 	assert_true(config.models.has(&"v0_mini"))
 	assert_gt(config.candidates.size(), 0)
 	for o: Dictionary in config.catalog:

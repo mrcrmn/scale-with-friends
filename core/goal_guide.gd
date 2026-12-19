@@ -9,7 +9,8 @@ extends RefCounted
 ##   rack_servers, gpus_installed: int    – was schon im Rack steckt
 ##   free_gpu_slots: int                  – freie GPU-Plätze in eingebauten Servern
 ##   has_cutter: bool                     – Cuttermesser im Inventar
-##   loose: {server, gpu, server_crate, gpu_crate, cutter: int} – lose Teile in der Welt
+##   loose: {server, gpu, server_crate, gpu_crate, cutter, tool, rack_kit: int} – lose Teile in der Welt
+##   rack_built: bool (Standard true), carrying_rack_kit, has_drill: bool – Rack aufbauen
 ##   tripped: bool                        – eine Sicherung ist draußen
 ##   temp: float, door_open: bool         – Garagenklima
 ##   hall_free: int                       – freie Racks in der Gewerbehalle
@@ -26,6 +27,9 @@ const BREAKER := &"breaker"
 const DOOR := &"door"
 const HALL := &"hall"
 const HALL_RACK := &"hall_rack"
+const TOOL := &"tool"            ## gelieferte Werkzeuge (außer dem Cuttermesser)
+const RACK_KIT := &"rack_kit"    ## Flachkarton mit dem Rack
+const RACK_SPOT := &"rack_spot"  ## abgeklebter Platz in der Garage
 
 ## Ab hier wird es warm genug, dass das offene Tor hilft (Drosselung beginnt bei Cooling.THROTTLE_START).
 const HOT := 30.0
@@ -47,12 +51,12 @@ static func plan(step: Dictionary, w: Dictionary) -> Dictionary:
 		if bool(w.get("carrying_server", false)) and int(w.get("hall_free", 0)) > 0:
 			return _goal(HALL_RACK, "Rack it in the hall", "Walk to a free rack in the hall and press E.")
 		return _goal(HALL, "", String(step.get("body", "")))
-	# Schritte 1–3 drehen sich um Hardware: liegt schon etwas herum, geht das vor dem Kaufen.
-	if n <= 3:
+	# Schritte 1–5 drehen sich um die Einrichtung: liegt schon etwas herum, geht das vor dem Kaufen.
+	if n <= 5:
 		var hw := _hardware(w)
 		if not hw.is_empty():
 			return hw
-		if n <= 2:
+		if n <= 4:
 			return _goal(LAPTOP, "", "Open the laptop on the workbench and visit the shop.")
 		if step.get("app", NONE) == &"deliveries":
 			return _goal(LAPTOP, "", "Check the Deliveries app to see where your order is.")
@@ -65,9 +69,22 @@ static func plan(step: Dictionary, w: Dictionary) -> Dictionary:
 	return g
 
 
-## Nächstes Ziel beim Einbauen: erst ein Server ins Rack, dann eine GPU hinein.
+## Nächstes Ziel beim Einrichten: Werkzeug aufheben, Rack aufbauen, dann ein Server ins Rack
+## und eine GPU hinein.
 static func _hardware(w: Dictionary) -> Dictionary:
 	var loose: Dictionary = w.get("loose", {})
+	var tools := int(loose.get("tool", 0))
+	var cutters := 0 if bool(w.get("has_cutter", false)) else int(loose.get("cutter", 0))
+	if tools + cutters > 0:
+		return _goal(TOOL if tools > 0 else CUTTER, "Pick up your tools", "Press E to put them in your hotbar.")
+	if not bool(w.get("rack_built", true)):
+		if bool(w.get("carrying_rack_kit", false)):
+			if not bool(w.get("has_drill", false)):
+				return _goal(RACK_SPOT, "Build the rack", "You'll need the cordless drill for this.")
+			return _goal(RACK_SPOT, "Build the rack", "Carry it to the taped spot in the garage and press E.")
+		if int(loose.get("rack_kit", 0)) > 0:
+			return _goal(RACK_KIT, "Grab the rack", "Press E to carry it. Flat packs are easier with a friend.")
+		return {}
 	var servers := int(w.get("rack_servers", 0))
 	if bool(w.get("carrying_server", false)):
 		return _goal(RACK, "Install the server", "Walk to the rack and press E.")

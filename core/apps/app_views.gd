@@ -109,6 +109,11 @@ static func specs(spec: Dictionary) -> PackedStringArray:
 		&"ac":
 			s.append(_t("%s cooling") % Fmt.watts(Cooling.AC_COOL_KW))
 			s.append(_t("%s max") % Fmt.watts(Cooling.AC_POWER_KW))
+		&"tool":
+			s.append(_t("Tool"))
+		&"rack":
+			s.append(_t("42 U"))
+			s.append(_t("Flat pack"))
 	return s
 
 
@@ -828,7 +833,23 @@ static func next_step(snap: Dictionary) -> Dictionary:
 	var tier2 := int(st.get("site_tier", 1)) >= 2
 	var users_ok := float(st.get("users", 0.0)) >= Funding.MIN_USERS
 	var mrr_ok := float(st.get("mrr", 0.0)) >= Funding.MIN_MRR
+	# Erste Einkäufe: Werkzeug und Rack (fertig, sobald bestellt oder schon da; alte Spielstände
+	# mit Servern haben beides längst)
+	var setup: Dictionary = snap.get("setup", {})
+	var tool_offers := 0
+	var tools_ordered := 0
+	for id in kinds:
+		if kinds[id] == &"tool":
+			tool_offers += 1
+			tools_ordered += 1 if ordered.has(id) else 0
+	var has_tools := not servers.is_empty() or int(setup.get("tools", 0)) >= tool_offers \
+		or tools_ordered >= tool_offers
+	var has_rack: bool = not servers.is_empty() or bool(setup.get("rack", false)) or bool(ordered_kind.call(&"rack"))
 	var steps: Array = [
+		[has_tools, "Buy your tools",
+			"Box cutter, cordless drill and antistatic strap. Open the laptop and visit the shop.", &"shop"],
+		[has_rack, "Buy a rack",
+			"Servers need somewhere to live. A flat-pack rack will do.", &"shop"],
 		[not servers.is_empty() or ordered_kind.call(&"server"), "Buy a server",
 			"Every AI empire starts with a used server. Check the shop.", &"shop"],
 		[gpu_count > 0 or ordered_kind.call(&"gpu"), "Buy a GPU",
@@ -836,7 +857,7 @@ static func next_step(snap: Dictionary) -> Dictionary:
 		[not servers.is_empty() and gpu_count > 0,
 			"Collect your delivery" if waiting else "Install the hardware",
 			"Something is waiting for you. Go and get it." if waiting
-				else "Carry the server to the rack, then slot the GPU in.", &"deliveries" if waiting else &""],
+				else "Build the rack, carry the server in, then slot the GPU in.", &"deliveries" if waiting else &""],
 		[not run.is_empty() or released, "Start training",
 			"Pick a model in the Models app and give it compute.", &"models"],
 		[bool(run.get("can_release", false)) or released, "Reach the 50% checkpoint",

@@ -55,7 +55,7 @@ func test_ohne_freie_plaetze_keine_gpu_jagd() -> void:
 
 
 func test_lieferung_unterwegs_zeigt_auf_lieferungen() -> void:
-	var g := GoalGuide.plan(_step(3, &"deliveries"), {"rack_servers": 0})
+	var g := GoalGuide.plan(_step(5, &"deliveries"), {"rack_servers": 0})
 	assert_eq(g.target, GoalGuide.LAPTOP)
 	assert_string_contains(g.hint, "Deliveries")
 
@@ -81,3 +81,26 @@ func test_hitze_ohne_server_ist_egal() -> void:
 func test_fertig_ohne_ziel() -> void:
 	var g := GoalGuide.plan(_step(9, &"bank", true), {"rack_servers": 1, "gpus_installed": 1})
 	assert_eq(g.target, GoalGuide.NONE)
+
+
+func test_geliefertes_werkzeug_zuerst_aufheben() -> void:
+	var g := GoalGuide.plan(_step(2), {"loose": {"tool": 2, "server_crate": 1}})
+	assert_eq(g.target, GoalGuide.TOOL)
+	g = GoalGuide.plan(_step(2), {"loose": {"cutter": 1}})
+	assert_eq(g.target, GoalGuide.CUTTER, "nur noch das Messer liegt herum")
+
+
+func test_ohne_rack_erst_aufbauen() -> void:
+	var w := {"rack_built": false, "loose": {"rack_kit": 1, "server_crate": 1}}
+	assert_eq(GoalGuide.plan(_step(5), w).target, GoalGuide.RACK_KIT, "Bausatz vor der Serverkiste")
+	w.carrying_rack_kit = true
+	var g := GoalGuide.plan(_step(5), w)
+	assert_eq(g.target, GoalGuide.RACK_SPOT)
+	assert_string_contains(g.hint, "drill", "ohne Akkuschrauber weist er darauf hin")
+	w.has_drill = true
+	assert_string_contains(GoalGuide.plan(_step(5), w).hint, "taped spot")
+
+
+func test_ohne_rack_und_ohne_bausatz_zum_laptop() -> void:
+	var g := GoalGuide.plan(_step(2), {"rack_built": false, "loose": {"server": 1}})
+	assert_eq(g.target, GoalGuide.LAPTOP)

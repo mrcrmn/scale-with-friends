@@ -1,7 +1,18 @@
 extends RefCounted
 ## Shop: Produktkarten nach Kategorie, Warenkorb mit Paket/Abholung, Gesamtpreis, Bestellen.
 
-const FILTERS := [[&"all", "All"], [&"gpu", "GPUs"], [&"server", "Servers"], [&"cooling", "Cooling"]]
+const FILTERS := [[&"all", "All"], [&"setup", "Setup"], [&"gpu", "GPUs"], [&"server", "Servers"], [&"cooling", "Cooling"]]
+
+## Reihenfolge der Gruppen in „Alle“ (Einrichtung zuerst)
+const GROUP_ORDER := [&"setup", &"server", &"gpu", &"cooling", &""]
+
+
+static func _group(kind: StringName) -> StringName:
+	if kind in [&"fan", &"ac"]:
+		return &"cooling"
+	if kind in [&"tool", &"rack"]:
+		return &"setup"
+	return kind if kind in [&"server", &"gpu"] else &""
 
 
 static func data(os: Control, snap: Dictionary) -> Dictionary:
@@ -11,16 +22,21 @@ static func data(os: Control, snap: Dictionary) -> Dictionary:
 	var filter: StringName = os.get_state("shop_filter", &"all")
 	var cart: Dictionary = os.get_state("cart", {})
 	var items: Array = []
-	var counts := {&"all": 0, &"gpu": 0, &"server": 0, &"cooling": 0}
+	var counts := {&"all": 0, &"setup": 0, &"gpu": 0, &"server": 0, &"cooling": 0}
 	for it: Dictionary in AppViews.shop(snap):
 		var kind: StringName = kinds.get(it.id, &"")
-		var group := &"cooling" if kind in [&"fan", &"ac"] else kind
+		var group := _group(kind)
 		it.kind = kind
+		it.rank = GROUP_ORDER.find(group) * 100 + counts[&"all"]
+		var data := ItemDB.get_item(it.id)
+		it.icon = data.icon if kind in [&"tool", &"rack"] and data and data.icon != "" else OsUi.kind_icon(kind)
 		counts[&"all"] += 1
 		if counts.has(group):
 			counts[group] += 1
 		if filter == &"all" or group == filter:
 			items.append(it)
+	# Einrichtung zuerst: so steht vorn, was das Tutorial gerade will
+	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.rank) < int(b.rank))
 	var lines: Array = []
 	var total := 0.0
 	for id: StringName in cart:
@@ -70,7 +86,7 @@ static func _card(os: Control, it: Dictionary) -> Control:
 	var v := UiKit.vbox(8)
 	p.add_child(v)
 	var top := UiKit.hbox(10)
-	top.add_child(UiKit.icon_tile(OsUi.kind_icon(it.kind), OsUi.kind_bg(it.kind), 48, 14))
+	top.add_child(UiKit.icon_tile(String(it.get("icon", OsUi.kind_icon(it.kind))), OsUi.kind_bg(it.kind), 48, 14))
 	top.add_child(UiKit.hspace())
 	top.add_child(UiKit.tag(it.stock_text, UiKit.level_tone(it.stock_level)))
 	v.add_child(top)
@@ -92,7 +108,9 @@ static func _card(os: Control, it: Dictionary) -> Control:
 	v.add_child(UiKit.vspace())
 	var del := UiKit.hbox(6)
 	del.add_child(UiKit.icon("car" if it.pickup else "package", 18))
-	del.add_child(UiKit.para(it.delivery_text, 13))
+	var del_text := UiKit.para(it.delivery_text, 13)
+	del_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	del.add_child(del_text)
 	v.add_child(del)
 	var bottom := UiKit.hbox(8)
 	bottom.add_child(UiKit.mono(it.price_text, 20))

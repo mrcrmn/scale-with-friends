@@ -10,6 +10,7 @@ description = "Screws servers into the rack rails."
 category = 0
 color = Color(0.949, 0.651, 0.353, 1)
 weight_kg = 1.4
+price = 89
 size = Vector3(0.08, 0.22, 0.2)
 icon = "drill"
 tool_kind = &"screwdriver"

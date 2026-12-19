@@ -53,11 +53,14 @@ Das Windows-Icon `assets/icon/icon.ico` entsteht aus `assets/icon/icon.svg`: nac
 - `--autotest`: kompletter Ablauf ohne Eingaben (Kiste öffnen, Server tragen, einbauen, GPU einsetzen), danach Wirtschaft im Zeitraffer bis zur Seed-Runde; der Gast nimmt das Angebot per Befehl an
 - `--screenshot <pfad>`: nach ein paar Sekunden ein Bild speichern und beenden; `--shot-at <s>` wählt den Zeitpunkt
 - `--tools`: alle Werkzeuge ab Start im Inventar (Hotbar prüfen)
+- Neues Spiel: leere Garage, nur der Laptop; Werkzeug, Rack (Flachkarton, mit dem Akkuschrauber am abgeklebten Platz aufbauen), Server und GPU kauft man im Tutorial. Vorher spielt ein Intro (Kombi fährt vor), das jede Taste überspringt; es läuft nur bei neuem Spiel im Fenster ohne Prüf-Optionen. `--intro` erzwingt es, `--no-intro` schaltet es ab.
+- `--starter`: altes Startpaket (Rack steht, Werkzeug auf der Werkbank, Kisten im Kombi und beim Händler); Smoke-, Ablauf-Test und `--minigame` nutzen es immer
+- `--kit`: Rack-Bausatz in den Händen und Werkzeug im Inventar, nach 2 s wird E gedrückt (Aufbau prüfen, z. B. mit `--spawn 2.0,0.1,-1.3,0`)
 - `--dummy`: zusätzlicher Test-Blob vor der Kamera (Aussehen prüfen)
 - `--flop`: eigener Blob fällt nach 1,5 s als Ragdoll um (Third-Person-Kamera prüfen)
 - `--time <stunde>`: Uhrzeit beim Start (0–24), z. B. `--time 21.5` für Abenddämmerung
 - `--spawn x,y,z[,yaw]`: Startpunkt des eigenen Blobs (yaw in Grad), z. B. `--spawn 6,0.1,16,30`
-- `--seat <n>`: im Kombi starten (0 Fahrer, 1 Beifahrer); `--carcam` mit Außenkamera; `--drive <0–1>` lässt ihn mit diesem Gas von selbst die nächste Straße entlangfahren; `--bail <s>` springt nach s Sekunden heraus (ab 14 km/h als Ragdoll)
+- `--seat <n>`: im Kombi starten (0 Fahrer, 1 Beifahrer); `--carcam` mit Außenkamera; `--trunk open|closed` Heckklappe beim Start (Host/offline); `--drive <0–1>` lässt ihn mit diesem Gas von selbst die nächste Straße entlangfahren; `--bail <s>` springt nach s Sekunden heraus (ab 14 km/h als Ragdoll)
 - `--perf <s>`: nach 4 s Einschwingen s Sekunden die Frame-Zeiten messen, Zusammenfassung mit `PERF` ausgeben und beenden (z. B. Host mit `--seat 0 --drive 1 --perf 40`, Gast mit `--seat 1 --perf 30`)
 - `--load <name>`: Spielstand aus `user://saves/<name>.json` laden (Host/offline); `--save <name>`: in diesen Spielstand speichern. Der Host speichert automatisch bei jedem neuen Spieltag und beim Schließen des Fensters, im Smoke- und Ablauf-Test nur mit `--save`. Namen mit `_` vorn (z. B. `_check` aus `tools/check.sh`) erscheinen nicht im Menü.
 - `--laptop [app]`: GaragOS auf der Werkbank sofort öffnen, `--scroll <px>` rollt die App nach unten; `--phone [app]`: Telefon sofort zücken (z. B. `--phone news` oder `--phone map`)
@@ -70,6 +73,7 @@ Das Windows-Icon `assets/icon/icon.ico` entsteht aus `assets/icon/icon.svg`: nac
 ## Steuerung
 
 Zu Fuß: WASD, Leertaste springen, Shift rennen, E benutzen/einsteigen (am Rack mit freien Händen: Server ausbauen), F fallen lassen, G umplumpsen, E am Spiegel Farbe und Hut wählen, LMB Werkzeug, 1–6 Hotbar, I Steam-Freunde einladen.
+E am Heck des Kombis öffnet und schließt die Heckklappe (auch mit einer Kiste in den Händen); geschlossen hält sie die Ladung drin. E mit dem Rack-Bausatz am abgeklebten Platz baut das Rack auf (Akkuschrauber im Inventar nötig).
 Im Kombi (Sitz 0 fährt): W/S Gas, Bremse und Rückwärts, A/D lenken, Leertaste Handbremse, R aufrichten, H hupen, V Außenkamera, E aussteigen.
 Minigames (E am Rack mit Server in den Händen bzw. GPU in der Hand): Maus ausrichten, LMB halten schieben/absenken, LMB im grünen Bereich schrauben/einrasten, Q/R Stecker drehen, Esc abbrechen.
 

@@ -110,6 +110,11 @@ var seats := SeatModel.new(SEATS.size())
 var local_driver: Blob
 var auto_input := {}                    # für Tests und Bots: {throttle, brake, steer, handbrake}
 var steering_wheel: Node3D
+## Heckklappe: offen beim Start (darin liegt die erste Serverkiste), E am Heck schaltet um
+var trunk_open := true
+var tailgate: Node3D
+var gate_col: CollisionShape3D
+var _gate_tween: Tween
 
 var gear := 1                           # -1 = Rückwärts, 1..n
 var rpm := 850.0
@@ -125,6 +130,8 @@ var _grounded_count := 0
 
 ## Netz: simuliert dieser Rechner den Kombi? Sonst folgt er dem Zustand des Simulierenden.
 var simulating := true
+## Intro: der Kombi folgt einem vorgegebenen Weg (script_to) statt der Physik
+var scripted := false
 var _net_xf := Transform3D()
 var _net_vel := Vector3.ZERO
 var _net_age := -1.0
@@ -149,6 +156,8 @@ func _ready() -> void:
 	_ray.hit_back_faces = true
 	ensure_input_actions()
 	KombiBody.build(self)
+	tailgate = get_node("Body/Tailgate")
+	set_trunk(trunk_open, true)
 	_engine = AudioStreamPlayer3D.new()
 	_engine.stream = Sfx.streams.get("engine")
 	_engine.unit_size = 5.0
@@ -584,7 +593,11 @@ func preferred_seat(blob: Node3D) -> int:
 
 
 func interaction_prompt(blob: Blob) -> String:
-	if blob.vehicle or blob.carried:
+	if blob.vehicle:
+		return ""
+	if at_trunk(blob.focus_point):
+		return tr("E: Close trunk") if trunk_open else tr("E: Open trunk")
+	if blob.carried:
 		return ""
 	var s := preferred_seat(blob)
 	if s < 0:
@@ -593,10 +606,46 @@ func interaction_prompt(blob: Blob) -> String:
 
 
 func interact(blob: Blob) -> void:
-	var s := preferred_seat(blob)
 	var w := _world()
+	if at_trunk(blob.focus_point):
+		if w and blob.local:
+			w.sync.request_trunk(not trunk_open)
+		return
+	var s := preferred_seat(blob)
 	if s >= 0 and w and blob.local:
 		w.sync.request_seat(s)
+
+
+## Zielt der Blick aufs Heck (Klappe, Ladekante oder hinteren Laderaum)?
+func at_trunk(point: Vector3) -> bool:
+	if point == Vector3.INF:
+		return false
+	var lp := to_local(point)
+	return lp.z > 1.5 and lp.y > 0.3
+
+
+## Heckklappe auf- oder zuklappen. Geschlossen hält sie die Ladung im Laderaum.
+func set_trunk(open: bool, instant := false) -> void:
+	var changed := open != trunk_open
+	trunk_open = open
+	if gate_col:
+		gate_col.disabled = open
+	if tailgate == null:
+		return
+	var angle := KombiBody.GATE_OPEN if open else 0.0
+	if _gate_tween:
+		_gate_tween.kill()
+	if instant or not is_inside_tree():
+		tailgate.rotation.x = angle
+		return
+	_gate_tween = create_tween().set_trans(Tween.TRANS_BACK if not open else Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_gate_tween.tween_property(tailgate, "rotation:x", angle, 0.45 if open else 0.35)
+	if changed:
+		if open:
+			Sfx.play("squeak", global_position + global_basis * Vector3(0, 1.4, 2.3), -10.0, 1.2)
+		else:
+			_gate_tween.tween_callback(func() -> void:
+				Sfx.play("thud", global_position + global_basis * Vector3(0, 1.0, 2.3), -4.0, 1.1))
 
 
 ## Ausstiegspunkt (Füße) neben der Tür des Platzes; ist dort kein Platz, andere Seite, Heck oder Dach.
@@ -623,7 +672,7 @@ func exit_point(i: int) -> Vector3:
 func refresh_authority() -> void:
 	var w := _world()
 	var online: bool = w != null and w.sync.online()
-	set_simulating(not online or seats.authority() == w.sync.me())
+	set_simulating(not scripted and (not online or seats.authority() == w.sync.me()))
 
 
 # ---------------------------------------------------------------------------
@@ -649,7 +698,8 @@ func set_simulating(on: bool) -> void:
 
 
 func net_state() -> Array:
-	return [global_position, global_basis.get_rotation_quaternion(), linear_velocity, steer_input, rpm, throttle]
+	var v := linear_velocity if simulating else _net_vel
+	return [global_position, global_basis.get_rotation_quaternion(), v, steer_input, rpm, throttle]
 
 
 func apply_net_state(pos: Vector3, rot: Quaternion, vel: Vector3, steer: float, r: float, thr: float) -> void:
@@ -661,6 +711,26 @@ func apply_net_state(pos: Vector3, rot: Quaternion, vel: Vector3, steer: float, 
 	steer_input = steer
 	rpm = r
 	throttle = thr
+
+
+## Intro: Physik aus, der Kombi folgt script_to. Aus: wieder normal (Fahrer bzw. Host simuliert).
+func set_scripted(on: bool) -> void:
+	scripted = on
+	if on:
+		set_simulating(false)
+	else:
+		_net_vel = Vector3.ZERO
+		refresh_authority()
+
+
+## Intro: nächste Lage auf dem Weg. Räder drehen und Motor brummt passend zur Geschwindigkeit.
+func script_to(xf: Transform3D, vel: Vector3, steer := 0.0, thr := 0.3) -> void:
+	_net_xf = xf
+	_net_vel = vel
+	_net_age = 0.0
+	steer_input = steer
+	throttle = thr
+	rpm = lerpf(rpm, 900.0 + vel.length() * 160.0, 0.2)
 
 
 ## Snapshot für Nachzügler: Lage hart setzen.
@@ -679,7 +749,7 @@ func _follow_net(dt: float) -> void:
 	_net_age += dt
 	var target := _net_xf.origin + _net_vel * minf(_net_age, NET_EXTRAPOLATE)
 	var a := 1.0 - exp(-NET_FOLLOW * dt)
-	if global_position.distance_to(target) > 6.0:
+	if scripted or global_position.distance_to(target) > 6.0:
 		a = 1.0
 	var q := global_basis.get_rotation_quaternion().slerp(_net_xf.basis.get_rotation_quaternion(), a)
 	global_transform = Transform3D(Basis(q), global_position.lerp(target, a))

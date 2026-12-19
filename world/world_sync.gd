@@ -470,6 +470,32 @@ func _req_uninstall(rack_i: int, server_uid: int) -> void:
 		world.host_uninstall(rack_i, server_uid)
 
 
+## Rack-Bausatz am leeren Platz aufbauen (Host prüft und baut für alle).
+func request_build_rack(rack_i: int, kit_uid: int) -> void:
+	if not online() or Net.is_host():
+		world.host_build_rack(rack_i, kit_uid)
+	else:
+		_req_build_rack.rpc_id(1, rack_i, kit_uid)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _req_build_rack(rack_i: int, kit_uid: int) -> void:
+	if Net.is_host():
+		world.host_build_rack(rack_i, kit_uid)
+
+
+func host_rack_built(rack_i: int) -> void:
+	if online():
+		_rack_built.rpc(rack_i)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rack_built(rack_i: int) -> void:
+	var r: Rack = world.rack_at(rack_i)
+	if r:
+		r.set_built(true, true)
+
+
 func host_rack_changed(rack_i := 0) -> void:
 	if online() and Net.is_host() and world.rack_at(rack_i):
 		_rack_state.rpc(rack_i, world.rack_at(rack_i).model.to_dict())
@@ -575,6 +601,31 @@ func _door_state(open: bool, site: StringName) -> void:
 		world.door_of(site).set_open(open)
 
 
+## Heckklappe des Kombis: schaltet der Host für alle (wie das Rolltor).
+func request_trunk(open: bool) -> void:
+	if not online() or Net.is_host():
+		_host_trunk(open)
+	else:
+		_req_trunk.rpc_id(1, open)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _req_trunk(open: bool) -> void:
+	if Net.is_host():
+		_host_trunk(open)
+
+
+func _host_trunk(open: bool) -> void:
+	world.kombi.set_trunk(open)
+	if online():
+		_trunk_state.rpc(open)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _trunk_state(open: bool) -> void:
+	world.kombi.set_trunk(open)
+
+
 func request_breaker_reset(site := &"garage") -> void:
 	if not online() or Net.is_host():
 		_host_breaker_reset(site)
@@ -645,7 +696,7 @@ func _seats_state(list: PackedInt32Array) -> void:
 
 func _send_kombi(delta: float) -> void:
 	var k: Kombi = world.kombi
-	if k == null or not k.simulating or k.seats.authority() != me():
+	if k == null or not (k.simulating or k.scripted) or k.seats.authority() != me():
 		return
 	_kombi_t += delta
 	var idle := k.seats.driver() == 0 and k.linear_velocity.length() < 0.05
@@ -686,6 +737,8 @@ func host_send_snapshot(id: int, spawn: Transform3D) -> void:
 		"spawn": spawn,
 		"kombi": world.kombi.global_transform,
 		"seats": world.kombi.seats.seats,
+		"trunk": world.kombi.trunk_open,
+		"rack_built": world.garage.rack.built,
 		"doors": doors_dict(),
 		"inventory": world.saver.inventory_for(id),
 	}
@@ -707,6 +760,8 @@ func _snapshot(data: Dictionary) -> void:
 	apply_racks(data)
 	world.kombi.place(data.kombi)
 	world.kombi.seats.set_all(data.seats)
+	world.kombi.set_trunk(bool(data.get("trunk", true)), true)
+	world.garage.rack.set_built(bool(data.get("rack_built", true)))
 	apply_doors(data)
 	world.day_night.set_time(data.hours, data.day)
 	has_snapshot = true

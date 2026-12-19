@@ -88,6 +88,7 @@ static func build(sim: GameSim) -> Dictionary:
 		"brand": sim.brand.to_dict(),
 		"rivals": sim.rivals_public(),
 		"catalog": catalog,
+		"setup": sim.setup.duplicate(),
 		"orders": orders,
 		"models": models,
 		"training": training,
