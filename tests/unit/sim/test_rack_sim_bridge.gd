@@ -102,7 +102,7 @@ func test_umzug_von_der_garage_in_die_halle() -> void:
 		{"model": hall, "circuit": 1, "site": &"hall"},
 	]
 	RackSimBridge.sync_all(entries, sim)
-	# Ausbauen, im Kombi rüberfahren, in der Halle wieder einbauen
+	# Ausbauen, im Van rüberfahren, in der Halle wieder einbauen
 	garage.remove(10)
 	hall.place(10, &"server_racklord_2u", 3, 2, 0.95, 4)
 	hall.install_gpu(10, 11, 0.6)

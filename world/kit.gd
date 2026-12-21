@@ -1,9 +1,10 @@
 class_name Kit
-## Gebäude-Bausatz aus Blender (assets/models/kit.glb, erzeugt von tools/blender/build_kit.py).
+## Bausatz für Gebäude und Natur aus Blender (tools/blender/build_kit.py, build_nature.py).
 ## Liefert die Meshes der Bauteile mit Materialien im Stil „Soft Toy Tech“: Flächen mit dem
 ## Material „tint“ nehmen die Farbe aus der MultiMesh-Instanz, der Rest ist fest.
 
-const PATH := "res://assets/models/kit.glb"
+## Spätere Dateien ersetzen gleichnamige Teile: Gebäude aus kit.glb, Natur aus nature.glb
+const PATHS: Array[String] = ["res://assets/models/kit.glb", "res://assets/models/nature.glb"]
 const GLASS := Color("ffe6a8")
 
 static var _meshes := {}
@@ -23,9 +24,17 @@ static func pieces() -> Array:
 
 
 static func _load() -> void:
-	var scene := load(PATH) as PackedScene
+	for path in PATHS:
+		if ResourceLoader.exists(path):
+			_load_file(path)
+	if _meshes.is_empty():
+		push_error("Bausatz fehlt: %s" % PATHS[0])
+
+
+static func _load_file(path: String) -> void:
+	var scene := load(path) as PackedScene
 	if scene == null:
-		push_error("Bausatz fehlt: %s" % PATH)
+		push_error("Bausatz lädt nicht: %s" % path)
 		return
 	var root := scene.instantiate()
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):

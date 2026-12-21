@@ -1,0 +1,576 @@
+"""Gemeinsame Werkzeuge für alle Blender-Modelle des Spiels (Blender 4.2+/5.x).
+
+Stil „Soft Toy Tech“: matte Pastellflächen, runde Kanten, klare Silhouetten, wenige gezielte
+Details. Farben kommen im Spiel aus der Palette: Das Material heißt in Blender „swf_<name>“,
+core/model_lib.gd ordnet dem Namen die Farbe zu. Neue Namen immer an beiden Stellen eintragen.
+
+Benutzung (siehe build_van.py):
+
+    import swf_lib as lib
+    stage = lib.Stage("SWF_Van", "van.glb", "Van")
+    p = lib.Part("Tisch", origin=(0, 0, 0))
+    p.box((0, 0.7, 0), (1.2, 0.05, 0.6), "wood")
+    p.build()
+    result = stage.finish()
+
+Alle Koordinaten sind Godot-Koordinaten: Y oben, -Z vorne, Meter. Jedes Part wird ein eigenes
+Objekt mit Ursprung an seinem Gelenk; „explode“ und „layer“ steuern die Explosionsansicht
+(Regler „explosion“ am Wurzel-Empty) und landen als Extras in der .glb.
+
+Ohne offenes Blender: blender -b -P tools/blender/build_van.py
+"""
+
+import math
+import os
+import sys
+
+import bmesh
+import bpy
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+# Vorschaufarben; im Spiel kommen sie aus core/model_lib.gd
+PREVIEW = {
+    "paint": (0.56, 0.77, 0.91), "trim": (0.965, 0.945, 0.906), "lining": (0.80, 0.79, 0.85),
+    "dark": (0.357, 0.345, 0.44), "ink": (0.23, 0.227, 0.29), "tire": (0.30, 0.29, 0.34),
+    "steel": (0.66, 0.68, 0.76), "frame": (0.29, 0.306, 0.41), "engine": (0.54, 0.56, 0.69),
+    "spring": (1.0, 0.706, 0.635), "damper": (0.97, 0.84, 0.455), "glass": (0.75, 0.9, 1.0),
+    "light": (1.0, 0.953, 0.77), "rear": (1.0, 0.48, 0.48), "blink": (0.95, 0.65, 0.35),
+    "seat": (0.953, 0.89, 0.78), "wood": (0.847, 0.659, 0.47), "led": (0.49, 1.0, 0.69),
+    "plate": (0.984, 0.973, 0.949),
+    # --- Technik und Gegenstände
+    "card": (0.851, 0.706, 0.561), "tape": (0.949, 0.82, 0.478),
+    # --- Gebäude und Einrichtung
+    "cream": (0.953, 0.89, 0.78), "concrete": (0.851, 0.824, 0.773),
+    # --- Natur und Straße
+    "grass": (0.659, 0.835, 0.635), "bark": (0.678, 0.525, 0.376),
+    # --- Blobs
+    "white": (0.984, 0.973, 0.949),
+    "skin": (1.0, 0.604, 0.635), "foot": (0.82, 0.49, 0.52), "brow": (0.62, 0.33, 0.37), "sole": (1.0, 0.85, 0.86),
+    "band": (1.0, 0.82, 0.83), "bulb": (1.0, 0.88, 0.80), "eye": (0.99, 0.985, 0.97), "pupil": (0.17, 0.165, 0.22),
+    "shine": (1.0, 1.0, 1.0), "mouth": (0.36, 0.17, 0.24), "tongue": (0.98, 0.52, 0.55),
+    "hat": (1.0, 0.42, 0.42), "hat_dark": (0.88, 0.35, 0.35), "hat_accent": (0.984, 0.973, 0.949),
+}
+MATS = list(PREVIEW)
+GLOWING = ("light", "rear", "led")
+
+# Godot (x, y, z) -> Blender (x, -z, y)
+G2B = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+B2G = G2B.inverted()
+
+STAGE = None                  # aktive Bühne, setzt Stage()
+PARTS = {}                    # Name -> Part der aktiven Bühne
+
+
+def srgb(c):
+    return tuple(v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in c)
+
+
+def material(name):
+    full = "swf_" + name
+    m = bpy.data.materials.get(full) or bpy.data.materials.new(full)
+    col = srgb(PREVIEW[name])
+    alpha = 0.45 if name == "glass" else 1.0
+    m.diffuse_color = (*col, alpha)
+    m.use_nodes = True
+    bsdf = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf:
+        bsdf.inputs["Base Color"].default_value = (*col, 1.0)
+        bsdf.inputs["Roughness"].default_value = 0.15 if name == "glass" else 0.7
+        bsdf.inputs["Alpha"].default_value = alpha
+        if name in GLOWING:
+            bsdf.inputs["Emission Color"].default_value = (*col, 1.0)
+            bsdf.inputs["Emission Strength"].default_value = 0.6
+    return m
+
+
+def smooth(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3.0 - 2.0 * t)
+
+
+# --- Umrisse und Volumen --------------------------------------------------------------------
+
+def area(poly):
+    return 0.5 * sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(poly, poly[1:] + poly[:1]))
+
+
+def inset(poly, t):
+    """Umriss um t nach innen versetzen (t < 0: nach außen)."""
+    s = 1.0 if area(poly) > 0 else -1.0
+    out = []
+    n = len(poly)
+    for i in range(n):
+        p0, p1, p2 = Vector(poly[i - 1]), Vector(poly[i]), Vector(poly[(i + 1) % n])
+        d1, d2 = (p1 - p0).normalized(), (p2 - p1).normalized()
+        n1, n2 = Vector((-d1.y, d1.x)) * s, Vector((-d2.y, d2.x)) * s
+        m = n1 + n2
+        out.append(tuple(p1 + m * (t / max(1e-6, m.dot(n1)))))
+    return out
+
+
+def rounded(poly, radii, seg=5):
+    """Ecken eines Umrisses abrunden (radii: Zahl oder Liste je Ecke)."""
+    n = len(poly)
+    rs = radii if isinstance(radii, (list, tuple)) else [radii] * n
+    out = []
+    for i in range(n):
+        p0, p1, p2 = Vector(poly[i - 1]), Vector(poly[i]), Vector(poly[(i + 1) % n])
+        r = rs[i]
+        a, b = (p0 - p1), (p2 - p1)
+        if r <= 1e-4:
+            out.append(tuple(p1))
+            continue
+        la, lb = a.length, b.length
+        a.normalize()
+        b.normalize()
+        half = math.acos(max(-1.0, min(1.0, a.dot(b)))) * 0.5
+        d = min(r / math.tan(half), la * 0.49, lb * 0.49)
+        t0, t1 = p1 + a * d, p1 + b * d
+        for k in range(seg + 1):
+            u = k / seg
+            # Bézier statt Kreisbogen: weicher Übergang, passt immer zwischen die Tangenten
+            out.append(tuple(t0 * (1 - u) ** 2 + p1 * (2 * u * (1 - u)) + t1 * u ** 2))
+    return out
+
+
+def prism(poly, u, v, w, w0, w1, origin=(0, 0, 0)):
+    """Geschlossenes Prisma: Umriss in der Ebene u/v, ausgezogen entlang w von w0 bis w1."""
+    bm = bmesh.new()
+    o, u, v, w = Vector(origin), Vector(u), Vector(v), Vector(w)
+    lo = [bm.verts.new(o + u * p[0] + v * p[1] + w * w0) for p in poly]
+    hi = [bm.verts.new(o + u * p[0] + v * p[1] + w * w1) for p in poly]
+    bm.faces.new(lo)
+    bm.faces.new(list(reversed(hi)))
+    n = len(poly)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((lo[i], hi[i], hi[j], lo[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
+
+
+def vol_side(poly, x0, x1, r=0.0, t=0.0):
+    """Schnittvolumen quer durchs Auto, Umriss in der Seitenansicht als (z, y)."""
+    return prism(rounded(inset(poly, t), max(0.0, r - t)), Z, Y, X, x0, x1)
+
+
+def vol_top(poly, y0, y1, r=0.0, t=0.0):
+    """Schnittvolumen von oben, Umriss in der Draufsicht als (x, z)."""
+    return prism(rounded(inset(poly, t), max(0.0, r - t)), X, Z, Y, y0, y1)
+
+
+def vol_back(poly, z0, z1, r=0.0, t=0.0):
+    """Schnittvolumen von vorn oder hinten, Umriss als (x, y)."""
+    return prism(rounded(inset(poly, t), max(0.0, r - t)), X, Y, Z, z0, z1)
+
+
+# --- Netze und Boolesche Schnitte (Rohdaten in Godot-Koordinaten) ----------------------------
+
+def to_object(bm, mat="paint", name="tmp"):
+    if mat is not None:
+        for f in bm.faces:
+            f.material_index = MATS.index(mat)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    for m in MATS:
+        me.materials.append(material(m))
+    ob = bpy.data.objects.new(name, me)
+    STAGE.link(ob)
+    return ob
+
+
+def drop(ob):
+    me = ob.data
+    bpy.data.objects.remove(ob, do_unlink=True)
+    if me and me.users == 0:
+        bpy.data.meshes.remove(me)
+
+
+def cut(ob, cutter, op, keep_cutter=False):
+    """Boolesche Operation direkt anwenden; op: DIFFERENCE, INTERSECT oder UNION."""
+    mod = ob.modifiers.new("Schnitt", "BOOLEAN")
+    mod.operation = op
+    mod.solver = "EXACT"
+    mod.material_mode = "INDEX"
+    mod.object = cutter
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
+    ob.modifiers.clear()
+    old = ob.data
+    ob.data = me
+    bpy.data.meshes.remove(old)
+    if not keep_cutter:
+        drop(cutter)
+    return ob
+
+
+def copy(ob, name="tmp"):
+    c = bpy.data.objects.new(name, ob.data.copy())
+    STAGE.link(c)
+    return c
+
+
+def soften(ob, width=0.007):
+    """Schnittkanten leicht runden, damit die Fugen weich wirken."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    before = BVHTree.FromBMesh(bm)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0008)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=0.0008)
+    edges = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(55)]
+    bmesh.ops.bevel(bm, geom=edges, offset=width, segments=2, profile=0.5, affect="EDGES", clamp_overlap=False)
+    # An spitzen Ecken schießt das Runden über: solche Punkte zurück aufs Blech setzen
+    for v in bm.verts:
+        near, _n, _i, dist = before.find_nearest(v.co)
+        if near is not None and dist > width * 1.2:
+            v.co = near
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=0.0002)
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
+# --- Bauteile aus Grundkörpern ----------------------------------------------------------------
+
+class Part:
+    """Ein Modul: sammelt Körper in Godot-Koordinaten des Modells und wird am Ende ein Objekt."""
+
+    def __init__(self, name, layer=0, explode=(0, 0, 0), origin=(0, 0, 0), rot=(0, 0, 0), parent=None):
+        self.name = name
+        self.layer = layer
+        self.explode = explode
+        self.xf = Matrix.Translation(Vector(origin)) @ _rot(rot)
+        self.parent = parent
+        self.bm = bmesh.new()
+        self.warp = None      # optional: Funktion Vector -> Vector für warped=True
+        self.object = None
+
+    def merge(self, bm, mat=None, xf=None, warped=False):
+        if xf is not None:
+            bmesh.ops.transform(bm, matrix=xf, verts=bm.verts)
+        if warped:
+            for v in bm.verts:
+                v.co = self.warp(v.co)
+        if mat is not None:
+            for f in bm.faces:
+                f.material_index = MATS.index(mat)
+        me = bpy.data.meshes.new("tmp")
+        bm.to_mesh(me)
+        bm.free()
+        self.bm.from_mesh(me)
+        bpy.data.meshes.remove(me)
+        return self
+
+    def skin(self, obs):
+        """Zugeschnittene Bleche übernehmen (die Objekte werden verbraucht)."""
+        for ob in obs:
+            self.bm.from_mesh(ob.data)
+            drop(ob)
+        return self
+
+    def bead(self, x, z0, z1, radius, mat, steps=14):
+        """Sicke: folgt der Oberfläche des Blechs von oben gesehen."""
+        tree = BVHTree.FromBMesh(self.bm)
+        pts = []
+        for i in range(steps + 1):
+            hit = tree.ray_cast(Vector((x, 5.0, z0 + (z1 - z0) * i / steps)), Vector((0, -1, 0)))
+            if hit[0] is not None:
+                pts.append(hit[0] + Vector((0, 0.001, 0)))
+        pts[0].y -= radius
+        pts[-1].y -= radius
+        return self.tube(pts, radius, mat, seg=8)
+
+    def box(self, c, s, mat, r=0.02, rot=(0, 0, 0), seg=2, warped=False, cuts=0):
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=1.0)
+        bmesh.ops.transform(bm, matrix=Matrix.Diagonal(Vector((*s, 1.0))), verts=bm.verts)
+        r = min(r, min(s) * 0.49)
+        if r > 0.001:
+            bmesh.ops.bevel(bm, geom=bm.edges[:], offset=r, segments=seg, profile=0.5,
+                            affect="EDGES", clamp_overlap=True)
+        for k in range(1, cuts):
+            slice_at(bm, X, -s[0] * 0.5 + s[0] * k / cuts)
+        return self.merge(bm, mat, Matrix.Translation(Vector(c)) @ _rot(rot), warped)
+
+    def cyl(self, c, radius, h, mat, axis="y", r2=None, seg=20, r=0.01, rot=None):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=radius,
+                              radius2=radius if r2 is None else r2, depth=h)
+        if r > 0.001:
+            rim = [e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6]
+            bmesh.ops.bevel(bm, geom=rim, offset=min(r, h * 0.45, radius * 0.45), segments=2, profile=0.5,
+                            affect="EDGES", clamp_overlap=True)
+        turn = {"z": Matrix.Identity(4), "y": Matrix.Rotation(-math.pi / 2, 4, "X"),
+                "x": Matrix.Rotation(math.pi / 2, 4, "Y")}[axis]
+        xf = Matrix.Translation(Vector(c)) @ (_rot(rot) if rot else Matrix.Identity(4)) @ turn
+        return self.merge(bm, mat, xf)
+
+    def rod(self, a, b, radius, mat, seg=12, r=0.006):
+        """Stange von a nach b."""
+        a, b = Vector(a), Vector(b)
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=radius, radius2=radius, depth=(b - a).length)
+        if r > 0.001:
+            rim = [e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6]
+            bmesh.ops.bevel(bm, geom=rim, offset=min(r, radius * 0.45), segments=2, profile=0.5,
+                            affect="EDGES", clamp_overlap=True)
+        q = Vector((0, 0, 1)).rotation_difference(b - a).to_matrix().to_4x4()
+        return self.merge(bm, mat, Matrix.Translation((a + b) * 0.5) @ q)
+
+    def tube(self, pts, radius, mat, seg=8, flat=1.0):
+        """Rohr entlang eines Wegs (Auspuff, Federn, Radlauf-Kante); flat staucht es seitlich."""
+        pts = [Vector(p) for p in pts]
+        bm = bmesh.new()
+        rings = []
+        up = None
+        for i, p in enumerate(pts):
+            d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+            if up is None:
+                up = Vector(X) if abs(d.x) < 0.9 else Vector(Y)
+            side = d.cross(up).normalized()
+            up = side.cross(d).normalized()
+            rings.append([bm.verts.new(p + (up * math.cos(k * math.tau / seg) * flat
+                                            + side * math.sin(k * math.tau / seg)) * radius) for k in range(seg)])
+        for a, b in zip(rings, rings[1:]):
+            for k in range(seg):
+                bm.faces.new((a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]))
+        bm.faces.new(list(reversed(rings[0])))
+        bm.faces.new(rings[-1])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        return self.merge(bm, mat)
+
+    def lathe(self, profile, mat, c=(0, 0, 0), seg=28):
+        """Drehkörper um die x-Achse; profile: [(x, radius)], geschlossen über die Achse oder als Ring."""
+        bm = bmesh.new()
+        rings = []
+        for px, pr in profile:
+            if pr < 1e-5:
+                rings.append([bm.verts.new((px, 0, 0))])
+            else:
+                rings.append([bm.verts.new((px, pr * math.cos(k * math.tau / seg), pr * math.sin(k * math.tau / seg)))
+                              for k in range(seg)])
+        pairs = list(zip(rings, rings[1:]))
+        if len(rings[0]) > 1 and len(rings[-1]) > 1:
+            pairs.append((rings[-1], rings[0]))
+        for a, b in pairs:
+            for k in range(seg):
+                j = (k + 1) % seg
+                if len(a) == 1:
+                    bm.faces.new((a[0], b[j], b[k]))
+                elif len(b) == 1:
+                    bm.faces.new((a[k], a[j], b[0]))
+                else:
+                    bm.faces.new((a[k], a[j], b[j], b[k]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        return self.merge(bm, mat, Matrix.Translation(Vector(c)))
+
+    def build(self, angle=32.0):
+        """Als Objekt in die Szene stellen. angle: ab diesem Winkel bleibt eine Kante hart."""
+        bmesh.ops.transform(self.bm, matrix=G2B @ self.xf.inverted(), verts=self.bm.verts)
+        used = sorted({f.material_index for f in self.bm.faces})
+        for f in self.bm.faces:
+            f.material_index = used.index(f.material_index)
+            f.smooth = True
+        me = bpy.data.meshes.new(self.name)
+        self.bm.to_mesh(me)
+        self.bm.free()
+        for i in used:
+            me.materials.append(material(MATS[i]))
+        me["swf"] = STAGE.scene_name
+        me.set_sharp_from_angle(angle=math.radians(angle))
+        ob = bpy.data.objects.new(self.name, me)
+        STAGE.link(ob)
+        up = PARTS[self.parent] if self.parent else None
+        ob.parent = up.object if up else STAGE.root
+        rel = up.xf.inverted() @ self.xf if up else self.xf
+        ob.matrix_basis = G2B @ rel @ B2G
+        mod = ob.modifiers.new("Normalen", "WEIGHTED_NORMAL")
+        mod.keep_sharp = True
+        ob["explode"] = [float(v) for v in self.explode]
+        ob["layer"] = self.layer
+        explode_driver(ob, STAGE.root, self.explode)
+        self.object = ob
+        PARTS[self.name] = self
+        return ob
+
+
+def explode_driver(ob, root, vec):
+    """Verschiebung = Regler „explosion“ × Vektor des Bauteils (nur einfache Ausdrücke, kein Skript nötig)."""
+    for axis, value in enumerate((vec[0], -vec[2], vec[1])):
+        if abs(value) < 1e-6:
+            continue
+        d = ob.driver_add("delta_location", axis).driver
+        d.type = "SCRIPTED"
+        var = d.variables.new()
+        var.name = "e"
+        var.targets[0].id = root
+        var.targets[0].data_path = '["explosion"]'
+        d.expression = "e * %.4f" % value
+
+
+def _rot(rot):
+    return Matrix.Rotation(rot[1], 4, "Y") @ Matrix.Rotation(rot[0], 4, "X") @ Matrix.Rotation(rot[2], 4, "Z")
+
+
+def slice_at(bm, normal, d):
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5,
+                           plane_co=Vector(normal) * d, plane_no=Vector(normal))
+
+
+def ball(radius):
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=radius)
+    return bm
+
+
+def fill(ob, mat):
+    for p in ob.data.polygons:
+        p.material_index = MATS.index(mat)
+
+
+def mirror(poly):
+    return [(-x, y) for x, y in reversed(poly)]
+
+
+def ribbon(p, pts, width, thick, mat="steel"):
+    """Flaches Band entlang eines Wegs in der y-z-Ebene, Breite entlang x (Blattfeder, Gurt)."""
+    bm = bmesh.new()
+    rings = []
+    for i, c in enumerate(pts):
+        c = Vector(c)
+        d = (Vector(pts[min(i + 1, len(pts) - 1)]) - Vector(pts[max(i - 1, 0)])).normalized()
+        n = Vector(X).cross(d).normalized() * thick * 0.5
+        h = Vector(X) * width * 0.5
+        rings.append([bm.verts.new(c + n + h), bm.verts.new(c - n + h), bm.verts.new(c - n - h), bm.verts.new(c + n - h)])
+    for a, b in zip(rings, rings[1:]):
+        for k in range(4):
+            bm.faces.new((a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]))
+    bm.faces.new(rings[0])
+    bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    p.merge(bm, mat)
+
+
+# --- Bühne: eigene Szene, Export --------------------------------------------------------------
+
+class Stage:
+    """Eigene Blender-Szene für ein Modell. Die Szenen des Nutzers bleiben unberührt."""
+
+    def __init__(self, scene, glb, root, layers=()):
+        global STAGE
+        STAGE = self
+        self.scene_name = scene
+        self.out = os.path.join(ROOT, "assets", "models", glb)
+        self.layers = list(layers)
+        window = bpy.context.window
+        self.previous = window.scene.name if window and window.scene.name != scene else None
+        self._clear()
+        self.scene = bpy.data.scenes.new(scene)
+        if window:
+            window.scene = self.scene
+        PARTS.clear()
+        self.root = bpy.data.objects.new(root, None)
+        self.root.empty_display_size = 0.5
+        self.scene.collection.objects.link(self.root)
+        self.root["explosion"] = 0.0
+        self.root.id_properties_ui("explosion").update(min=0.0, max=1.0, soft_min=0.0, soft_max=1.0,
+                                                       description="0 = zusammengebaut, 1 = Explosionsansicht")
+
+    def _clear(self):
+        old = bpy.data.scenes.get(self.scene_name)
+        if old:
+            for ob in list(old.collection.all_objects):
+                bpy.data.objects.remove(ob, do_unlink=True)
+            for col in list(old.collection.children):
+                bpy.data.collections.remove(col)
+            bpy.data.scenes.remove(old)
+        # Nur eigene Netze wegräumen, die kein Objekt mehr nutzt
+        used = {ob.data for ob in bpy.data.objects}
+        for me in [m for m in bpy.data.meshes if m.get("swf") == self.scene_name and m not in used]:
+            bpy.data.meshes.remove(me)
+
+    def link(self, ob):
+        self.scene.collection.objects.link(ob)
+
+    def _sort_layers(self):
+        """Eine Sammlung je Ebene: im Outliner einzeln ein- und ausblenden."""
+        for i, layer in enumerate(self.layers):
+            col = bpy.data.collections.new("%d %s" % (i + 1, layer))
+            self.scene.collection.children.link(col)
+            for part in PARTS.values():
+                if part.layer == i:
+                    col.objects.link(part.object)
+                    self.scene.collection.objects.unlink(part.object)
+
+    def finish(self):
+        """Nach assets/models/ exportieren und Kennzahlen liefern."""
+        self._sort_layers()
+        bpy.context.view_layer.update()
+        os.makedirs(os.path.dirname(self.out), exist_ok=True)
+        bpy.ops.export_scene.gltf(filepath=self.out, export_format="GLB", use_active_scene=True,
+                                  export_apply=True, export_yup=True, export_materials="EXPORT",
+                                  export_cameras=False, export_lights=False, export_extras=True,
+                                  export_animations=False)
+        dg = bpy.context.evaluated_depsgraph_get()
+        tris = {}
+        for name, part in PARTS.items():
+            ev = part.object.evaluated_get(dg)
+            me = ev.to_mesh()
+            me.calc_loop_triangles()
+            tris[name] = len(me.loop_triangles)
+            ev.to_mesh_clear()
+        if "--preview" in sys.argv:
+            self.preview(sys.argv[sys.argv.index("--preview") + 1])
+        if self.previous:
+            bpy.context.window.scene = bpy.data.scenes[self.previous]
+        return {"parts": len(tris), "tris": tris, "total": sum(tris.values()), "glb": self.out, "size": os.path.getsize(self.out)}
+
+    # --- Vorschaubilder: blender -b -P tools/blender/build_van.py -- --preview <ordner>
+
+    def preview(self, folder, views=None, size=(1280, 800)):
+        """Bilder von vorn, hinten und in der Explosionsansicht. views: [(Name, Richtung, explosion)]"""
+        scene = self.scene
+        lo, hi = self._bounds(0.0)
+        views = views or [("front", (-0.7, 0.35, -0.8), 0.0), ("rear", (0.7, 0.4, 0.8), 0.0)]
+        if any(max(map(abs, p.explode)) > 0 for p in PARTS.values()) and len(views) == 2:
+            views.append(("explosion", (-0.7, 0.35, -0.8), 1.0))
+        cam = bpy.data.objects.new("Vorschau", bpy.data.cameras.new("Vorschau"))
+        sun = bpy.data.objects.new("Sonne", bpy.data.lights.new("Sonne", "SUN"))
+        sun.data.energy, sun.data.angle = 3.2, 0.2
+        sun.rotation_euler = (math.radians(48), 0, math.radians(-35))
+        world = bpy.data.worlds.new("Vorschau")
+        world.use_nodes = True
+        bg = next(n for n in world.node_tree.nodes if n.type == "BACKGROUND")
+        bg.inputs[0].default_value, bg.inputs[1].default_value = (0.62, 0.72, 0.82, 1), 0.9
+        for ob in (cam, sun):
+            scene.collection.objects.link(ob)
+        scene.world, scene.camera = world, cam
+        scene.render.engine = "BLENDER_EEVEE"
+        scene.render.resolution_x, scene.render.resolution_y = size
+        scene.view_settings.view_transform = "Standard"
+        cam.data.lens = 50
+        os.makedirs(folder, exist_ok=True)
+        for name, direction, amount in views:
+            lo, hi = self._bounds(amount)
+            center, radius = (lo + hi) * 0.5, (hi - lo).length * 0.5
+            to = (G2B @ Vector((*direction, 0.0))).to_3d().normalized()
+            cam.location = center + to * radius * 3.1
+            cam.rotation_euler = (-to).to_track_quat("-Z", "Y").to_euler()
+            cam.data.clip_end = radius * 20.0
+            scene.render.filepath = os.path.join(folder, "%s_%s.png" % (self.root.name.lower(), name))
+            bpy.ops.render.render(write_still=True, scene=scene.name)
+        self._bounds(0.0)
+
+    def _bounds(self, amount):
+        self.root["explosion"] = amount
+        self.root.update_tag()
+        bpy.context.view_layer.update()
+        pts = [p.object.matrix_world @ Vector(c) for p in PARTS.values() for c in p.object.bound_box]
+        return Vector(map(min, zip(*pts))), Vector(map(max, zip(*pts)))

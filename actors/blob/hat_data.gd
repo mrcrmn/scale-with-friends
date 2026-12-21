@@ -1,6 +1,6 @@
 class_name HatData
 extends Resource
-## Ein Hut für den Blob. Die Form baut HatBuilder aus Primitiven, je nach `shape`.
+## Ein Hut für den Blob. Die Form liefert assets/models/hats.glb, je nach `shape`.
 
 @export var id: StringName
 @export var display_name := ""

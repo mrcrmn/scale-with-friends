@@ -22,12 +22,14 @@ var shot_at := -1.0          ## --shot-at <s>: Zeitpunkt des Screenshots (Standa
 var start_hour := -1.0       ## Uhrzeit beim Start (0–24), z. B. für Screenshots bei Nacht
 var load_name := ""          ## --load <name>: Spielstand laden (als Host bzw. offline)
 var save_name := ""          ## --save <name>: in diesen Spielstand speichern (auch im Test)
-var seat := -1             ## --seat n: im Kombi starten (0 Fahrer, 1 Beifahrer)
-var bail := -1.0           ## --bail s: nach s Sekunden aus dem (fahrenden) Kombi springen
-var drive := 0.0           ## --drive t: Kombi fährt mit Gas t (0–1) von selbst, zum Prüfen der Fahrkamera
+var seat := -1             ## --seat n: im Van starten (0 Fahrer, 1 Beifahrer)
+var bail := -1.0           ## --bail s: nach s Sekunden aus dem (fahrenden) Van springen
+var drive := 0.0           ## --drive t: Van fährt mit Gas t (0–1) von selbst, zum Prüfen der Fahrkamera
 var perf := 0.0            ## --perf s: s Sekunden Frame-Zeiten messen, Zusammenfassung ausgeben, beenden
-var trunk := ""            ## --trunk open|closed: Heckklappe des Kombis beim Start (Host/offline)
-var car_cam := false       ## --carcam: im Kombi die Außenkamera statt Cockpit
+var trunk := ""            ## --trunk open|closed: Heckklappe des Vans beim Start (Host/offline)
+var open := ""             ## --open trunk,slide,hood|all: Klappen des Vans beim Start öffnen (Host/offline)
+var explode := 0.0         ## --explode <0–1>: Van in der Explosionsansicht zeigen
+var car_cam := false       ## --carcam: im Van die Außenkamera statt Cockpit
 var minigame := &""        ## --minigame server|gpu: Minigame sofort öffnen (zum Ausprobieren)
 var laptop := ""           ## --laptop [app]: GaragOS auf der Werkbank sofort öffnen (ohne app: "1")
 var phone := ""            ## --phone [app]: Telefon sofort zücken (ohne app: Startseite)
@@ -108,6 +110,12 @@ func _init() -> void:
 				intro = "off"
 			"--trunk":
 				trunk = v
+				i += 1
+			"--open":
+				open = v
+				i += 1
+			"--explode":
+				explode = clampf(float(v), 0.0, 1.0)
 				i += 1
 			"--perf":
 				perf = float(v)

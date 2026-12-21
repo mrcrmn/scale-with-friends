@@ -1,6 +1,6 @@
 class_name BrandSign
 extends Node3D
-## Firmenlogo in der Welt: Schild auf dem Garagendach oder Aufkleber an den Kombitüren.
+## Firmenlogo in der Welt: Schild auf dem Garagendach oder Aufkleber auf den Bordwänden des Vans.
 ## Liest den Markenauftritt aus Game.sim (beim Gast der Spiegel des Hosts) und baut
 ## sich neu, sobald sich Name oder Farben ändern.
 
@@ -88,17 +88,14 @@ func _roof(b: Brand) -> void:
 	board.add_child(name_l)
 
 
-## Aufkleber auf beiden Vordertüren des Kombis.
+## Aufkleber auf einer Bordwand des Vans (zeigt nach +Z, VanBody setzt je einen auf jede Seite):
+## Logo, darunter der Name.
 func _car(b: Brand) -> void:
-	for s: float in [-1.0, 1.0]:
-		var side := Node3D.new()
-		side.position = Vector3(s * 0.905, 0.74, -0.62)
-		side.rotation.y = s * PI * 0.5
-		add_child(side)
-		var mark := logo(b, 0.34)
-		mark.scale.z = 0.4
-		side.add_child(mark)
-		var name_l := _text(b.company, 40, Palette.INK)
-		name_l.position = Vector3(0, -0.24, 0.02)
-		name_l.pixel_size = minf(0.003, 0.9 / maxf(1.0, b.company.length() * 40 * 0.56))
-		side.add_child(name_l)
+	var mark := logo(b, 0.42)
+	mark.position.y = 0.06
+	mark.scale.z = 0.4
+	add_child(mark)
+	var name_l := _text(b.company, 56, Palette.INK)
+	name_l.position = Vector3(0, -0.25, 0.012)
+	name_l.pixel_size = minf(0.003, 0.82 / maxf(1.0, b.company.length() * 56 * 0.56))
+	add_child(name_l)

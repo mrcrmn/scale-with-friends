@@ -1,9 +1,9 @@
 class_name Intro
 extends Node
-## Vorfahrt-Intro bei einem neuen Spiel: Der Kombi biegt von der Main Street in die Einfahrt,
+## Vorfahrt-Intro bei einem neuen Spiel: Der Van biegt von der Main Street in die Einfahrt,
 ## das Tor geht auf, man steigt vor der leeren Garage aus. Drei Kameraeinstellungen,
 ## Kinobalken und ein Untertitel; jede Taste überspringt es.
-## Der Kombi folgt dabei einem festen Weg (Kombi.script_to), damit er sicher ankommt.
+## Der Van folgt dabei einem festen Weg (Van.script_to), damit er sicher ankommt.
 
 const DRIVE := 11.0        ## Sekunden Fahrt bis zum Halt
 const HOLD := 1.4          ## danach kurz stehen, dann aussteigen
@@ -57,13 +57,13 @@ func _ready() -> void:
 	_path.add_point(STOP, Vector3(0, 0, 2), Vector3.ZERO)
 	_path.bake_interval = 0.25
 	_len = _path.get_baked_length()
-	var k: Kombi = world.kombi
+	var k: Van = world.van
 	_ray.collision_mask = 1
 	_ray.exclude = [k.get_rid()]
 	k.set_scripted(true)
 	k.place(_pose(0.0))
 	world.garage.door.set_open(false, true)
-	k.set_trunk(false, true)
+	k.set_panel(Van.Flap.TRUNK, false, true)
 	_cam = Camera3D.new()
 	_cam.fov = 55.0
 	world.add_child(_cam)
@@ -105,7 +105,7 @@ func _physics_process(delta: float) -> void:
 	if _done:
 		return
 	_t += delta
-	var k: Kombi = world.kombi
+	var k: Van = world.van
 	var b: Blob = world.local_blob
 	if not _seated and b:
 		_seated = true
@@ -132,7 +132,7 @@ func _process(_delta: float) -> void:
 
 ## Drei Einstellungen: Totale von schräg oben, seitlich mitfahren, aus der Garage hinaus.
 func _update_camera() -> void:
-	var k: Kombi = world.kombi
+	var k: Van = world.van
 	var car := k.global_position + Vector3.UP * 1.0
 	if _t < SHOTS[0]:
 		var u := _t / SHOTS[0]
@@ -203,8 +203,8 @@ func _input(event: InputEvent) -> void:
 
 func _skip_to_end() -> void:
 	_t = DRIVE + HOLD
-	world.kombi.script_to(_pose(_len), Vector3.ZERO, 0.0, 0.0)
-	world.kombi.place(_pose(_len))
+	world.van.script_to(_pose(_len), Vector3.ZERO, 0.0, 0.0)
+	world.van.place(_pose(_len))
 	if not _door:
 		_door = true
 		world.sync.request_door(true)
@@ -216,7 +216,7 @@ func _finish() -> void:
 	if _done:
 		return
 	_done = true
-	var k: Kombi = world.kombi
+	var k: Van = world.van
 	k.script_to(_pose(_len), Vector3.ZERO, 0.0, 0.0)
 	k.set_scripted(false)
 	world.sync.request_seat(-1)

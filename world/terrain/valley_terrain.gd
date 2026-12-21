@@ -19,7 +19,7 @@ static func make(data_dir: Variant = DATA_DIR) -> Terrain3D:
 	m.world_background = Terrain3DMaterial.NONE
 	m.auto_shader_enabled = false
 	t.material = m
-	# Ganzes Gelände mit Kollision: der Host simuliert Kisten und Kombi auch fern der Kamera
+	# Ganzes Gelände mit Kollision: der Host simuliert Kisten und Van auch fern der Kamera
 	t.collision_mode = Terrain3DCollision.FULL_GAME
 	t.collision_layer = LAYER
 	t.collision_mask = 0

@@ -1,6 +1,6 @@
 class_name RoadPilot
 extends RefCounted
-## Einfacher Autopilot für Tests (--drive): lenkt den Kombi auf einen Punkt ein Stück voraus
+## Einfacher Autopilot für Tests (--drive): lenkt den Van auf einen Punkt ein Stück voraus
 ## auf der nächsten Straße, in der Richtung, in die er gerade schaut. An Übergängen
 ## (Main Street → Lakeshore Road) übernimmt die nächste Straße von selbst.
 

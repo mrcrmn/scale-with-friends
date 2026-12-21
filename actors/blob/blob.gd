@@ -10,7 +10,7 @@ signal interact_requested(target: Node)  ## E auf etwas, das kein Gegenstand ist
 const RADIUS := 0.4 * BlobVisual.SIZE
 const HEIGHT := 1.3 * BlobVisual.SIZE
 const EYE_HEIGHT := 1.08 * BlobVisual.SIZE   ## hoch genug, um von oben auf die Werkbank zu schauen
-const SEAT_EYE := 0.88 * BlobVisual.SEAT_SIZE ## Augen über dem Sitz im Kombi
+const SEAT_EYE := 0.88 * BlobVisual.SEAT_SIZE ## Augen über dem Sitz im Van
 const MASS := 45.0
 const MOUSE_SENS := 0.0022
 const PAD_LOOK := 2.8          ## rad/s bei vollem Stickausschlag
@@ -74,9 +74,9 @@ var remote_carrying := false
 
 # Fahrzeug
 const SEAT_LOOK := 1.9         ## so weit (rad) kann man sich im Sitz umschauen
-const CAR_CAM_DISTANCE := 6.5
+const CAR_CAM_DISTANCE := 7.2
 const BAIL_SPEED := 4.0         ## m/s (≈ 14 km/h): wer schneller aussteigt, purzelt als Ragdoll
-var vehicle: Kombi
+var vehicle: Van
 var seat := -1
 var _seat_yaw := 0.0           ## Blick relativ zur Fahrtrichtung
 var _outside_cam := false
@@ -199,6 +199,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		motor.press_jump()
 	elif event.is_action_pressed("interact"):
 		interact()
+	elif event.is_action_pressed("inspect"):
+		if focus and focus.has_method("inspect"):
+			focus.inspect(self)
 	elif event.is_action_pressed("drop"):
 		drop()
 	elif event.is_action_pressed("use"):
@@ -563,19 +566,27 @@ func _update_focus() -> void:
 	q.collide_with_areas = true
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	focus = null
-	focus_point = Vector3.INF
+	focus_point = hit.get("position", Vector3.INF)
 	prompt = ""
-	if hit.is_empty():
-		return
-	focus_point = hit.position
-	var n: Node = hit.collider
+	var n: Node = hit.get("collider")
 	while n and not n.has_method("interaction_prompt"):
 		n = n.get_parent()
+	# Hände voll: weitere Kisten kann man nicht greifen, sie verdecken sonst die Heckklappe
+	if n is Prop and carried and (n as Prop).is_large():
+		n = null
+	if n == null or n.interaction_prompt(self) == "":
+		n = _van_from_behind(dir)
 	if n:
-		var text: String = n.interaction_prompt(self)
-		if text != "":
-			focus = n
-			prompt = text
+		focus = n
+		prompt = n.interaction_prompt(self)
+
+
+## Van, hinter dem man steht und auf den man schaut (Heckklappe), auch ohne Treffer im Blick.
+func _van_from_behind(dir: Vector3) -> Van:
+	for v: Node in get_tree().get_nodes_in_group("vehicles"):
+		if v is Van and vehicle == null and (v as Van).trunk_in_reach(global_position, dir):
+			return v
+	return null
 
 
 func interact() -> void:
@@ -679,6 +690,7 @@ func _process(delta: float) -> void:
 		visual.carry_strain = clampf(carry.load_ratio() - 0.8, 0.0, 1.0) if carry else 0.0
 		visual.look_pitch = look_pitch
 		visual.seated = vehicle != null
+		visual.driving = vehicle != null and seat == 0
 	if camera == null:
 		return
 	if vehicle:
@@ -758,7 +770,7 @@ func _third_person_transform() -> Transform3D:
 # ---------------------------------------------------------------------------
 
 ## Ein- (k gesetzt) oder aussteigen (k = null). Kommt von der Sitzbelegung, die der Host verteilt.
-func set_vehicle(k: Kombi, s: int) -> void:
+func set_vehicle(k: Van, s: int) -> void:
 	if k == vehicle and s == seat:
 		return
 	var old := vehicle
@@ -813,7 +825,7 @@ func set_vehicle(k: Kombi, s: int) -> void:
 	Sfx.play("pop", global_position, -10.0, 0.9)
 
 
-## Aus dem fahrenden Kombi gesprungen: mit fast voller Fahrt weg von der Tür, kräftig überschlagen.
+## Aus dem fahrenden Van gesprungen: mit fast voller Fahrt weg von der Tür, kräftig überschlagen.
 func _bail_out(car_vel: Vector3, away: Vector3) -> void:
 	away.y = 0.0
 	away = away.normalized() if away.length() > 0.01 else global_basis.x
@@ -850,7 +862,7 @@ func _seated_input(event: InputEvent) -> void:
 			_seat_yaw = clampf(wrapf(_seat_yaw, -PI, PI), -SEAT_LOOK, SEAT_LOOK)
 
 
-## Cockpit: Kopf im Sitz, schaut mit dem Kombi mit. Außen: Kamera kreist hinter dem Kombi.
+## Cockpit: Kopf im Sitz, schaut mit dem Van mit. Außen: Kamera kreist hinter dem Van.
 func _seated_camera(delta: float) -> void:
 	_tp = 0.0
 	visual.set_first_person(not _outside_cam)
@@ -876,10 +888,10 @@ func _seated_camera(delta: float) -> void:
 	camera.fov = lerpf(camera.fov, fov, 1.0 - exp(-delta * 4.0))
 
 
-## Ein Kombi kommt angerauscht: umfallen statt im Weg stehen.
+## Ein Van kommt angerauscht: umfallen statt im Weg stehen.
 func _check_vehicles() -> void:
 	for n in get_tree().get_nodes_in_group("vehicles"):
-		var k := n as Kombi
+		var k := n as Van
 		if k == null:
 			continue
 		var hit := k.hit_impulse(self)

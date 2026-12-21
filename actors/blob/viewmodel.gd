@@ -10,6 +10,8 @@ var carry_strain := 0.0    ## zittern bei schwerer Last
 var grounded := true
 
 var _hands: Array[Node3D] = []
+var _open: Array[MeshInstance3D] = []
+var _grip: Array[MeshInstance3D] = []
 var _tool_anchor: Node3D
 var _tool: Node3D
 var _tool_uid := -1
@@ -28,27 +30,43 @@ func _ready() -> void:
 	for side: float in [-1.0, 1.0]:
 		var hand := Node3D.new()
 		add_child(hand)
-		var arm := Shapes.capsule(0.045, 0.3, color.darkened(0.06))
-		arm.rotation = Vector3(-PI / 2 + 0.3, 0, 0)
-		arm.position = Vector3(0, -0.05, 0.14)
-		hand.add_child(arm)
-		var fist := Shapes.sphere(0.052, color)
-		fist.scale = Vector3(1.0, 0.9, 1.1)
-		hand.add_child(fist)
 		_hands.append(hand)
-		for c in hand.get_children():
-			(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_tool_anchor = Node3D.new()
 	_hands[1].add_child(_tool_anchor)
 	_tool_anchor.position = Vector3(-0.02, 0.05, -0.04)
+	_build_hands()
 
 
-## Neue Blob-Farbe für Ärmchen und Fäuste.
+## Je Seite eine offene Hand und eine Faust (für Werkzeug); sichtbar ist immer nur eine.
+func _build_hands() -> void:
+	for m in _open + _grip:
+		m.free()
+	_open.clear()
+	_grip.clear()
+	for i in _hands.size():
+		var side := -1.0 if i == 0 else 1.0
+		for grip: bool in [false, true]:
+			var m := BlobModel.hand(color, side, grip)
+			_hands[i].add_child(m)
+			(_grip if grip else _open).append(m)
+	_show_grip()
+
+
+func _show_grip() -> void:
+	var busy := carry_pose > 0.5   # beide Hände an der Last: Werkzeug steckt weg
+	if _tool:
+		_tool.visible = not busy
+	for i in _hands.size():
+		var holds := i == 1 and _tool != null and not busy
+		_grip[i].visible = holds
+		_open[i].visible = not holds
+
+
+## Neue Blob-Farbe für Ärmchen und Hände.
 func recolor(c: Color) -> void:
 	color = c
-	for hand in _hands:
-		(hand.get_child(0) as MeshInstance3D).material_override = Palette.mat(color.darkened(0.06))
-		(hand.get_child(1) as MeshInstance3D).material_override = Palette.mat(color)
+	if not _hands.is_empty():
+		_build_hands()
 
 
 ## Blickbewegung (Maus-Delta in Radiant) lässt die Ärmchen nachschwingen.
@@ -97,6 +115,7 @@ func _process(delta: float) -> void:
 	var breathe := Vector3(0, sin(_time * 2.1) * 0.004, 0)
 	var shake := Vector3(sin(_time * 53.0), cos(_time * 41.0), 0) * 0.006 * carry_strain
 	var fall := Vector3(0, 0.03, 0) if not grounded else Vector3.ZERO
+	_show_grip()
 	for i in _hands.size():
 		var sgn := -1.0 if i == 0 else 1.0
 		var rest := Vector3(sgn * 0.27, -0.27, -0.5)
@@ -110,4 +129,5 @@ func _process(delta: float) -> void:
 		if i == 1:
 			pos += poke_v * 0.04
 		_hands[i].position = pos
-		_hands[i].rotation = Vector3(0.15 + carry_pose * 0.35, sgn * -0.25 * (1.0 - carry_pose), sgn * 0.1)
+		# Beim Tragen drehen sich die Handflächen nach innen
+		_hands[i].rotation = Vector3(0.15 + carry_pose * 0.35, sgn * 0.25 * (1.0 - carry_pose * 0.5), sgn * (0.1 - carry_pose * 1.1))

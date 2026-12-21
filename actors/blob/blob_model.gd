@@ -1,0 +1,170 @@
+class_name BlobModel
+extends Node3D
+## Ein Blob aus Einzelteilen (assets/models/blob.glb, tools/blender/build_blob.py): Körper, Augen
+## mit Lidern und Pupillen, Brauen, Münder, Arme, Füße, Antenne oder Hut. Kennt nur Aussehen und
+## Mimik; Bewegung kommt von BlobVisual (Spieler), Courier und Neighbors.
+
+const FILE := "blob.glb"
+## Lidwinkel: ganz offen und geschlossen (rad um die Augenachse)
+const LID_UP := Vector2(1.36, -0.34)
+const LID_LOW := Vector2(-1.43, -0.38)
+const EYE_SCALE := Vector3(1.0, 1.14, 1.0)
+const LOOK_MAX := Vector2(0.5, 0.36)      ## Pupillen: seitlich und hoch (rad)
+const MOUTHS: Array[StringName] = [&"MouthSmile", &"MouthOpen", &"MouthOh", &"MouthGrit", &"MouthWavy"]
+const FOOT_REST := Vector3(0.2, 0.06, -0.05)
+## Kleinteile im Gesicht werfen keinen Schatten
+const NO_SHADOW := &"no_shadow"
+
+static var _mats := {}
+static var _skin: Shader
+
+var color := Color.WHITE
+var hat: StringName
+var pivot := Node3D.new()              ## Drehpunkt unten: Quetschen und Neigen (ohne Füße)
+var arms: Array[Node3D] = []
+var feet: Array[Node3D] = []
+var arm_rest: Array[Vector3] = []
+var antenna: Node3D                    ## null, wenn der Blob einen Hut trägt
+var top := 1.46                        ## Höhe des höchsten Punkts (für das Namensschild)
+var _eyes: Array[Node3D] = []
+var _pupils: Array[Node3D] = []
+var _lids_up: Array[Node3D] = []
+var _lids_low: Array[Node3D] = []
+var _brows: Array[Node3D] = []
+var _brow_rest: Array[Vector3] = []
+var _mouths := {}
+
+
+func _init(c: Color, hat_id := &"") -> void:
+	color = c
+	hat = hat_id
+	name = "Model"
+	add_child(pivot)
+	var src := ModelLib.scene(FILE)
+	if src == null:
+		return
+	var skins := materials(c)
+	var body := _take(src, &"Body", pivot, skins)
+	_part(body, Vector4(0, 0, 0, 1))
+	for tag: String in ["L", "R"]:
+		var eye := _take(src, "Eye" + tag, pivot, skins, true)
+		eye.scale = EYE_SCALE
+		_eyes.append(eye)
+		_pupils.append(eye.find_child("Pupil" + tag, true, false))
+		_lids_up.append(eye.find_child("LidUp" + tag, true, false))
+		_lids_low.append(eye.find_child("LidLow" + tag, true, false))
+		for lid: Node3D in [_lids_up.back(), _lids_low.back()]:
+			_part(lid, Vector4(eye.position.x, eye.position.y, eye.position.z, 0))
+		var brow := _take(src, "Brow" + tag, pivot, skins, true)
+		_brows.append(brow)
+		_brow_rest.append(brow.position)
+		var arm := _take(src, "Arm" + tag, pivot, skins)
+		_part(arm, Vector4(arm.position.x, arm.position.y, arm.position.z, 0))
+		arms.append(arm)
+		arm_rest.append(arm.position)
+		feet.append(_take(src, "Foot" + tag, self, skins))
+	for m in MOUTHS:
+		_mouths[m] = _take(src, m, pivot, skins, true)
+		_mouths[m].visible = m == MOUTHS[0]
+	var h := Wardrobe.find(hat_id)
+	if h:
+		var worn := HatBuilder.build(h)
+		pivot.add_child(worn)
+		top = maxf(top, HatBuilder.top_of(worn))
+	else:
+		antenna = _take(src, &"Antenna", pivot, skins)
+	src.free()
+	set_face(BlobMood.new(1))
+
+
+## Mimik anwenden; Blinzeln schließt beide Lider zusätzlich.
+func set_face(f: BlobMood) -> void:
+	var blink := f.blink_amount()
+	for i in _eyes.size():
+		var sgn := -1.0 if i == 0 else 1.0
+		_lids_up[i].rotation.x = lerpf(LID_UP.x, LID_UP.y, maxf(f.up, blink))
+		_lids_low[i].rotation.x = lerpf(LID_LOW.x, LID_LOW.y, maxf(f.low, blink))
+		_pupils[i].scale = Vector3(f.pupil, f.pupil, 1.0)
+		_brows[i].position = _brow_rest[i] + Vector3(0, f.brow - blink * 0.006, 0)
+		_brows[i].rotation.z = -sgn * f.tilt
+	for m: StringName in _mouths:
+		var node: Node3D = _mouths[m]
+		node.visible = m == f.mouth
+		if node.visible:
+			node.scale = Vector3(f.pop, f.pop, 1.0)
+
+
+## Blickrichtung der Pupillen: yaw nach links positiv, pitch nach oben positiv (rad).
+func look(yaw: float, pitch: float) -> void:
+	for p in _pupils:
+		p.rotation = Vector3(clampf(pitch, -LOOK_MAX.y, LOOK_MAX.y), clampf(yaw, -LOOK_MAX.x, LOOK_MAX.x), 0)
+
+
+## Füße in Ruhelage (i: 0 links, 1 rechts).
+static func foot_rest(i: int) -> Vector3:
+	return Vector3(-FOOT_REST.x if i == 0 else FOOT_REST.x, FOOT_REST.y, FOOT_REST.z)
+
+
+## Schatten: normal, oder unsichtbar mit Schatten (eigener Blob in der Ich-Ansicht).
+func set_shadow_only(only: bool) -> void:
+	for mi in ModelLib.meshes(self):
+		if only:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		elif mi.has_meta(NO_SHADOW):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		else:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+## Hand für die Ich-Ansicht: side -1 links, 1 rechts; grip = Faust um ein Werkzeug.
+static func hand(c: Color, side: float, grip: bool) -> MeshInstance3D:
+	var src := ModelLib.scene(FILE)
+	var n := "Hand%s%s" % ["Grip" if grip else "Open", "L" if side < 0.0 else "R"]
+	var mi := _take(src, n, null, materials(c)) as MeshInstance3D
+	_part(mi, Vector4(0, 0.75, 0, 0))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	src.free()
+	return mi
+
+
+## Alle Materialien eines Blobs in dieser Farbe, Schlüssel wie in Blender.
+static func materials(c: Color) -> Dictionary:
+	if _mats.has(c):
+		return _mats[c]
+	if _skin == null:
+		_skin = load("res://actors/blob/blob_skin.gdshader")
+	var skin := ShaderMaterial.new()
+	skin.shader = _skin
+	skin.set_shader_parameter("base", c)
+	skin.set_shader_parameter("tummy", c.lightened(0.42))
+	skin.set_shader_parameter("blush", Color("ff6f8b").lerp(c, 0.35))
+	_mats[c] = {
+		"skin": skin,
+		"foot": Palette.mat(c.darkened(0.2)),
+		"brow": Palette.mat(c.darkened(0.48)),
+		"sole": Palette.mat(c.lightened(0.6)),
+		"band": Palette.mat(c.lightened(0.62)),
+		"bulb": Palette.mat(c.lightened(0.5), 1.2),
+	}
+	return _mats[c]
+
+
+## Teil aus der geladenen Szene lösen, einfärben und umhängen.
+static func _take(src: Node3D, part_name: StringName, to: Node3D, skins: Dictionary, small := false) -> Node3D:
+	var n := src.find_child(part_name, true, false) as Node3D
+	for mi in ModelLib.meshes(n):
+		ModelLib.paint(mi, skins)
+		if small:
+			mi.set_meta(NO_SHADOW, true)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.owner = null
+	for c: Node in n.find_children("*", "", true, false):
+		c.owner = null
+	n.get_parent().remove_child(n)
+	if to:
+		to.add_child(n)
+	return n
+
+
+static func _part(n: Node3D, v: Vector4) -> void:
+	(n as MeshInstance3D).set_instance_shader_parameter(&"part", v)

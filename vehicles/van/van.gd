@@ -1,12 +1,14 @@
-class_name Kombi
+class_name Van
 extends RigidBody3D
-## Der Kombi: Raycast-Fahrzeug mit Fahrphysik aus road-trip (car.gd).
+## Der Van: Raycast-Fahrzeug mit Fahrphysik aus road-trip (car.gd).
 ## Jedes Rad hat eigene Federung, Raddrehzahl und Reifen (vereinfachtes Pacejka-Modell);
 ## dazu Motor mit Drehmomentkurve, Automatik, Sperrdifferenzial, ABS und Handbremse.
-## Hier dazu: Karosserie aus Primitiven (KombiBody), hohler Laderaum, zwei Sitze,
+## Hier dazu: Karosserie aus Bauteilen (VanModel), hohler Laderaum (VanBody), zwei Sitze,
 ## Netzabgleich (der Fahrer simuliert, alle anderen folgen) und Umfahren von Blobs.
 
 enum Surface { ASPHALT, GRASS, SAND }
+## Was man am Van öffnen kann; der Host schaltet es für alle (WorldSync.request_panel)
+enum Flap { TRUNK, SLIDE, HOOD }
 
 const SURFACE_GRIP := {Surface.ASPHALT: 1.05, Surface.GRASS: 0.72, Surface.SAND: 0.6}
 const SURFACE_ROLL := {Surface.ASPHALT: 0.015, Surface.GRASS: 0.06, Surface.SAND: 0.11}
@@ -15,19 +17,29 @@ const SURFACE_NAMES := {Surface.ASPHALT: "Asphalt", Surface.GRASS: "Gras", Surfa
 const LAYER := 8
 const MASK := 1 | 4 | 8 | 16   ## ohne Spieler: Blobs weichen selbst aus oder fallen um
 ## Sitzpunkte (lokal, Blob-Ursprung = Füße). 0 = Fahrer links, 1 = Beifahrer.
-const SEATS: Array[Vector3] = [Vector3(-0.42, 0.45, -0.2), Vector3(0.42, 0.45, -0.2)]
-## Ab dieser Geschwindigkeit wirft der Kombi Blobs um (m/s)
+const SEATS: Array[Vector3] = [Vector3(-0.42, 0.63, -0.42), Vector3(0.42, 0.63, -0.42)]
+const PANEL_PARTS: Array[StringName] = [&"Tailgate", &"SlideDoor", &"Hood"]
+## Zone hinter dem Heck, aus der E die Heckklappe schaltet (lokal, Füße des Blobs)
+const BEHIND_FROM := 2.35
+const BEHIND_TO := 4.8        # so weit reicht auch der Griff zur geschlossenen Klappe
+const BEHIND_X := 1.25
+## Fronttür je Sitz: schwingt beim Ein- und Aussteigen kurz auf
+const DOOR_PARTS: Array[StringName] = [&"DoorL", &"DoorR"]
+## Ab dieser Geschwindigkeit (m/s) schlägt die offene Haube zu
+const HOOD_SLAM := 3.0
+const NEEDLE_MAX := 160.0        ## km/h am Ende der Tachoskala
+## Ab dieser Geschwindigkeit wirft der Van Blobs um (m/s)
 const HIT_SPEED := 3.0
 const NET_FOLLOW := 12.0
 const NET_EXTRAPOLATE := 0.25
 
-@export var car_mass := 1350.0
-@export var com_offset := Vector3(0.0, 0.55, -0.25)   # Schwerpunkt (lokal, -Z = vorne)
+@export var car_mass := 1550.0
+@export var com_offset := Vector3(0.0, 0.56, -0.2)   # Schwerpunkt (lokal, -Z = vorne)
 
 @export_group("Federung")
-@export var spring_k := 19000.0
-@export var damp_bump := 2000.0
-@export var damp_rebound := 2900.0
+@export var spring_k := 21000.0
+@export var damp_bump := 2250.0
+@export var damp_rebound := 3250.0
 @export var travel_up := 0.2
 @export var droop := 0.22
 @export var arb_front := 9000.0
@@ -43,10 +55,10 @@ const NET_EXTRAPOLATE := 0.25
 @export var wheel_inertia := 1.2
 
 @export_group("Antrieb")
-@export var drive_front := 1.0           # Frontantrieb wie beim braven Familienkombi
+@export var drive_front := 1.0           # Frontantrieb wie beim braven Lieferwagen
 @export var idle_rpm := 850.0
 @export var redline := 6000.0
-@export var peak_torque := 260.0
+@export var peak_torque := 295.0
 @export var gear_ratios: PackedFloat32Array = [3.5, 2.1, 1.4, 1.0, 0.8]
 @export var reverse_ratio := 3.3
 @export var final_drive := 4.1
@@ -57,7 +69,7 @@ const NET_EXTRAPOLATE := 0.25
 @export var handbrake_torque := 3600.0
 @export var abs_enabled := true
 @export var traction_control := true
-@export var drag_area := 0.95
+@export var drag_area := 1.05
 @export var downforce := 0.3
 
 @export_group("Lenkung")
@@ -75,9 +87,9 @@ class Wheel:
 	var front := false
 	var left := false
 	var mount := Vector3.ZERO      # lokal: Federbein-Oberkante
+	var center := Vector3.ZERO     # lokal: Radmitte in Ruhelage
+	var tag := ""                  # FL, FR, RL, RR: Namensende der Bauteile
 	var radius := 0.36
-	var pivot: Node3D              # lenkt
-	var spin: Node3D               # dreht
 	var omega := 0.0
 	var angle := 0.0
 	var steer := 0.0
@@ -106,15 +118,23 @@ class Wheel:
 var wheels: Array[Wheel] = []
 var surface_provider: Callable          # func(pos: Vector3, collider: Object) -> int
 var seats := SeatModel.new(SEATS.size())
-## Lokaler Blob auf dem Fahrersitz (nur dann liest der Kombi Tastatur und Pad)
+## Lokaler Blob auf dem Fahrersitz (nur dann liest der Van Tastatur und Pad)
 var local_driver: Blob
 var auto_input := {}                    # für Tests und Bots: {throttle, brake, steer, handbrake}
-var steering_wheel: Node3D
-## Heckklappe: offen beim Start (darin liegt die erste Serverkiste), E am Heck schaltet um
-var trunk_open := true
-var tailgate: Node3D
-var gate_col: CollisionShape3D
-var _gate_tween: Tween
+## Alle sichtbaren Bauteile (Fahrwerk, Federung, Karosserie, Türen …)
+var model: VanModel
+## Offen (true) je Flap. Die Heckklappe steht beim Start offen, darin liegt die erste Kiste.
+var panels: Array[bool] = [true, false, false]
+var panel_cols := {}                    # Flap → CollisionShape3D, die nur geschlossen wirkt
+var _panel_t := PackedFloat32Array([1.0, 0.0, 0.0])
+var _panel_tweens: Array[Tween] = [null, null, null]
+var _door_tweens: Array[Tween] = [null, null]
+var _last_seats := PackedInt32Array([0, 0])
+var _hood_wait := 0.0
+## Explosionsansicht: nur auf diesem Rechner, X vor der Motorhaube
+var exploded := false
+var _needle := 0.0                      # Stand der Tachonadel, 0..1
+var _explode_tween: Tween
 
 var gear := 1                           # -1 = Rückwärts, 1..n
 var rpm := 850.0
@@ -128,9 +148,9 @@ var _static_load := 3300.0
 var _ray := PhysicsRayQueryParameters3D.new()
 var _grounded_count := 0
 
-## Netz: simuliert dieser Rechner den Kombi? Sonst folgt er dem Zustand des Simulierenden.
+## Netz: simuliert dieser Rechner den Van? Sonst folgt er dem Zustand des Simulierenden.
 var simulating := true
-## Intro: der Kombi folgt einem vorgegebenen Weg (script_to) statt der Physik
+## Intro: der Van folgt einem vorgegebenen Weg (script_to) statt der Physik
 var scripted := false
 var _net_xf := Transform3D()
 var _net_vel := Vector3.ZERO
@@ -155,16 +175,17 @@ func _ready() -> void:
 	_ray.collision_mask = 1 | 4
 	_ray.hit_back_faces = true
 	ensure_input_actions()
-	KombiBody.build(self)
-	tailgate = get_node("Body/Tailgate")
-	set_trunk(trunk_open, true)
+	VanBody.build(self)
+	for p: int in Flap.values():
+		set_panel(p, panels[p], true)
 	_engine = AudioStreamPlayer3D.new()
 	_engine.stream = Sfx.streams.get("engine")
 	_engine.unit_size = 5.0
 	_engine.volume_db = -14.0
-	_engine.position = Vector3(0, 0.8, -1.6)
+	_engine.position = Vector3(0, 0.8, -1.7)
 	add_child(_engine)
 	seats.changed.connect(refresh_authority)
+	seats.changed.connect(_swing_doors)
 
 
 static func ensure_input_actions() -> void:
@@ -210,6 +231,8 @@ static func ensure_input_actions() -> void:
 
 func _physics_process(dt: float) -> void:
 	_horn_cooldown = maxf(_horn_cooldown - dt, 0.0)
+	if exploded and (absf(speed) > 0.8 or not seats.is_empty()):
+		set_exploded(false)
 	if not simulating:
 		_follow_net(dt)
 		_update_sound()
@@ -318,6 +341,7 @@ func _physics_process(dt: float) -> void:
 	# Stillstand: nicht kriechen
 	linear_damp = 3.0 if (absf(speed) < 0.3 and throttle < 0.05 and _grounded_count >= 3) else 0.0
 
+	_slam_hood(dt)
 	_update_visuals(dt)
 	_update_sound()
 
@@ -522,13 +546,24 @@ func _step_wheel(w: Wheel, h: float) -> void:
 
 
 func _update_visuals(dt: float) -> void:
+	var lifts := PackedFloat32Array()
 	for w in wheels:
 		w.angle = wrapf(w.angle - w.omega * dt, -TAU, TAU)
-		w.pivot.position = w.mount - Vector3.UP * w.length
-		w.pivot.rotation = Vector3(0.0, w.steer, 0.0)
-		w.spin.rotation = Vector3(w.angle, 0.0, 0.0)
-	if steering_wheel:
-		steering_wheel.rotation.y = -steer_input * 2.2
+		var hub := Transform3D(Basis(Vector3.UP, w.steer), w.mount - Vector3.UP * w.length)
+		var spin := hub * Transform3D(Basis(Vector3.RIGHT, w.angle), Vector3.ZERO)
+		lifts.append(hub.origin.y - w.center.y)
+		model.place_part(StringName("Wheel" + w.tag), spin)
+		model.place_part(StringName("Disc" + w.tag), spin)
+		if w.front:
+			model.place_part(&"KnuckleL" if w.left else &"KnuckleR", hub)
+	# Lenker, Federn, Dämpfer und Hinterachse folgen den Rädern
+	var poses := SuspensionModel.poses(lifts)
+	for part: StringName in poses:
+		model.move(part, poses[part])
+	model.turn(&"SteeringWheel", Basis(Vector3.UP, -steer_input * 2.2))
+	# Tachonadel: 270° für 0 bis NEEDLE_MAX km/h, im Uhrzeigersinn
+	_needle = lerpf(_needle, clampf(linear_velocity.length() * 3.6 / NEEDLE_MAX, 0.0, 1.0), 1.0 - exp(-10.0 * dt))
+	model.turn(&"SpeedNeedle", Basis(Vector3.BACK, -_needle * TAU * 0.75))
 
 
 func reset_upright() -> void:
@@ -563,7 +598,7 @@ func honk() -> void:
 	_horn_cooldown = 0.45
 	var w := _world()
 	if w:
-		w.sync.fx_any(&"sound", global_position + global_basis * Vector3(0, 0.8, -2.0), ["honk", 2.0, 1.0])
+		w.sync.fx_any(&"sound", global_position + global_basis * Vector3(0, 0.8, -2.3), ["honk", 2.0, 1.0])
 	else:
 		Sfx.play("honk", global_position, 2.0)
 
@@ -595,8 +630,14 @@ func preferred_seat(blob: Node3D) -> int:
 func interaction_prompt(blob: Blob) -> String:
 	if blob.vehicle:
 		return ""
-	if at_trunk(blob.focus_point):
-		return tr("E: Close trunk") if trunk_open else tr("E: Open trunk")
+	match panel_at(blob.focus_point, blob.global_position):
+		Flap.TRUNK:
+			return tr("E: Close trunk") if panels[Flap.TRUNK] else tr("E: Open trunk")
+		Flap.SLIDE:
+			return tr("E: Close sliding door") if panels[Flap.SLIDE] else tr("E: Open sliding door")
+		Flap.HOOD:
+			var hood := tr("E: Close hood") if panels[Flap.HOOD] else tr("E: Open hood")
+			return "%s   %s" % [hood, tr("X: Put back together") if exploded else tr("X: Exploded view")]
 	if blob.carried:
 		return ""
 	var s := preferred_seat(blob)
@@ -607,52 +648,155 @@ func interaction_prompt(blob: Blob) -> String:
 
 func interact(blob: Blob) -> void:
 	var w := _world()
-	if at_trunk(blob.focus_point):
+	var p := panel_at(blob.focus_point, blob.global_position)
+	if p >= 0:
 		if w and blob.local:
-			w.sync.request_trunk(not trunk_open)
+			w.sync.request_panel(p, not panels[p])
 		return
 	var s := preferred_seat(blob)
 	if s >= 0 and w and blob.local:
 		w.sync.request_seat(s)
 
 
-## Zielt der Blick aufs Heck (Klappe, Ladekante oder hinteren Laderaum)?
-func at_trunk(point: Vector3) -> bool:
+## Was liegt im Blick: Heckklappe, Schiebetür oder Motorhaube? -1 = nichts davon (Sitze).
+## from: Standort des Blobs. Hinter dem Van ist es immer die Heckklappe, egal was der Blick
+## trifft; durch die offene Schiebetür trifft er erst weiter hinten.
+func panel_at(point: Vector3, from := Vector3.INF) -> int:
+	if from != Vector3.INF and is_behind(from):
+		return Flap.TRUNK
 	if point == Vector3.INF:
-		return false
+		return -1
 	var lp := to_local(point)
-	return lp.z > 1.5 and lp.y > 0.3
+	var right := lp.x > 0.8
+	if from != Vector3.INF:
+		right = to_local(from).x > 0.9
+	if right and lp.y > 0.35 and lp.z > 0.0:
+		var open := panels[Flap.SLIDE]
+		if lp.z < (1.95 if open else 1.02):
+			return Flap.SLIDE
+	if lp.z > 1.5 and lp.y > 0.3:
+		return Flap.TRUNK
+	if lp.z < -1.5 and lp.y > 0.6:
+		return Flap.HOOD
+	return -1
 
 
-## Heckklappe auf- oder zuklappen. Geschlossen hält sie die Ladung im Laderaum.
-func set_trunk(open: bool, instant := false) -> void:
-	var changed := open != trunk_open
-	trunk_open = open
-	if gate_col:
-		gate_col.disabled = open
-	if tailgate == null:
+## Steht jemand (Fußpunkt) in Griffweite hinter dem Heck?
+func is_behind(feet: Vector3) -> bool:
+	var lp := to_local(feet)
+	return lp.z > BEHIND_FROM and lp.z < BEHIND_TO and absf(lp.x) < BEHIND_X and absf(lp.y) < 1.2
+
+
+## Heckklappe in Reichweite: hinter dem Van und Blick nach vorn. Die offene Klappe hat keine
+## Kollision, deshalb zählen Standort und Blickrichtung statt eines Treffers.
+func trunk_in_reach(feet: Vector3, dir: Vector3) -> bool:
+	if not is_behind(feet):
+		return false
+	var flat := global_basis.inverse() * dir
+	flat.y = 0.0
+	return flat.length() > 0.05 and flat.normalized().z < -0.6
+
+
+## Klappe, Schiebetür oder Haube öffnen und schließen. Geschlossen halten sie die Ladung drin.
+func set_panel(panel: int, open: bool, instant := false) -> void:
+	var changed := open != panels[panel]
+	panels[panel] = open
+	var col: CollisionShape3D = panel_cols.get(panel)
+	if col:
+		col.disabled = open
+	if model == null:
 		return
-	var angle := KombiBody.GATE_OPEN if open else 0.0
-	if _gate_tween:
-		_gate_tween.kill()
+	var tw := _panel_tweens[panel]
+	if tw:
+		tw.kill()
+	var goal := 1.0 if open else 0.0
 	if instant or not is_inside_tree():
-		tailgate.rotation.x = angle
+		_panel_step(goal, panel)
 		return
-	_gate_tween = create_tween().set_trans(Tween.TRANS_BACK if not open else Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_gate_tween.tween_property(tailgate, "rotation:x", angle, 0.45 if open else 0.35)
-	if changed:
-		if open:
-			Sfx.play("squeak", global_position + global_basis * Vector3(0, 1.4, 2.3), -10.0, 1.2)
-		else:
-			_gate_tween.tween_callback(func() -> void:
-				Sfx.play("thud", global_position + global_basis * Vector3(0, 1.0, 2.3), -4.0, 1.1))
+	var slide := panel == Flap.SLIDE
+	tw = create_tween().set_trans(Tween.TRANS_CUBIC if open or slide else Tween.TRANS_BACK)
+	tw.set_ease(Tween.EASE_IN_OUT if slide else Tween.EASE_OUT)
+	tw.tween_method(_panel_step.bind(panel), _panel_t[panel], goal, 0.6 if slide else (0.45 if open else 0.35))
+	_panel_tweens[panel] = tw
+	if not changed:
+		return
+	var at := global_transform * (model.rest(PANEL_PARTS[panel]).origin)
+	if open:
+		Sfx.play("squeak", at, -10.0, 1.2 if panel == Flap.TRUNK else 1.4)
+	else:
+		tw.tween_callback(func() -> void: Sfx.play("thud", at, -4.0, 1.1))
+
+
+func _panel_step(t: float, panel: int) -> void:
+	_panel_t[panel] = t
+	model.open_part(PANEL_PARTS[panel], t)
+
+
+## Stand aller Klappen setzen (Spielstand, Snapshot für Nachzügler).
+func apply_panels(list: Array) -> void:
+	for p: int in Flap.values():
+		if p < list.size():
+			set_panel(p, bool(list[p]), true)
+
+
+## Beim Ein- und Aussteigen schwingt die Tür des Platzes auf und fällt wieder zu.
+func _swing_doors() -> void:
+	for i in DOOR_PARTS.size():
+		if seats.seats[i] == _last_seats[i]:
+			continue
+		if _door_tweens[i]:
+			_door_tweens[i].kill()
+		if not is_inside_tree():
+			continue
+		var tw := create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		tw.tween_method(_door_step.bind(i), 0.0, 1.0, 0.22)
+		tw.tween_interval(0.25)
+		tw.tween_method(_door_step.bind(i), 1.0, 0.0, 0.28).set_ease(Tween.EASE_IN)
+		var at := global_transform * model.rest(DOOR_PARTS[i]).origin
+		tw.tween_callback(func() -> void: Sfx.play("thud", at, -8.0, 1.35))
+		_door_tweens[i] = tw
+	_last_seats = seats.seats.duplicate()
+
+
+func _door_step(t: float, i: int) -> void:
+	model.open_part(DOOR_PARTS[i], t)
+
+
+## Losfahren mit offener Haube: der Fahrtwind schlägt sie zu.
+func _slam_hood(dt: float) -> void:
+	_hood_wait = maxf(_hood_wait - dt, 0.0)
+	if not panels[Flap.HOOD] or absf(speed) < HOOD_SLAM or _hood_wait > 0.0:
+		return
+	_hood_wait = 1.0
+	var w := _world()
+	if w:
+		w.sync.request_panel(Flap.HOOD, false)
+	else:
+		set_panel(Flap.HOOD, false)
+
+
+## X an der Motorhaube: Explosionsansicht. Reine Ansicht auf diesem Rechner, die Physik bleibt.
+func inspect(blob: Blob) -> void:
+	if panel_at(blob.focus_point, blob.global_position) == Flap.HOOD:
+		set_exploded(not exploded)
+
+
+func set_exploded(on: bool) -> void:
+	if on == exploded:
+		return
+	exploded = on
+	if _explode_tween:
+		_explode_tween.kill()
+	_explode_tween = create_tween()
+	_explode_tween.tween_property(model, "explosion", 1.0 if on else 0.0, ExplodedView.TIME)
+	Sfx.play("pop" if on else "clack", global_position + global_basis.y, -4.0, 0.8)
 
 
 ## Ausstiegspunkt (Füße) neben der Tür des Platzes; ist dort kein Platz, andere Seite, Heck oder Dach.
 func exit_point(i: int) -> Vector3:
 	var side := -1.0 if SEATS[i].x < 0.0 else 1.0
-	var tries: Array[Vector3] = [Vector3(side * 1.45, 0.2, -0.2), Vector3(-side * 1.45, 0.2, -0.2),
-		Vector3(side * 1.45, 0.2, -1.4), Vector3(0, 0.2, 3.2), Vector3(0, 0.2, -3.3)]
+	var tries: Array[Vector3] = [Vector3(side * 1.6, 0.2, -0.4), Vector3(-side * 1.6, 0.2, -0.4),
+		Vector3(side * 1.6, 0.2, -1.6), Vector3(0, 0.2, 3.35), Vector3(0, 0.2, -3.4)]
 	var space := get_world_3d().direct_space_state
 	var shape := CapsuleShape3D.new()
 	shape.radius = Blob.RADIUS
@@ -666,7 +810,7 @@ func exit_point(i: int) -> Vector3:
 		q.transform = Transform3D(Basis(), feet + Vector3.UP * (Blob.HEIGHT * 0.5 + 0.05))
 		if space.intersect_shape(q, 1).is_empty():
 			return feet
-	return global_transform * Vector3(0, 2.0, 0)   # notfalls aufs Dach
+	return global_transform * Vector3(0, 2.3, 0)   # notfalls aufs Dach
 
 
 func refresh_authority() -> void:
@@ -713,7 +857,7 @@ func apply_net_state(pos: Vector3, rot: Quaternion, vel: Vector3, steer: float, 
 	throttle = thr
 
 
-## Intro: Physik aus, der Kombi folgt script_to. Aus: wieder normal (Fahrer bzw. Host simuliert).
+## Intro: Physik aus, der Van folgt script_to. Aus: wieder normal (Fahrer bzw. Host simuliert).
 func set_scripted(on: bool) -> void:
 	scripted = on
 	if on:
@@ -787,7 +931,7 @@ func _update_sound() -> void:
 # Umfahren und Ladung
 # ---------------------------------------------------------------------------
 
-## Geschwindigkeitsänderung für einen Blob, den der Kombi gerade erwischt (ZERO = verfehlt).
+## Geschwindigkeitsänderung für einen Blob, den der Van gerade erwischt (ZERO = verfehlt).
 func hit_impulse(blob: Node3D) -> Vector3:
 	var v := linear_velocity if simulating else _net_vel
 	var spd := v.length()
@@ -795,10 +939,10 @@ func hit_impulse(blob: Node3D) -> Vector3:
 		return Vector3.ZERO
 	var lp := global_transform.affine_inverse() * blob.global_position
 	var ahead := spd * 0.06
-	var half_l := KombiBody.LENGTH * 0.5 + Blob.RADIUS + ahead
-	if absf(lp.x) > KombiBody.WIDTH * 0.5 + Blob.RADIUS or absf(lp.z) > half_l or lp.y < -1.2 or lp.y > 1.6:
+	var half_l := VanBody.LENGTH * 0.5 + Blob.RADIUS + ahead
+	if absf(lp.x) > VanBody.WIDTH * 0.5 + Blob.RADIUS or absf(lp.z) > half_l or lp.y < -1.2 or lp.y > 1.9:
 		return Vector3.ZERO
-	# nur, wenn der Blob vor dem fahrenden Kombi steht (nicht, wenn man ihn hinten einholt)
+	# nur, wenn der Blob vor dem fahrenden Van steht (nicht, wenn man ihn hinten einholt)
 	if (blob.global_position - global_position).dot(v) <= 0.0:
 		return Vector3.ZERO
 	return v * 1.1 + Vector3.UP * (3.0 + spd * 0.15)
@@ -807,8 +951,8 @@ func hit_impulse(blob: Node3D) -> Vector3:
 ## Liegt ein Punkt (Welt) im Laderaum?
 func in_cargo(pos: Vector3, margin := 0.15) -> bool:
 	var lp := global_transform.affine_inverse() * pos
-	var lo := KombiBody.CARGO_MIN - Vector3.ONE * margin
-	var hi := KombiBody.CARGO_MAX + Vector3.ONE * margin
+	var lo := VanBody.CARGO_MIN - Vector3.ONE * margin
+	var hi := VanBody.CARGO_MAX + Vector3.ONE * margin
 	return lp.x > lo.x and lp.x < hi.x and lp.y > lo.y and lp.y < hi.y and lp.z > lo.z and lp.z < hi.z
 
 

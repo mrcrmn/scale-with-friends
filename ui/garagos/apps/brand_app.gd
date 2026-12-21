@@ -1,7 +1,7 @@
 extends RefCounted
 ## Firmenauftritt: Firmenname, Name der Modellfamilie und zwei Logo-Farben.
 ## Änderungen sind erst ein Entwurf (os.state["brand_draft"]) und gelten nach „Save brand“
-## für alle: Schild an der Garage, Kombi, Rangliste und jedes neue Modell.
+## für alle: Schild an der Garage, Van, Rangliste und jedes neue Modell.
 
 const DRAFT := "brand_draft"
 

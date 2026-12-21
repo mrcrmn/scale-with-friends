@@ -2,7 +2,7 @@ class_name Street
 extends Node3D
 ## Kulisse an der Main Street vor der Garage: Bäume und Hecke. Die Fahrbahn selbst baut
 ## RoadBuilder aus dem Straßennetz (RoadNetwork, Straße „main“ auf dieser Linie).
-## Ein paar Kollisionen (Baumstämme), sonst Platz für den Kombi.
+## Ein paar Kollisionen (Baumstämme), sonst Platz für den Van.
 
 const Z := 19.5            ## Mitte der Fahrbahn (= Main Street im RoadNetwork)
 const WIDTH := 7.0

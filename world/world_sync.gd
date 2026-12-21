@@ -12,8 +12,8 @@ const PROP_RATE := 1.0 / 20.0
 const PROP_FULL_RATE := 1.0      ## so oft auch ruhende Gegenstände (falls ein Paket verloren ging)
 const HOLD_RATE := 1.0 / 30.0
 const PUSH_RATE := 1.0 / 30.0
-const KOMBI_RATE := 1.0 / 30.0
-const KOMBI_IDLE_RATE := 0.5     ## geparkt ohne Fahrer reicht selten
+const VAN_RATE := 1.0 / 30.0
+const VAN_IDLE_RATE := 0.5     ## geparkt ohne Fahrer reicht selten
 const FOLLOW := 18.0             ## wie schnell fremd simulierte Gegenstände ihrem Ziel folgen
 const EXTRAPOLATE := 0.15        ## so lange (s) wird ohne neues Paket weitergerechnet
 
@@ -31,7 +31,7 @@ var _prop_t := 0.0
 var _full_t := 0.0
 var _hold_t := 0.0
 var _push_t := 0.0
-var _kombi_t := 0.0
+var _van_t := 0.0
 
 
 func _init(w: Node) -> void:
@@ -63,9 +63,9 @@ func owns(p: Prop) -> bool:
 func apply_authority(p: Prop) -> void:
 	if not is_instance_valid(p):
 		return
-	# Eine fremd simulierte Kopie ist kinematisch, also unendlich schwer: Sie würde den Kombi
+	# Eine fremd simulierte Kopie ist kinematisch, also unendlich schwer: Sie würde den Van
 	# über Reibung mitschleifen. Deshalb berührt sie ihn nicht, sie folgt ja ohnehin dem Netz.
-	var k: Kombi = world.kombi
+	var k: Van = world.van
 	if owns(p):
 		p.freeze = false
 		_targets.erase(p.uid())
@@ -147,7 +147,7 @@ func _physics_process(delta: float) -> void:
 			var a: Array = _push_acc[uid]
 			_push.rpc_id(owner_of(uid), uid, a[0], a[1])
 		_push_acc.clear()
-	_send_kombi(delta)
+	_send_van(delta)
 
 
 func _send_props(full: bool) -> void:
@@ -353,7 +353,7 @@ func host_player_left(id: int) -> void:
 				_hold_changed.rpc(uid, id, false, Vector3.ZERO, 0.0)
 		if owner_of(uid) == id:
 			host_set_owner(uid, 1)
-	if world.kombi.seats.seat_of(id) >= 0:
+	if world.van.seats.seat_of(id) >= 0:
 		_host_seat(id, -1)
 
 
@@ -601,29 +601,29 @@ func _door_state(open: bool, site: StringName) -> void:
 		world.door_of(site).set_open(open)
 
 
-## Heckklappe des Kombis: schaltet der Host für alle (wie das Rolltor).
-func request_trunk(open: bool) -> void:
+## Heckklappe, Schiebetür und Motorhaube des Vans: schaltet der Host für alle (wie das Rolltor).
+func request_panel(panel: int, open: bool) -> void:
 	if not online() or Net.is_host():
-		_host_trunk(open)
+		_host_panel(panel, open)
 	else:
-		_req_trunk.rpc_id(1, open)
+		_req_panel.rpc_id(1, panel, open)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _req_trunk(open: bool) -> void:
-	if Net.is_host():
-		_host_trunk(open)
+func _req_panel(panel: int, open: bool) -> void:
+	if Net.is_host() and panel in Van.Flap.values():
+		_host_panel(panel, open)
 
 
-func _host_trunk(open: bool) -> void:
-	world.kombi.set_trunk(open)
+func _host_panel(panel: int, open: bool) -> void:
+	world.van.set_panel(panel, open)
 	if online():
-		_trunk_state.rpc(open)
+		_panel_state.rpc(panel, open)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _trunk_state(open: bool) -> void:
-	world.kombi.set_trunk(open)
+func _panel_state(panel: int, open: bool) -> void:
+	world.van.set_panel(panel, open)
 
 
 func request_breaker_reset(site := &"garage") -> void:
@@ -655,7 +655,7 @@ func _breaker_reset(site: StringName) -> void:
 
 
 # ---------------------------------------------------------------------------
-# Kombi: Sitze vergibt der Host, gefahren wird beim Fahrer
+# Van: Sitze vergibt der Host, gefahren wird beim Fahrer
 # ---------------------------------------------------------------------------
 
 ## Einsteigen auf Platz seat, −1 = aussteigen.
@@ -673,7 +673,7 @@ func _req_seat(seat: int) -> void:
 
 
 func _host_seat(peer: int, seat: int) -> void:
-	var k: Kombi = world.kombi
+	var k: Van = world.van
 	var before := k.seats.authority()
 	var ok := k.seats.leave(peer) >= 0 if seat < 0 else k.seats.sit(peer, seat)
 	if not ok:
@@ -682,7 +682,7 @@ func _host_seat(peer: int, seat: int) -> void:
 		_seats_state.rpc(k.seats.seats)
 	var now := k.seats.authority()
 	if now != before:
-		# Die Ladung fährt mit: wer den Kombi simuliert, simuliert auch, was hinten drin liegt
+		# Die Ladung fährt mit: wer den Van simuliert, simuliert auch, was hinten drin liegt
 		for uid: int in world.props:
 			var p: Prop = world.props[uid]
 			if is_instance_valid(p) and p.holds.is_empty() and k.in_cargo(p.global_position):
@@ -691,25 +691,25 @@ func _host_seat(peer: int, seat: int) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _seats_state(list: PackedInt32Array) -> void:
-	world.kombi.seats.set_all(list)
+	world.van.seats.set_all(list)
 
 
-func _send_kombi(delta: float) -> void:
-	var k: Kombi = world.kombi
+func _send_van(delta: float) -> void:
+	var k: Van = world.van
 	if k == null or not (k.simulating or k.scripted) or k.seats.authority() != me():
 		return
-	_kombi_t += delta
+	_van_t += delta
 	var idle := k.seats.driver() == 0 and k.linear_velocity.length() < 0.05
-	if _kombi_t < (KOMBI_IDLE_RATE if idle else KOMBI_RATE):
+	if _van_t < (VAN_IDLE_RATE if idle else VAN_RATE):
 		return
-	_kombi_t = 0.0
+	_van_t = 0.0
 	var s := k.net_state()
-	_kombi_state.rpc(s[0], s[1], s[2], s[3], s[4], s[5])
+	_van_state.rpc(s[0], s[1], s[2], s[3], s[4], s[5])
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _kombi_state(pos: Vector3, rot: Quaternion, vel: Vector3, steer: float, r: float, thr: float) -> void:
-	var k: Kombi = world.kombi
+func _van_state(pos: Vector3, rot: Quaternion, vel: Vector3, steer: float, r: float, thr: float) -> void:
+	var k: Van = world.van
 	if multiplayer.get_remote_sender_id() != k.seats.authority():
 		return
 	k.apply_net_state(pos, rot, vel, steer, r, thr)
@@ -735,9 +735,9 @@ func host_send_snapshot(id: int, spawn: Transform3D) -> void:
 		"hours": world.day_night.clock.hours,
 		"day": world.day_night.clock.day,
 		"spawn": spawn,
-		"kombi": world.kombi.global_transform,
-		"seats": world.kombi.seats.seats,
-		"trunk": world.kombi.trunk_open,
+		"van": world.van.global_transform,
+		"seats": world.van.seats.seats,
+		"panels": world.van.panels,
 		"rack_built": world.garage.rack.built,
 		"doors": doors_dict(),
 		"inventory": world.saver.inventory_for(id),
@@ -758,9 +758,9 @@ func _snapshot(data: Dictionary) -> void:
 		for hid: int in e.holds:
 			_add_hold(p, hid, p.global_position, 0.0)
 	apply_racks(data)
-	world.kombi.place(data.kombi)
-	world.kombi.seats.set_all(data.seats)
-	world.kombi.set_trunk(bool(data.get("trunk", true)), true)
+	world.van.place(data.van)
+	world.van.seats.set_all(data.seats)
+	world.van.apply_panels(data.panels)
 	world.garage.rack.set_built(bool(data.get("rack_built", true)))
 	apply_doors(data)
 	world.day_night.set_time(data.hours, data.day)

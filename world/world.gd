@@ -10,7 +10,7 @@ var hall: Hall
 var racks: Array[Rack] = []
 var street: Street
 var shop: Shop
-var kombi: Kombi
+var van: Van
 var blobs := {}          ## peer_id → Blob
 var props := {}          ## uid → Prop
 var local_blob: Blob
@@ -97,14 +97,14 @@ func _ready() -> void:
 	shop = Shop.new()
 	shop.position = TownPlan.SHOP
 	add_child(shop)
-	Kombi.ensure_input_actions()
-	kombi = Kombi.new()
-	kombi.name = "Kombi"
-	kombi.surface_provider = surface_at
-	add_child(kombi)
-	kombi.global_transform = KOMBI_START
-	kombi.seats.changed.connect(_on_kombi_seats)
-	kombi.refresh_authority()
+	Van.ensure_input_actions()
+	van = Van.new()
+	van.name = "Van"
+	van.surface_provider = surface_at
+	add_child(van)
+	van.global_transform = VAN_START
+	van.seats.changed.connect(_on_van_seats)
+	van.refresh_authority()
 	Net.player_registered.connect(_on_player_registered)
 	Net.players_changed.connect(_sync_remote_blobs)
 	Net.player_left.connect(_on_player_left)
@@ -124,8 +124,10 @@ func _ready() -> void:
 				Game.save_name, Game.sim.clock.day, Game.sim.ledger.cash, props.size(),
 				rack_devices(), Game.sim.pool.servers.size()])
 	_sync_remote_blobs()
-	if Args.trunk != "" and kombi and (not multiplayer.has_multiplayer_peer() or multiplayer.is_server()):
-		get_tree().create_timer(0.3).timeout.connect(func() -> void: sync.request_trunk(Args.trunk == "open"))
+	if (Args.trunk != "" or Args.open != "") and (not multiplayer.has_multiplayer_peer() or multiplayer.is_server()):
+		get_tree().create_timer(0.3).timeout.connect(_open_from_args)
+	if Args.explode > 0.0:
+		van.model.explosion = Args.explode
 	if Intro.wanted(saved_world.is_empty()):
 		add_child(Intro.new(self))
 	if Args.perf > 0.0:
@@ -169,24 +171,24 @@ func open_friends(preview := false) -> bool:
 	return true
 
 
-## Startladung: Serverkiste mitten im Laderaum (lokal im Kombi).
-const CARGO_CRATE := Vector3(0.0, 0.72, 1.45)
+## Startladung: Serverkiste mitten im Laderaum (lokal im Van).
+const CARGO_CRATE := Vector3(0.0, 0.8, 1.4)
 var _setup_t := 0.0
 
-## Kombi parkt rückwärts in der Einfahrt, Heckklappe offen zur Garage.
-const KOMBI_START := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.12, 10.6))
+## Van parkt rückwärts in der Einfahrt, Heckklappe offen zur Garage.
+const VAN_START := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.12, 10.6))
 
 
-## Gelände-Detail folgt der Kamera, die gerade zeigt (Blob, Kombi, Laptop).
+## Gelände-Detail folgt der Kamera, die gerade zeigt (Blob, Van, Laptop).
 func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam:
 		_clip_target.global_position = cam.global_position
 	# --drive: Autopilot folgt der nächsten Straße
-	if Args.drive > 0.0 and kombi and not kombi.auto_input.is_empty():
-		var fwd := -kombi.global_transform.basis.z
-		var p := Vector2(kombi.global_position.x, kombi.global_position.z)
-		kombi.auto_input.steer = RoadPilot.steer(valley.roads, p, Vector2(fwd.x, fwd.z).normalized())
+	if Args.drive > 0.0 and van and not van.auto_input.is_empty():
+		var fwd := -van.global_transform.basis.z
+		var p := Vector2(van.global_position.x, van.global_position.z)
+		van.auto_input.steer = RoadPilot.steer(valley.roads, p, Vector2(fwd.x, fwd.z).normalized())
 	if Game.sim and not Game.mirror:
 		_setup_t -= _delta
 		if _setup_t <= 0.0:
@@ -194,7 +196,17 @@ func _process(_delta: float) -> void:
 			_report_setup()
 
 
-## Untergrund für die Reifen (Kombi.Surface).
+## --trunk und --open: Klappen des Vans beim Start setzen.
+func _open_from_args() -> void:
+	if Args.trunk != "":
+		sync.request_panel(Van.Flap.TRUNK, Args.trunk == "open")
+	for what in Args.open.split(",", false):
+		for p: String in Van.Flap:
+			if what == "all" or what == p.to_lower():
+				sync.request_panel(Van.Flap[p], true)
+
+
+## Untergrund für die Reifen (Van.Surface).
 func surface_at(pos: Vector3, _collider: Object) -> int:
 	var asphalt := valley.roads.on_road(pos.x, pos.z, 0.3) \
 		or (absf(pos.x) < 2.3 and pos.z > 3.5 and pos.z < Street.Z) \
@@ -202,24 +214,24 @@ func surface_at(pos: Vector3, _collider: Object) -> int:
 		or (absf(pos.x - TownPlan.SHOP.x) < 9.5 and pos.z > Street.Z and pos.z < TownPlan.SHOP.z + 4.2) \
 		or Hall.is_paved(pos)
 	if asphalt:
-		return Kombi.Surface.ASPHALT
+		return Van.Surface.ASPHALT
 	match valley.ground(pos.x, pos.z):
 		ValleyLayout.Ground.SAND, ValleyLayout.Ground.SHORE, ValleyLayout.Ground.LAKEBED:
-			return Kombi.Surface.SAND
-	return Kombi.Surface.GRASS
+			return Van.Surface.SAND
+	return Van.Surface.GRASS
 
 
 ## Sitzbelegung hat sich geändert: Blobs ein- bzw. aussteigen lassen.
-func _on_kombi_seats() -> void:
+func _on_van_seats() -> void:
 	for id: int in blobs:
 		_seat_blob(blobs[id])
 
 
 func _seat_blob(b: Blob) -> void:
-	var s := kombi.seats.seat_of(b.peer_id)
+	var s := van.seats.seat_of(b.peer_id)
 	if s >= 0:
-		b.set_vehicle(kombi, s)
-	elif b.vehicle == kombi:
+		b.set_vehicle(van, s)
+	elif b.vehicle == van:
 		b.set_vehicle(null, -1)
 
 
@@ -249,12 +261,12 @@ func _spawn_local_blob(xf: Transform3D) -> void:
 		Sfx.play("success", null, -8.0))
 	if Args.flop:
 		get_tree().create_timer(1.5).timeout.connect(func() -> void: local_blob.flop())
-	if Args.seat >= 0 and kombi:
+	if Args.seat >= 0 and van:
 		get_tree().create_timer(0.5).timeout.connect(func() -> void:
 			sync.request_seat(Args.seat)
 			local_blob._outside_cam = Args.car_cam
 			if Args.drive > 0.0:
-				kombi.auto_input = {"throttle": Args.drive, "steer": 0.0}
+				van.auto_input = {"throttle": Args.drive, "steer": 0.0}
 			if Args.bail >= 0.0:
 				get_tree().create_timer(Args.bail).timeout.connect(func() -> void: sync.request_seat(-1)))
 	if Args.tools:
@@ -302,7 +314,7 @@ func spawn_blob(id: int, is_local: bool, xf: Transform3D) -> Blob:
 	b.transform = xf
 	add_child(b)
 	blobs[id] = b
-	if kombi:
+	if van:
 		_seat_blob(b)
 	return b
 
@@ -674,7 +686,7 @@ func host_uninstall(rack_i: int, server_uid: int) -> bool:
 
 
 ## Startausstattung: Werkzeug auf der Werkbank, Lieferung in der Einfahrt
-## (bis der Kombi sie bringt) und Ware beim Händler.
+## (bis der Van sie bringt) und Ware beim Händler.
 func _spawn_start_props() -> void:
 	var at := func(pos: Vector3, yaw := 0.0) -> Transform3D:
 		return Transform3D(Basis(Vector3.UP, yaw), pos)
@@ -682,7 +694,7 @@ func _spawn_start_props() -> void:
 	spawn_prop(make_item(&"akkuschrauber"), at.call(bench + Vector3(0, 0, -0.7), 0.4))
 	spawn_prop(make_item(&"cuttermesser"), at.call(bench + Vector3(0, 0, 0.0), 1.2))
 	spawn_prop(make_item(&"antistatik_armband"), at.call(bench + Vector3(0, 0, 0.6)))
-	spawn_prop(make_item(&"kiste_server"), kombi.cargo_transform(CARGO_CRATE))
+	spawn_prop(make_item(&"kiste_server"), van.cargo_transform(CARGO_CRATE))
 	spawn_prop(make_item(&"karton_gpu"), at.call(Vector3(0.6, 0.2, 6.2), -0.3))
 	spawn_prop(make_item(&"kiste_server"), shop.pickup_transform(0))
 	spawn_prop(make_item(&"karton_gpu"), shop.pickup_transform(1))

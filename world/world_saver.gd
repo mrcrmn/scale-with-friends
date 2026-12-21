@@ -1,6 +1,6 @@
 class_name WorldSaver
 extends Node
-## Spielstand der Welt: Simulation, Gegenstände, Racks, Kombi, Tore, Lieferungen, Inventare.
+## Spielstand der Welt: Simulation, Gegenstände, Racks, Van, Tore, Lieferungen, Inventare.
 ## Nur der Host speichert, automatisch bei jedem neuen Spieltag und beim Beenden.
 ## Gäste schicken ihr Inventar bei jeder Änderung; der Host merkt es sich unter ihrem
 ## Namen und gibt es zurück, wenn sie (auch nach dem Laden) wieder beitreten.
@@ -92,8 +92,8 @@ func capture() -> Dictionary:
 	d.world = {
 		"props": list,
 		"racks": world.sync.racks_dict(),
-		"kombi": world.kombi.global_transform,
-		"trunk": world.kombi.trunk_open,
+		"van": world.van.global_transform,
+		"panels": world.van.panels.duplicate(),
 		"rack_built": world.garage.rack.built,
 		"doors": world.sync.doors_dict(),
 		"next_uid": world._next_uid,
@@ -111,18 +111,38 @@ func apply_rack(w: Dictionary) -> void:
 	world.sync.apply_racks(w)
 
 
-## Gegenstände, Kombi, Tor und Lieferungen (Host, bevor jemand beitritt).
+## Lage und Klappen des Autos aus einem Spielstand. Ältere Stände kennen nur den Kombi.
+static func van_from(w: Dictionary) -> Dictionary:
+	var out := {"panels": w.get("panels", [bool(w.get("trunk", true)), false, false])}
+	var xf: Variant = w.get("van", w.get("kombi"))
+	if xf is Transform3D:
+		out.xf = xf
+	return out
+
+
+## Der Ladeboden des Vans liegt höher als der des alten Kombis: dessen Ladung mit anheben.
+static func _lifted(xf: Transform3D, w: Dictionary) -> Transform3D:
+	if w.has("van") or not (w.get("kombi") is Transform3D):
+		return xf
+	var lp: Vector3 = (w.kombi as Transform3D).affine_inverse() * xf.origin
+	if absf(lp.x) < 0.8 and lp.y > 0.45 and lp.y < 1.75 and lp.z > 0.3 and lp.z < 2.3:
+		xf.origin += Vector3.UP * (VanBody.CARGO_FLOOR - 0.5 + 0.02)
+	return xf
+
+
+## Gegenstände, Van, Tor und Lieferungen (Host, bevor jemand beitritt).
 func apply_world(w: Dictionary) -> void:
 	world._next_uid = maxi(int(w.get("next_uid", 1)), world._next_uid)
 	world._pickups = int(w.get("pickups", 0))
 	# Spielstände vor Etappe 3: Ware in der alten Halle bzw. beim alten Händler zieht mit um
 	var version := int(w.get("layout", 1))
+	var car := van_from(w)
 	for e: Dictionary in w.get("props", []):
 		var it := ItemInstance.from_dict(e.get("item", {}))
 		if it == null or world.props.has(it.uid):
 			continue
 		world._next_uid = maxi(world._next_uid, it.uid)
-		var p: Prop = world.create_prop(it, TownPlan.moved(e.get("xf", Transform3D()), version))
+		var p: Prop = world.create_prop(it, TownPlan.moved(_lifted(e.get("xf", Transform3D()), w), version))
 		p.cut_progress = float(e.get("cut", 0.0))
 	var pending: Dictionary = w.get("deliveries", {})
 	for uid: int in pending:
@@ -130,9 +150,9 @@ func apply_world(w: Dictionary) -> void:
 		if p:
 			world.deliveries.remember(uid, int(pending[uid]))
 			p.carriers_changed.connect(world._claim_delivery.bind(p))
-	if w.has("kombi"):
-		world.kombi.place(TownPlan.moved(w.kombi, version))
-	world.kombi.set_trunk(bool(w.get("trunk", true)), true)
+	if car.has("xf"):
+		world.van.place(TownPlan.moved(car.xf, version))
+	world.van.apply_panels(car.panels)
 	world.garage.rack.set_built(bool(w.get("rack_built", true)))
 	world.sync.apply_doors(w)
 	inventories = (w.get("inventories", {}) as Dictionary).duplicate(true)

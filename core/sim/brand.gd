@@ -2,7 +2,7 @@ class_name Brand
 extends RefCounted
 ## Firmenauftritt: Firmenname, Name der Modellfamilie und zwei Logo-Farben.
 ## Liegt in der GameSim (Host entscheidet, Gäste spiegeln) und landet im Spielstand.
-## Schild an der Garage, Kombi, Halle und Modellnamen lesen von hier.
+## Schild an der Garage, Van, Halle und Modellnamen lesen von hier.
 
 const MAX_NAME := 24
 const MAX_FAMILY := 14

@@ -1,6 +1,6 @@
 class_name MapView
 extends Control
-## Karte im Telefon: das gebackene Kartenbild von Valley County mit Orten, Mitspielern, Kombi,
+## Karte im Telefon: das gebackene Kartenbild von Valley County mit Orten, Mitspielern, Van,
 ## dem nächsten Ziel und angekommenen Lieferungen. Folgt dem eigenen Blob, drei Zoomstufen
 ## (Mausrad oder Knöpfe). Zeichnet sich selbst und holt die Lage mehrmals pro Sekunde.
 ##
@@ -103,7 +103,7 @@ static func collect(w: Node) -> Array[Dictionary]:
 	if pl:
 		for p in pl.list:
 			out.append({"kind": p.kind, "pos": p.pos, "label": p.name, "icon": p.icon, "color": UiKit.PAPER})
-	var k: Node3D = w.get("kombi")
+	var k: Node3D = w.get("van")
 	if k and is_instance_valid(k):
 		out.append({"kind": CAR, "pos": _xz(k.global_position), "label": "", "icon": "car", "color": UiKit.CORAL_BG})
 	var g: GoalTracker = w.get("goals")
@@ -146,7 +146,7 @@ func _draw() -> void:
 		draw_texture_rect_region(_tex, Rect2(Vector2.ZERO, px), Rect2(view.position * ts, view.size * ts))
 	var font := UiKit.font(&"bold")
 	var zoom: float = ZOOMS[zoom_i]
-	# Gebiete als Schriftzug, dann Orte, Kombi, Lieferungen, Ziel, Mitspieler, eigener Blob
+	# Gebiete als Schriftzug, dann Orte, Van, Lieferungen, Ziel, Mitspieler, eigener Blob
 	for m in marks:
 		if m.kind == Places.AREA:
 			var at := to_screen(m.pos, view, px)

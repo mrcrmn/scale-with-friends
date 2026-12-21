@@ -70,7 +70,7 @@ static func front(lot: Dictionary) -> Vector2:
 	return Vector2(sin(float(lot.yaw)), cos(float(lot.yaw)))
 
 
-## Alter Spielstand: Gegenstände (und Kombi), die in der alten Halle oder beim alten Händler
+## Alter Spielstand: Gegenstände (und Van), die in der alten Halle oder beim alten Händler
 ## lagen, ziehen mit an den neuen Ort. Alles andere bleibt, wo es ist.
 static func moved(xf: Transform3D, version: int) -> Transform3D:
 	if version >= LAYOUT_VERSION:

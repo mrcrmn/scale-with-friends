@@ -33,9 +33,9 @@ func _process(delta: float) -> void:
 		_worst.resize(5)
 	if _t >= WARMUP + seconds:
 		print("PERF %s" % stats.text())
-		var k: Node3D = world.get("kombi")
+		var k: Node3D = world.get("van")
 		if k:
-			print("PERF Kombi %.0f km/h, Ende bei %s" % [k.call("km_h") if k.has_method("km_h") else 0.0, k.global_position.round()])
+			print("PERF Van %.0f km/h, Ende bei %s" % [k.call("km_h") if k.has_method("km_h") else 0.0, k.global_position.round()])
 		for w: Array in _worst:
 			print("PERF  %.1f ms bei %.1f s, Position %s" % [w[0], w[1], (w[2] as Vector3).round()])
 		get_tree().quit()

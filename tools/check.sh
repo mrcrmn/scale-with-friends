@@ -1,12 +1,33 @@
 #!/usr/bin/env bash
 # Prüft das Projekt headless: Import, Start ohne Fehler, Unit-Tests, Netzwerk.
-# Aufruf: tools/check.sh [--quick]   (--quick überspringt Netzwerk und Ablauf-Test)
+# Aufruf: tools/check.sh [--quick] [--parallel]
+#   --quick     überspringt Netzwerk und Ablauf-Test
+#   --parallel  dieselben Prüfungen gleichzeitig statt nacheinander
+# CHECK_LOCK=<ordner> wartet, bis kein anderer Lauf mit demselben Ordner mehr läuft (höchstens 5 min).
+# CHECK_SAVE=<name> gibt dem Ablauf-Test einen eigenen Spielstand (mehrere Läufe zugleich).
 set -u
 GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
+SAVE="${CHECK_SAVE:-_check}"
 cd "$(dirname "$0")/.."
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+LOCKED=0
+trap 'rm -rf "$TMP"; [ $LOCKED -eq 1 ] && rmdir "$CHECK_LOCK"' EXIT
+if [ -n "${CHECK_LOCK:-}" ]; then
+	for _ in $(seq 150); do
+		if mkdir "$CHECK_LOCK" 2>/dev/null; then LOCKED=1; break; fi
+		sleep 2
+	done
+fi
 FAIL=0
+QUICK=0
+PARALLEL=0
+for a in "$@"; do
+	case "$a" in
+		--quick) QUICK=1 ;;
+		--parallel) PARALLEL=1 ;;
+	esac
+done
+PORT=$((25000 + RANDOM % 2000))
 
 # Fehlerzeilen finden (GUT-Ausgaben und erwartete Warnungen ausgenommen)
 errors_in() {
@@ -15,6 +36,72 @@ errors_in() {
 }
 
 step() { printf "\n== %s\n" "$1"; }
+
+# Jede Prüfung ist eine Funktion mit Exit-Code: nacheinander oder gleichzeitig aufrufbar.
+
+check_start() {
+	step "Headless-Start (Menü und Welt)"
+	"$GODOT" --headless --path . --quit-after 240 >"$TMP/start.log" 2>&1
+	"$GODOT" --headless --path . --quit-after 360 -- --offline >>"$TMP/start.log" 2>&1
+	local e; e="$(errors_in "$TMP/start.log")"
+	if [ -n "$e" ]; then echo "$e"; return 1; fi
+	echo "ok"
+}
+
+# $1 Name, dann die GUT-Optionen
+check_gut() {
+	local name="$1" log rc bad=0; shift
+	log="$TMP/gut_${name// /_}.log"
+	step "Unit-Tests (GUT, $name)"
+	"$GODOT" --headless --path . -s addons/gut/gut_cmdln.gd "$@" -gexit >"$log" 2>&1
+	rc=$?
+	grep -E "^(Tests|Passing|Failing|Pending|Asserts|Time)|---- All tests passed|\[Failed\]|ERROR" "$log" | grep -v "gut_" | head -40
+	if [ $rc -ne 0 ]; then echo "GUT Exit-Code $rc"; bad=1; fi
+	# GUT überspringt Testskripte, die nicht laden, und endet trotzdem mit 0
+	if grep -qE "Parse Error|Failed to load script" "$log"; then echo "Testskript lädt nicht"; bad=1; fi
+	return $bad
+}
+
+# Host und Gast starten. $1 Name der Logs, $2 Port, $3 Stichwort, $4 Zusatz für den Host
+run_pair() {
+	local name="$1" port="$2" mark="$3" extra="$4" hp hrc crc e bad=0
+	"$GODOT" --headless --path . -- --host --port "$port" "--$(echo "$mark" | tr "A-Z" "a-z")" $extra >"$TMP/$name-host.log" 2>&1 &
+	hp=$!
+	sleep 1.5
+	"$GODOT" --headless --path . -- --join 127.0.0.1 --port "$port" "--$(echo "$mark" | tr "A-Z" "a-z")" >"$TMP/$name-client.log" 2>&1
+	crc=$?
+	wait $hp
+	hrc=$?
+	grep -h "$mark" "$TMP/$name-host.log" "$TMP/$name-client.log"
+	e="$(errors_in "$TMP/$name-host.log")$(errors_in "$TMP/$name-client.log")"
+	if [ -n "$e" ]; then echo "$e"; bad=1; fi
+	if [ $hrc -ne 0 ] || [ $crc -ne 0 ]; then echo "$name fehlgeschlagen (host=$hrc client=$crc)"; bad=1; fi
+	return $bad
+}
+
+check_smoke() {
+	step "Netzwerk-Smoke-Test (Port $PORT)"
+	run_pair Smoke "$PORT" SMOKE ""
+}
+
+check_flow() {
+	local line e bad=0
+	step "Ablauf-Test: Kiste, Tragen, Einbau, GPU, Seed-Runde (Port $((PORT + 1)))"
+	run_pair Ablauf-Test "$((PORT + 1))" AUTOTEST "--save $SAVE" || bad=1
+
+	step "Spielstand: Endstand des Ablauf-Tests laden"
+	grep -h "^SAVE" "$TMP/Ablauf-Test-host.log"
+	"$GODOT" --headless --path . --quit-after 300 -- --offline --load "$SAVE" >"$TMP/load.log" 2>&1
+	line="$(grep -h "SAVE geladen" "$TMP/load.log")"
+	echo "${line:-kein Spielstand geladen}"
+	e="$(errors_in "$TMP/load.log")"
+	if [ -n "$e" ]; then echo "$e"; bad=1; fi
+	# Der Ablauf-Test baut einen Server ein: Er muss nach dem Laden im Rack und im Pool stecken
+	if ! echo "$line" | grep -qE "[1-9][0-9]* Geräte im Rack, [1-9][0-9]* Server im Pool"; then
+		echo "Spielstand fehlerhaft geladen"; bad=1
+	fi
+	return $bad
+}
 
 step "Import"
 "$GODOT" --headless --path . --import >"$TMP/import.log" 2>&1
@@ -25,59 +112,36 @@ if grep -qE "Parse Error|Compile Error" "$TMP/import.log"; then
 	echo; echo "FEHLER GEFUNDEN (Skripte kompilieren nicht, Rest übersprungen)"; exit 1
 fi
 
-step "Headless-Start (Menü und Welt)"
-"$GODOT" --headless --path . --quit-after 240 >"$TMP/start.log" 2>&1
-"$GODOT" --headless --path . --quit-after 360 -- --offline >>"$TMP/start.log" 2>&1
-E="$(errors_in "$TMP/start.log")"
-if [ -n "$E" ]; then echo "$E"; FAIL=1; else echo "ok"; fi
-
-step "Unit-Tests (GUT)"
-"$GODOT" --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -ginclude_subdirs -gexit >"$TMP/gut.log" 2>&1
-GUT_RC=$?
-grep -E "^(Tests|Passing|Failing|Pending|Asserts|Time)|---- All tests passed|\[Failed\]|ERROR" "$TMP/gut.log" | grep -v "gut_" | head -40
-if [ $GUT_RC -ne 0 ]; then echo "GUT Exit-Code $GUT_RC"; FAIL=1; fi
-# GUT überspringt Testskripte, die nicht laden, und endet trotzdem mit 0
-if grep -qE "Parse Error|Failed to load script" "$TMP/gut.log"; then echo "Testskript lädt nicht"; FAIL=1; fi
-
-if [ "${1:-}" != "--quick" ]; then
-	PORT=$((25000 + RANDOM % 2000))
-	step "Netzwerk-Smoke-Test (Port $PORT)"
-	"$GODOT" --headless --path . -- --host --port $PORT --smoke >"$TMP/host.log" 2>&1 &
-	HP=$!
-	sleep 1.5
-	"$GODOT" --headless --path . -- --join 127.0.0.1 --port $PORT --smoke >"$TMP/client.log" 2>&1
-	CRC=$?
-	wait $HP
-	HRC=$?
-	grep -h "SMOKE" "$TMP/host.log" "$TMP/client.log"
-	E="$(errors_in "$TMP/host.log")$(errors_in "$TMP/client.log")"
-	if [ -n "$E" ]; then echo "$E"; FAIL=1; fi
-	if [ $HRC -ne 0 ] || [ $CRC -ne 0 ]; then echo "Smoke fehlgeschlagen (host=$HRC client=$CRC)"; FAIL=1; fi
-
-	PORT=$((PORT + 1))
-	step "Ablauf-Test: Kiste, Tragen, Einbau, GPU, Seed-Runde (Port $PORT)"
-	"$GODOT" --headless --path . -- --host --port $PORT --autotest --save _check >"$TMP/ahost.log" 2>&1 &
-	HP=$!
-	sleep 1.5
-	"$GODOT" --headless --path . -- --join 127.0.0.1 --port $PORT --autotest >"$TMP/aclient.log" 2>&1
-	CRC=$?
-	wait $HP
-	HRC=$?
-	grep -h "AUTOTEST" "$TMP/ahost.log" "$TMP/aclient.log"
-	E="$(errors_in "$TMP/ahost.log")$(errors_in "$TMP/aclient.log")"
-	if [ -n "$E" ]; then echo "$E"; FAIL=1; fi
-	if [ $HRC -ne 0 ] || [ $CRC -ne 0 ]; then echo "Ablauf-Test fehlgeschlagen (host=$HRC client=$CRC)"; FAIL=1; fi
-
-	step "Spielstand: Endstand des Ablauf-Tests laden"
-	grep -h "^SAVE" "$TMP/ahost.log"
-	"$GODOT" --headless --path . --quit-after 300 -- --offline --load _check >"$TMP/load.log" 2>&1
-	LINE="$(grep -h "SAVE geladen" "$TMP/load.log")"
-	echo "${LINE:-kein Spielstand geladen}"
-	E="$(errors_in "$TMP/load.log")"
-	if [ -n "$E" ]; then echo "$E"; FAIL=1; fi
-	# Der Ablauf-Test baut einen Server ein: Er muss nach dem Laden im Rack und im Pool stecken
-	if ! echo "$LINE" | grep -qE "[1-9][0-9]* Geräte im Rack, [1-9][0-9]* Server im Pool"; then
-		echo "Spielstand fehlerhaft geladen"; FAIL=1
+if [ $PARALLEL -eq 1 ]; then
+	PIDS=()
+	OUTS=()
+	spawn() { # $1 Ausgabedatei, dann die Prüfung
+		local out="$TMP/$1.out"; shift
+		"$@" >"$out" 2>&1 &
+		PIDS+=($!)
+		OUTS+=("$out")
+	}
+	spawn start check_start
+	# Unit-Tests je Ordner in einem eigenen Prozess (GUT liest ohne -ginclude_subdirs nur den Ordner selbst)
+	while IFS= read -r d; do
+		if ls "$d"/test_*.gd >/dev/null 2>&1; then
+			spawn "gut_$(basename "$d")" check_gut "$(basename "$d")" "-gdir=res://$d"
+		fi
+	done < <(find tests/unit -type d | sort)
+	if [ $QUICK -eq 0 ]; then
+		spawn smoke check_smoke
+		spawn flow check_flow
+	fi
+	for i in "${!PIDS[@]}"; do
+		wait "${PIDS[$i]}" || FAIL=1
+		cat "${OUTS[$i]}"
+	done
+else
+	check_start || FAIL=1
+	check_gut "alle" -gdir=res://tests/unit -ginclude_subdirs || FAIL=1
+	if [ $QUICK -eq 0 ]; then
+		check_smoke || FAIL=1
+		check_flow || FAIL=1
 	fi
 fi
 

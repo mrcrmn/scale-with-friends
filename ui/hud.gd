@@ -91,7 +91,7 @@ func _draw_hud() -> void:
 			c.draw_circle(mid, 3.5, Color(Palette.INK, 0.4))
 			c.draw_circle(mid, 2.5, Color(Palette.WHITE, 0.9))
 
-	# Hinweistext unter dem Fadenkreuz; im Kombi klein über der Hotbar, damit die Straße frei bleibt
+	# Hinweistext unter dem Fadenkreuz; im Van klein über der Hotbar, damit die Straße frei bleibt
 	if not in_game and blob.prompt != "":
 		if driving:
 			_pill(c, font, Vector2(size.x * 0.5, size.y - SLOT - 52.0), blob.prompt, 15, Color(Palette.WHITE, 0.78))
@@ -175,7 +175,7 @@ func _draw_status(c: Control, font: Font, size: Vector2) -> void:
 
 
 func _draw_speedo(c: Control, font: Font, size: Vector2) -> void:
-	var k: Kombi = blob.vehicle
+	var k: Van = blob.vehicle
 	var at := Vector2(size.x - 120, size.y - 110)
 	c.draw_circle(at, 70.0, Color(Palette.WHITE, 0.85))
 	c.draw_arc(at, 60.0, PI * 0.75, PI * 2.25, 40, Color(Palette.INK, 0.2), 8.0, true)

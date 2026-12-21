@@ -70,7 +70,7 @@ Die Werte sind Startwerte fürs Balancing.
 
 | Fahrzeug | Zweck | Ladekapazität | Freischaltung |
 | --- | --- | --- | --- |
-| Alter Kombi | Start, Einkauf beim Elektronikhändler | 1 Server oder 4 GPUs | Start |
+| Alter Van | Start, Einkauf beim Elektronikhändler | 1 Server oder 4 GPUs | Start |
 | Pickup | Racks und Kühlteile | 1 Rack, ungesichert | früh |
 | Transporter | Sammelabholung im Logistikzentrum | 4 Racks | Gewerbehalle |
 | Gabelstapler | Paletten auf dem Gelände bewegen | 1 Palette | Gewerbehalle |
@@ -222,7 +222,7 @@ Hardware wird nie automatisch platziert: Sie wird bestellt, geliefert oder abgeh
 | Bestellgröße | Lieferweg | Was die Spieler tun |
 | --- | --- | --- |
 | Kleinteile | Paketbote an die Haustür | Paket annehmen, ins Lager tragen |
-| Einzelne Server | Abholung beim Elektronikhändler | mit Kombi oder Pickup holen |
+| Einzelne Server | Abholung beim Elektronikhändler | mit Van oder Pickup holen |
 | Racks und Paletten | Spedition zum Logistikzentrum | mit Transporter oder Lkw abholen |
 | Trafos, Chiller, Generatoren | Schwertransport, Termin vereinbart | Gelände freimachen, Kran-Minigame beim Absetzen |
 
@@ -423,7 +423,7 @@ Ein verdeckter Wert „Fußabdruck“ wächst mit Stromverbrauch, Wasserentnahme
 
 Spielmechanisch:
 
-- **Akzeptanz** der Anwohner sinkt mit dem Fußabdruck. Bei niedriger Akzeptanz dauern Genehmigungen länger, Demos blockieren die Zufahrt (Kombi muss außen herum), Sabotage-Events wie gezogene Stecker oder Kartoffeln im Auspuff werden möglich.
+- **Akzeptanz** der Anwohner sinkt mit dem Fußabdruck. Bei niedriger Akzeptanz dauern Genehmigungen länger, Demos blockieren die Zufahrt (Van muss außen herum), Sabotage-Events wie gezogene Stecker oder Kartoffeln im Auspuff werden möglich.
 - **Gegenmittel** sind bewusst zynisch: Sponsoring des Sommerfests, Schallschutzwand mit aufgemalter Landschaft, „Community-Beirat“ aus einem einzigen Praktikanten-Blob, Gratis-Chatbot fürs Rathaus.
 - Echte Verbesserungen (Abwärme ins Freibad, Lüfter mit weniger Drehzahl, Wasser im Kreislauf) kosten mehr, senken den Fußabdruck aber dauerhaft und bringen eigene, positive Schlagzeilen.
 - Die Reaktionen sind zuerst Hintergrund-Deko (Schilder, Geräusche, Zeitung) und werden erst ab der Gewerbehalle spielwirksam, damit die Garagen-Phase leicht bleibt.
@@ -599,7 +599,7 @@ Geht das Geld aus und kein Investor springt ein, ist die Firma pleite. Die Grupp
 
 Der erste spielbare Meilenstein ist die komplette Garagen-Phase im Koop für zwei Spieler. Wenn das Bestellen, Abholen, Einbauen und Verteilen von Compute dort Spaß macht, trägt das Konzept auch die späteren Phasen.
 
-1. **Prototyp:** Blob mit First-Person-Steuerung und Ragdoll, Kombi zum Fahren, Garage, ein Rack, Inventar mit drei Werkzeugen, zwei Einbau-Minigames, P2P-Verbindung für zwei Spieler über ENet.
+1. **Prototyp:** Blob mit First-Person-Steuerung und Ragdoll, Van zum Fahren, Garage, ein Rack, Inventar mit drei Werkzeugen, zwei Einbau-Minigames, P2P-Verbindung für zwei Spieler über ENet.
    - Erfolgskriterium: Zwei Spieler holen einen Server ab, bauen ihn ein und lachen dabei mindestens einmal über einen Ragdoll-Unfall.
 2. **Vertical Slice:** Garagen-Phase komplett mit Bestell-Laptop, Lieferungen, einfacher Strom- und Kühlbilanz, einem Modell, Inferenz-Kunden, Pricing, ersten Mitarbeitern und Steam-Networking.
    - Erfolgskriterium: 60 Minuten Spielzeit bis zur Seed-Runde, ohne dass Tester nach dem nächsten Schritt fragen müssen.

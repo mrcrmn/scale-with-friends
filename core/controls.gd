@@ -10,6 +10,7 @@ const KEYS := {
 	"sprint": [KEY_SHIFT],
 	"interact": [KEY_E],
 	"drop": [KEY_F],
+	"inspect": [KEY_X],
 	"ragdoll": [KEY_G],
 	"camera": [KEY_V],
 	"pause": [KEY_ESCAPE],
@@ -58,7 +59,7 @@ static func ensure() -> void:
 	_pad_axis("move_left", JOY_AXIS_LEFT_X, -1.0)
 	_pad_axis("move_right", JOY_AXIS_LEFT_X, 1.0)
 	_pad_axis("use", JOY_AXIS_TRIGGER_RIGHT, 1.0)
-	# Fahrzeug-Aktionen legt Kombi.ensure_input_actions() an
+	# Fahrzeug-Aktionen legt Van.ensure_input_actions() an
 
 
 static func _pad(action: String, button: JoyButton) -> void:

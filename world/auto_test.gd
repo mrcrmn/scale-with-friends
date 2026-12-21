@@ -1,7 +1,7 @@
 class_name AutoTest
 extends Node
 ## --autotest: Der Meilenstein-Ablauf mit zwei Instanzen, ohne Eingaben.
-## Gast: öffnet die Serverkiste hinten im Kombi, zieht den Server heraus, trägt ihn in die Garage.
+## Gast: öffnet die Serverkiste hinten im Van, zieht den Server heraus, trägt ihn in die Garage.
 ## Host: holt sich vorher eine GPU, hebt den abgestellten Server auf, baut ihn ein, setzt die GPU ein.
 ## Beide laufen mit echter Bewegung (Bot-Laufwunsch), Tragen und Netzabgleich.
 ## Danach plumpst der Gast als Ragdoll um und steht wieder auf (Host sieht das über das Netz).
@@ -87,13 +87,13 @@ func _guest_step() -> void:
 		0:
 			if not world.sync.has_snapshot:
 				return
-			var crate := _find(&"kiste_server", world.kombi.cargo_transform(world.CARGO_CRATE).origin, 1.0)
+			var crate := _find(&"kiste_server", world.van.cargo_transform(world.CARGO_CRATE).origin, 1.0)
 			if crate == null:
-				_finish(false, "keine Serverkiste im Kombi")
+				_finish(false, "keine Serverkiste im Van")
 				return
 			_crate_pos = crate.global_position
 			# hinter das offene Heck
-			var rear: Vector3 = world.kombi.global_transform * Vector3(0, 0, KombiBody.LENGTH * 0.5 + 0.75)
+			var rear: Vector3 = world.van.global_transform * Vector3(0, 0, VanBody.LENGTH * 0.5 + 0.75)
 			_go([Vector3(0.6, 0, 3.4), Vector3(0.0, 0, 5.2), Vector3(rear.x, 0, rear.z)])
 			_step = 1
 		1:
@@ -131,7 +131,7 @@ func _guest_step() -> void:
 			_back_t -= get_physics_process_delta_time()
 			blob.bot_wish = Basis(Vector3.UP, blob.look_yaw) * Vector3.BACK * 0.7
 			if _back_t <= 0.0:
-				log_line("Gast: Server aus dem Kombi gezogen, liegt bei %s" % _v(_server.global_position))
+				log_line("Gast: Server aus dem Van gezogen, liegt bei %s" % _v(_server.global_position))
 				blob.bot_wish = Vector3.ZERO
 				_go(GARAGE_WAYPOINTS)
 				_step = 5

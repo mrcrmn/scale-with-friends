@@ -514,7 +514,7 @@ class MenuBackdrop extends Control:
 		draw_rect(Rect2(1090, 380, 46, 40), UiKit.BUTTER_BG)
 		draw_line(Vector2(1113, 380), Vector2(1113, 420), Color("33365c"), 3.0)
 		draw_rect(Rect2(1090, 380, 46, 40), UiKit.INK, false, 3.0)
-		# Kombi vor der Garage
+		# Van vor der Garage
 		_draw_car(Vector2(600, 560))
 		# Blobs im Torlicht, einer in der gewählten Farbe
 		_draw_blob(Vector2(830, 560), 54, player_color, 0.0)
