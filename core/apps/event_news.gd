@@ -1,0 +1,334 @@
+class_name EventNews
+extends RefCounted
+## Texte zu den Ereignissen der Simulation: macht aus einem Ereignis eine Push-Meldung fürs
+## Telefon und, wo jemand schreibt, eine Chat-Nachricht. Schlagzeilen der Konkurrenz: RivalNews.
+
+## Je Fußabdruck-Stufe beim Anstieg: [Schlagzeile, Text mit %s = Standort, Nachricht der Nachbarin]
+const NEIGHBOR_UP := [
+	[],
+	["Startup in a garage, neighbors \"curious\"",
+		"A friendly note is taped next to the door of %s. It mentions \"the humming\" three times.",
+		"Hello! Just wondering what the humming is. My cat hasn't slept since Tuesday. Warm regards, Doris"],
+	["\"My kid dreams in 50 Hz\"",
+		"Neighbors put up signs near %s. Acceptance is dropping.",
+		"Doris again. The street has a group chat now. You are the only topic."],
+	["Residents protest outside %s",
+		"A small crowd with homemade signs. They brought a thermos. They plan to stay.",
+		"We're outside. Bring earplugs or come talk. We have tea. Doris"],
+]
+
+var feed: PhoneFeed
+var e: Dictionary      ## das Ereignis
+var t: float           ## wann es passiert ist (Spielstunden)
+
+
+func _init(target: PhoneFeed, event: Dictionary) -> void:
+	feed = target
+	e = event
+	t = float(e.get("t", 0.0))
+
+
+## Die Meldung; leer, wenn das Ereignis keine wert ist.
+func write() -> Dictionary:
+	match e.get("type", &""):
+		&"breaker_tripped":
+			if _flag("blackout"):
+				return {}  # die Meldung blackout fasst alle Standorte zusammen
+			var c := int(e.get("circuit", -1))
+			var what := _t("Main breaker") if c < 0 else _t("Circuit %d") % (c + 1)
+			if _away():
+				return _alert(PhoneFeed.STATUS, _t("Breaker tripped: %s") % _t(_str("site_name")),
+					_t("%s is out. Reset it at the fuse box there.") % what)
+			return _alert(PhoneFeed.STATUS, _t("Breaker tripped"), _t("%s is out. Reset it at the fuse box.") % what)
+		&"overheat":
+			var temp := Fmt.temp(float(e.get("temp", 0.0)))
+			if _away():
+				return _alert(PhoneFeed.STATUS, _t("Overheating: %s") % _t(_str("site_name")),
+					_t("%s inside. GPUs are throttling. Open the door there or add cooling.") % temp)
+			return _alert(PhoneFeed.STATUS, _t("Server room overheating"),
+				_t("%s inside. GPUs are throttling. Open the door or add cooling.") % temp)
+		&"site_available":
+			var name := _t(_str("name"))
+			feed.message(PhoneFeed.REALTOR, _t("Realtor"), t,
+				_t("Congrats on the funding! %s just opened up: %s a month, %s deposit. More power, more racks, still no windows. Keys are waiting.")
+				% [name, _money("rent_month"), _money("deposit")])
+			return _info(PhoneFeed.SITES, _t("%s for rent") % name, _t("Open Property on the laptop to sign."), true, PhoneFeed.REALTOR)
+		&"site_rented":
+			return _good(PhoneFeed.SITES, _t("%s is yours") % _t(_str("name")),
+				_t("The door is unlocked. Drive your servers over or buy new ones for it."))
+		&"cooled_down":
+			return _good(PhoneFeed.STATUS, _t("Temperature back to normal"), _t("GPUs run at full speed again."), false)
+		&"gpu_failed":
+			return _alert(PhoneFeed.STATUS, _t("GPU failure"), _t("A GPU stopped working. Swap it out in the rack."))
+		&"overdrawn":
+			return _warn(PhoneFeed.BANK, _t("Account overdrawn"), _t("You are running on credit now. Interest applies."))
+		&"order_placed":
+			var o: Dictionary = e.get("order", {})
+			var free := float(o.get("total", 1.0)) <= 0.0
+			return _info(PhoneFeed.DELIVERIES, _t("Replacement on its way") if free else _t("Order placed"), _order_title(o), false)
+		&"order_delayed":
+			var o: Dictionary = e.get("order", {})
+			feed.message(PhoneFeed.SUPPLIER, _t("Delivery"), t, _t("Sorry! Your order \"%s\" is delayed by about %s. We apologise for any inconvenience.")
+				% [_order_title(o), _duration("delay_h", o)])
+			return _warn(PhoneFeed.DELIVERIES, _t("Delivery delayed"), _t("%s is running late.") % _order_title(o))
+		&"order_arrived":
+			var o: Dictionary = e.get("order", {})
+			if o.get("kind", &"paket") == &"abholung":
+				return _good(PhoneFeed.DELIVERIES, _t("Ready for pickup"),
+					_t("%s is waiting at %s. Take the car.") % [_order_title(o), o.get("shop", "")])
+			return _good(PhoneFeed.DELIVERIES, _t("Package at the door"), _t("%s just arrived.") % _order_title(o))
+		&"training_started":
+			var tname := _str("name")
+			return _info(PhoneFeed.COMPUTE, _t("Training started: %s") % tname if tname != "" else _t("Training started"),
+				_t("Give it training compute to make progress."), false)
+		&"checkpoint":
+			var p := _int("percent")
+			var body := _t("Checkpoint quality %d.") % _int("quality")
+			if p >= 50:
+				body += " " + _t("Ready to release.")
+			return _note(PhoneFeed.COMPUTE, _t("Training at %d%%") % p, body, PhoneFeed.GOOD if p >= 50 else PhoneFeed.INFO, p >= 50)
+		&"training_done":
+			return _good(PhoneFeed.COMPUTE, _t("Training finished"),
+				_t("Final quality %d. Release it from the Compute app.") % _int("quality"))
+		&"model_released":
+			var first := _flag("first")
+			var mname := _str("name")
+			var title := _t("Your model is live!")
+			if not first:
+				title = (_t("%s is live: new generation!") if _flag("major") else _t("%s is live")) % mname
+			var company := _str("company")
+			if first and company != "" and mname != "":
+				# Die erste Veröffentlichung schafft es sogar in die Lokalzeitung
+				feed.add(_info(PhoneFeed.NEWS, _paper() + _t("%s releases %s from a garage") % [company, mname],
+					_t("\"We are basically a frontier lab now,\" says the founder, standing next to a lawnmower."), false))
+			return _good(PhoneFeed.PRICING, title,
+				_t("Quality %d. Watch users and set your prices.") % _int("quality"))
+		&"rebrand":
+			return _info(PhoneFeed.NEWS, _paper() + _t("%s is now %s") % [_str("old"), _str("name")],
+				_t("New name, new colors, same garage. Signs and van are already repainted."), false)
+		&"training_rollback":
+			var why := _t("A GPU failed") if e.get("reason", &"") == &"gpu" else _t("The power went out")
+			var body := _t("%s. Training rolled back to the last save at %s.") % [why, _percent("saved")]
+			if _flag("evaluation"):
+				body = _t("%s. The evaluation has to start over.") % why
+			return _warn(PhoneFeed.COMPUTE, _t("Progress lost: %s") % _percent("lost"), body)
+		&"evaluation_started":
+			return _info(PhoneFeed.COMPUTE, _t("Evaluation started"), _t("Training pauses while the checkpoint is tested."), false)
+		&"evaluation_done":
+			if _flag("found"):
+				return _warn(PhoneFeed.COMPUTE, _t("Evaluation found a flaw"), _t("Patched before release. Small quality cost."))
+			return _good(PhoneFeed.COMPUTE, _t("Evaluation passed"), _t("No flaws found. Safe to release."))
+		&"release_scandal":
+			var sname := _str("name")
+			feed.message(PhoneFeed.REPORTER, _t("Press"), t, _t("Hi, we're running a story on %s confidently calling the moon a cheese wheel. Any comment before we publish?") % sname)
+			return _alert(PhoneFeed.PRICING, _t("Scandal: %s misbehaves") % sname,
+				_t("An untested flaw went live. Users are leaving and trust is down for a while."))
+		&"research_done":
+			return _good(PhoneFeed.RESEARCH, _t("Research done: %s") % _str("name"),
+				_t("Pick the next topic in the Research app."))
+		&"candidate_available":
+			var c: Dictionary = e.get("candidate", {})
+			var name := String(c.get("name", "?"))
+			var hello := _t("Hey! Heard you're building an AI startup in a garage. I'd love to join. Salary: %s a month.")
+			if _flag("conference"):
+				hello = _t("Hi! We met at the Neural Nonsense Summit, the one with the tote bags. I'd love to join. Salary: %s a month.")
+			feed.message(name, _t("Candidate"), t, hello % _money("salary", c))
+			return _info(PhoneFeed.TEAM, _t("%s wants to join") % name, _t("Check the Team app."), true, name)
+		&"hired":
+			return _good(PhoneFeed.TEAM, _t("%s joined the team") % _str("name"), _t("Research gets faster."), false)
+		&"seed_offer":
+			return _offer(_t("Love the traction! %s offers %s for %s of the company. Conditions:"), _t("Seed round offer: %s"))
+		&"series_a_offer":
+			return _offer(_t("Ten paying companies in a garage-born startup? We're in. %s offers %s for %s of the company. Terms:"),
+				_t("Series A offer: %s"))
+		&"series_a_closed":
+			return _good(PhoneFeed.BANK, _t("Series A closed"),
+				_t("%s landed in your account. Time to think about a real data centre.") % _money("amount"))
+		&"lead_new":
+			var l: Dictionary = e.get("lead", {})
+			return _info(PhoneFeed.CLIENTS, _t("%s wants a contract") % _str("company", l),
+				_t("%d CE for %s a month. Answer in the Clients app.") % [_int("ce", l), _money("price", l)]
+				+ ("" if bool(e.get("fits", true)) else " " + _t("They want a better model, though.")))
+		&"lead_expired":
+			return _info(PhoneFeed.CLIENTS, _t("%s went elsewhere") % _str("company"),
+				_t("Nobody answered their request."), false)
+		&"contract_signed":
+			return _good(PhoneFeed.CLIENTS, _t("Contract with %s") % _str("company"),
+				_t("%s a month. %d CE are now reserved for them.") % [_money("price"), _int("ce")], false)
+		&"sla_breach":
+			return _warn(PhoneFeed.CLIENTS, _t("SLA missed: %s") % _str("company"),
+				_t("Uptime %s instead of %s. Credit: %s. Strike %d of %d.") % [_percent("uptime"),
+					_percent("sla"), _money("credit"), int(e.get("strikes", 1)), int(e.get("max", 3))])
+		&"contract_lost":
+			return _alert(PhoneFeed.CLIENTS, _t("%s cancelled") % _str("company"),
+				_t("Three missed SLAs were enough. %s a month less.") % _money("mrr"))
+		&"seed_closed":
+			return _good(PhoneFeed.BANK, _t("Seed round closed"),
+				_t("%s landed in your account.") % _money("amount"))
+		&"event_started":
+			return _event_started()
+		&"event_ended":
+			if _str("end_text") == "":
+				return {}
+			return _good(StringName(e.get("app", PhoneFeed.NEWS)), _t("Over: %s") % _t(_str("name")),
+				_t(String(e.end_text)), false)
+		&"neighbors":
+			var stage := clampi(_int("stage"), 0, NEIGHBOR_UP.size() - 1)
+			var site_name := _t(_str("site_name"))
+			if bool(e.get("up", true)) and stage > 0:
+				var up: Array = NEIGHBOR_UP[stage]
+				if bool(e.get("main", true)):
+					feed.message(PhoneFeed.NEIGHBOR, _t("Neighbor"), t, _t(up[2]))
+				return _note(PhoneFeed.NEWS, _paper() + _fill(_t(up[0]), site_name),
+					_fill(_t(up[1]), site_name), [PhoneFeed.INFO, PhoneFeed.INFO, PhoneFeed.WARN, PhoneFeed.ALERT][stage])
+			if stage == 0:
+				return _good(PhoneFeed.NEWS, _paper() + _t("Quiet returns"),
+					_t("The signs near %s are gone. Someone even waved.") % site_name, false)
+			return _good(PhoneFeed.NEWS, _paper() + _t("Neighbors \"cautiously calmer\""),
+				_t("Things settle down a little around %s. The signs stay, for now.") % site_name, false)
+		&"street_party":
+			if bool(e.get("main", true)):
+				feed.message(PhoneFeed.NEIGHBOR, _t("Neighbor"), t, _t("Lovely party! The bouncy castle was a nice touch. The humming is still there, though."))
+			return _good(PhoneFeed.NEWS, _paper() + _t("Local tech firm sponsors street party"),
+				_t("Free sausages, a bouncy castle and a speech about \"community\". Cost: %s. The goodwill lasts a few days.")
+				% _money("cost"))
+		&"blackout":
+			var hit: Array = e.get("sites", [])
+			if hit.is_empty():
+				return _good(PhoneFeed.STATUS, _t("Grid outage, no harm done"),
+					_t("The town lost power for a moment, but your backup power kept everything running."))
+			var names := ", ".join(hit.map(func(x: Variant) -> String: return _t(String(x))))
+			var body := _t("A digger found a power cable the hard way. Main breaker out at: %s. Reset it at the breaker box.") % names
+			if _int("saved") > 0:
+				body += " " + _t("Sites with backup power kept running.")
+			return _alert(PhoneFeed.STATUS, _t("Grid outage"), body)
+		&"press_fallout":
+			feed.message(PhoneFeed.REPORTER, _t("Press"), t, _t("Hi, we're running a story on your service falling over again. Any comment? No? Great, that's the headline."))
+			return _alert(PhoneFeed.BANK, _t("Outage in the press"),
+				_t("Customer credits: %s. About %d users left after the article.") % [_money("credits"),
+				_int("users")])
+		&"staff_poached":
+			var rival := _str("rival")
+			return _alert(PhoneFeed.TEAM, _t("%s left the team") % _str("name"),
+				(_t("%s offered more money and a nap pod. Motivated people stay.") % rival) if rival != ""
+				else _t("A rival offered more money and a nap pod. Motivated people stay."))
+		&"poach_failed":
+			return _good(PhoneFeed.TEAM, _t("%s stays") % _str("name"),
+				_t("Turned down a recruiter with a very large signing bonus. Motivation is up a little."), false)
+		&"investor_result":
+			if _flag("ok"):
+				return _good(PhoneFeed.BANK, _t("The investor is impressed"),
+					_t("%s grant landed in your account.") % _money("amount"))
+			var reason := _t("No compute was running during the visit.")
+			match StringName(e.get("why", &"")):
+				&"hot":
+					reason = _t("The racks were overheating during the visit.")
+				&"dark":
+					reason = _t("A main breaker was out during the visit.")
+				&"slow":
+					reason = _t("The service was too slow during the visit.")
+			return _warn(PhoneFeed.STATUS, _t("The investor left without a cheque"), reason)
+	return {}
+
+
+## Ereignis beginnt: Schlagzeile in der passenden App. Sofortige Ereignisse mit eigener
+## Folgemeldung (Netzausfall, Presse, Abwerben) melden sich erst mit ihrem Ergebnis.
+func _event_started() -> Dictionary:
+	var fx: Dictionary = e.get("effects", {})
+	if fx.has(&"blackout") or fx.has(&"credits_days") or fx.has(&"churn") or fx.has(&"poach"):
+		return {}
+	var level := PhoneFeed.WARN
+	if fx.has(&"demand"):
+		level = PhoneFeed.GOOD
+	elif fx.has(&"recruit") or fx.has(&"grant"):
+		level = PhoneFeed.INFO
+	return _note(StringName(e.get("app", PhoneFeed.NEWS)), _t(_str("name")), _t(_str("desc")), level)
+
+
+## Ereignis aus einem anderen Standort als der Garage?
+func _away() -> bool:
+	return StringName(e.get("site", &"garage")) != &"garage" and _str("site_name") != ""
+
+
+func _order_title(o: Dictionary) -> String:
+	var qty := int(o.get("qty", 1))
+	return "%d× %s" % [qty, o.get("name", "")] if qty > 1 else _str("name", o)
+
+
+## Angebot eines Investors: der Brief mit den Bedingungen als Chat-Nachricht, dazu die Meldung.
+func _offer(letter: String, headline: String) -> Dictionary:
+	var o: Dictionary = e.get("offer", {})
+	var who := String(o.get("investor", "Investor"))
+	var amount := Fmt.money_short(float(o.get("amount", 0.0)))
+	var lines := PackedStringArray([letter % [_str("fund", o), amount, _percent("equity", o)]])
+	for c in o.get("conditions", []):
+		lines.append("• " + _t(String(c)))
+	feed.message(who, _str("fund", o), t, "\n".join(lines))
+	return _alert(PhoneFeed.MESSAGES, _t("Message from %s") % who, headline % amount, true, who)
+
+
+# --- Meldungen je Dringlichkeit ---
+
+func _note(app: StringName, title: String, body: String, level: StringName, buzz := true, thread := "") -> Dictionary:
+	return {"t": t, "app": app, "title": title, "body": body, "level": level, "buzz": buzz, "read": false, "thread": thread}
+
+
+func _info(app: StringName, title: String, body: String, buzz := true, thread := "") -> Dictionary:
+	return _note(app, title, body, PhoneFeed.INFO, buzz, thread)
+
+
+func _good(app: StringName, title: String, body: String, buzz := true) -> Dictionary:
+	return _note(app, title, body, PhoneFeed.GOOD, buzz)
+
+
+func _warn(app: StringName, title: String, body: String, buzz := true) -> Dictionary:
+	return _note(app, title, body, PhoneFeed.WARN, buzz)
+
+
+func _alert(app: StringName, title: String, body: String, buzz := true, thread := "") -> Dictionary:
+	return _note(app, title, body, PhoneFeed.ALERT, buzz, thread)
+
+
+# --- Felder des Ereignisses als Text (d: Unterverzeichnis wie order oder lead) ---
+
+static func _t(key: String) -> String:
+	return Fmt.t(key)
+
+
+## Vorspann für Schlagzeilen aus der Nachbarschaft
+static func _paper() -> String:
+	return _t(PhoneFeed.LOCAL_PAPER) + ": "
+
+
+## Setzt den Standort ein, wenn der Text einen Platzhalter hat.
+static func _fill(text: String, site_name: String) -> String:
+	return text % site_name if text.contains("%s") else text
+
+
+## Eine der Text-Varianten, gewählt von der Simulation
+func _variant(options: Array) -> Variant:
+	return options[clampi(_int("variant"), 0, options.size() - 1)]
+
+
+func _flag(key: String) -> bool:
+	return bool(e.get(key, false))
+
+
+func _str(key: String, d := e) -> String:
+	return String(d.get(key, ""))
+
+
+func _int(key: String, d := e) -> int:
+	return roundi(float(d.get(key, 0)))
+
+
+func _money(key: String, d := e) -> String:
+	return Fmt.money(float(d.get(key, 0.0)))
+
+
+func _percent(key: String, d := e) -> String:
+	return Fmt.percent(float(d.get(key, 0.0)))
+
+
+func _duration(key: String, d := e) -> String:
+	return Fmt.duration(float(d.get(key, 0.0)))

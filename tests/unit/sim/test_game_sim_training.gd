@@ -6,17 +6,11 @@ const Fixture := preload("res://tests/unit/sim/sim_fixture.gd")
 
 ## Server mit GPU, Tor offen, Training läuft (ohne Zufallsausfälle)
 func _sim() -> GameSim:
-	var s := GameSim.new(Fixture.config())
-	s.add_server(1, &"server_racklord_2u", 0)
-	s.add_gpu(2, 1, &"gpu_verdia", 80.0)
+	var s := Fixture.with_server(GameSim.new(Fixture.config()))
 	s.pool.gpus[2].failure_rate = 0.0
 	s.set_door(true)
 	s.set_allocation(0.0, 1.0, 0.0)
 	return s
-
-
-func _types(s: GameSim) -> Array:
-	return s.take_events().map(func(e: Dictionary) -> StringName: return e.type)
 
 
 func _event(s: GameSim, type: StringName) -> Dictionary:
@@ -77,7 +71,7 @@ func test_ohne_training_kein_rollback() -> void:
 	s.step(1.0)
 	s.pool.gpus[2].failure_rate = 1.0e9
 	s.step(0.05)
-	assert_does_not_have(_types(s), &"training_rollback")
+	assert_does_not_have(Fixture.types(s.take_events()), &"training_rollback")
 
 
 func test_ausreisser_werden_gewuerfelt_und_sicherheit_hilft() -> void:
@@ -109,7 +103,7 @@ func test_release_mit_ausreisser_gibt_skandal() -> void:
 	assert_true(r.scandal)
 	assert_almost_eq(s.market.quality, raw - 5.0 + s.release_bonus(), 0.01)
 	assert_gt(s.market.scandal_h, 0.0)
-	assert_has(_types(s), &"release_scandal")
+	assert_has(Fixture.types(s.take_events()), &"release_scandal")
 	var conv := s.market.conversion()
 	s.market.scandal_h = 0.0
 	assert_lt(conv, s.market.conversion(), "während des Skandals schließt kaum jemand ab")

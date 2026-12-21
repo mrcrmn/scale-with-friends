@@ -23,6 +23,8 @@ const REFUSALS := 4
 const PAUSES := 2
 const POSTS := 3
 const SCANDALS := 4
+## Zähler dazu im Zustand eines Labs (−1 = noch keine gezeigt)
+const COUNTERS: Array[String] = ["teaser", "drama", "quip", "post", "scandal"]
 ## safety: Seiten der System Card beim ersten Release, Wachstum je Version
 const CARD_PAGES := 120.0
 const CARD_GROWTH := 1.35
@@ -70,12 +72,9 @@ func _init(configs: Array = [], seed := 1) -> void:
 			r.next_h = maxf(float(r.get("announce_every_h", 0.0)), 1.0) * 0.5
 		r.promised = 0.0
 		r.react_h = -1.0
-		r.teaser = -1
-		r.drama = -1
 		r.delayed = 0
-		r.quip = -1
-		r.post = -1
-		r.scandal = -1
+		for counter: String in COUNTERS:
+			r[counter] = -1
 		rivals.append(r)
 	if not rivals.is_empty():
 		base_quality = frontier()
@@ -135,6 +134,11 @@ static func model_label(r: Dictionary, version := -1) -> String:
 	return "%s %d" % [r.get("model_name", ""), int(r.version) if version < 0 else version]
 
 
+## Name des Modells, an dem das Lab gerade arbeitet
+static func next_label(r: Dictionary) -> String:
+	return model_label(r, int(r.version) + 1)
+
+
 # --- Takt ------------------------------------------------------------------------------
 
 ## Rückt die Konkurrenten auf Spielzeit now vor. Gibt Ereignisse zurück:
@@ -166,16 +170,33 @@ func _event(r: Dictionary, type: StringName, extra := {}) -> Dictionary:
 	return e
 
 
+## Nächste Textvariante eines Zählers (teaser, drama, quip …), reihum
+static func _turn(r: Dictionary, counter: String, variants: int) -> int:
+	r[counter] = (int(r[counter]) + 1) % variants
+	return r[counter]
+
+
+## Neue Version mit dem üblichen Qualitätssprung
+func _next_version(r: Dictionary) -> void:
+	r.quality = float(r.quality) + rng.randf_range(float(r.gain_min), float(r.gain_max))
+	r.version = int(r.version) + 1
+
+
+## Liefert das angekündigte Modell, sobald es fällig ist (Platzhirsch und Milliardärs-Lab).
+func _deliver_promised(r: Dictionary, now: float, out: Array[Dictionary]) -> void:
+	if float(r.deliver_h) < 0.0 or now < float(r.deliver_h):
+		return
+	var promised := float(r.promised)
+	_next_version(r)
+	r.promised = 0.0
+	r.deliver_h = -1.0
+	_recover(r)
+	out.append(_released(r, {"promised": promised}))
+
+
 ## Platzhirsch: kündigt an, teasert, liefert später und meist weniger als versprochen.
 func _step_hype(r: Dictionary, now: float, out: Array[Dictionary]) -> void:
-	if float(r.deliver_h) >= 0.0 and now >= float(r.deliver_h):
-		var promised := float(r.promised)
-		r.quality = float(r.quality) + rng.randf_range(float(r.gain_min), float(r.gain_max))
-		r.version = int(r.version) + 1
-		r.promised = 0.0
-		r.deliver_h = -1.0
-		_recover(r)
-		out.append(_released(r, {"promised": promised}))
+	_deliver_promised(r, now, out)
 	if now < float(r.next_h):
 		return
 	r.next_h = now + maxf(float(r.get("announce_every_h", 0.0)), 1.0)
@@ -183,17 +204,15 @@ func _step_hype(r: Dictionary, now: float, out: Array[Dictionary]) -> void:
 		r.promised = float(r.quality) + float(r.get("promise", 0.0))
 		r.deliver_h = now + maxf(float(r.release_every_h) + _jitter(r), 1.0)
 		r.delayed = 0
-		out.append(_event(r, &"rival_announced", {"model": model_label(r, int(r.version) + 1), "promised": r.promised}))
+		out.append(_event(r, &"rival_announced", {"model": next_label(r), "promised": r.promised}))
 	elif int(r.delayed) == 0 and rng.randf() < float(r.get("drama_chance", 0.0)):
 		var delay := float(r.get("drama_delay_h", 24.0))
 		r.deliver_h = float(r.deliver_h) + delay
 		r.delayed = 1
-		r.drama = (int(r.drama) + 1) % DRAMAS
-		out.append(_event(r, &"rival_drama", {"model": model_label(r, int(r.version) + 1), "delay_h": delay,
-			"variant": r.drama}))
+		out.append(_event(r, &"rival_drama", {"model": next_label(r), "delay_h": delay,
+			"variant": _turn(r, "drama", DRAMAS)}))
 	else:
-		r.teaser = (int(r.teaser) + 1) % TEASERS
-		out.append(_event(r, &"rival_hype", {"model": model_label(r, int(r.version) + 1), "variant": r.teaser}))
+		out.append(_event(r, &"rival_hype", {"model": next_label(r), "variant": _turn(r, "teaser", TEASERS)}))
 
 
 ## Billiganbieter: still, dann ein Überraschungs-Release nahe der Spitze zu Kampfpreisen.
@@ -220,12 +239,10 @@ func _step_safety(r: Dictionary, now: float, out: Array[Dictionary]) -> void:
 			var delay := float(r.get("drama_delay_h", 24.0))
 			r.deliver_h = now + delay
 			r.delayed = 1
-			r.drama = (int(r.drama) + 1) % PAUSES
-			out.append(_event(r, &"rival_safety_pause", {"model": model_label(r, int(r.version) + 1),
-				"delay_h": delay, "variant": r.drama}))
+			out.append(_event(r, &"rival_safety_pause", {"model": next_label(r),
+				"delay_h": delay, "variant": _turn(r, "drama", PAUSES)}))
 		else:
-			r.quality = float(r.quality) + rng.randf_range(float(r.gain_min), float(r.gain_max))
-			r.version = int(r.version) + 1
+			_next_version(r)
 			r.delayed = 0
 			r.deliver_h = now + maxf(float(r.release_every_h) + _jitter(r), 1.0)
 			_recover(r)
@@ -233,38 +250,28 @@ func _step_safety(r: Dictionary, now: float, out: Array[Dictionary]) -> void:
 			out.append(_released(r, {"pages": roundi(CARD_PAGES * pow(CARD_GROWTH, maxf(n, 0.0)))}))
 	if now >= float(r.next_h):
 		r.next_h = now + maxf(float(r.get("announce_every_h", 0.0)), 1.0)
-		r.quip = (int(r.quip) + 1) % REFUSALS
-		out.append(_event(r, &"rival_refusal", {"variant": r.quip}))
+		out.append(_event(r, &"rival_refusal", {"variant": _turn(r, "quip", REFUSALS)}))
 
 
 ## Milliardärs-Lab: Ankündigung per Kurznachricht, Lieferung irgendwann, Skandale zwischendurch.
 func _step_edgy(r: Dictionary, now: float, out: Array[Dictionary]) -> void:
-	if float(r.deliver_h) >= 0.0 and now >= float(r.deliver_h):
-		var promised := float(r.promised)
-		r.quality = float(r.quality) + rng.randf_range(float(r.gain_min), float(r.gain_max))
-		r.version = int(r.version) + 1
-		r.promised = 0.0
-		r.deliver_h = -1.0
-		_recover(r)
-		out.append(_released(r, {"promised": promised}))
+	_deliver_promised(r, now, out)
 	if now < float(r.next_h):
 		return
 	r.next_h = now + maxf(float(r.get("announce_every_h", 0.0)), 1.0)
 	var fresh := float(r.deliver_h) < 0.0
 	if not fresh and rng.randf() < float(r.get("drama_chance", 0.0)):
-		r.scandal = (int(r.scandal) + 1) % SCANDALS
 		r.brand = float(r.brand) * (1.0 - float(r.get("brand_loss", 0.0)))
 		for o: Dictionary in rivals:
 			if o.strategy == SAFETY:
 				o.brand = minf(1.0, float(o.brand) + float(o.get("brand_gain", 0.0)))
-		out.append(_event(r, &"rival_scandal", {"variant": r.scandal}))
+		out.append(_event(r, &"rival_scandal", {"variant": _turn(r, "scandal", SCANDALS)}))
 		return
 	if fresh:
 		r.promised = float(r.quality) + float(r.get("promise", 0.0))
 		r.deliver_h = now + maxf(float(r.release_every_h) * rng.randf_range(EDGY_DUE_MIN, EDGY_DUE_MAX), 1.0)
-	r.post = (int(r.post) + 1) % POSTS
-	out.append(_event(r, &"rival_post", {"model": model_label(r, int(r.version) + 1), "promised": r.promised,
-		"variant": r.post, "fresh": fresh}))
+	out.append(_event(r, &"rival_post", {"model": next_label(r), "promised": r.promised,
+		"variant": _turn(r, "post", POSTS), "fresh": fresh}))
 
 
 ## Nach einem Release erholen sich gesenkte Preise und verlorene Bekanntheit zur Hälfte.
@@ -316,7 +323,7 @@ func public(player: Dictionary) -> Dictionary:
 		total += a
 		rows.append({"id": r.id, "name": String(r.get("display_name", "")), "strategy": r.strategy,
 			"model": model_label(r), "quality": float(r.quality), "sub": float(r.sub), "api": float(r.api),
-			"appeal": a, "announced": model_label(r, int(r.version) + 1) if float(r.promised) > 0.0 else "",
+			"appeal": a, "announced": next_label(r) if float(r.promised) > 0.0 else "",
 			"promised": float(r.promised)})
 	var mine := 0.0
 	if bool(player.get("released", false)):
@@ -353,6 +360,6 @@ func load_dict(d: Dictionary) -> void:
 		var s: Dictionary = saved.get(String(r.id), {})
 		for k: String in SAVED:
 			if s.has(k):
-				r[k] = int(s[k]) if k in ["version", "teaser", "drama", "delayed", "quip", "post", "scandal"] else float(s[k])
+				r[k] = int(s[k]) if k in COUNTERS or k in ["version", "delayed"] else float(s[k])
 	if d.has("rng_state"):
 		rng.state = int(String(d.rng_state))

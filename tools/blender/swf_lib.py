@@ -42,10 +42,55 @@ PREVIEW = {
     "plate": (0.984, 0.973, 0.949),
     # --- Technik und Gegenstände
     "card": (0.851, 0.706, 0.561), "tape": (0.949, 0.82, 0.478),
+    "tint": (0.62, 0.68, 0.80), "tint_dark": (0.50, 0.55, 0.67), "tint_light": (0.78, 0.83, 0.90),
+    "pcb": (0.455, 0.776, 0.616), "bezel": (0.604, 0.651, 0.78), "zone": (1.0, 0.886, 0.604),
+    "rack_dark": (0.218, 0.23, 0.31), "enclosure": (0.875, 0.89, 0.91),
     # --- Gebäude und Einrichtung
     "cream": (0.953, 0.89, 0.78), "concrete": (0.851, 0.824, 0.773),
+    "wall": (0.937, 0.894, 0.839), "wainscot": (0.757, 0.835, 0.784), "ceiling": (0.965, 0.937, 0.902),
+    "floor": (0.812, 0.784, 0.741), "stain": (0.714, 0.690, 0.652), "roof": (0.91, 0.647, 0.596),
+    "window": (1.0, 0.902, 0.659), "lamp": (1.0, 0.957, 0.839), "timber": (0.72, 0.561, 0.4),
+    "peg": (0.788, 0.839, 0.91), "gate": (0.91, 0.929, 0.949), "groove": (0.69, 0.737, 0.792),
+    "shop": (0.78, 0.722, 0.918), "pcb": (0.455, 0.776, 0.616), "silver": (0.851, 0.859, 0.902), "pewter": (0.765, 0.776, 0.831),
+    "sheet": (0.835, 0.867, 0.894), "sheetfloor": (0.765, 0.776, 0.784), "yellow": (1.0, 0.878, 0.4), "red": (1.0, 0.482, 0.482),
+    "asphalt": (0.639, 0.631, 0.722), "mirror": (0.839, 0.925, 0.969), "note": (1.0, 0.941, 0.478),
+    "blush": (1.0, 0.702, 0.78), "mint": (0.722, 0.941, 0.784),
+    # Bausatz: Name ohne „swf_“, Farben im Spiel aus world/kit.gd
+    "kit_tint": (0.95, 0.83, 0.69), "kit_trim": (0.98, 0.97, 0.95), "kit_glass": (1.0, 0.9, 0.66), "kit_door": (0.6, 0.65, 0.78),
+    "kit_metal": (0.66, 0.68, 0.76), "kit_base": (0.85, 0.82, 0.77), "kit_accent": (1.0, 0.706, 0.635),
+    "kit_fence": (0.66, 0.68, 0.76), "kit_wood": (0.678, 0.525, 0.376),
     # --- Natur und Straße
     "grass": (0.659, 0.835, 0.635), "bark": (0.678, 0.525, 0.376),
+    # --- Grafikkarten
+    "gpu_neon_pink": (1.0, 0.31, 0.69), "gpu_neon_cyan": (0.24, 0.85, 1.0), "gpu_neon_red": (1.0, 0.35, 0.24), "gpu_copper": (0.76, 0.52, 0.40),
+    "gpu_gold": (0.80, 0.68, 0.48), "gpu_rust": (0.52, 0.34, 0.26), "gpu_board_old": (0.54, 0.50, 0.32),
+    "gpu_glass": (0.75, 0.9, 1.0),
+    # (Ende Grafikkarten)
+    # --- Server und Netzwerk
+    # (Ende Server und Netzwerk)
+    # --- Kühlung
+    # (Ende Kühlung)
+    # --- Werkzeug, Logistik und Industrie
+    # (Ende Werkzeug, Logistik und Industrie)
+    # --- Garagen-Deko
+    # (Ende Garagen-Deko)
+    # --- Hallen-Deko
+    # (Ende Hallen-Deko)
+    # --- Läden
+    # (Ende Läden)
+    # --- Wohngebiet
+    # (Ende Wohngebiet)
+    # --- Stadt
+    # (Ende Stadt)
+    # --- Freizeit und Natur
+    # (Ende Freizeit und Natur)
+    # --- Lachgas
+    "gas_teal": (0.184, 0.788, 0.733), "gas_yellow": (1.0, 0.804, 0.235), "gas_red": (0.937, 0.345, 0.333),
+    "gas_brass": (0.87, 0.71, 0.40), "gas_hose": (0.93, 0.90, 0.86),
+    # (Ende Lachgas)
+    "tint": (0.624, 0.831, 0.659), "leaf": (0.447, 0.741, 0.424), "birch": (0.94, 0.92, 0.89),
+    "pollen": (0.965, 0.82, 0.42), "blossom": (1.0, 0.706, 0.635),
+    "red": (0.89, 0.49, 0.44), "pole": (0.549, 0.541, 0.627),
     # --- Blobs
     "white": (0.984, 0.973, 0.949),
     "skin": (1.0, 0.604, 0.635), "foot": (0.82, 0.49, 0.52), "brow": (0.62, 0.33, 0.37), "sole": (1.0, 0.85, 0.86),
@@ -54,7 +99,7 @@ PREVIEW = {
     "hat": (1.0, 0.42, 0.42), "hat_dark": (0.88, 0.35, 0.35), "hat_accent": (0.984, 0.973, 0.949),
 }
 MATS = list(PREVIEW)
-GLOWING = ("light", "rear", "led")
+GLOWING = ("light", "rear", "led", "window", "lamp")
 
 # Godot (x, y, z) -> Blender (x, -z, y)
 G2B = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
@@ -69,10 +114,10 @@ def srgb(c):
 
 
 def material(name):
-    full = "swf_" + name
+    full = name if name.startswith("kit_") else "swf_" + name
     m = bpy.data.materials.get(full) or bpy.data.materials.new(full)
     col = srgb(PREVIEW[name])
-    alpha = 0.45 if name == "glass" else 1.0
+    alpha = {"glass": 0.45, "kit_fence": 0.35}.get(name, 1.0)
     m.diffuse_color = (*col, alpha)
     m.use_nodes = True
     bsdf = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
@@ -574,3 +619,100 @@ class Stage:
         bpy.context.view_layer.update()
         pts = [p.object.matrix_world @ Vector(c) for p in PARTS.values() for c in p.object.bound_box]
         return Vector(map(min, zip(*pts))), Vector(map(max, zip(*pts)))
+
+
+# --- Farbe je Instanz (MultiMesh) und Nahaufnahmen: Natur und Straße ---------------------------
+
+SHADE = "Schatten"
+
+
+def shade_vertices(ob, fn=None):
+    """Helligkeit je Ecke als Eckenfarbe; fn(Punkt in Godot-Koordinaten des Teils) -> 0 bis 1."""
+    col = ob.data.color_attributes.new(SHADE, "FLOAT_COLOR", "POINT")
+    for v in ob.data.vertices:
+        s = max(0.0, min(1.0, fn(Vector((v.co.x, v.co.z, -v.co.y))))) if fn else 1.0
+        # Godot liest die Eckenfarbe als sRGB: hier steht der sichtbare Wert, nicht der lineare
+        col.data[v.index].color = (s, s, s, 1.0)
+
+
+def tint_material(name="kit_tint"):
+    """„swf_tint“ durch das Material ersetzen, das im Spiel die Farbe der Instanz nimmt
+    (world/kit.gd). Es liest die Eckenfarbe, deshalb landet sie auch in der .glb."""
+    src = material("tint")
+    dst = bpy.data.materials.get(name) or src.copy()
+    dst.name = name
+    dst.use_nodes = True
+    tree = dst.node_tree
+    bsdf = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
+    node = tree.nodes.new("ShaderNodeVertexColor")
+    node.layer_name = SHADE
+    tree.links.new(node.outputs["Color"], bsdf.inputs["Base Color"])
+    for part in PARTS.values():
+        mats = part.object.data.materials
+        for i, m in enumerate(mats):
+            if m == src:
+                mats[i] = dst
+
+
+# Feste Farben eines gepackten Teils; die Nummer steht in der .glb im UV (x = (Nummer + 0,5) / 16).
+# Dieselbe Reihenfolge hat Instances.FIXED in world/instances.gd.
+PACKED = ("tint", "bark", "birch", "leaf", "ink", "wood", "pollen", "blossom",
+          "steel", "dark", "white", "light", "concrete", "tire", "red", "pole")
+
+
+def pack_materials():
+    """Alle Teile auf ein einziges Material „tint“ umstellen: Was mehrere Farben hat, braucht im
+    Spiel trotzdem nur einen Draw Call. Welche feste Farbe eine Fläche hat, steht im UV."""
+    for part in PARTS.values():
+        me = part.object.data
+        part.unpacked = ([m.name for m in me.materials], [f.material_index for f in me.polygons])
+        uv = me.uv_layers.new(name="Farbe")
+        for f in me.polygons:
+            code = PACKED.index(me.materials[f.material_index].name.removeprefix("swf_"))
+            for loop in f.loop_indices:
+                uv.data[loop].uv = ((code + 0.5) / 16.0, 0.5)
+            f.material_index = 0
+        me.materials.clear()
+        me.materials.append(material("tint"))
+
+
+def unpack_materials():
+    """Für die Vorschaubilder: wieder ein Material je Farbe."""
+    for part in PARTS.values():
+        me = part.object.data
+        names, faces = part.unpacked
+        me.materials.clear()
+        for name in names:
+            me.materials.append(bpy.data.materials["kit_tint" if name == "swf_tint" else name])
+        me.polygons.foreach_set("material_index", faces)
+        me.update()
+
+
+def _preview_tint(name="kit_tint"):
+    """Nur für die Bilder: Instanzfarbe mit der Eckenfarbe multiplizieren (nach dem Export)."""
+    tree = bpy.data.materials[name].node_tree
+    bsdf = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
+    source = bsdf.inputs["Base Color"].links[0].from_socket
+    mix = tree.nodes.new("ShaderNodeVectorMath")
+    mix.operation = "MULTIPLY"
+    mix.inputs[1].default_value = srgb(PREVIEW["tint"])
+    tree.links.new(source, mix.inputs[0])
+    tree.links.new(mix.outputs[0], bsdf.inputs["Base Color"])
+
+
+def closeups(stage, folder, groups, direction=(-0.55, 0.3, 0.8)):
+    """Je Gruppe ein Vorschaubild nur mit diesen Teilen; groups: {Bildname: [Teile]}."""
+    everything = dict(PARTS)
+    _preview_tint()
+    for name, parts in groups.items():
+        for ob in [o for o in stage.scene.collection.objects if o.type in ("LIGHT", "CAMERA")]:
+            bpy.data.objects.remove(ob, do_unlink=True)      # Licht des vorigen Bilds
+        for key, part in everything.items():
+            part.object.hide_render = key not in parts
+        PARTS.clear()
+        PARTS.update({key: everything[key] for key in parts})
+        stage.preview(folder, [(name, direction, 0.0)])
+    PARTS.clear()
+    PARTS.update(everything)
+    for part in everything.values():
+        part.object.hide_render = False

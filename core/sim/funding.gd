@@ -18,6 +18,20 @@ const A_MRR := 75000.0
 const A_AMOUNT := 4000000.0
 const A_MIN_VALUATION := 16000000.0
 const A_ARR_MULTIPLE := 25.0
+## Wer in welcher Runde anfragt und zu welchen Bedingungen
+const OFFERS := {
+	&"seed": {
+		"event": &"seed_offer", "investor": "Henrike Hebel", "fund": "Leverage Ventures",
+		"amount": SEED_AMOUNT, "min_valuation": MIN_VALUATION, "arr_multiple": ARR_MULTIPLE,
+		"conditions": ["Monthly reporting to the fund", "One seat on the board", "Next model generation within 30 days"],
+	},
+	&"series_a": {
+		"event": &"series_a_offer", "investor": "Bertram Burnrate", "fund": "Hockeystick Capital",
+		"amount": A_AMOUNT, "min_valuation": A_MIN_VALUATION, "arr_multiple": A_ARR_MULTIPLE,
+		"conditions": ["A board seat with a strong opinion on everything", "Quarterly all-hands with a hockey-stick chart",
+			"A real data centre within a year"],
+	},
+}
 
 var founder_equity := 1.0
 var seed_done := false
@@ -73,30 +87,13 @@ func check(stats: Dictionary, now: float) -> Dictionary:
 	var r := current_round()
 	if r == &"" or not offer.is_empty() or now < _quiet_until or not all_met(stats, r):
 		return {}
-	var arr := float(stats.get("mrr", 0.0)) * 12.0
-	if r == &"series_a":
-		var val_a := maxf(A_MIN_VALUATION, arr * A_ARR_MULTIPLE)
-		offer = {
-			"round": r, "investor": "Bertram Burnrate", "fund": "Hockeystick Capital",
-			"amount": A_AMOUNT, "equity": snappedf(A_AMOUNT / (val_a + A_AMOUNT), 0.001),
-			"conditions": PackedStringArray([
-				"A board seat with a strong opinion on everything",
-				"Quarterly all-hands with a hockey-stick chart",
-				"A real data centre within a year",
-			]),
-		}
-		return {"type": &"series_a_offer", "offer": offer}
-	var valuation := maxf(MIN_VALUATION, arr * ARR_MULTIPLE)
+	var o: Dictionary = OFFERS[r]
+	var valuation := maxf(o.min_valuation, float(stats.get("mrr", 0.0)) * 12.0 * float(o.arr_multiple))
 	offer = {
-		"round": r, "investor": "Henrike Hebel", "fund": "Leverage Ventures",
-		"amount": SEED_AMOUNT, "equity": snappedf(SEED_AMOUNT / (valuation + SEED_AMOUNT), 0.001),
-		"conditions": PackedStringArray([
-			"Monthly reporting to the fund",
-			"One seat on the board",
-			"Next model generation within 30 days",
-		]),
+		"round": r, "investor": o.investor, "fund": o.fund, "amount": o.amount,
+		"equity": snappedf(o.amount / (valuation + o.amount), 0.001), "conditions": PackedStringArray(o.conditions),
 	}
-	return {"type": &"seed_offer", "offer": offer}
+	return {"type": o.event, "offer": offer}
 
 
 ## Nimmt das Angebot an und gibt den Betrag zurück (0 ohne Angebot).

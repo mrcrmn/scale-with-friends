@@ -116,6 +116,13 @@ func stop() -> void:
 func _process(delta: float) -> void:
 	if not running or sim == null:
 		return
+	if not sim.slots.running.is_empty():
+		# Gäste zählen mit, damit der Automat ohne Wartezeit wieder frei ist; Meldungen kommen vom Host
+		sim.step_slots(delta)
+		_snap_dirty = true
+		var slot_events := sim.take_events()
+		if not mirror:
+			_publish(slot_events)
 	_acc += delta * speed
 	while _acc >= TICK:
 		_acc -= TICK

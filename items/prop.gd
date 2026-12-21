@@ -14,7 +14,7 @@ const IMPACT_SOUND_SPEED := 2.2
 
 var item: ItemInstance
 var data: ItemData
-## Träger-ID → {pos: Vector3, vel: Vector3, yaw: float}
+## Träger-ID → {pos: Vector3, vel: Vector3, yaw: float, power: float}
 var holds := {}
 var visual: Node3D
 var _inertia := 1.0
@@ -40,6 +40,7 @@ func _ready() -> void:
 	col.shape = shape
 	add_child(col)
 	visual = ItemVisual.build(data)
+	ItemVisual.show_fill(visual, item)
 	add_child(visual)
 	var pm := PhysicsMaterial.new()
 	pm.friction = 0.85
@@ -72,7 +73,7 @@ func carrier_count() -> int:
 
 
 func grab(carrier_id: int, pos: Vector3, yaw: float) -> void:
-	holds[carrier_id] = {"pos": pos, "vel": Vector3.ZERO, "yaw": yaw}
+	holds[carrier_id] = {"pos": pos, "vel": Vector3.ZERO, "yaw": yaw, "power": 1.0}
 	can_sleep = false
 	sleeping = false
 	carriers_changed.emit()
@@ -85,9 +86,9 @@ func release(carrier_id: int) -> void:
 		carriers_changed.emit()
 
 
-func set_hold(carrier_id: int, pos: Vector3, vel: Vector3, yaw: float) -> void:
+func set_hold(carrier_id: int, pos: Vector3, vel: Vector3, yaw: float, power := 1.0) -> void:
 	if holds.has(carrier_id):
-		holds[carrier_id] = {"pos": pos, "vel": vel, "yaw": yaw}
+		holds[carrier_id] = {"pos": pos, "vel": vel, "yaw": yaw, "power": power}
 
 
 ## Mittelpunkt aller Haltepunkte (für Koop-Tragen).
@@ -96,11 +97,6 @@ func hold_target() -> Vector3:
 	for h: Dictionary in holds.values():
 		sum += h.pos
 	return sum / maxf(holds.size(), 1)
-
-
-## Wie weit hängt der Gegenstand hinter dem Haltepunkt (m)? Für Abreißen und Anzeige.
-func hold_error() -> float:
-	return global_position.distance_to(hold_target()) if is_carried() else 0.0
 
 
 func interaction_prompt(blob: Node) -> String:
@@ -129,12 +125,14 @@ func _physics_process(delta: float) -> void:
 		return
 	var target := hold_target()
 	var target_vel := Vector3.ZERO
+	var power := 0.0
 	var dir := Vector2.ZERO
 	for h: Dictionary in holds.values():
 		target_vel += h.vel
+		power += h.power
 		dir += Vector2(sin(h.yaw), cos(h.yaw))
 	target_vel /= holds.size()
-	var f := CarryModel.hold_force(target - global_position, linear_velocity - target_vel, mass, CarryModel.max_hold_force(holds.size()))
+	var f := CarryModel.hold_force(target - global_position, linear_velocity - target_vel, mass, CarryModel.max_hold_force(power))
 	apply_central_force(f)
 	# Ausrichten: Vorderseite zeigt vom Träger weg, Oberseite nach oben
 	# Stehen sich zwei Träger gegenüber, heben sich die Richtungen auf: dann bleibt die Drehung
@@ -148,7 +146,7 @@ func _physics_process(delta: float) -> void:
 	var k := _inertia * ROT_STIFFNESS
 	var c := 2.0 * sqrt(k * _inertia) * ROT_DAMPING
 	var torque := axis * angle * k - angular_velocity * c
-	apply_torque(torque.limit_length(CarryModel.max_hold_force(holds.size()) * 0.35))
+	apply_torque(torque.limit_length(CarryModel.max_hold_force(power) * 0.35))
 
 
 func _on_body_entered(_body: Node) -> void:

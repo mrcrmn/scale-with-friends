@@ -1,6 +1,21 @@
 extends Node
 ## Startargumente nach `--` (siehe CLAUDE.md). Setzt auch Fensterlage und -größe.
 
+## Schalter ohne Wert → Variable
+const FLAGS := {
+	"--host": "host", "--steam": "steam", "--no-steam": "no_steam", "--offline": "offline", "--smoke": "smoke",
+	"--autotest": "autotest", "--tools": "tools", "--dummy": "dummy", "--flop": "flop", "--kit": "kit",
+	"--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
+	"--gas": "gas",
+}
+## Option mit einem Wert → Variable (deren Typ bestimmt die Umwandlung)
+const VALUES := {
+	"--join": "join_ip", "--port": "port", "--name": "player_name", "--load": "load_name", "--save": "save_name",
+	"--lobby": "steam_lobby", "--screenshot": "screenshot_path", "--shot-at": "shot_at", "--time": "start_hour",
+	"--seat": "seat", "--trunk": "trunk", "--open": "open", "--perf": "perf", "--drive": "drive", "--bail": "bail",
+	"--minigame": "minigame", "--minigame-bot": "minigame_bot", "--scroll": "scroll", "--event": "event", "--hat": "hat",
+}
+
 var host := false
 var join_ip := ""
 var port := 24565
@@ -15,6 +30,7 @@ var tools := false           ## --tools: alle Werkzeuge ab Start im Inventar (Ho
 var starter := false         ## --starter: altes Startpaket (Rack steht, Werkzeug auf der Werkbank, Kisten); im Ablauf-Test und bei --minigame immer
 var intro := ""              ## --intro / --no-intro: Vorfahrt-Intro erzwingen bzw. abschalten (sonst nur bei neuem Spiel mit Fenster)
 var kit := false             ## --kit: Rack-Bausatz in den Händen, Werkzeug im Inventar, nach 2 s E (Aufbau prüfen)
+var gas := false          ## --gas: Lachgasflasche in der Hand, nach kurzer Zeit wird inhaliert
 var dummy := false           ## Test-Blob vor die Kamera stellen (Aussehen prüfen)
 var flop := false            ## eigener Blob fällt nach kurzer Zeit als Ragdoll um (Kamera prüfen)
 var screenshot_path := ""
@@ -30,7 +46,7 @@ var trunk := ""            ## --trunk open|closed: Heckklappe des Vans beim Star
 var open := ""             ## --open trunk,slide,hood|all: Klappen des Vans beim Start öffnen (Host/offline)
 var explode := 0.0         ## --explode <0–1>: Van in der Explosionsansicht zeigen
 var car_cam := false       ## --carcam: im Van die Außenkamera statt Cockpit
-var minigame := &""        ## --minigame server|gpu: Minigame sofort öffnen (zum Ausprobieren)
+var minigame := &""        ## --minigame server|gpu|<id einer Karte>: Minigame sofort öffnen (zum Ausprobieren)
 var laptop := ""           ## --laptop [app]: GaragOS auf der Werkbank sofort öffnen (ohne app: "1")
 var phone := ""            ## --phone [app]: Telefon sofort zücken (ohne app: Startseite)
 var event := ""            ## --event <id>: dieses Ereignis sofort auslösen (Host/offline, zum Prüfen)
@@ -46,132 +62,45 @@ var window_size := Vector2i(-1, -1)
 
 
 func _init() -> void:
-	var a := OS.get_cmdline_user_args()
+	parse(OS.get_cmdline_user_args())
+
+
+func parse(a: PackedStringArray) -> void:
 	var i := 0
 	while i < a.size():
-		var k: String = a[i]
-		var v: String = a[i + 1] if i + 1 < a.size() else ""
-		match k:
-			"--host":
-				host = true
-			"--join":
-				join_ip = v
-				i += 1
-			"--port":
-				port = int(v)
-				i += 1
-			"--name":
-				player_name = v
-				i += 1
-			"--load":
-				load_name = v
-				i += 1
-			"--save":
-				save_name = v
-				i += 1
-			"--steam":
-				steam = true
-			"--no-steam":
-				no_steam = true
-			"--lobby":
-				steam_lobby = int(v)
-				i += 1
-			"--offline":
-				offline = true
-			"--smoke":
-				smoke = true
-			"--autotest":
-				autotest = true
-			"--tools":
-				tools = true
-			"--dummy":
-				dummy = true
-			"--flop":
-				flop = true
-			"--screenshot":
-				screenshot_path = v
-				i += 1
-			"--shot-at":
-				shot_at = float(v)
-				i += 1
-			"--time":
-				start_hour = float(v)
-				i += 1
-			"--seat":
-				seat = int(v)
-				i += 1
-			"--kit":
-				kit = true
-			"--starter":
-				starter = true
-			"--intro":
-				intro = "on"
-			"--no-intro":
-				intro = "off"
-			"--trunk":
-				trunk = v
-				i += 1
-			"--open":
-				open = v
-				i += 1
-			"--explode":
-				explode = clampf(float(v), 0.0, 1.0)
-				i += 1
-			"--perf":
-				perf = float(v)
-				i += 1
-			"--drive":
-				drive = float(v)
-				i += 1
-			"--bail":
-				bail = float(v)
-				i += 1
-			"--carcam":
-				car_cam = true
-			"--minigame":
-				minigame = StringName(v)
-				i += 1
-			"--laptop":
-				laptop = "1"
-				if v != "" and not v.begins_with("--"):
-					laptop = v
-					i += 1
-			"--scroll":
-				scroll = int(v)
-				i += 1
-			"--event":
-				event = v
-				i += 1
-			"--footprint":
-				footprint = clampi(int(v), 0, Footprint.STAGES)
-				i += 1
-			"--phone":
-				phone = "home"
-				if v != "" and not v.begins_with("--"):
-					phone = v
-					i += 1
-			"--minigame-bot":
-				minigame_bot = float(v)
-				i += 1
-			"--hat":
-				hat = v
-				i += 1
-			"--wardrobe":
-				wardrobe = true
-			"--friends":
-				friends = true
-			"--spawn":
-				var parts := v.split(",")
-				if parts.size() >= 3:
-					spawn = Vector4(float(parts[0]), float(parts[1]), float(parts[2]), float(parts[3]) if parts.size() > 3 else 0.0)
-				i += 1
-			"--pos":
-				window_pos = _vec(v)
-				i += 1
-			"--size":
-				window_size = _vec(v)
-				i += 1
-		i += 1
+		var k := a[i]
+		var v := a[i + 1] if i + 1 < a.size() else ""
+		var takes := true   # gehört das nächste Wort zu dieser Option?
+		if VALUES.has(k):
+			set(VALUES[k], type_convert(v, typeof(get(VALUES[k]))))
+		else:
+			match k:
+				"--explode":
+					explode = clampf(float(v), 0.0, 1.0)
+				"--footprint":
+					footprint = clampi(int(v), 0, Footprint.STAGES)
+				"--pos":
+					window_pos = _vec(v)
+				"--size":
+					window_size = _vec(v)
+				"--spawn":
+					var p := v.split_floats(",")
+					if p.size() >= 3:
+						spawn = Vector4(p[0], p[1], p[2], p[3] if p.size() > 3 else 0.0)
+				"--laptop":
+					takes = v != "" and not v.begins_with("--")
+					laptop = v if takes else "1"
+				"--phone":
+					takes = v != "" and not v.begins_with("--")
+					phone = v if takes else "home"
+				"--intro", "--no-intro":
+					takes = false
+					intro = "on" if k == "--intro" else "off"
+				_:
+					takes = false
+					if FLAGS.has(k):
+						set(FLAGS[k], true)
+		i += 2 if takes else 1
 
 
 func _ready() -> void:

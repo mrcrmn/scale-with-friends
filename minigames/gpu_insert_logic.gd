@@ -26,16 +26,12 @@ var _err_acc := 0.0
 var _dist_acc := 0.0
 var _bounce := 0.0
 
-var ring := 0.0
-var _ring_dir := 1.0
 var clip_accuracy := 0.0
 var clip_fails := 0
 
 var orientation := 0     ## 0..3, richtig ist 0
 var wrong_plugs := 0
 var damaged := false
-
-var _bot_rng := RandomNumberGenerator.new()
 
 
 func _start() -> void:
@@ -101,13 +97,7 @@ func _step_align(dt: float, inp: Dictionary) -> void:
 
 
 func _step_clip(dt: float, inp: Dictionary) -> void:
-	ring += _ring_dir * RING_SPEED * 2.0 * dt
-	if ring > 1.0:
-		ring = 2.0 - ring
-		_ring_dir = -1.0
-	elif ring < 0.0:
-		ring = -ring
-		_ring_dir = 1.0
+	_swing_ring(dt, RING_SPEED)
 	if not inp.get("press", false):
 		return
 	var d := absf(ring - 0.5)
@@ -160,10 +150,7 @@ func plug_score() -> float:
 
 
 func raw_score() -> float:
-	var s := QualityScore.combine([[align_score(), 0.45], [clip_score(), 0.3], [plug_score(), 0.25]])
-	if time > 30.0:
-		s -= (time - 30.0) * 0.5
-	return s
+	return QualityScore.combine([[align_score(), 0.45], [clip_score(), 0.3], [plug_score(), 0.25]]) - _time_penalty(30.0)
 
 
 func result() -> MinigameResult:

@@ -33,14 +33,10 @@ var _err_acc := 0.0
 var _dist_acc := 0.0
 
 # Zustand Verschrauben
-var ring := 0.0          ## Zeiger 0..1, Ziel ist 0,5
-var _ring_dir := 1.0
 var screws_done := 0
 var driving := 0.0
 var slips := 0
 var accuracies: Array[float] = []
-
-var _bot_rng := RandomNumberGenerator.new()
 
 
 func _start() -> void:
@@ -122,13 +118,7 @@ func _step_screw(dt: float, inp: Dictionary) -> void:
 			if screws_done >= screw_count:
 				_finish()
 		return
-	ring += _ring_dir * RING_SPEED * 2.0 * dt
-	if ring > 1.0:
-		ring = 2.0 - ring
-		_ring_dir = -1.0
-	elif ring < 0.0:
-		ring = -ring
-		_ring_dir = 1.0
+	_swing_ring(dt, RING_SPEED)
 	if not inp.get("press", false):
 		return
 	var d := absf(ring - 0.5)
@@ -165,18 +155,13 @@ func screw_score() -> float:
 		return 100.0
 	if accuracies.is_empty():
 		return 0.0
-	var sum := 0.0
-	for a in accuracies:
-		sum += a
+	var sum: float = accuracies.reduce(func(a: float, b: float) -> float: return a + b)
 	# Fehlende Schrauben zählen als 0
 	return clampf(sum / screw_count * 100.0 - slips * 6.0, 0.0, 100.0)
 
 
 func raw_score() -> float:
-	var s := QualityScore.combine([[slide_score(), 0.6], [screw_score(), 0.4]])
-	if time > 45.0:
-		s -= (time - 45.0) * 0.5
-	return s
+	return QualityScore.combine([[slide_score(), 0.6], [screw_score(), 0.4]]) - _time_penalty(45.0)
 
 
 func progress() -> float:

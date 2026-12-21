@@ -2,7 +2,8 @@ class_name Neighbors
 extends Node3D
 ## Sichtbare Reaktion der Nachbarschaft auf den Fußabdruck der Garage (nur Deko):
 ## Stufe 1 ein Zettel neben dem Tor, Stufe 2 Schilder im Vorgarten von Nr. 42,
-## Stufe 3 eine kleine Protestgruppe am Rand der Einfahrt.
+## Stufe 3 eine kleine Protestgruppe mit Transparent am Rand der Einfahrt.
+## Zettel, Schilder und Transparent sind Teile aus street.glb, die Texte Label3D mit tr().
 ## Liest die Stufe aus Game.sim; Gäste spiegeln den Stand, also sehen alle dasselbe.
 
 const SITE := &"garage"
@@ -17,6 +18,8 @@ var _note: Node3D
 var _signs: Node3D
 var _crowd: Node3D
 var _residents: Array[Node3D] = []
+var _models: Array[BlobModel] = []
+var _mood := BlobMood.new()
 
 
 func _ready() -> void:
@@ -39,6 +42,9 @@ func _process(delta: float) -> void:
 			_apply(s, true)
 	if _crowd.visible:
 		_t += delta
+		_mood.step(delta, BlobMood.Mood.ANGRY)
+		for m in _models:
+			m.set_face(_mood)
 		for i in _residents.size():
 			var r := _residents[i]
 			# Hüpfen und Schild schwenken, jeder ein wenig versetzt
@@ -75,19 +81,14 @@ func _show(n: Node3D, on: bool, animate: bool) -> void:
 func _build_note() -> Node3D:
 	var root := Node3D.new()
 	root.name = "Note"
-	root.position = Vector3(2.75, 1.55, Garage.INNER.z * 0.5 + Garage.WALL + 0.02)
+	root.position = Vector3(2.75, 1.55, Garage.INNER.z * 0.5 + Garage.WALL + 0.012)
 	root.rotation.z = -0.06
-	root.add_child(Shapes.box(Vector3(0.62, 0.5, 0.012), Palette.WHITE, 0.004))
-	for x: float in [-0.24, 0.24]:
-		root.add_child(Shapes.at(Shapes.box(Vector3(0.16, 0.05, 0.016), Palette.TAPE, 0.004), Vector3(x, 0.24, 0.002), Vector3(0, 0, x * 1.4)))
-	var l := Shapes.label(tr("Dear neighbor,\nthe humming\nkeeps us up.\nPlease!"), 15, Palette.INK)
-	l.outline_size = 0
-	l.position = Vector3(0, -0.01, 0.012)
-	root.add_child(l)
+	root.add_child(Instances.single(&"note"))
+	_write(root, tr("Dear neighbor,\nthe humming\nkeeps us up.\nPlease!"), 15, Palette.INK, Vector3(-0.02, -0.01, 0.008))
 	return root
 
 
-## Schilder auf Pfosten im Vorgarten des Nachbarhauses, zur Straße und zur Garage gedreht
+## Schilder auf Pflöcken im Vorgarten des Nachbarhauses, zur Straße und zur Garage gedreht
 func _build_signs() -> Node3D:
 	var root := Node3D.new()
 	root.name = "Signs"
@@ -101,14 +102,19 @@ func _build_signs() -> Node3D:
 		var sign_root := Node3D.new()
 		sign_root.position = spot[0]
 		sign_root.rotation.y = spot[1]
-		sign_root.add_child(Shapes.at(Shapes.cylinder(0.05, 1.5, Palette.WOOD), Vector3(0, 0.75, -0.04)))
-		sign_root.add_child(Shapes.at(Shapes.box(Vector3(1.35, 0.78, 0.05), spot[3], 0.03), Vector3(0, 1.3, 0)))
-		var l := Shapes.label(spot[2], 32, Palette.INK)
-		l.outline_size = 0
-		l.position = Vector3(0, 1.3, 0.03)
-		sign_root.add_child(l)
+		sign_root.add_child(Instances.single(&"yard_sign", spot[3]))
+		_write(sign_root, spot[2], 32, Palette.INK, Vector3(0, 1.3, 0.027))
 		root.add_child(sign_root)
 	return root
+
+
+func _write(parent: Node3D, text: String, size: int, color: Color, at: Vector3, back := false) -> void:
+	var l := Shapes.label(text, size, color)
+	l.outline_size = 0
+	l.double_sided = false
+	l.position = at
+	l.rotation.y = PI if back else 0.0
+	parent.add_child(l)
 
 
 ## Drei Anwohner mit Protestschildern am Rand der Einfahrt, mit Blick aufs Tor
@@ -126,35 +132,38 @@ func _build_crowd() -> Node3D:
 		var r := _resident(RESIDENT_COLORS[i % RESIDENT_COLORS.size()], texts[i])
 		holder.add_child(r)
 		_residents.append(r)
+	# Transparent hinter der Gruppe, von Einfahrt und Straße aus zu lesen
+	var banner := Node3D.new()
+	banner.position = Vector3(-5.9, 0, 10.9)
+	banner.rotation.y = PI * 0.5 + 0.12
+	banner.add_child(Instances.single(&"banner", Color("ffd3ca")))
+	for back in [false, true]:
+		_write(banner, tr("QUIET NIGHTS\nFOR MAIN STREET"), 52, Color("d1495b"), Vector3(0, 1.28, -0.055 if back else 0.055), back)
+	root.add_child(banner)
 	# Thermoskanne auf dem Rasen: sie bleiben länger
-	root.add_child(Shapes.at(Shapes.cylinder(0.08, 0.3, Color("8ec5e8")), Vector3(-4.0, 0.15, 11.6)))
+	var flask := Instances.single(&"thermos", Color("8ec5e8"))
+	flask.position = Vector3(-4.0, 0, 11.6)
+	flask.rotation.y = 0.6
+	root.add_child(flask)
 	return root
 
 
-## Einfacher Anwohner-Blob: Körper, Augen, Schild am Stiel (Blickrichtung +Z)
+## Anwohner mit grimmigem Blick, der ein Schild am Stiel hochhält (Blickrichtung +Z)
 func _resident(color: Color, text: String) -> Node3D:
 	var r := Node3D.new()
-	var body := Shapes.sphere(0.42, color)
-	body.scale = Vector3(1.0, 1.15, 0.95)
-	body.position.y = 0.48
-	r.add_child(body)
-	for x: float in [-0.13, 0.13]:
-		r.add_child(Shapes.at(Shapes.sphere(0.06, Palette.INK), Vector3(x, 0.62, 0.38)))
-	# grimmige Augenbrauen
-	for x: float in [-0.13, 0.13]:
-		r.add_child(Shapes.at(Shapes.box(Vector3(0.13, 0.03, 0.03), Palette.INK, 0.01), Vector3(x, 0.72, 0.39), Vector3(0, 0, -signf(x) * 0.35)))
+	var m := BlobModel.new(color)
+	m.rotation.y = PI   # Blobs schauen nach -Z
+	# Der Arm am Schild zeigt zur Seite und nach oben, der andere hängt
+	m.arms[0].rotation.z = -1.95
+	m.arms[1].rotation.z = 0.25
+	r.add_child(m)
+	_models.append(m)
 	var sign_root := Node3D.new()
 	sign_root.name = "Sign"
-	sign_root.position = Vector3(0.36, 0.5, 0.1)
-	sign_root.add_child(Shapes.at(Shapes.cylinder(0.025, 1.2, Palette.WOOD), Vector3(0, 0.6, 0)))
-	sign_root.add_child(Shapes.at(Shapes.box(Vector3(0.78, 0.48, 0.04), Palette.WHITE, 0.02), Vector3(0, 1.3, 0.03)))
+	sign_root.position = Vector3(0.66, 0.3, 0.02)   # in der erhobenen Hand
+	sign_root.add_child(Instances.single(&"protest_sign"))
 	# Beschriftung vorn und hinten, damit man sie auch von der Straße aus liest
-	for side: float in [1.0, -1.0]:
-		var l := Shapes.label(text, 22, Color("d1495b"))
-		l.outline_size = 0
-		l.double_sided = false
-		l.position = Vector3(0, 1.3, 0.03 + side * 0.025)
-		l.rotation.y = 0.0 if side > 0.0 else PI
-		sign_root.add_child(l)
+	for back in [false, true]:
+		_write(sign_root, text, 22, Color("d1495b"), Vector3(0, 1.3, 0.008 if back else 0.052), back)
 	r.add_child(sign_root)
 	return r

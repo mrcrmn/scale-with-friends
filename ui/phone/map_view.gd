@@ -113,7 +113,8 @@ static func collect(w: Node) -> Array[Dictionary]:
 			out.append({"kind": DELIVERY, "pos": _xz(d.pos), "label": label,
 				"icon": "car" if bool(d.pickup) else "package", "color": UiKit.SKY})
 		if g.point != Vector3.INF:
-			out.append({"kind": GOAL, "pos": _xz(g.point), "label": String(g.goal.get("title", "")),
+			var goal := String(g.goal.get("title", ""))
+			out.append({"kind": GOAL, "pos": _xz(g.point), "label": goal if goal != "" else String(g.step.get("title", "")),
 				"icon": "goal", "color": UiKit.ALARM if bool(g.goal.get("urgent", false)) else UiKit.BUTTER})
 	var blobs: Dictionary = w.get("blobs") if w.get("blobs") != null else {}
 	for id: int in blobs:
@@ -129,6 +130,56 @@ static func collect(w: Node) -> Array[Dictionary]:
 			m.dir = Vector2(fwd.x, fwd.z).normalized()
 		out.append(m)
 	return out
+
+
+## Wo der eigene Blob steht (Vector2.INF: nicht in der Welt)
+static func here(all: Array[Dictionary]) -> Vector2:
+	for m in all:
+		if m.kind == ME:
+			return m.pos
+	return Vector2.INF
+
+
+## Liste unter der Karte: Ziel und Lieferungen zuerst, dann Orte nach Luftlinie.
+static func legend(all: Array[Dictionary]) -> Array:
+	var at := here(all)
+	if at == Vector2.INF:
+		return []
+	var out: Array = []
+	var pins: Array = []
+	for m in all:
+		var row := {"icon": m.icon, "title": m.label, "dist_text": _distance(at, m.pos)}
+		match m.kind:
+			GOAL:
+				row.bg = UiKit.BUTTER_BG
+				row.title = Fmt.t("Next: %s") % m.label
+				out.push_front(row)
+			DELIVERY:
+				row.bg = UiKit.SKY_BG
+				row.title = Fmt.t("Delivery: %s") % m.label
+				out.append(row)
+			Places.PIN:
+				row.bg = UiKit.CREAM
+				pins.append([at.distance_to(m.pos), row])
+	pins.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	return out + pins.map(func(p: Array) -> Dictionary: return p[1])
+
+
+## Nächster Ort mit Entfernung, für die Karten-Kachel des Telefons
+static func nearest_place(all: Array[Dictionary]) -> String:
+	var at := here(all)
+	var best := {}
+	for m in all:
+		if m.kind == Places.PIN and (best.is_empty() or at.distance_to(m.pos) < at.distance_to(best.pos)):
+			best = m
+	if at == Vector2.INF or best.is_empty():
+		return "Valley County"
+	return "%s · %s" % [best.label, _distance(at, best.pos)]
+
+
+## Luftlinie als Text, auf 10 m gerundet
+static func _distance(a: Vector2, b: Vector2) -> String:
+	return RoadBuilder.distance_text(roundf(a.distance_to(b) / 10.0) * 10.0)
 
 
 static func _xz(v: Vector3) -> Vector2:

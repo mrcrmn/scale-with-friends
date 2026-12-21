@@ -1,10 +1,11 @@
 class_name Kit
-## Bausatz für Gebäude und Natur aus Blender (tools/blender/build_kit.py, build_nature.py).
-## Liefert die Meshes der Bauteile mit Materialien im Stil „Soft Toy Tech“: Flächen mit dem
-## Material „tint“ nehmen die Farbe aus der MultiMesh-Instanz, der Rest ist fest.
+## Bausatz für Gebäude, Natur und Straße aus Blender (tools/blender/build_kit.py, build_nature.py,
+## build_street.py). Liefert die Meshes der Bauteile mit Materialien im Stil „Soft Toy Tech“: Flächen
+## mit dem Material „tint“ nehmen die Farbe aus der MultiMesh-Instanz, der Rest ist fest. Teile aus
+## nature.glb und street.glb tragen alle Farben in einem Material (Instances.material).
 
 ## Spätere Dateien ersetzen gleichnamige Teile: Gebäude aus kit.glb, Natur aus nature.glb
-const PATHS: Array[String] = ["res://assets/models/kit.glb", "res://assets/models/nature.glb"]
+const PATHS: Array[String] = ["res://assets/models/kit.glb", "res://assets/models/nature.glb", "res://assets/models/street.glb"]
 const GLASS := Color("ffe6a8")
 
 static var _meshes := {}
@@ -43,7 +44,8 @@ static func _load_file(path: String) -> void:
 			continue
 		for i in m.get_surface_count():
 			var src := m.surface_get_material(i)
-			m.surface_set_material(i, material(src.resource_name if src else ""))
+			var mat: Material = material(src.resource_name if src else "") if path == PATHS[0] else Instances.material()
+			m.surface_set_material(i, mat)
 		_meshes[StringName(mi.name)] = m
 	root.free()
 
@@ -60,6 +62,7 @@ static func material(blender_name: String) -> Material:
 	match key:
 		"tint":
 			m = (Palette.mat(Palette.WHITE) as StandardMaterial3D).duplicate()
+			m.albedo_color = Color.WHITE   # die Instanzfarbe bringt schon Palette.natural() mit
 			m.vertex_color_use_as_albedo = true
 			m.vertex_color_is_srgb = true   # Instanzfarben sind Palettenfarben (sRGB)
 		"trim":

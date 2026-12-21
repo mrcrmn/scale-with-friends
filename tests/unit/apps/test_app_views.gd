@@ -9,10 +9,7 @@ func _sim() -> GameSim:
 
 
 func _running_sim() -> GameSim:
-	var s := _sim()
-	s.add_server(1, &"server_racklord_2u", 0)
-	s.add_gpu(2, 1, &"gpu_verdia", 80.0)
-	return s
+	return Fixture.with_server(_sim())
 
 
 func test_snapshot_ist_serialisierbar() -> void:
@@ -151,28 +148,27 @@ func test_naechster_schritt() -> void:
 	c.catalog.append({"id": &"rack_kit", "name": "Rack", "price": 380.0, "kind": &"paket", "hours": 1.5, "stock": -1})
 	c.hardware[&"rack_kit"] = {"kind": &"rack"}
 	var s := GameSim.new(c)
-	var step := AppViews.next_step(AppSnapshot.build(s))
+	var step := GoalSteps.next(AppSnapshot.build(s))
 	assert_eq(step.step, 1)
 	assert_eq(step.title, "Buy your tools")
 	assert_eq(step.app, &"shop")
 	s.order(&"cuttermesser")
 	s.order(&"akkuschrauber")
-	assert_eq(AppViews.next_step(AppSnapshot.build(s)).step, 1, "ein Werkzeug fehlt noch")
+	assert_eq(GoalSteps.next(AppSnapshot.build(s)).step, 1, "ein Werkzeug fehlt noch")
 	s.order(&"antistatik_armband")
-	assert_eq(AppViews.next_step(AppSnapshot.build(s)).title, "Buy a rack")
+	assert_eq(GoalSteps.next(AppSnapshot.build(s)).title, "Buy a rack")
 	s.order(&"rack_kit")
-	assert_eq(AppViews.next_step(AppSnapshot.build(s)).step, 3, "Rack bestellt: als Nächstes der Server")
+	assert_eq(GoalSteps.next(AppSnapshot.build(s)).step, 3, "Rack bestellt: als Nächstes der Server")
 	s.order(&"server_racklord_2u")
-	assert_eq(AppViews.next_step(AppSnapshot.build(s)).step, 4, "Server bestellt: als Nächstes die GPU")
+	assert_eq(GoalSteps.next(AppSnapshot.build(s)).step, 4, "Server bestellt: als Nächstes die GPU")
 	s.order(&"gpu_verdia")
-	assert_eq(AppViews.next_step(AppSnapshot.build(s)).step, 5, "alles bestellt: einbauen")
-	s.add_server(1, &"server_racklord_2u", 0)
-	s.add_gpu(2, 1, &"gpu_verdia", 80.0)
-	step = AppViews.next_step(AppSnapshot.build(s))
+	assert_eq(GoalSteps.next(AppSnapshot.build(s)).step, 5, "alles bestellt: einbauen")
+	Fixture.with_server(s)
+	step = GoalSteps.next(AppSnapshot.build(s))
 	assert_eq(step.step, 6)
 	assert_eq(step.app, &"models")
 	s.start_training(&"v0_mini")
-	assert_eq(AppViews.next_step(AppSnapshot.build(s)).step, 7)
+	assert_eq(GoalSteps.next(AppSnapshot.build(s)).step, 7)
 	assert_false(step.done)
 
 
@@ -182,7 +178,7 @@ func test_aufbau_in_der_welt_zaehlt_wie_gekauft() -> void:
 	c.hardware[&"cuttermesser"] = {"kind": &"tool"}
 	var s := GameSim.new(c)
 	s.setup = {"tools": 1, "rack": true}
-	assert_eq(AppViews.next_step(AppSnapshot.build(s)).title, "Buy a server", "Startpaket oder alter Spielstand")
+	assert_eq(GoalSteps.next(AppSnapshot.build(s)).title, "Buy a server", "Startpaket oder alter Spielstand")
 	s.setup = {}
 	assert_eq(GameSim.new(c).to_dict().get("setup"), {}, "setup wird gespeichert")
 
@@ -275,30 +271,30 @@ func test_naechster_schritt_halle_firmen_series_a_und_v2() -> void:
 		"seed_done": true, "site_tier": 1, "top_major": 1}
 	var snap := {"stats": st, "servers": [{"gpus": [{}]}], "training": {},
 		"sites": [{"id": &"garage", "tier": 1, "rented": true, "gpus": 1}, {"id": &"hall", "tier": 2, "rented": false, "gpus": 0}]}
-	var step := AppViews.next_step(snap)
+	var step := GoalSteps.next(snap)
 	assert_eq(step.title, "Rent the business park hall")
 	assert_eq(step.app, &"sites")
 	assert_false(step.done)
 	st.site_tier = 2
 	snap.sites[1].rented = true
-	step = AppViews.next_step(snap)
+	step = GoalSteps.next(snap)
 	assert_eq(step.title, "Move GPUs to the hall")
 	assert_eq(step.place, &"hall")
 	snap.sites[1].gpus = 4
-	step = AppViews.next_step(snap)
+	step = GoalSteps.next(snap)
 	assert_eq(step.title, "Sign %d paying companies" % Funding.A_CLIENTS)
 	assert_eq(step.app, &"clients")
 	st.clients = Funding.A_CLIENTS
-	step = AppViews.next_step(snap)
+	step = GoalSteps.next(snap)
 	assert_eq(step.title, "Close Series A")
 	assert_string_contains(step.body, "MRR")
 	st.offer = {"round": &"series_a"}
-	assert_eq(AppViews.next_step(snap).body, "Read the offer and sign it.")
+	assert_eq(GoalSteps.next(snap).body, "Read the offer and sign it.")
 	st.series_a_done = true
-	step = AppViews.next_step(snap)
+	step = GoalSteps.next(snap)
 	assert_eq(step.title, "Release a v2 model")
 	st.top_major = 2
-	step = AppViews.next_step(snap)
+	step = GoalSteps.next(snap)
 	assert_true(step.done)
 	assert_eq(step.step, step.total)
 
@@ -341,7 +337,7 @@ func test_nachbarschaft_in_der_standortkarte() -> void:
 	assert_false(g.can_party, "Pause nach dem Fest")
 	assert_string_contains(g.party_hint, "Next party in")
 	assert_false(AppViews.sites(AppSnapshot.build(s)).rows[1].can_party, "nicht gemietet")
-	var cats: Array = AppViews.CATEGORY_TEXT.keys()
+	var cats: Array = AppViews.CATEGORIES.keys()
 	assert_has(cats, &"gemeinde")
 
 
@@ -354,7 +350,7 @@ func test_angekommene_lieferungen_je_ort() -> void:
 		{"status": OrderBook.UNTERWEGS, "kind": &"paket", "qty": 1, "name": "Server"},
 		{"status": OrderBook.ERHALTEN, "kind": &"abholung", "qty": 1, "name": "Alt"},
 	]}
-	var a := AppViews.arrived(snap)
+	var a := GoalSteps.arrived(snap)
 	assert_eq(a.size(), 3)
 	assert_eq(a[0].site, &"shop")
 	assert_true(a[0].pickup)
@@ -362,7 +358,7 @@ func test_angekommene_lieferungen_je_ort() -> void:
 	assert_eq(a[1].site, &"garage")
 	assert_eq(int(a[1].count), 2)
 	assert_eq(a[2].site, &"hall")
-	assert_true(AppViews.arrived({}).is_empty())
+	assert_true(GoalSteps.arrived({}).is_empty())
 
 
 func test_clients_ansicht() -> void:

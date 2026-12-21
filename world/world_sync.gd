@@ -47,6 +47,21 @@ func me() -> int:
 	return Net.my_id()
 
 
+## Entscheidet dieser Rechner für die Welt? (allein im Spiel oder Host)
+func _decides() -> bool:
+	return not online() or Net.is_host()
+
+
+## Standort mit eigenem Tor und eigenen Sicherungen?
+static func _known_site(site: StringName) -> bool:
+	return site == &"garage" or site == Hall.SITE
+
+
+## Letzter bekannter Zustand eines fremd simulierten Gegenstands
+func _set_target(uid: int, pos: Vector3, rot: Quaternion, vel := Vector3.ZERO) -> void:
+	_targets[uid] = {"pos": pos, "rot": rot, "vel": vel, "age": 0.0}
+
+
 func owner_of(uid: int) -> int:
 	return owners.get(uid, 1)
 
@@ -77,7 +92,7 @@ func apply_authority(p: Prop) -> void:
 		if k:
 			p.add_collision_exception_with(k)
 		if not _targets.has(p.uid()):
-			_targets[p.uid()] = {"pos": p.global_position, "rot": p.global_basis.get_rotation_quaternion(), "vel": Vector3.ZERO, "age": 0.0}
+			_set_target(p.uid(), p.global_position, p.global_basis.get_rotation_quaternion())
 
 
 func _set_owner_local(uid: int, id: int) -> void:
@@ -86,8 +101,8 @@ func _set_owner_local(uid: int, id: int) -> void:
 		owners.erase(uid)
 	else:
 		owners[uid] = id
-	var p: Prop = world.props.get(uid)
-	if p == null or not is_instance_valid(p):
+	var p: Prop = world.prop(uid)
+	if p == null:
 		return
 	var t: Dictionary = _targets.get(uid, {})
 	apply_authority(p)
@@ -127,7 +142,7 @@ func _physics_process(delta: float) -> void:
 		var rag := blob.is_ragdoll()
 		var rot := blob.ragdoll_body.torso.global_basis.get_rotation_quaternion() if rag else Quaternion.IDENTITY
 		var vel := blob.ragdoll_body.torso.linear_velocity if rag else blob.velocity
-		_blob_state.rpc(blob.global_position, vel, blob.look_yaw, blob.look_pitch, carrying, rag, rot)
+		_blob_state.rpc(blob.global_position, vel, blob.look_yaw, blob.look_pitch, carrying, rag, rot, blob.gas.phase)
 	_prop_t += delta
 	_full_t += delta
 	if _prop_t >= PROP_RATE:
@@ -152,9 +167,9 @@ func _physics_process(delta: float) -> void:
 
 func _send_props(full: bool) -> void:
 	var list := []
-	for uid: int in world.props:
-		var p: Prop = world.props[uid]
-		if not is_instance_valid(p) or owner_of(uid) != me():
+	for p: Prop in world.all_props():
+		var uid := p.uid()
+		if owner_of(uid) != me():
 			continue
 		var moved := p.global_position.distance_squared_to(_last_sent.get(uid, Vector3.INF)) > 0.000004
 		if not full and not moved and p.sleeping:
@@ -169,8 +184,8 @@ func _send_props(full: bool) -> void:
 func _follow_props(delta: float) -> void:
 	var k := 1.0 - exp(-delta * FOLLOW)
 	for uid: int in _targets.keys():
-		var p: Prop = world.props.get(uid)
-		if p == null or not is_instance_valid(p) or owns(p):
+		var p: Prop = world.prop(uid)
+		if p == null or owns(p):
 			_targets.erase(uid)
 			continue
 		var t: Dictionary = _targets[uid]
@@ -185,10 +200,10 @@ func _follow_props(delta: float) -> void:
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _blob_state(pos: Vector3, vel: Vector3, yaw: float, pitch: float, carrying: int, rag: bool, rot: Quaternion) -> void:
+func _blob_state(pos: Vector3, vel: Vector3, yaw: float, pitch: float, carrying: int, rag: bool, rot: Quaternion, gas_phase: int) -> void:
 	var b: Blob = world.blobs.get(multiplayer.get_remote_sender_id())
 	if b and not b.local:
-		b.apply_net_state(pos, vel, yaw, pitch, carrying != 0, rag, rot)
+		b.apply_net_state(pos, vel, yaw, pitch, carrying != 0, rag, rot, gas_phase)
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
@@ -198,14 +213,16 @@ func _prop_states(list: Array) -> void:
 		var uid: int = e[0]
 		if owner_of(uid) != sender or not world.props.has(uid):
 			continue
-		_targets[uid] = {"pos": e[1], "rot": e[2], "vel": e[3], "age": 0.0}
+		_set_target(uid, e[1], e[2], e[3])
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func _hold_update(uid: int, pos: Vector3, vel: Vector3, yaw: float) -> void:
-	var p: Prop = world.props.get(uid)
-	if p and is_instance_valid(p):
-		p.set_hold(multiplayer.get_remote_sender_id(), pos, vel, yaw)
+	var p: Prop = world.prop(uid)
+	var id := multiplayer.get_remote_sender_id()
+	var b: Blob = world.blobs.get(id)
+	if p:
+		p.set_hold(id, pos, vel, yaw, b.gas.strength() if b else 1.0)
 
 
 ## Ein Blob schiebt einen Gegenstand, den jemand anderes simuliert.
@@ -220,8 +237,8 @@ func remote_push(p: Prop, impulse: Vector3, offset: Vector3) -> void:
 
 @rpc("any_peer", "call_remote", "unreliable")
 func _push(uid: int, impulse: Vector3, offset: Vector3) -> void:
-	var p: Prop = world.props.get(uid)
-	if p and is_instance_valid(p) and owns(p):
+	var p: Prop = world.prop(uid)
+	if p and owns(p):
 		p.apply_impulse(impulse.limit_length(40.0), offset)
 
 
@@ -246,8 +263,8 @@ func _req_grab(uid: int, pos: Vector3, yaw: float) -> void:
 
 
 func _host_grab(id: int, uid: int, pos: Vector3, yaw: float) -> void:
-	var p: Prop = world.props.get(uid)
-	if p == null or not is_instance_valid(p):
+	var p: Prop = world.prop(uid)
+	if p == null:
 		if id != 1:
 			_grab_denied.rpc_id(id, uid)
 		return
@@ -270,8 +287,8 @@ func _grab_denied(uid: int) -> void:
 func _hold_changed(uid: int, id: int, on: bool, pos: Vector3, yaw: float) -> void:
 	if id == me():
 		return
-	var p: Prop = world.props.get(uid)
-	if p == null or not is_instance_valid(p):
+	var p: Prop = world.prop(uid)
+	if p == null:
 		return
 	if on:
 		_add_hold(p, id, pos, yaw)
@@ -314,7 +331,7 @@ func local_release(p: Prop) -> void:
 		return
 	if is_instance_valid(p) and owns(p):
 		# Sofort abgeben, sonst simulieren kurz zwei Seiten denselben Gegenstand
-		_targets[uid] = {"pos": xf.origin, "rot": xf.basis.get_rotation_quaternion(), "vel": lin, "age": 0.0}
+		_set_target(uid, xf.origin, xf.basis.get_rotation_quaternion(), lin)
 		_set_owner_local(uid, 1)
 	_req_release.rpc_id(1, uid, xf, lin, ang)
 
@@ -326,8 +343,8 @@ func _req_release(uid: int, xf: Transform3D, lin: Vector3, ang: Vector3) -> void
 
 
 func _host_release(id: int, uid: int, xf: Transform3D, lin: Vector3, ang: Vector3) -> void:
-	var p: Prop = world.props.get(uid)
-	if p == null or not is_instance_valid(p):
+	var p: Prop = world.prop(uid)
+	if p == null:
 		return
 	if id != 1:
 		_remove_hold(p, id)
@@ -343,10 +360,8 @@ func _host_release(id: int, uid: int, xf: Transform3D, lin: Vector3, ang: Vector
 
 ## Spieler weg: seine Gegenstände übernimmt der Host, seine Hände verschwinden.
 func host_player_left(id: int) -> void:
-	for uid: int in world.props:
-		var p: Prop = world.props[uid]
-		if not is_instance_valid(p):
-			continue
+	for p: Prop in world.all_props():
+		var uid := p.uid()
 		if p.holds.has(id):
 			_remove_hold(p, id)
 			if online():
@@ -394,8 +409,8 @@ func request_take(uid: int) -> void:
 func _req_take(uid: int) -> void:
 	if not Net.is_host():
 		return
-	var p: Prop = world.props.get(uid)
-	if p and is_instance_valid(p):
+	var p: Prop = world.prop(uid)
+	if p:
 		world.remove_prop(p)
 	else:
 		# Jemand war schneller
@@ -445,8 +460,8 @@ func request_open_crate(uid: int) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _req_open(uid: int) -> void:
 	if Net.is_host():
-		var p: Prop = world.props.get(uid)
-		if p and is_instance_valid(p):
+		var p: Prop = world.prop(uid)
+		if p:
 			world.open_crate(p)
 
 
@@ -457,7 +472,7 @@ func request_install(kind: StringName, rack_i: int, target: int, item: Dictionar
 @rpc("any_peer", "call_remote", "reliable")
 func _req_install(kind: StringName, rack_i: int, target: int, item: Dictionary, quality: float, damaged: bool) -> void:
 	if Net.is_host():
-		world.host_install(multiplayer.get_remote_sender_id(), kind, rack_i, target, item, quality, damaged)
+		world.rack_work.host_install(multiplayer.get_remote_sender_id(), kind, rack_i, target, item, quality, damaged)
 
 
 func request_uninstall(rack_i: int, server_uid: int) -> void:
@@ -467,13 +482,13 @@ func request_uninstall(rack_i: int, server_uid: int) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _req_uninstall(rack_i: int, server_uid: int) -> void:
 	if Net.is_host():
-		world.host_uninstall(rack_i, server_uid)
+		world.rack_work.host_uninstall(rack_i, server_uid)
 
 
 ## Rack-Bausatz am leeren Platz aufbauen (Host prüft und baut für alle).
 func request_build_rack(rack_i: int, kit_uid: int) -> void:
-	if not online() or Net.is_host():
-		world.host_build_rack(rack_i, kit_uid)
+	if _decides():
+		world.rack_work.host_build_rack(rack_i, kit_uid)
 	else:
 		_req_build_rack.rpc_id(1, rack_i, kit_uid)
 
@@ -481,7 +496,7 @@ func request_build_rack(rack_i: int, kit_uid: int) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _req_build_rack(rack_i: int, kit_uid: int) -> void:
 	if Net.is_host():
-		world.host_build_rack(rack_i, kit_uid)
+		world.rack_work.host_build_rack(rack_i, kit_uid)
 
 
 func host_rack_built(rack_i: int) -> void:
@@ -510,10 +525,7 @@ func _rack_state(rack_i: int, d: Dictionary) -> void:
 
 ## Alle Racks als Liste (Index wie world.racks) für Snapshot und Spielstand.
 func racks_dict() -> Array:
-	var out := []
-	for r: Rack in world.racks:
-		out.append(r.model.to_dict())
-	return out
+	return (world.racks as Array).map(func(r: Rack) -> Dictionary: return r.model.to_dict())
 
 
 ## Racks aus einer Liste setzen; alte Snapshots und Spielstände kennen nur "rack" (Garage).
@@ -538,7 +550,7 @@ func apply_doors(d: Dictionary, instant := true) -> void:
 		doors = {"garage": d.get("door", true)}
 	for site: Variant in doors:
 		var id := StringName(str(site))
-		if id == &"garage" or id == Hall.SITE:
+		if _known_site(id):
 			world.door_of(id).set_open(bool(doors[site]), instant)
 
 
@@ -572,7 +584,7 @@ func _fx_peer(kind: StringName, pos: Vector3, args: Array) -> void:
 # ---------------------------------------------------------------------------
 
 func request_door(open: bool, site := &"garage") -> void:
-	if not online() or Net.is_host():
+	if _decides():
 		_host_door(open, site)
 	else:
 		_req_door.rpc_id(1, open, site)
@@ -585,7 +597,7 @@ func _req_door(open: bool, site: StringName) -> void:
 
 
 func _host_door(open: bool, site: StringName) -> void:
-	if site != &"garage" and site != Hall.SITE:
+	if not _known_site(site):
 		return
 	var door: GarageDoor = world.door_of(site)
 	if door.locked():
@@ -597,13 +609,13 @@ func _host_door(open: bool, site: StringName) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _door_state(open: bool, site: StringName) -> void:
-	if site == &"garage" or site == Hall.SITE:
+	if _known_site(site):
 		world.door_of(site).set_open(open)
 
 
 ## Heckklappe, Schiebetür und Motorhaube des Vans: schaltet der Host für alle (wie das Rolltor).
 func request_panel(panel: int, open: bool) -> void:
-	if not online() or Net.is_host():
+	if _decides():
 		_host_panel(panel, open)
 	else:
 		_req_panel.rpc_id(1, panel, open)
@@ -627,7 +639,7 @@ func _panel_state(panel: int, open: bool) -> void:
 
 
 func request_breaker_reset(site := &"garage") -> void:
-	if not online() or Net.is_host():
+	if _decides():
 		_host_breaker_reset(site)
 	else:
 		_req_breaker_reset.rpc_id(1, site)
@@ -640,7 +652,7 @@ func _req_breaker_reset(site: StringName) -> void:
 
 
 func _host_breaker_reset(site: StringName) -> void:
-	if site != &"garage" and site != Hall.SITE:
+	if not _known_site(site):
 		return
 	_breaker_reset(site)
 	if online():
@@ -660,7 +672,7 @@ func _breaker_reset(site: StringName) -> void:
 
 ## Einsteigen auf Platz seat, −1 = aussteigen.
 func request_seat(seat: int) -> void:
-	if not online() or Net.is_host():
+	if _decides():
 		_host_seat(me(), seat)
 	else:
 		_req_seat.rpc_id(1, seat)
@@ -683,10 +695,9 @@ func _host_seat(peer: int, seat: int) -> void:
 	var now := k.seats.authority()
 	if now != before:
 		# Die Ladung fährt mit: wer den Van simuliert, simuliert auch, was hinten drin liegt
-		for uid: int in world.props:
-			var p: Prop = world.props[uid]
-			if is_instance_valid(p) and p.holds.is_empty() and k.in_cargo(p.global_position):
-				host_set_owner(uid, now)
+		for p: Prop in world.all_props():
+			if p.holds.is_empty() and k.in_cargo(p.global_position):
+				host_set_owner(p.uid(), now)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -720,15 +731,10 @@ func _van_state(pos: Vector3, rot: Quaternion, vel: Vector3, steer: float, r: fl
 # ---------------------------------------------------------------------------
 
 func host_send_snapshot(id: int, spawn: Transform3D) -> void:
-	var list := []
-	for uid: int in world.props:
-		var p: Prop = world.props[uid]
-		if not is_instance_valid(p):
-			continue
-		list.append({
-			"item": p.item.to_dict(), "xf": p.global_transform, "vel": p.linear_velocity,
-			"owner": owner_of(uid), "holds": p.holds.keys(), "cut": p.cut_progress,
-		})
+	var list := (world.all_props() as Array).map(func(p: Prop) -> Dictionary: return {
+		"item": p.item.to_dict(), "xf": p.global_transform, "vel": p.linear_velocity,
+		"owner": owner_of(p.uid()), "holds": p.holds.keys(), "cut": p.cut_progress,
+	})
 	var data := {
 		"props": list,
 		"racks": racks_dict(),

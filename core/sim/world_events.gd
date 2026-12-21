@@ -45,10 +45,8 @@ func step(now: float, flags: Dictionary) -> Array[Dictionary]:
 	_now = now
 	var out: Array[Dictionary] = []
 	for i in range(active.size() - 1, -1, -1):
-		var a: Dictionary = active[i]
-		if now >= float(a.end_h):
-			active.remove_at(i)
-			out.append(_message(&"event_ended", defs.get(a.id, {}), now))
+		if now >= float(active[i].end_h):
+			out.append(stop(active[i].id))
 	if not bool(flags.get(&"seed", false)):
 		next_h = maxf(next_h, now + AFTER_SEED_H)
 	elif now >= next_h:
@@ -102,10 +100,9 @@ func start(id: StringName, now: float) -> Dictionary:
 	last[id] = now
 	var dur := rng.randf_range(float(d.get("duration_min_h", 0.0)), float(d.get("duration_max_h", 0.0)))
 	if dur > 0.0:
-		if is_active(id):
-			for a: Dictionary in active:
-				if a.id == id:
-					a.end_h = maxf(float(a.end_h), now + dur)
+		var i := _find(id)
+		if i >= 0:
+			active[i].end_h = maxf(float(active[i].end_h), now + dur)
 		else:
 			active.append({"id": id, "start_h": now, "end_h": now + dur})
 	var e := _message(&"event_started", d, now)
@@ -115,37 +112,44 @@ func start(id: StringName, now: float) -> Dictionary:
 
 ## Beendet ein laufendes Ereignis vorzeitig.
 func stop(id: StringName) -> Dictionary:
-	for i in active.size():
-		if active[i].id == id:
-			active.remove_at(i)
-			return _message(&"event_ended", defs.get(id, {}), _now)
-	return {}
+	var i := _find(id)
+	if i < 0:
+		return {}
+	active.remove_at(i)
+	return _message(&"event_ended", defs.get(id, {}), _now)
 
 
 func is_active(id: StringName) -> bool:
+	return _find(id) >= 0
+
+
+func _find(id: StringName) -> int:
+	return active.find_custom(func(a: Dictionary) -> bool: return a.id == id)
+
+
+## Werte einer Wirkung aus allen laufenden Ereignissen
+func _values(key: StringName) -> PackedFloat64Array:
+	var out := PackedFloat64Array()
 	for a: Dictionary in active:
-		if a.id == id:
-			return true
-	return false
+		var fx: Dictionary = defs.get(a.id, {}).get("effects", {})
+		if fx.has(key):
+			out.append(float(fx[key]))
+	return out
 
 
 ## Produkt der laufenden Wirkungen (1 = keine).
 func factor(key: StringName) -> float:
 	var f := 1.0
-	for a: Dictionary in active:
-		var fx: Dictionary = defs.get(a.id, {}).get("effects", {})
-		if fx.has(key):
-			f *= float(fx[key])
+	for v in _values(key):
+		f *= v
 	return f
 
 
 ## Summe der laufenden Wirkungen (0 = keine).
 func offset(key: StringName) -> float:
 	var s := 0.0
-	for a: Dictionary in active:
-		var fx: Dictionary = defs.get(a.id, {}).get("effects", {})
-		if fx.has(key):
-			s += float(fx[key])
+	for v in _values(key):
+		s += v
 	return s
 
 

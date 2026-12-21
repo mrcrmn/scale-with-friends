@@ -160,6 +160,7 @@ Gegenstände kann man Mitspielern zuwerfen. Daneben werfen, fallen lassen oder i
 | Akkuschrauber | Server in Rack-Schienen verschrauben, Gehäuse öffnen | Start |
 | Cuttermesser | Lieferkisten und Verpackungen öffnen | Start |
 | Antistatik-Armband | GPU- und RAM-Einbau ohne Schadensrisiko | Start |
+| Lachgasflasche „GiggleGas“ | Einatmen bläst den Blob auf: kurz doppeltes Tempo und dreifache Kraft, danach entweicht die Luft | Start, Verbrauchsmaterial |
 | Kabelbinder-Pistole | Kabelmanagement, gibt Luftstrom-Bonus | früh |
 | Crimpzange und Netzwerktester | Netzwerkkabel konfektionieren und prüfen | früh |
 | Wärmeleitpaste | Prozessor- und GPU-Einbau | Start, Verbrauchsmaterial |
@@ -216,6 +217,7 @@ Hardware wird nie automatisch platziert: Sie wird bestellt, geliefert oder abgeh
 - Jedes Produkt hat Preis, Lieferzeit, Verfügbarkeit und Leistungsdaten (Compute, Stromaufnahme, Wärme, Ausfallrate).
 - Neue GPU-Generationen sind knapp: Zuteilungen, Wartelisten und Gebrauchtmarkt mit höherem Ausfallrisiko.
 - Großaufträge sind günstiger pro Stück, binden aber viel Kapital.
+- Grafikkarten: Nach dem ersten Release gibt es Gebrauchtware (Gankmaster, Hodler: billig je CE, stromhungrig, fallen oft aus) und die sparsame T25 Lite für enge Garagenkreise. Nach der Seed-Runde kommt die T90 Tricera (doppelte T40), mit der Halle der lüfterlose Monolith M24 (effizient, sehr zuverlässig), ab Series A der Leviathan L48 (höchste Dichte, vorbereitet für Flüssigkühlung). Am vollen Server ersetzt eine neue Karte die ausgefallene oder schwächste.
 
 ### Lieferung
 

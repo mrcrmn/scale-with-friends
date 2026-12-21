@@ -73,41 +73,33 @@ func salary_per_hour() -> float:
 	return sum / HOURS_PER_MONTH
 
 
-func _researcher_skill() -> float:
+## Summe aus Skill mal Motivation in einer Rolle; Spezialisten für branch zählen mehr.
+func _skill(role: StringName, branch := &"") -> float:
 	var sum := 0.0
 	for m: Dictionary in members:
-		if m.role == &"researcher":
-			sum += float(m.skill) * float(m.motivation)
+		if m.role == role:
+			sum += float(m.skill) * float(m.motivation) * (SPECIALTY_FACTOR if branch != &"" and m.specialty == branch else 1.0)
 	return sum
 
 
-## Summe aus Skill mal Motivation im Vertrieb (mehr und größere Firmenanfragen).
+## Können im Vertrieb (mehr und größere Firmenanfragen).
 func sales_skill() -> float:
-	var sum := 0.0
-	for m: Dictionary in members:
-		if m.role == &"sales":
-			sum += float(m.skill) * float(m.motivation)
-	return sum
+	return _skill(&"sales")
 
 
 ## Faktor auf die Trainingsleistung.
 func training_multiplier() -> float:
-	return 1.0 + TRAIN_BOOST_PER_SKILL * _researcher_skill()
+	return 1.0 + TRAIN_BOOST_PER_SKILL * _skill(&"researcher")
 
 
 ## Qualitätspunkte, die das Team bei Veröffentlichung draufpackt.
 func quality_bonus() -> float:
-	return minf(MAX_QUALITY_BONUS, QUALITY_PER_SKILL * _researcher_skill())
+	return minf(MAX_QUALITY_BONUS, QUALITY_PER_SKILL * _skill(&"researcher"))
 
 
 ## Forschungspunkte pro Stunde, wenn am Ast branch geforscht wird (leer = ohne Ziel).
 func research_rate(branch: StringName, research_ce: float) -> float:
-	var skill := 0.0
-	for m: Dictionary in members:
-		if m.role == &"researcher":
-			var f := SPECIALTY_FACTOR if branch != &"" and m.specialty == branch else 1.0
-			skill += float(m.skill) * float(m.motivation) * f
-	return RP_PER_SKILL * skill + RP_PER_CE * maxf(research_ce, 0.0)
+	return RP_PER_SKILL * _skill(&"researcher", branch) + RP_PER_CE * maxf(research_ce, 0.0)
 
 
 ## Motivation je nach Gehalt. Forschungspunkte verteilt die GameSim (research_rate).

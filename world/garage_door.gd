@@ -1,18 +1,23 @@
 class_name GarageDoor
 extends Node3D
-## Rolltor der Garage: Lamellenpanel rollt unter die Decke. Zu = wärmer drinnen
-## (Kühlung in der Simulation), offen = Durchgang. Schalter innen neben der Öffnung,
-## das geschlossene Tor selbst lässt sich auch mit E öffnen. Der Host entscheidet.
+## Sektionaltor von Garage und Halle: Die Sektionen fahren an Schienen unter die Decke (DoorTrack).
+## Zu = wärmer drinnen (Kühlung in der Simulation), offen = Durchgang. Schalter innen neben der
+## Öffnung, das geschlossene Tor selbst lässt sich auch mit E öffnen. Der Host entscheidet.
+## Modell: tools/blender/build_door.py, je ein Satz Teile für Garage und Halle.
 
+const FILE := "door.glb"
 const SPEED := 0.55          ## Anteil pro Sekunde
+const GLAZED := 3            ## Sektion mit Fenstern, von unten gezählt
 
 ## Standort, dessen Kühlung das Tor beeinflusst; ungemietete Standorte bleiben zu
 var site := &"garage"
 var width := 3.4
 var height := 2.3            ## lichte Höhe der Öffnung
 var open := true
-var _amount := 0.0           ## 0 = offen (aufgerollt), 1 = ganz zu
-var _panel: Node3D
+var _amount := 0.0           ## 0 = offen (unter der Decke), 1 = ganz zu
+var _track: DoorTrack
+var _sections: Array[MeshInstance3D] = []
+var _section_height := 0.47
 var _collider: CollisionShape3D
 var _switch_led: MeshInstance3D
 
@@ -25,19 +30,8 @@ func setup(w: float, h: float) -> GarageDoor:
 
 func _ready() -> void:
 	name = "GarageDoor"
-	# Rolle unter der Decke
-	add_child(Shapes.at(Shapes.box(Vector3(width - 0.1, 0.34, 0.34), Palette.WHITE, 0.15), Vector3(0, height + 0.3, -0.25)))
-	# Panel hängt an der Rolle und wird in der Höhe skaliert
-	_panel = Node3D.new()
-	_panel.position = Vector3(0, height, -0.1)
-	add_child(_panel)
-	var slats := Node3D.new()
-	slats.position = Vector3(0, -height * 0.5, 0)
-	_panel.add_child(slats)
-	slats.add_child(Shapes.box(Vector3(width - 0.1, height, 0.05), Color("e8edf2"), 0.015))
-	for i in 9:
-		slats.add_child(Shapes.at(Shapes.box(Vector3(width - 0.14, 0.02, 0.06), Color("cfd8e2"), 0.006), Vector3(0, -height * 0.5 + (i + 0.5) * height / 9.0, 0)))
-	slats.add_child(Shapes.at(Shapes.box(Vector3(0.4, 0.05, 0.08), Palette.RACK_RAIL, 0.02), Vector3(0, -height * 0.5 + 0.12, 0.03)))
+	_track = DoorTrack.new(height)
+	_build_leaf()
 	var body := StaticBody3D.new()
 	body.name = "DoorBody"
 	_collider = CollisionShape3D.new()
@@ -49,8 +43,6 @@ func _ready() -> void:
 	add_child(body)
 	# Wandschalter innen rechts neben der Öffnung
 	var sw := Vector3(width * 0.5 + 0.35, 1.25, -0.03)
-	add_child(Shapes.at(Shapes.box(Vector3(0.12, 0.2, 0.04), Palette.WHITE, 0.02), sw))
-	add_child(Shapes.at(Shapes.box(Vector3(0.05, 0.05, 0.03), Palette.SHOP, 0.012), sw + Vector3(0, 0.04, -0.02)))
 	_switch_led = Shapes.sphere(0.01, Palette.LED_GREEN, 2.5)
 	_switch_led.position = sw + Vector3(0, -0.06, -0.022)
 	add_child(_switch_led)
@@ -64,6 +56,38 @@ func _ready() -> void:
 	add_child(sw_body)
 	_amount = 0.0 if open else 1.0
 	_apply()
+
+
+## Schienen, Schalter und Sektionen aus dem Modell; welcher Satz passt, sagt die Breite.
+func _build_leaf() -> void:
+	var model := ModelLib.scene(FILE)
+	if model == null:
+		return
+	var kind := "Hall" if width > 4.0 else "Garage"
+	_section_height = 0.505 if width > 4.0 else 0.47
+	_take(model, kind + "Track")
+	_take(model, "Switch").position = Vector3(width * 0.5 + 0.35, 1.25, -0.03)
+	var plain := _take(model, kind + "Section")
+	var glazed := _take(model, kind + "Glazed")
+	for i in roundi(height / _section_height):
+		var leaf := glazed if i == GLAZED else plain
+		if i > 0 and leaf == plain:
+			leaf = plain.duplicate() as MeshInstance3D
+			add_child(leaf)
+		_sections.append(leaf)
+	var lip := _take(model, kind + "Bottom")
+	remove_child(lip)
+	_sections[0].add_child(lip)
+	model.free()
+
+
+## Holt ein Teil aus dem Modell zu diesem Knoten.
+func _take(model: Node3D, part: String) -> MeshInstance3D:
+	var mi := model.find_child(part, true, false) as MeshInstance3D
+	mi.owner = null
+	mi.get_parent().remove_child(mi)
+	add_child(mi)
+	return mi
 
 
 ## Weltposition des Wandschalters (für die Zielführung).
@@ -113,8 +137,9 @@ func _process(delta: float) -> void:
 
 
 func _apply() -> void:
-	_panel.scale = Vector3(1, maxf(_amount, 0.02), 1)
-	_panel.visible = _amount > 0.03
+	var lift := (1.0 - _amount) * _track.travel()
+	for i in _sections.size():
+		_sections[i].transform = _track.pose(lift + i * _section_height, _section_height)
 	# Erst als Hindernis, wenn das Tor ein gutes Stück unten ist
 	_collider.disabled = _amount < 0.6
 	_switch_led.material_override = Palette.mat(Palette.LED_GREEN if open else Palette.LED_YELLOW, 2.5)

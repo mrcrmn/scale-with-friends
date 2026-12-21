@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CatalogData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/catalog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/sim/data/catalog_entry.gd" id="2"]
+[ext_resource type="Resource" path="res://data/items/lachgas.tres" id="3"]
+
+[sub_resource type="Resource" id="lachgas"]
+script = ExtResource("2")
+item = ExtResource("3")
+shop = "Party Pete's Pressure Shop"
+delivery = 0
+hours = 1.5
+stock = -1
+
+[resource]
+script = ExtResource("1")
+entries = Array[ExtResource("2")]([SubResource("lachgas")])

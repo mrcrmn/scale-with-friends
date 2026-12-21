@@ -56,18 +56,8 @@ func _build(blob_color: Color) -> void:
 	col.custom_minimum_size.x = BAR_W
 	center.add_child(col)
 
-	# Logo und Titel
-	var head := UiKit.hbox(18)
+	var head := UiKit.logo_head(64, 44, -12, 18)
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
-	var logo := TextureRect.new()
-	logo.texture = load("res://assets/icon/icon.svg")
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.custom_minimum_size = Vector2(64, 64)
-	head.add_child(logo)
-	var title := UiKit.label(tr("Scale with\nFriends"), 44, UiKit.PAPER, &"title")
-	title.add_theme_constant_override("line_spacing", -12)
-	head.add_child(title)
 	col.add_child(head)
 
 	# Balken mit hüpfendem Blob darüber
@@ -82,36 +72,20 @@ func _build(blob_color: Color) -> void:
 	_blob = UiKit.BlobFace.new(blob_color, 52)
 	_bar_holder.add_child(_blob)
 
-	var row := UiKit.hbox(12)
 	_step_label = UiKit.label(tr(STEPS[0]), 20, UiKit.PAPER, &"bold")
-	_step_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(_step_label)
 	_pct_label = UiKit.mono("0%", 18, UiKit.NEON)
-	row.add_child(_pct_label)
-	col.add_child(row)
+	col.add_child(UiKit.hbox(12, [UiKit.expand(_step_label), _pct_label]))
 
 	# Tipp-Karte
-	var card := UiKit.panel(UiKit.PAPER, 22, 6, 20)
-	var h := UiKit.hbox(18)
 	var tile := UiKit.icon_tile(TIPS[_tip][1], UiKit.BUTTER_BG, 64, 16)
-	tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_tip_icon = tile.get_child(0) as TextureRect
-	h.add_child(tile)
-	var v := UiKit.vbox(6)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var top := UiKit.hbox(8)
 	_tip_tag = UiKit.caps("", UiKit.CORAL, 13)
-	_tip_tag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(_tip_tag)
 	_tip_count = UiKit.mono("", 13, UiKit.SOFT)
-	top.add_child(_tip_count)
-	v.add_child(top)
-	_tip_text = UiKit.label("", 22, UiKit.INK, &"title")
-	_tip_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tip_text = UiKit.para("", 22, UiKit.INK, &"title")
 	_tip_text.custom_minimum_size.x = BAR_W - 160
-	v.add_child(_tip_text)
-	h.add_child(v)
-	card.add_child(h)
+	var card := UiKit.panel(UiKit.PAPER, 22, 6, 20)
+	card.add_child(UiKit.hbox(18, [tile,
+		UiKit.expand(UiKit.vbox(6, [UiKit.hbox(8, [UiKit.expand(_tip_tag), _tip_count]), _tip_text]))]))
 	col.add_child(card)
 
 	_detail_label = UiKit.mono("", 13, UiKit.MUTE)

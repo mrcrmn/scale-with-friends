@@ -1,17 +1,11 @@
 extends GutTest
 ## Baut jeden Telefon-Bildschirm mit echten Spieldaten auf und prüft die Sperren beim Zücken.
 
+const Fixture := preload("res://tests/unit/ui/ui_fixture.gd")
+
 
 func before_each() -> void:
-	Game.start()
-	var s := Game.sim
-	s.add_server(1, &"server_racklord_2u", 0)
-	s.add_gpu(2, 1, &"gpu_verdia", 80.0)
-	Game.command(AppCommands.order(&"fan_frostbyte", 1))
-	for i in 40:
-		s.step(60.0)
-	Game.feed.push_events(s.take_events())
-	Game._snap_dirty = true
+	Fixture.start_game()
 
 
 func after_each() -> void:

@@ -38,23 +38,18 @@ func _sim(hall := false) -> GameSim:
 	return s
 
 
-func _types(s: GameSim) -> Array:
-	return s.take_events().map(func(e: Dictionary) -> StringName: return e.type)
-
-
 func test_netzausfall_trifft_garage_aber_nicht_die_halle_mit_usv() -> void:
 	var s := _sim(true)
 	s.funding.seed_done = true
 	assert_true(s.rent_site(&"hall").ok)
-	s.add_server(1, &"server_racklord_2u", 0)
-	s.add_gpu(2, 1, &"gpu_verdia", 80.0)
+	Fixture.with_server(s)
 	s.add_server(3, &"server_racklord_2u", 0, &"hall")
 	s.add_gpu(4, 3, &"gpu_verdia", 80.0)
 	s.step(0.1)
 	assert_true(s.pool.servers[1].powered and s.pool.servers[3].powered)
 	s.take_events()
 	assert_true(s.force_event(&"blackout").ok)
-	var types := _types(s)
+	var types := Fixture.types(s.take_events())
 	assert_has(types, &"blackout")
 	assert_has(types, &"breaker_tripped")
 	assert_true(s.grid.main_tripped, "Garage ohne USV ist dunkel")
@@ -121,7 +116,7 @@ func test_schlechte_presse_kostet_gutschriften_und_kunden() -> void:
 	assert_almost_eq(s.market.users, 900.0, 0.01)
 	assert_almost_eq(s.market.subscribers, 90.0, 0.01)
 	assert_lt(s.ledger.cash, cash, "Gutschrift gebucht")
-	assert_has(_types(s), &"press_fallout")
+	assert_has(Fixture.types(s.take_events()), &"press_fallout")
 
 
 func test_konferenz_bringt_kandidatin() -> void:
@@ -151,14 +146,12 @@ func test_abwerben_nimmt_unmotivierte_mit() -> void:
 
 
 func test_investor_zahlt_nur_bei_gutem_service() -> void:
-	var s := _sim()
-	s.add_server(1, &"server_racklord_2u", 0)
-	s.add_gpu(2, 1, &"gpu_verdia", 80.0)
+	var s := Fixture.with_server(_sim())
 	s.force_event(&"investor_visit")
 	s.market.service = 1.0
 	s.take_events()
 	s.step(6.0)
-	var res: Array = s.take_events().filter(func(e: Dictionary) -> bool: return e.type == &"investor_result")
+	var res: Array = Fixture.of_type(s.take_events(), &"investor_result")
 	assert_eq(res.size(), 1)
 
 

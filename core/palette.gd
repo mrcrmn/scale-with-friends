@@ -1,9 +1,11 @@
 class_name Palette
-## Farben und Materialien im Stil „Soft Toy Tech“: Pastell, matt, weicher Randlicht-Schimmer.
+## Farben und Materialien im Stil „Soft Toy Tech“. Die Konstanten sind die hellen Töne für die
+## Oberfläche (HUD, Karte, GaragOS). In der 3D-Welt macht natural() daraus Farben, wie sie echte
+## Oberflächen haben: dunkler und satter, damit Licht und Schatten die Helligkeit bestimmen.
 
 const GRASS := Color("a8d5a2")
 const GRASS_DARK := Color("8fc49a")
-const ROAD := Color("a3a1b8")
+const ROAD := Color("7a797d")
 const ROAD_LINE := Color("f6f1e7")
 const CREAM := Color("f3e3c7")
 const CONCRETE := Color("d9d2c5")
@@ -44,19 +46,34 @@ const TOOLS := {
 static var _cache := {}
 
 
-## Mattes Spielzeug-Material, gecacht pro Farbe.
+## Farbe einer Oberfläche in der 3D-Welt. Weiß wird zu heller Wandfarbe, Pastell kräftiger und
+## dunkler; was schon dunkel ist, bleibt fast gleich.
+static func natural(c: Color) -> Color:
+	var tone := smoothstep(0.03, 0.16, c.s)
+	var bright := smoothstep(0.3, 0.75, c.v)
+	return Color.from_hsv(c.h, minf(c.s * lerpf(1.0, 1.28, tone), 0.85),
+			c.v * lerpf(1.0, lerpf(0.9, 0.86, tone), bright), c.a)
+
+
+## Dasselbe für Laub und Gras: Mint rückt zum warmen Grün hin.
+static func leaf(c: Color) -> Color:
+	var n := natural(c)
+	var green := smoothstep(0.18, 0.27, n.h) * (1.0 - smoothstep(0.42, 0.5, n.h))
+	return Color.from_hsv(lerpf(n.h, 0.25, 0.75 * green), minf(n.s * (1.0 + 0.55 * green), 0.85), n.v * (1.0 - 0.25 * green), n.a)
+
+
+## Mattes Material in der natürlichen Fassung der Farbe, gecacht pro Farbe.
 static func mat(color: Color, glow := 0.0) -> StandardMaterial3D:
 	var key := "%s|%.2f" % [color.to_html(), glow]
 	if _cache.has(key):
 		return _cache[key]
 	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = 0.78
-	m.metallic_specular = 0.3
-	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	m.albedo_color = color if glow > 0.0 else natural(color)
+	m.roughness = 0.8
+	m.metallic_specular = 0.35
 	m.rim_enabled = true
-	m.rim = 0.35
-	m.rim_tint = 0.6
+	m.rim = 0.1
+	m.rim_tint = 0.8
 	if color.a < 0.99:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.roughness = 0.1

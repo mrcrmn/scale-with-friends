@@ -4,13 +4,16 @@ extends Node3D
 ## Paket ab und geht wieder. Bei allen gleich, über fx_all angestoßen.
 
 const SPEED := 2.6
-const COLOR := Color("f2b134")   ## gelbe Weste eines Paketdienstes ohne Namen
+const COLOR := Color("f2b134")   ## gelber Blob eines Paketdienstes ohne Namen
+const CAP := Color("3b4a6b")
+const PARCEL := 1.6              ## Paket so breit, dass beide Hände es greifen
 
 var _path: Array[Vector3] = []
 var _wait := 0.0
 var _rang := false
-var _body: Node3D
-var _t := 0.0
+var _visual: BlobVisual          ## bewegt sich wie die Spieler-Blobs: Schritte, Arme, Blick
+var _parcel: Node3D              ## trägt er bis zur Tür, dort steht dann die Lieferung
+var _board: Node3D               ## Klemmbrett, liegt auf dem Paket und kommt danach unter den Arm
 
 
 static func walk(parent: Node, to: Vector3) -> Courier:
@@ -25,23 +28,30 @@ static func walk(parent: Node, to: Vector3) -> Courier:
 
 func _ready() -> void:
 	name = "Courier"
-	_body = Node3D.new()
-	add_child(_body)
-	_body.add_child(Shapes.at(Shapes.capsule(0.3, 1.1, COLOR), Vector3(0, 0.55, 0)))
-	_body.add_child(Shapes.at(Shapes.sphere(0.06, Palette.INK), Vector3(-0.1, 0.85, -0.27)))
-	_body.add_child(Shapes.at(Shapes.sphere(0.06, Palette.INK), Vector3(0.1, 0.85, -0.27)))
-	# Mütze
-	_body.add_child(Shapes.at(Shapes.cylinder(0.24, 0.1, Color("3b4a6b")), Vector3(0, 1.12, 0)))
-	_body.add_child(Shapes.at(Shapes.box(Vector3(0.3, 0.03, 0.18), Color("3b4a6b"), 0.01), Vector3(0, 1.08, -0.24)))
-	# Klemmbrett
-	_body.add_child(Shapes.at(Shapes.box(Vector3(0.18, 0.24, 0.02), Palette.CREAM, 0.01), Vector3(0.22, 0.6, -0.25), Vector3(-0.4, 0, 0)))
+	# Bewegt sich je Bild, nicht im Physiktakt
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_visual = BlobVisual.new(COLOR, self)
+	_visual.carry_pose = 1.0
+	add_child(_visual)
+	var cap := HatData.new()
+	cap.id = &"courier"
+	cap.shape = &"cap"
+	cap.color = CAP
+	cap.accent = COLOR
+	_visual.model.wear(cap)
+	var body := _visual.model.pivot
+	# Paket vor dem Bauch, das Klemmbrett liegt obenauf
+	_parcel = ModelShelf.take(ItemVisual.FILE, &"paket")
+	ItemVisual.tint(_parcel, Palette.CARDBOARD)
+	_parcel.scale = Vector3.ONE * PARCEL
+	body.add_child(Shapes.at(_parcel, Vector3(0, 0.48, -0.62)))
+	_board = Shapes.at(Shapes.box(Vector3(0.18, 0.24, 0.02), Palette.CREAM, 0.01), Vector3(0, 0.48 + _parcel.get_aabb().end.y * PARCEL + 0.01, -0.62), Vector3(-PI * 0.5, 0.2, 0))
+	body.add_child(_board)
 
 
 func _process(delta: float) -> void:
-	_t += delta
 	if _wait > 0.0:
 		_wait -= delta
-		_body.position.y = 0.0
 		return
 	if _path.is_empty():
 		queue_free()
@@ -54,9 +64,13 @@ func _process(delta: float) -> void:
 		if not _rang:
 			_rang = true
 			_wait = 2.2
+			_parcel.visible = false
+			_visual.carry_pose = 0.0
+			_visual.face.cheer(_wait)
+			_board.position = Vector3(0.4, 0.42, -0.06)
+			_board.rotation = Vector3(0, PI * 0.5, 0)
 			Sfx.play("bell", global_position + Vector3.UP * 1.5, 0.0, 1.0)
 		return
 	var step := to.normalized() * minf(SPEED * delta, to.length())
 	global_position += step
 	rotation.y = lerp_angle(rotation.y, atan2(-to.x, -to.z), delta * 8.0)
-	_body.position.y = absf(sin(_t * 9.0)) * 0.08

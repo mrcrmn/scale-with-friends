@@ -9,6 +9,14 @@ const SCALE := 0.86
 const PEEK_S := 4.0
 const MAX_PEEKS := 3
 
+## Icon einer Push-Karte je App aus dem Feed
+const FEED_ICONS := {
+	PhoneFeed.BANK: "app-bank", PhoneFeed.DELIVERIES: "app-deliveries", PhoneFeed.STATUS: "app-status",
+	PhoneFeed.MESSAGES: "app-mail", PhoneFeed.COMPUTE: "app-compute", PhoneFeed.PRICING: "app-models",
+	PhoneFeed.TEAM: "app-team", PhoneFeed.RESEARCH: "app-research", PhoneFeed.NEWS: "app-news",
+	PhoneFeed.CLIENTS: "app-clients", PhoneFeed.SITES: "app-realestate",
+}
+
 var blob: Blob
 var world: Node
 var phone: Phone
@@ -41,8 +49,7 @@ func _ready() -> void:
 	phone = Phone.new()
 	phone.world = world
 	_holder.add_child(phone)
-	_peeks = VBoxContainer.new()
-	_peeks.add_theme_constant_override("separation", 10)
+	_peeks = UiKit.vbox(10)
 	_peeks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_peeks.custom_minimum_size.x = 340
 	root.add_child(_peeks)
@@ -171,26 +178,18 @@ func _on_notified(items: Array) -> void:
 
 func _peek(it: Dictionary, buzz: bool) -> void:
 	var tone := UiKit.level_tone(StringName(it.get("level", &"info")))
-	var c := UiKit.card(UiKit.PAPER, 18, 2, 12)
-	c.add_theme_stylebox_override("panel", UiKit.panel_box(UiKit.PAPER, 18, 4, 12))
+	var title := UiKit.para(String(it.get("title", "")), 15, UiKit.INK, &"bold")
+	title.custom_minimum_size.x = 250
+	var body: Label = null
+	if String(it.get("body", "")) != "":
+		body = UiKit.para(it.body, 13)
+		body.custom_minimum_size.x = 250
+		body.max_lines_visible = 2
+	var c := UiKit.panel(UiKit.PAPER, 18, 4, 12)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var h := UiKit.hbox(10)
-	h.add_child(UiKit.icon_tile(_app_icon(StringName(it.get("app", &""))), UiKit.TONES[tone][0], 36, 10))
-	var v := UiKit.vbox(2)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var t := UiKit.label(String(it.get("title", "")), 15, UiKit.INK, &"bold")
-	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	t.custom_minimum_size.x = 250
-	v.add_child(t)
-	var body := String(it.get("body", ""))
-	if body != "":
-		var b := UiKit.para(body, 13)
-		b.custom_minimum_size.x = 250
-		b.max_lines_visible = 2
-		v.add_child(b)
-	v.add_child(UiKit.caps(Fmt.t("Tab to open")))
-	h.add_child(v)
-	c.add_child(h)
+	c.add_child(UiKit.hbox(10, [
+		UiKit.icon_tile(FEED_ICONS.get(StringName(it.get("app", &"")), "phone"), UiKit.TONES[tone][0], 36, 10),
+		UiKit.expand(UiKit.vbox(2, [title, body, UiKit.caps(Fmt.t("Tab to open"))]))]))
 	_peeks.add_child(c)
 	c.modulate.a = 0.0
 	c.pivot_offset = Vector2(170, 30)
@@ -208,30 +207,3 @@ func _peek(it: Dictionary, buzz: bool) -> void:
 func _clear_peeks() -> void:
 	for c in _peeks.get_children():
 		c.queue_free()
-
-
-static func _app_icon(app: StringName) -> String:
-	match app:
-		PhoneFeed.BANK:
-			return "app-bank"
-		PhoneFeed.DELIVERIES:
-			return "app-deliveries"
-		PhoneFeed.STATUS:
-			return "app-status"
-		PhoneFeed.MESSAGES:
-			return "app-mail"
-		PhoneFeed.COMPUTE:
-			return "app-compute"
-		PhoneFeed.PRICING:
-			return "app-models"
-		PhoneFeed.TEAM:
-			return "app-team"
-		PhoneFeed.RESEARCH:
-			return "app-research"
-		PhoneFeed.NEWS:
-			return "app-news"
-		PhoneFeed.CLIENTS:
-			return "app-clients"
-		PhoneFeed.SITES:
-			return "app-realestate"
-	return "phone"

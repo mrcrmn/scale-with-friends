@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="HardwareData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/hardware_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gpu_monolith"
+display_name = "Verdia Monolith M24"
+description = "No fans, no noise, no small talk. Apes gather around it and invent things."
+category = 1
+color = Color(0.776, 0.663, 0.486, 1)
+weight_kg = 2.4
+size = Vector3(0.27, 0.04, 0.12)
+icon = "gpu"
+hardware_kind = &"gpu"
+esd_sensitive = true
+price = 8900
+base_failure_rate = 0.002
+compute_ce = 24.0
+idle_kw = 0.04
+max_kw = 0.7

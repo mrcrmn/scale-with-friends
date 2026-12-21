@@ -23,10 +23,11 @@ const SPONSOR_PARTY := &"sponsor_party"
 const SET_BRAND := &"set_brand"
 const ACCEPT_LEAD := &"accept_lead"
 const DECLINE_LEAD := &"decline_lead"
+const PLAY_SLOTS := &"play_slots"
 
 const ALL: Array[StringName] = [ORDER, RETURN_ORDER, START_TRAINING, RELEASE_MODEL, SET_PRICES,
 	SET_FREE_TIER, SET_ALLOCATION, HIRE, ACCEPT_OFFER, DECLINE_OFFER, SET_RESEARCH,
-	SET_SAVE_MODE, EVALUATE_MODEL, RENT_SITE, SPONSOR_PARTY, SET_BRAND, ACCEPT_LEAD, DECLINE_LEAD]
+	SET_SAVE_MODE, EVALUATE_MODEL, RENT_SITE, SPONSOR_PARTY, SET_BRAND, ACCEPT_LEAD, DECLINE_LEAD, PLAY_SLOTS]
 
 const MAX_QTY := 10
 
@@ -110,6 +111,11 @@ static func decline_lead(lead_id: int) -> Dictionary:
 	return {"cmd": DECLINE_LEAD, "id": lead_id}
 
 
+## Casino: Automat (0 bis 2) mit diesem Einsatz in Euro drehen.
+static func play_slots(machine: int, bet: int) -> Dictionary:
+	return {"cmd": PLAY_SLOTS, "machine": machine, "bet": bet}
+
+
 ## Prüft einen (womöglich fremden) Befehl und bringt ihn in Form.
 ## Gibt {} zurück, wenn er unbrauchbar ist. Wirft nie: Netzdaten können alles enthalten.
 static func sanitize(raw: Variant) -> Dictionary:
@@ -162,6 +168,10 @@ static func sanitize(raw: Variant) -> Dictionary:
 			return accept_lead(int(d.id)) if _is_num(d.get("id")) else {}
 		DECLINE_LEAD:
 			return decline_lead(int(d.id)) if _is_num(d.get("id")) else {}
+		PLAY_SLOTS:
+			if not _is_num(d.get("machine")) or not _is_num(d.get("bet")):
+				return {}
+			return play_slots(int(_finite(d.machine)), int(_finite(d.bet)))
 		SET_BRAND:
 			if not _is_num(d.get("primary")) or not _is_num(d.get("secondary")):
 				return {}
@@ -224,6 +234,8 @@ static func apply(sim: GameSim, raw: Variant) -> Dictionary:
 			return sim.accept_lead(c.id)
 		DECLINE_LEAD:
 			return sim.decline_lead(c.id)
+		PLAY_SLOTS:
+			return sim.play_slots(c.machine, c.bet)
 		SET_BRAND:
 			return sim.set_brand(c.company, c.family, c.primary, c.secondary)
 	return {"ok": false, "reason": "Unknown command"}

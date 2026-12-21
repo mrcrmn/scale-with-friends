@@ -4,8 +4,6 @@ extends RefCounted
 ## Abzüge: Einbauqualität, Beschädigung, Hitze (Drosselung) und fehlender Strom.
 ## Allokation per Schieberegler auf Inferenz, Training und Forschung.
 
-const ALLOC_KEYS: Array[StringName] = [&"inference", &"training", &"research"]
-
 ## Standort von Servern ohne Angabe (alte Spielstände, Tests)
 const DEFAULT_SITE := &"garage"
 
@@ -143,13 +141,17 @@ func demand_by_circuit(site := &"") -> Dictionary:
 	for s: Dictionary in servers.values():
 		if s.circuit < 0 or not _at(s, site):
 			continue
-		var kw := float(s.idle_kw)
-		for g: Dictionary in gpus.values():
-			if g.server != s.uid or g.failed:
-				continue
-			kw += lerpf(float(g.idle_kw), float(g.max_kw), utilization)
-		d[s.circuit] = float(d.get(s.circuit, 0.0)) + kw
+		d[s.circuit] = float(d.get(s.circuit, 0.0)) + _plus_server_kw(0.0, s)
 	return d
+
+
+## kw plus der Verbrauch eines Servers samt GPUs bei der aktuellen Auslastung
+func _plus_server_kw(kw: float, s: Dictionary) -> float:
+	kw += float(s.idle_kw)
+	for g: Dictionary in gpus.values():
+		if g.server == s.uid and not g.failed:
+			kw += lerpf(float(g.idle_kw), float(g.max_kw), utilization)
+	return kw
 
 
 ## Übernimmt die Stromversorgung aus dem Netz.
@@ -164,10 +166,7 @@ func it_kw(site := &"") -> float:
 	var sum := 0.0
 	for s: Dictionary in servers.values():
 		if s.powered and s.circuit >= 0 and _at(s, site):
-			sum += float(s.idle_kw)
-			for g: Dictionary in gpus.values():
-				if g.server == s.uid and not g.failed:
-					sum += lerpf(float(g.idle_kw), float(g.max_kw), utilization)
+			sum = _plus_server_kw(sum, s)
 	return sum
 
 

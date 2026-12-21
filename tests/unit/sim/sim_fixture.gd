@@ -46,3 +46,19 @@ static func config_with_hall(seed := 1) -> Dictionary:
 	c.catalog.append({"id": &"gpu_verdia", "name": "Verdia T40", "price": 2550.0, "kind": &"paket",
 		"hours": 10.0, "stock": 24, "site": &"hall"})
 	return c
+
+
+## Server 1 mit GPU 2 an Stromkreis 1: das kleinste Rack, das rechnet.
+static func with_server(s: GameSim) -> GameSim:
+	s.add_server(1, &"server_racklord_2u", 0)
+	s.add_gpu(2, 1, &"gpu_verdia", 80.0)
+	return s
+
+
+## Arten der Ereignisse, in ihrer Reihenfolge
+static func types(events: Array) -> Array:
+	return events.map(func(e: Dictionary) -> StringName: return e.type)
+
+
+static func of_type(events: Array, type: StringName) -> Array:
+	return events.filter(func(e: Dictionary) -> bool: return e.type == type)

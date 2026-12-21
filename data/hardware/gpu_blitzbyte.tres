@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="HardwareData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/hardware_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gpu_blitzbyte"
+display_name = "Blitzbyte Gankmaster (used)"
+description = "Pulled from a teenager's bedroom. 9,000 hours of carrying the team. Smells of energy drink."
+category = 1
+color = Color(0.839, 0.227, 0.251, 1)
+weight_kg = 1.9
+size = Vector3(0.27, 0.04, 0.12)
+icon = "gpu"
+hardware_kind = &"gpu"
+esd_sensitive = true
+price = 890
+base_failure_rate = 0.03
+compute_ce = 5.0
+idle_kw = 0.04
+max_kw = 0.36

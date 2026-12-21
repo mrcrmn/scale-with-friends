@@ -7,6 +7,8 @@ extends RefCounted
 ## Hardware und Finanzierung sind Einmalbuchungen und bleiben draußen.
 const INCOME: Array[StringName] = [&"abo", &"api", &"firmen"]
 const OPEX: Array[StringName] = [&"strom", &"gehalt", &"zinsen", &"miete"]
+## Kleinkram, der je Spielstunde nur eine Zeile bekommt, ohne für Burn und Runway zu zählen
+const MERGED: Array[StringName] = [&"casino"]
 const MAX_ENTRIES := 200
 const WINDOW_H := 24.0
 
@@ -50,7 +52,7 @@ func book(amount: float, category: StringName, text: String, t: float) -> void:
 	elif category in OPEX:
 		b["out"] = float(b["out"]) - amount
 	_buckets[key] = b
-	if category in INCOME or category in OPEX:
+	if category in INCOME or category in OPEX or category in MERGED:
 		for i in range(entries.size() - 1, maxi(-1, entries.size() - 8), -1):
 			var e: Dictionary = entries[i]
 			if e.category == category and e.text == text and int(floor(e.t)) == key:

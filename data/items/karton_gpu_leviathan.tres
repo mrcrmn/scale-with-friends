@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CrateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/crate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"karton_gpu_leviathan"
+display_name = "Verdia Leviathan L48 box"
+description = "Costs more than the van. Lift with your knees, and your insurance."
+category = 2
+color = Color(0.188, 0.329, 0.416, 1)
+weight_kg = 4.8
+size = Vector3(0.42, 0.17, 0.27)
+icon = "package"
+contents = &"gpu_leviathan"
+open_time = 1.2

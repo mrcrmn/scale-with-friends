@@ -3,8 +3,12 @@ extends Node3D
 ## Wasseroberfläche für See, Fluss und Hafenbecken auf Höhe ValleyLayout.WATER_LEVEL.
 ## Das Netz deckt nur Zellen mit Wasser ab (plus eine Zelle Rand, das Ufer verdeckt den Rest).
 ## Reine Optik: Wasser hat keine Kollision, der Grund darunter ist das Gelände.
+## Stellenweise liegt das Land neben dem See tiefer als der Wasserspiegel (dort führt auch die
+## Lakeshore Road entlang). Damit das Wasser da nicht als Kante in der Luft endet, senkt es sich
+## am Rand auf den Grund und blendet aus.
 
 const CELL := 8.0
+const RIM := 0.05              ## ab diesem Gewicht (ValleyLayout.water_weight) steht das Wasser voll
 const SHADER := preload("res://world/water.gdshader")
 
 var layout: ValleyLayout
@@ -74,13 +78,24 @@ static func build_mesh(valley: ValleyLayout) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_normal(Vector3.UP)
+	var index := {}            # Rasterpunkt → Nummer der Ecke
 	for k: Vector2i in wet_cells(valley):
-		var p := r.position + Vector2(k) * CELL
-		var a := Vector3(p.x, 0, p.y)
-		var b := a + Vector3(CELL, 0, 0)
-		var c := a + Vector3(CELL, 0, CELL)
-		var d := a + Vector3(0, 0, CELL)
-		for v: Vector3 in [a, b, c, a, c, d]:
-			st.add_vertex(v)
-	st.index()
+		for q: Vector2i in [k, k + Vector2i(1, 0), k + Vector2i(1, 1), k, k + Vector2i(1, 1), k + Vector2i(0, 1)]:
+			if not index.has(q):
+				index[q] = index.size()
+				var p := r.position + Vector2(q) * CELL
+				var full := fullness(valley, p.x, p.y)
+				var low := minf(valley.height(p.x, p.y) - ValleyLayout.WATER_LEVEL, 0.0) if full < 1.0 else 0.0
+				st.set_color(Color(full, 1, 1))
+				st.add_vertex(Vector3(p.x, low * (1.0 - full), p.y))
+			st.add_index(index[q])
 	return st.commit()
+
+
+## Wie voll das Wasser hier steht: 1 im See und überall, wo das Ufer über den Spiegel steigt,
+## 0 am Rand des Sees, wenn das Land dahinter tiefer liegt.
+static func fullness(valley: ValleyLayout, x: float, z: float) -> float:
+	var weight := valley.water_weight(x, z)
+	if weight >= RIM or valley.height(x, z) > ValleyLayout.WATER_LEVEL:
+		return 1.0
+	return smoothstep(0.0, RIM, weight)

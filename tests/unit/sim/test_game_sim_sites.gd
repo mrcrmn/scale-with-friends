@@ -11,10 +11,6 @@ func _sim() -> GameSim:
 	return GameSim.new(c)
 
 
-func _types(s: GameSim) -> Array:
-	return s.take_events().map(func(e: Dictionary) -> StringName: return e.type)
-
-
 func test_hall_needs_seed_round() -> void:
 	var s := _sim()
 	assert_false(s.rent_site(&"hall").ok)
@@ -26,9 +22,9 @@ func test_hall_announced_after_seed() -> void:
 	s.take_events()
 	s.funding.seed_done = true
 	s.step(0.1)
-	assert_has(_types(s), &"site_available")
+	assert_has(Fixture.types(s.take_events()), &"site_available")
 	s.step(0.1)
-	assert_does_not_have(_types(s), &"site_available", "nur einmal")
+	assert_does_not_have(Fixture.types(s.take_events()), &"site_available", "nur einmal")
 
 
 func test_rent_costs_deposit_and_unlocks_tier_2() -> void:
@@ -41,7 +37,7 @@ func test_rent_costs_deposit_and_unlocks_tier_2() -> void:
 	assert_almost_eq(s.ledger.cash, cash - 18000.0, 0.01)
 	assert_eq(s.site_tier, 2)
 	assert_true(s.version_spec(&"v2_pro").available)
-	assert_has(_types(s), &"site_rented")
+	assert_has(Fixture.types(s.take_events()), &"site_rented")
 	assert_false(s.rent_site(&"hall").ok, "zweimal geht nicht")
 
 
@@ -84,8 +80,7 @@ func test_garage_and_hall_share_compute() -> void:
 	var s := _sim()
 	s.funding.seed_done = true
 	s.rent_site(&"hall")
-	s.add_server(1, &"server_racklord_2u", 0)
-	s.add_gpu(2, 1, &"gpu_verdia", 80.0)
+	Fixture.with_server(s)
 	s.add_server(3, &"server_racklord_2u", 0, &"hall")
 	s.add_gpu(4, 3, &"gpu_verdia", 80.0)
 	s.step(0.1)

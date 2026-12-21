@@ -1,12 +1,12 @@
 # Sounds
 
-Alle Dateien in diesem Ordner stammen von Kenney (https://kenney.nl) und stehen unter
+Alle Dateien direkt in diesem Ordner stammen von Kenney (https://kenney.nl) und stehen unter
 **CC0 1.0** (Public Domain): frei nutzbar, auch kommerziell, ohne Namensnennung.
 Nennung trotzdem gern: „Sounds: Kenney (kenney.nl)“.
 
 Der Dateiname ist der Name in `core/sfx.gd`; `name_2.ogg` usw. sind Varianten, die zufällig
-abgewechselt werden. Klänge ohne Datei (boing, squeak, drill, cut, honk, whoosh, engine, hum,
-bell) erzeugt `core/sfx.gd` weiterhin selbst.
+abgewechselt werden. Klänge ohne Datei (boing, squeak, drill, cut, honk, whoosh, hum, bell,
+gas_hiss, giggle, deflate, slot_…) erzeugt `core/sfx.gd` weiterhin selbst.
 
 | Datei | Paket | Original |
 |---|---|---|
@@ -28,6 +28,24 @@ bell) erzeugt `core/sfx.gd` weiterhin selbst.
 | clack … clack_5 | Impact Sounds | impactPlate_light_000–004 |
 | drop … drop_5 | Impact Sounds | impactGeneric_light_000–004 |
 | breaker, breaker_2 | Impact Sounds | impactMetal_heavy_000, impactMetal_heavy_001 |
+
+## Motor des Vans (`engine/`)
+
+Selbst gerechnet mit `tools/build_engine_sound.py` (Zündungsmodell, keine fremden Aufnahmen); neu
+erzeugen mit `blender -b --factory-startup -P tools/build_engine_sound.py`. Die Dateien müssen
+unkomprimiert importiert bleiben (`compress/mode=0`), weil die Schichten auf den Abtastwert genau
+gleichzeitig laufen. Gespielt werden sie von `vehicles/van/engine_sound.gd`, nicht von `core/sfx.gd`.
+
+| Datei | Inhalt |
+|---|---|
+| idle | Leerlauf bei 850 U/min |
+| load_1500 … load_4900 | unter Last bei dieser Drehzahl |
+| coast_1500 … coast_4900 | Schubbetrieb (Gas weg) bei dieser Drehzahl |
+| start, stop | Anlasser, Abstellen |
+| shift | Gangwechsel: Schaltmuffe und Lastschlag |
+| overrun | Nachzünder im Auspuff nach dem Gaswegnehmen |
+
+## Weitere Klänge
 
 Die vollständigen Pakete (Interface Sounds, UI Audio, Impact Sounds, Digital Audio,
 Sci-fi Sounds, Music Jingles) liegen nicht im Projekt; bei Bedarf neu von kenney.nl laden.

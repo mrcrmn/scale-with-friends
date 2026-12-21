@@ -26,6 +26,28 @@ static func _t(key: String) -> String:
 	return Fmt.t(key)
 
 
+static func _stats(snap: Dictionary) -> Dictionary:
+	return snap.get("stats", {})
+
+
+## Kleine Werte mit einer Nachkommastelle, größere mit Tausendertrenner
+static func _num(v: float) -> String:
+	return "%.1f" % v if v < 10.0 and not is_zero_approx(v) else Fmt.count(v)
+
+
+## Zahl ohne überflüssige Nachkommastelle: 4 → „4“, 2.5 → „2.5“.
+static func _short(v: float) -> String:
+	return str(roundi(v)) if is_equal_approx(v, roundf(v)) else "%.1f" % v
+
+
+static func _monthly(v: float) -> String:
+	return Fmt.money(v) + _t("/month")
+
+
+static func _daily(v: float) -> String:
+	return Fmt.money(v) + _t("/day")
+
+
 ## Firmenauftritt aus dem Snapshot (leer = Standard)
 static func _brand(snap: Dictionary) -> Dictionary:
 	return snap.get("brand", {})
@@ -56,10 +78,6 @@ static func brand(snap: Dictionary) -> Dictionary:
 		"next_model": b.model_title(next if next != "" else "v1 Base"),
 		"live_model": String(st.get("model", "")) if bool(st.get("released", false)) else "",
 	}
-
-
-static func _stats(snap: Dictionary) -> Dictionary:
-	return snap.get("stats", {})
 
 
 # --- Shop ----------------------------------------------------------------------
@@ -100,6 +118,8 @@ static func specs(spec: Dictionary) -> PackedStringArray:
 		&"gpu":
 			s.append(_t("%d CE") % roundi(float(spec.get("ce", 0.0))))
 			s.append(_t("%s max") % Fmt.watts(float(spec.get("max_kw", 0.0))))
+			if float(spec.get("failure_rate", 0.0)) >= 0.02:   # Gebrauchtware: das Risiko gehört ins Schaufenster
+				s.append(_t("%d %% fail/day") % roundi(float(spec.failure_rate) * 100.0))
 		&"server":
 			s.append(_t("%d GPU slots") % int(spec.get("gpu_slots", 0)))
 			s.append(_t("%s idle") % Fmt.watts(float(spec.get("idle_kw", 0.0))))
@@ -111,6 +131,10 @@ static func specs(spec: Dictionary) -> PackedStringArray:
 			s.append(_t("%s max") % Fmt.watts(Cooling.AC_POWER_KW))
 		&"tool":
 			s.append(_t("Tool"))
+		&"boost":
+			s.append(_t("%d puffs of %d s") % [int(spec.get("puffs", 0)), roundi(float(spec.get("seconds", 0.0)))])
+			s.append(_t("%d× speed") % roundi(float(spec.get("speed", 1.0))))
+			s.append(_t("%d× strength") % roundi(float(spec.get("strength", 1.0))))
 		&"rack":
 			s.append(_t("42 U"))
 			s.append(_t("Flat pack"))
@@ -213,10 +237,6 @@ static func compute(snap: Dictionary) -> Dictionary:
 	}
 
 
-static func _num(v: float) -> String:
-	return "%.1f" % v if v < 10.0 and not is_zero_approx(v) else Fmt.count(v)
-
-
 static func training(snap: Dictionary) -> Dictionary:
 	var st := _stats(snap)
 	var run: Dictionary = snap.get("training", {})
@@ -258,6 +278,7 @@ static func training(snap: Dictionary) -> Dictionary:
 	elif bool(st.get("regulation_blocks", false)):
 		can_release = false
 		hint = _t("New regulation: evaluate the checkpoint or research a safety node before releasing a new generation.")
+	var saved := clampf(float(run.get("saved_fraction", 0.0)), 0.0, 1.0)
 	var flaw := float(run.get("flaw", 0.0))
 	var eval_text := ""
 	if evaluating:
@@ -277,8 +298,7 @@ static func training(snap: Dictionary) -> Dictionary:
 		"checkpoints": run.get("checkpoints", []),
 		"best_text": _t("Best checkpoint Q%d") % roundi(best) if best > 0.0 else "",
 		"can_release": can_release, "release_hint": hint,
-		"saved_fraction": clampf(float(run.get("saved_fraction", 0.0)), 0.0, 1.0),
-		"saved_text": _t("Saved at %s") % Fmt.percent(clampf(float(run.get("saved_fraction", 0.0)), 0.0, 1.0)),
+		"saved_fraction": saved, "saved_text": _t("Saved at %s") % Fmt.percent(saved),
 		"save_modes": modes,
 		"evaluating": evaluating, "evaluated": evaluated,
 		"eval_fraction": clampf(float(run.get("eval_fraction", 0.0)), 0.0, 1.0),
@@ -307,11 +327,11 @@ const UNLOCK_TEXT := {&"seed": "Close the seed round first"}
 
 # --- Standorte ------------------------------------------------------------------------
 
-## Standorte für die Immobilien-App: gemietet, zu haben oder noch gesperrt.
 ## Stimmung der Nachbarschaft je Fußabdruck-Stufe
 const NEIGHBOR_TEXT := ["Quiet street", "A note on the door", "Signs in the gardens", "Protest outside"]
 
 
+## Standorte für die Immobilien-App: gemietet, zu haben oder noch gesperrt.
 static func sites(snap: Dictionary) -> Dictionary:
 	var rows: Array = []
 	var avail := float(_stats(snap).get("available", 0.0))
@@ -329,6 +349,10 @@ static func sites(snap: Dictionary) -> Dictionary:
 			level = ALERT
 		elif int(s.get("tripped", 0)) > 0 or float(s.get("throttle", 1.0)) < 1.0:
 			level = WARN
+		var stage := clampi(int(s.get("neighbors", 0)), 0, NEIGHBOR_TEXT.size() - 1)
+		var acceptance := clampf(float(s.get("acceptance", 1.0)), 0.0, 1.0)
+		var cost := float(s.get("party_cost", 0.0))
+		var wait := float(s.get("party_in_h", 0.0))
 		var status := ""
 		match state:
 			&"rented":
@@ -340,7 +364,7 @@ static func sites(snap: Dictionary) -> Dictionary:
 		rows.append({
 			"id": s.get("id", &""), "name": _t(String(s.get("name", ""))), "tier": int(s.get("tier", 1)),
 			"state": state, "status_text": status, "level": level,
-			"rent_text": (Fmt.money(rent) + _t("/month")) if rent > 0.0 else _t("No rent"),
+			"rent_text": _monthly(rent) if rent > 0.0 else _t("No rent"),
 			"deposit_text": Fmt.money(deposit) if deposit > 0.0 else "",
 			"power_text": _t("%s grid · %d circuits × %s") % [Fmt.kw(float(s.get("site_kw", 0.0))),
 				int(s.get("circuits", 0)), Fmt.kw(float(s.get("circuit_kw", 0.0)))],
@@ -353,20 +377,12 @@ static func sites(snap: Dictionary) -> Dictionary:
 			"door_text": _t("Door open") if bool(s.get("door_open", false)) else _t("Door closed"),
 			"affordable": avail >= deposit,
 			"can_rent": state == &"available",
+			"neighbors": stage, "mood_text": _t(NEIGHBOR_TEXT[stage]), "mood_level": [OK, OK, WARN, ALERT][stage],
+			"acceptance": acceptance, "acceptance_text": Fmt.percent(acceptance),
+			"party_text": _t("Sponsor the street party · %s") % Fmt.money(cost),
+			"party_affordable": avail >= cost, "can_party": is_rented and wait <= 0.0,
+			"party_hint": _t("Next party in %s") % Fmt.duration(wait) if wait > 0.0 else "",
 		})
-		var stage := clampi(int(s.get("neighbors", 0)), 0, NEIGHBOR_TEXT.size() - 1)
-		var cost := float(s.get("party_cost", 0.0))
-		var wait := float(s.get("party_in_h", 0.0))
-		var row: Dictionary = rows[-1]
-		row.neighbors = stage
-		row.mood_text = _t(NEIGHBOR_TEXT[stage])
-		row.mood_level = [OK, OK, WARN, ALERT][stage]
-		row.acceptance = clampf(float(s.get("acceptance", 1.0)), 0.0, 1.0)
-		row.acceptance_text = "%d%%" % roundi(float(row.acceptance) * 100.0)
-		row.party_text = _t("Sponsor the street party · %s") % Fmt.money(cost)
-		row.party_affordable = avail >= cost
-		row.can_party = is_rented and wait <= 0.0
-		row.party_hint = _t("Next party in %s") % Fmt.duration(wait) if wait > 0.0 else ""
 	return {"rows": rows, "rented": rented,
 		"pool_text": _t("All rented sites share one compute pool over fiber."),
 		"move_text": _t("Load servers into the car, drive them over and rack them in. E on a rack with free hands takes a server out.")}
@@ -420,11 +436,6 @@ static func research(snap: Dictionary) -> Dictionary:
 		"done_text": _t("%d of %d done") % [done, (tech.get("nodes", []) as Array).size()],
 		"active": active, "branches": branches, "hint": hint,
 	}
-
-
-## Zahl ohne überflüssige Nachkommastelle: 4 → „4“, 2.5 → „2.5“.
-static func _short(v: float) -> String:
-	return str(roundi(v)) if is_equal_approx(v, roundf(v)) else "%.1f" % v
 
 
 ## Kurztexte für Forschungseffekte, z. B. „+3 quality“ oder „−10% training cost“.
@@ -519,7 +530,7 @@ static func person(m: Dictionary) -> Dictionary:
 		"id": m.get("id", &""), "name": m.get("name", ""),
 		"role_text": _t(ROLE_TEXT.get(StringName(m.get("role", &"")), String(m.get("role", "")).capitalize())),
 		"skill": int(m.get("skill", 1)),
-		"salary_text": Fmt.money(float(m.get("salary", 0.0))) + _t("/month"),
+		"salary_text": _monthly(float(m.get("salary", 0.0))),
 		"motivation": float(m.get("motivation", 1.0)),
 		"traits": traits,
 		"effect_text": _effect(m),
@@ -549,11 +560,14 @@ static func _effect(m: Dictionary) -> String:
 # --- Bank -----------------------------------------------------------------------------
 
 ## Buchungskategorien des Ledgers für die Bank-App
-const CATEGORY_TEXT := {&"abo": "Subscriptions", &"api": "API", &"strom": "Power", &"gehalt": "Salary",
-	&"zinsen": "Interest", &"einkauf": "Hardware", &"finanzierung": "Funding", &"start": "Savings",
-	&"miete": "Rent", &"kaution": "Deposit", &"gutschrift": "Credits", &"gemeinde": "Community", &"firmen": "Enterprise"}
-const CATEGORY_TONE := {&"abo": &"ok", &"api": &"ok", &"strom": &"warn", &"gehalt": &"lilac",
-	&"zinsen": &"alarm", &"einkauf": &"info", &"finanzierung": &"ok", &"miete": &"warn", &"kaution": &"info", &"gutschrift": &"alarm", &"gemeinde": &"lilac", &"firmen": &"ok"}
+## (Text und Farbton)
+const CATEGORIES := {
+	&"abo": ["Subscriptions", &"ok"], &"api": ["API", &"ok"], &"strom": ["Power", &"warn"], &"gehalt": ["Salary", &"lilac"],
+	&"zinsen": ["Interest", &"alarm"], &"einkauf": ["Hardware", &"info"], &"finanzierung": ["Funding", &"ok"],
+	&"start": ["Savings", &"neutral"], &"miete": ["Rent", &"warn"], &"kaution": ["Deposit", &"info"],
+	&"gutschrift": ["Credits", &"alarm"], &"gemeinde": ["Community", &"lilac"], &"firmen": ["Enterprise", &"ok"],
+	&"casino": ["Casino", &"lilac"],
+}
 
 
 static func bank(snap: Dictionary) -> Dictionary:
@@ -567,9 +581,9 @@ static func bank(snap: Dictionary) -> Dictionary:
 		level = WARN
 	var entries: Array = []
 	for e: Dictionary in snap.get("entries", []):
+		var cat: Array = CATEGORIES.get(StringName(e.get("category", &"")), ["Other", &"neutral"])
 		entries.append({"text": e.text, "time_text": Fmt.stamp(float(e.t), st),
-			"category_text": _t(CATEGORY_TEXT.get(StringName(e.get("category", &"")), "Other")),
-			"category_tone": CATEGORY_TONE.get(StringName(e.get("category", &"")), &"neutral"),
+			"category_text": _t(cat[0]), "category_tone": cat[1],
 			"amount_text": Fmt.money_signed(float(e.amount)), "positive": float(e.amount) >= 0.0})
 	var burn := float(st.get("burn_day", 0.0))
 	return {
@@ -578,9 +592,9 @@ static func bank(snap: Dictionary) -> Dictionary:
 		"credit_text": _t("Credit used: %s of %s") % [Fmt.money(float(st.get("credit_used", 0.0))),
 			Fmt.money(float(snap.get("credit_limit", 0.0)))],
 		"credit_used": float(st.get("credit_used", 0.0)),
-		"revenue_text": Fmt.money(float(st.get("revenue_day", 0.0))) + _t("/day"),
-		"opex_text": Fmt.money(float(st.get("opex_day", 0.0))) + _t("/day"),
-		"burn_text": (Fmt.money(burn) + _t("/day")) if burn > 0.0 else _t("Profitable"),
+		"revenue_text": _daily(float(st.get("revenue_day", 0.0))),
+		"opex_text": _daily(float(st.get("opex_day", 0.0))),
+		"burn_text": _daily(burn) if burn > 0.0 else _t("Profitable"),
 		"runway_text": Fmt.days(runway), "level": level,
 		"equity_text": _t("You own %s") % Fmt.percent(float(st.get("equity", 1.0))),
 		"entries": entries,
@@ -588,6 +602,14 @@ static func bank(snap: Dictionary) -> Dictionary:
 
 
 # --- Seed-Runde -----------------------------------------------------------------------
+
+## Laufende Finanzierungsrunde (leer = alle geschafft): [Titel, Name, Kurzform]
+const ROUND_TEXT := {
+	&"seed": ["Road to the seed round", "Seed round", "Seed"],
+	&"series_a": ["Road to Series A", "Series A", "Series A"],
+	&"": ["Series A closed", "Funded", "Funded"],
+}
+
 
 static func seed_round(snap: Dictionary) -> Dictionary:
 	var st := _stats(snap)
@@ -610,20 +632,14 @@ static func seed_round(snap: Dictionary) -> Dictionary:
 			"equity_text": _t("for %s of the company") % Fmt.percent(float(offer.equity)),
 			"conditions": offer.conditions,
 		}
-	var round_id := StringName(st.get("round", &"" if bool(st.get("series_a_done", false)) else (&"series_a" if bool(st.get("seed_done", false)) else &"seed")))
-	var a := round_id == &"series_a"
 	if not offer_view.is_empty():
 		offer_view.title = _t("Series A offer") if StringName(offer.get("round", &"seed")) == &"series_a" else _t("Seed offer")
-	var done := round_id == &""
-	var title := _t("Road to the seed round")
-	if a:
-		title = _t("Road to Series A")
-	elif done:
-		title = _t("Series A closed")
+	var fallback := &"" if bool(st.get("series_a_done", false)) else (&"series_a" if bool(st.get("seed_done", false)) else &"seed")
+	var round_id := StringName(st.get("round", fallback))
+	var text: Array = ROUND_TEXT[round_id]
 	return {
-		"rows": rows, "met": met, "total": rows.size(), "done": done, "round": round_id,
-		"title": title, "label": _t("Funded") if done else (_t("Series A") if a else _t("Seed round")),
-		"short": _t("Funded") if done else (_t("Series A") if a else _t("Seed")),
+		"rows": rows, "met": met, "total": rows.size(), "done": round_id == &"", "round": round_id,
+		"title": _t(text[0]), "label": _t(text[1]), "short": _t(text[2]),
 		"offer": offer_view,
 	}
 
@@ -642,7 +658,7 @@ static func clients(snap: Dictionary) -> Dictionary:
 		leads.append({
 			"id": int(l.id), "company": String(l.company),
 			"ce_text": _t("%d CE reserved") % int(l.ce),
-			"price_text": Fmt.money(float(l.price)) + _t("/month"),
+			"price_text": _monthly(float(l.price)),
 			"sla_text": _t("%s uptime") % _sla(float(l.sla)),
 			"quality_text": _t("Quality %d+") % int(l.min_q),
 			"fits": fits, "why": "" if fits else _t("Your live model is not good enough yet"),
@@ -659,7 +675,7 @@ static func clients(snap: Dictionary) -> Dictionary:
 			level = WARN
 		contracts.append({
 			"company": String(k.company), "ce_text": "%d CE" % int(k.ce),
-			"price_text": Fmt.money(float(k.price)) + _t("/month"),
+			"price_text": _monthly(float(k.price)),
 			"sla_text": _t("SLA %s") % _sla(float(k.sla)),
 			"uptime_text": _t("Yesterday %s") % Fmt.percent(float(k.get("uptime", 1.0))),
 			"service": service, "service_text": _t("Now %s") % Fmt.percent(service),
@@ -677,7 +693,7 @@ static func clients(snap: Dictionary) -> Dictionary:
 	return {
 		"leads": leads, "contracts": contracts, "enabled": enabled, "hint": hint,
 		"count_text": "%d / %d" % [contracts.size(), Funding.A_CLIENTS],
-		"mrr_text": Fmt.money(float(st.get("client_mrr", 0.0))) + _t("/month"),
+		"mrr_text": _monthly(float(st.get("client_mrr", 0.0))),
 		"reserved_text": "%s / %s" % [_num(reserved), _num(inference)],
 		"reserved_fraction": clampf(reserved / maxf(inference, 0.001), 0.0, 1.0) if reserved > 0.0 else 0.0,
 		"tight": reserved > inference + 0.01,
@@ -691,6 +707,12 @@ static func _sla(v: float) -> String:
 
 # --- Telefon: Status ----------------------------------------------------------------------
 
+## Ist in der Garage irgendeine Sicherung draußen?
+static func any_tripped(snap: Dictionary) -> bool:
+	return bool(snap.get("main_tripped", false)) \
+		or snap.get("circuits", []).any(func(c: Dictionary) -> bool: return bool(c.get("tripped", false)))
+
+
 static func status(snap: Dictionary) -> Dictionary:
 	var st := _stats(snap)
 	var temp := float(st.get("temp", 20.0))
@@ -700,10 +722,8 @@ static func status(snap: Dictionary) -> Dictionary:
 	elif temp >= WARM_C:
 		temp_level = WARN
 	var circuits: Array = []
-	var any_tripped := bool(snap.get("main_tripped", false))
 	for c: Dictionary in snap.get("circuits", []):
 		var ratio := float(c.load_kw) / maxf(float(c.limit_kw), 0.01)
-		any_tripped = any_tripped or bool(c.tripped)
 		circuits.append({
 			"label": _t("Circuit %d") % (int(c.index) + 1),
 			"load_text": "%s / %s" % [Fmt.kw(float(c.load_kw)), Fmt.kw(float(c.limit_kw))],
@@ -721,7 +741,7 @@ static func status(snap: Dictionary) -> Dictionary:
 		"pue_text": "PUE %.2f" % float(st.get("pue", 1.0)),
 		"circuits": circuits,
 		"main_tripped": bool(snap.get("main_tripped", false)),
-		"breaker_note": _t("A breaker tripped. Reset it at the fuse box.") if any_tripped else "",
+		"breaker_note": _t("A breaker tripped. Reset it at the fuse box.") if any_tripped(snap) else "",
 		"gpus_text": _t("%d GPUs running") % int(st.get("gpus", 0)),
 		"events": events(snap),
 	}
@@ -851,114 +871,3 @@ static func market(snap: Dictionary) -> Dictionary:
 		"sub_ref_text": _t("Market %s") % Fmt.price(float(st.get("ref_sub", InferenceMarket.REF_SUB_PRICE))),
 		"api_ref_text": _t("Market %s") % Fmt.price(float(st.get("ref_api", InferenceMarket.REF_API_PRICE))),
 	}
-
-
-# --- Zielführung ---------------------------------------------------------------------------
-
-## Angekommene Lieferungen, die noch jemand holen muss, je Ort: [{site, pickup, count, title}].
-## site: &"shop" (Abholung beim Händler), &"garage" oder &"hall" (vor der Tür).
-static func arrived(snap: Dictionary) -> Array[Dictionary]:
-	var by_site := {}
-	for o: Dictionary in snap.get("orders", []):
-		if o.get("status") != OrderBook.ANGEKOMMEN:
-			continue
-		var pickup: bool = o.get("kind", &"") == &"abholung"
-		var site: StringName = &"shop" if pickup else (&"hall" if StringName(o.get("site", &"")) == &"hall" else &"garage")
-		if not by_site.has(site):
-			by_site[site] = {"site": site, "pickup": pickup, "count": 0, "title": String(o.get("name", ""))}
-		by_site[site].count += maxi(int(o.get("qty", 1)), 1)
-	var out: Array[Dictionary] = []
-	for site: StringName in [&"shop", &"garage", &"hall"]:
-		if by_site.has(site):
-			out.append(by_site[site])
-	return out
-
-
-## Der nächste sinnvolle Schritt bis zur Seed-Runde (Laptop-Desktop, Telefon, HUD).
-## app: welche Laptop-App dabei hilft (leer = Arbeit in der Garage).
-static func next_step(snap: Dictionary) -> Dictionary:
-	var st := _stats(snap)
-	var servers: Array = snap.get("servers", [])
-	var gpu_count := 0
-	for sv: Dictionary in servers:
-		gpu_count += (sv.get("gpus", []) as Array).size()
-	var ordered := {}
-	var waiting := false
-	for o: Dictionary in snap.get("orders", []):
-		if o.status != OrderBook.RETOURE:
-			ordered[o.get("item_id", &"")] = true
-		if o.status == OrderBook.ANGEKOMMEN:
-			waiting = true
-	var kinds := {}
-	for c: Dictionary in snap.get("catalog", []):
-		kinds[c.id] = (c.get("spec", {}) as Dictionary).get("kind", &"")
-	var ordered_kind := func(kind: StringName) -> bool:
-		for id in ordered:
-			if kinds.get(id, &"") == kind:
-				return true
-		return false
-	var run: Dictionary = snap.get("training", {})
-	var released := bool(st.get("released", false))
-	var hall_gpus := 0
-	for site: Dictionary in snap.get("sites", []):
-		if int(site.get("tier", 1)) >= 2 and bool(site.get("rented", false)):
-			hall_gpus += int(site.get("gpus", 0))
-	var tier2 := int(st.get("site_tier", 1)) >= 2
-	var users_ok := float(st.get("users", 0.0)) >= Funding.MIN_USERS
-	var mrr_ok := float(st.get("mrr", 0.0)) >= Funding.MIN_MRR
-	# Erste Einkäufe: Werkzeug und Rack (fertig, sobald bestellt oder schon da; alte Spielstände
-	# mit Servern haben beides längst)
-	var setup: Dictionary = snap.get("setup", {})
-	var tool_offers := 0
-	var tools_ordered := 0
-	for id in kinds:
-		if kinds[id] == &"tool":
-			tool_offers += 1
-			tools_ordered += 1 if ordered.has(id) else 0
-	var has_tools := not servers.is_empty() or int(setup.get("tools", 0)) >= tool_offers \
-		or tools_ordered >= tool_offers
-	var has_rack: bool = not servers.is_empty() or bool(setup.get("rack", false)) or bool(ordered_kind.call(&"rack"))
-	var steps: Array = [
-		[has_tools, "Buy your tools",
-			"Box cutter, cordless drill and antistatic strap. Open the laptop and visit the shop.", &"shop"],
-		[has_rack, "Buy a rack",
-			"Servers need somewhere to live. A flat-pack rack will do.", &"shop"],
-		[not servers.is_empty() or ordered_kind.call(&"server"), "Buy a server",
-			"Every AI empire starts with a used server. Check the shop.", &"shop"],
-		[gpu_count > 0 or ordered_kind.call(&"gpu"), "Buy a GPU",
-			"A server without GPUs is a very loud space heater.", &"shop"],
-		[not servers.is_empty() and gpu_count > 0,
-			"Collect your delivery" if waiting else "Install the hardware",
-			"Something is waiting for you. Go and get it." if waiting
-				else "Build the rack, carry the server in, then slot the GPU in.", &"deliveries" if waiting else &""],
-		[not run.is_empty() or released, "Start training",
-			"Pick a model in the Models app and give it compute.", &"models"],
-		[bool(run.get("can_release", false)) or released, "Reach the 50% checkpoint",
-			"Training runs on its own. Keep the garage cool.", &"compute"],
-		[released, "Release your model", "Ship it. Perfection is for companies with funding.", &"models"],
-		[users_ok and mrr_ok, "Grow to %d users and €%s MRR" % [int(Funding.MIN_USERS), Fmt.count(Funding.MIN_MRR)],
-			"Tune prices and keep enough inference compute.", &"models"],
-		[int(st.get("team", 0)) >= Funding.MIN_TEAM, "Hire your first person",
-			"Investors like to see that someone besides you believes in this.", &"team"],
-		[bool(st.get("seed_done", false)), "Close the seed round",
-			"Read the offer and sign it." if not (st.get("offer", {}) as Dictionary).is_empty()
-				else "Hit every criterion and an investor will call.", &"messages"],
-		[tier2, "Rent the business park hall",
-			"The garage fuse box has given all it can. Sign for the hall in Property.", &"sites"],
-		[hall_gpus > 0, "Move GPUs to the hall",
-			"Drive servers over in the car, or have new ones delivered. Rack them in the hall.", &"sites", &"hall"],
-		[int(st.get("clients", 0)) >= Funding.A_CLIENTS or bool(st.get("series_a_done", false)), "Sign %d paying companies" % Funding.A_CLIENTS,
-			"Companies call with requests. Sign them in Clients and keep enough inference for their SLA.", &"clients"],
-		[bool(st.get("series_a_done", false)), "Close Series A",
-			"Read the offer and sign it." if StringName((st.get("offer", {}) as Dictionary).get("round", &"")) == &"series_a"
-				else "Ten companies, v1, the hall and €%dk MRR. Then the VCs call." % int(Funding.A_MRR / 1000.0), &"messages"],
-		[int(st.get("top_major", 0)) >= 2, "Release a v2 model",
-			"Research the v2 architecture, then train it on the hall's compute.", &"models"],
-	]
-	for i in steps.size():
-		var s: Array = steps[i]
-		if not s[0]:
-			return {"step": i + 1, "total": steps.size(), "title": _t(s[1]), "body": _t(s[2]), "app": s[3], "done": false,
-				"place": s[4] if s.size() > 4 else &""}
-	return {"step": steps.size(), "total": steps.size(), "title": _t("v2 is live"),
-		"body": _t("From garage to business park. Time to scale."), "app": &"models", "done": true}

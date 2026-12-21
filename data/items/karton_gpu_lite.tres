@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CrateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/crate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"karton_gpu_lite"
+display_name = "Verdia T25 Lite box"
+description = "Compostable box. Please do not compost the card."
+category = 2
+color = Color(0.525, 0.796, 0.596, 1)
+weight_kg = 0.8
+size = Vector3(0.28, 0.1, 0.17)
+icon = "package"
+contents = &"gpu_verdia_lite"
+open_time = 0.6

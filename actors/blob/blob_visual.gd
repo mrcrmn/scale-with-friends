@@ -9,10 +9,16 @@ const BODY_Y := 0.6
 ## Größe des ganzen Blobs. Die Maße oben gelten bei 1, alles skaliert mit:
 ## Kollision, Augenhöhe und Ragdoll in Blob und BlobRagdoll.
 const SIZE := 1.3
+const GAS_HAND := Vector3(-0.05, -0.275, -0.01)   ## Handfläche des linken Arms
+const GAS_TURN := 1.15                            ## Anschluss nach vorn, sonst läuft der Schlauch durch den Bauch
+const GAS_HANG := Vector3(0, -0.1, 0)             ## so tief hängt die Flaschenmitte darunter
 const SEAT_SIZE := 1.0       ## im Van etwas zusammengedrückt, sonst stößt er ans Dach
 const CENTER_Y := BODY_Y * SIZE   ## Höhe der Bauchmitte über den Füßen, in Metern
 ## Körperform: schmaler und etwas höher als eine Kugel (Bohne statt Ball)
 const SHAPE := Vector3(0.8, 1.2, 0.8)
+## Lachgas: ganzer Blob größer, der Bauch zusätzlich runder
+const PUFF_GROW := 0.24
+const PUFF_BELLY := 0.2
 const GAZE_RANGE := 6.0      ## so weit schaut er anderen Blobs hinterher (m)
 const GAZE_ANGLE := 1.2      ## nur, was vor ihm ist (rad)
 
@@ -25,6 +31,7 @@ var seated := false          ## im Van: keine Lauf- und Hüpfanimation, nur sanf
 var driving := false         ## am Steuer: Hände ans Lenkrad
 var ragdoll: BlobRagdoll     ## gesetzt: Aussehen folgt den Physikkörpern
 var hat: StringName          ## id aus data/hats/, leer = ohne Hut
+var gas: GasBoost            ## Lachgas: bläht den Blob auf
 var model: BlobModel
 var face := BlobMood.new()
 
@@ -33,6 +40,9 @@ var _first_person := false
 var _squash := Jiggle.new(260.0, 8.0)
 var _lean := Jiggle.new(110.0, 6.5)
 var _bob := Jiggle.new(190.0, 5.0)       ## Antenne schwingt länger nach
+var _puff := Jiggle.new(95.0, 7.0)       ## Aufblasen schwingt über wie ein Ballon
+var _gear: GasGear
+var _giggle_t := 0.0
 var _prev_pos := Vector3.ZERO
 var _prev_vel := Vector3.ZERO
 var _prev_yaw := 0.0
@@ -69,6 +79,7 @@ func restyle(c: Color, hat_id: StringName) -> void:
 	hat = hat_id
 	if model == null:
 		return   # noch nicht im Baum, _ready baut mit den neuen Werten
+	_drop_gear()
 	model.free()
 	_build()
 	if _label:
@@ -134,14 +145,19 @@ func set_ragdoll(r: BlobRagdoll) -> void:
 
 func _process_ragdoll(delta: float) -> void:
 	var torso := ragdoll.torso.get_global_transform_interpolated()
-	global_transform = Transform3D(torso.basis.orthonormalized().scaled_local(Vector3.ONE * SIZE), torso.origin) * Transform3D(Basis(), Vector3(0, -BODY_Y, 0))
+	_update_gas(delta)
+	_drop_gear()
+	var grow := size_factor()
+	var size := Vector3.ONE * SIZE * grow
+	global_transform = Transform3D(torso.basis.orthonormalized().scaled_local(size), torso.origin) * Transform3D(Basis(), Vector3(0, -BODY_Y, 0))
 	_pose_body(delta, Vector3.ZERO, Vector3.ZERO, 0.0)
 	for i in model.arms.size():
 		var a := ragdoll.arms[i].get_global_transform_interpolated()
-		model.arms[i].global_transform = Transform3D(a.basis.orthonormalized().scaled_local(Vector3.ONE * SIZE), a.origin)
+		# Aufgeblasen rücken die Glieder nach außen, sonst verschwinden sie im Bauch
+		model.arms[i].global_transform = Transform3D(a.basis.orthonormalized().scaled_local(size), torso.origin + (a.origin - torso.origin) * grow)
 	for i in model.feet.size():
 		var f := ragdoll.feet[i].get_global_transform_interpolated()
-		model.feet[i].global_transform = Transform3D(f.basis.orthonormalized().scaled_local(Vector3.ONE * SIZE), f.origin)
+		model.feet[i].global_transform = Transform3D(f.basis.orthonormalized().scaled_local(size), torso.origin + (f.origin - torso.origin) * grow)
 	# Benommen: Pupillen kreisen
 	face.step(delta, BlobMood.Mood.DIZZY)
 	model.set_face(face)
@@ -153,7 +169,7 @@ func _process_ragdoll(delta: float) -> void:
 ## Körper quetschen (volumentreu) und scheren: Die Füße bleiben stehen, der Kopf bleibt zurück.
 func _pose_body(delta: float, lean: Vector3, offset: Vector3, stretch: float) -> void:
 	var s := clampf(1.0 + _squash.step(delta).y + stretch, 0.6, 1.45)
-	var side := 1.0 / sqrt(s)
+	var side := (1.0 + PUFF_BELLY * _puff.value.x) / sqrt(s)
 	model.pivot.transform = Transform3D(
 		Basis(Vector3(side, 0, 0), Vector3(-lean.z, s, lean.x), Vector3(0, 0, side)) * Basis(Vector3.UP, lean.y), offset)
 
@@ -165,6 +181,7 @@ func _process(delta: float) -> void:
 	if ragdoll and is_instance_valid(ragdoll) and ragdoll.torso:
 		_process_ragdoll(delta)
 		return
+	_update_gas(delta)
 	var xf := target.get_global_transform_interpolated()
 	var pos := xf.origin
 	var yaw := xf.basis.get_euler().y
@@ -208,6 +225,7 @@ func _process(delta: float) -> void:
 	var body_lean := Vector3(lean.x + (0.0 if seated else local_vel.z * 0.014) + carry_pose * 0.1, _twist, lean.z + waddle)
 	_pose_body(delta, body_lean, Vector3(shake, hop, 0), sin(_time * 2.3) * 0.018)
 	_pose_arms(amount, lean.z)
+	_hold_mask()
 	_pose_feet(amount, grounded)
 	if model.antenna:
 		var whip := _bob.step(delta, push * 1.6 + Vector3(0, 0, turn * 2.0)).clamp(-Vector3.ONE * 0.8, Vector3.ONE * 0.8)
@@ -217,7 +235,65 @@ func _process(delta: float) -> void:
 	model.set_face(face)
 	_update_gaze(delta, xf, turn)
 	model.look(_gaze.x, _gaze.y)
-	global_transform = Transform3D(xf.basis.orthonormalized().scaled_local(Vector3.ONE * (SEAT_SIZE if seated else SIZE)), pos)
+	global_transform = Transform3D(xf.basis.orthonormalized().scaled_local(Vector3.ONE * (SEAT_SIZE if seated else SIZE) * size_factor()), pos)
+
+
+## Um so viel größer als sonst. Im Van bleibt er schlank, sonst stößt er ans Dach.
+func size_factor() -> float:
+	return 1.0 + PUFF_GROW * _puff.value.x * (0.25 if seated else 1.0)
+
+
+## Aufblasen, Kichern und beim Ablassen flattern wie ein Luftballon.
+func _update_gas(delta: float) -> void:
+	if gas == null:
+		return
+	_puff.step(delta, Vector3.RIGHT * gas.level * _puff.stiffness)
+	if gas.phase == GasBoost.Phase.DEFLATE:
+		_squash.kick(Vector3(0, sin(_time * 55.0) * 1.6 * gas.level, 0))
+		_lean.kick(Vector3(sin(_time * 31.0), 0, cos(_time * 27.0)) * 0.5 * gas.level)
+	if not gas.active() or ragdoll:
+		return
+	face.cheer(0.3)
+	_giggle_t -= delta
+	if _giggle_t <= 0.0:
+		_giggle_t = randf_range(3.5, 7.0)
+		_squash.kick(Vector3(0, 2.4, 0))
+		Sfx.play("giggle", global_position, -9.0, randf_range(0.8, 1.05))
+
+
+## Maske am Gesicht, Flasche in der rechten Hand, Schlauch dazwischen: nur beim Inhalieren.
+func _hold_mask() -> void:
+	var pose := gas.mask_pose() if gas else 0.0
+	if pose <= 0.0:
+		_drop_gear()
+		return
+	if _gear == null:
+		if not ModelShelf.has(GasGear.FILE, &"lachgas_maske"):
+			return
+		_gear = GasGear.new(&"lachgas_maske", true)
+		add_child(_gear)
+		model.pivot.add_child(_gear.mask)
+		model.add_child(_gear.bottle)
+		_gear.bottle.rotation.y = GAS_TURN
+		model.set_shadow_only(_first_person)
+		_gear.hose_visible(not _first_person)
+	# Die Maske kommt von unten vors Gesicht, links hängt die Flasche,
+	# die rechte Hand drückt die Maske an
+	_gear.mask.position = Vector3(0, -0.35, -0.12) * (1.0 - pose)
+	for i in model.arms.size():
+		var hold := Vector3(0.95, 0.0, -0.35) if i == 0 else Vector3(1.75, 0.35, 0.25)
+		model.arms[i].rotation = model.arms[i].rotation.lerp(hold, pose)
+	_gear.bottle.position = model.global_transform.affine_inverse() * (model.arms[0].global_transform * GAS_HAND) + GAS_HANG
+	_gear.stretch()
+
+
+func _drop_gear() -> void:
+	if _gear == null:
+		return
+	_gear.mask.free()
+	_gear.bottle.free()
+	_gear.free()
+	_gear = null
 
 
 ## Ärmchen schwingen gegengleich, greifen nach vorn (Tragen, Lenkrad) oder rudern in der Luft.

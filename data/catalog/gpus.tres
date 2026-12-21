@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="CatalogData" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/catalog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/sim/data/catalog_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://data/hardware/gpu_blitzbyte.tres" id="3_gpu"]
+[ext_resource type="Resource" path="res://data/hardware/gpu_hodler.tres" id="4_gpu"]
+[ext_resource type="Resource" path="res://data/hardware/gpu_verdia_lite.tres" id="5_gpu"]
+[ext_resource type="Resource" path="res://data/hardware/gpu_verdia_tri.tres" id="6_gpu"]
+[ext_resource type="Resource" path="res://data/hardware/gpu_monolith.tres" id="7_gpu"]
+[ext_resource type="Resource" path="res://data/hardware/gpu_leviathan.tres" id="8_gpu"]
+
+[sub_resource type="Resource" id="e_blitzbyte"]
+script = ExtResource("2_entry")
+item = ExtResource("3_gpu")
+shop = "Classified Kai (used, ships fast)"
+hours = 1.5
+stock = 4
+unlock = &"released"
+
+[sub_resource type="Resource" id="e_hodler"]
+script = ExtResource("2_entry")
+item = ExtResource("4_gpu")
+shop = "Crypto Carl's closing-down sale"
+hours = 2.5
+stock = 6
+unlock = &"released"
+
+[sub_resource type="Resource" id="e_verdia_lite"]
+script = ExtResource("2_entry")
+item = ExtResource("5_gpu")
+shop = "Compuzon"
+hours = 4.0
+stock = 4
+unlock = &"released"
+
+[sub_resource type="Resource" id="e_verdia_tri"]
+script = ExtResource("2_entry")
+item = ExtResource("6_gpu")
+shop = "Compuzon"
+hours = 6.0
+stock = 6
+unlock = &"seed"
+
+[sub_resource type="Resource" id="e_monolith"]
+script = ExtResource("2_entry")
+item = ExtResource("7_gpu")
+shop = "Bulk Silicon Depot (trade account)"
+hours = 12.0
+stock = 8
+site = &"hall"
+
+[sub_resource type="Resource" id="e_leviathan"]
+script = ExtResource("2_entry")
+item = ExtResource("8_gpu")
+shop = "Verdia Direct (allocation list)"
+hours = 18.0
+stock = 4
+unlock = &"series_a"
+
+[resource]
+script = ExtResource("1")
+entries = Array[ExtResource("2_entry")]([SubResource("e_blitzbyte"), SubResource("e_hodler"), SubResource("e_verdia_lite"), SubResource("e_verdia_tri"), SubResource("e_monolith"), SubResource("e_leviathan")])

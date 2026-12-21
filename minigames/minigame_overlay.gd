@@ -10,6 +10,7 @@ signal aborted
 const PANEL_SIZE := Vector2(620, 520)
 const STAGE_SIZE := Vector2(560, 320)
 const RESULT_TIME := 1.8
+const SERVER_FACE := Vector2(360, 66)
 
 var logic: MinigameLogic
 var kind: StringName
@@ -17,6 +18,9 @@ var title := ""
 var bot_skill := -1.0
 ## Wird jeden Schritt gefragt; false bricht ab (z. B. Server losgelassen, umgefallen)
 var valid := Callable()
+## Die Karte, die eingesetzt wird; ihr Modell erscheint im Minigame. Ohne Angabe eine gezeichnete.
+var card: ItemData
+var _portrait: CardPortrait
 
 var input := MinigameInput.new()
 var _result: MinigameResult
@@ -45,6 +49,9 @@ func _init(game: MinigameLogic, game_kind: StringName, game_title: String) -> vo
 
 
 func _ready() -> void:
+	if card:
+		_portrait = CardPortrait.new(card)
+		add_child(_portrait)
 	var dim := ColorRect.new()
 	dim.color = Color(Palette.INK, 0.28)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -259,13 +266,8 @@ func _draw_server(s: Control, g: ServerSlideLogic) -> void:
 		var face := Palette.SERVER_FRONT.lerp(Palette.LED_RED, clampf(mis - 0.45, 0.0, 0.55) * 1.4)
 		var off := Vector2(0, -g.height * 55.0)
 		s.draw_set_transform(c + off + Vector2(sin(_t * 70.0), 0) * 7.0 * _shake, g.tilt * 0.32, Vector2.ONE * scale)
-		var sz := Vector2(360, 66)
-		s.draw_style_box(UiTheme.box(Palette.SERVER.darkened(0.2), 14, 0), Rect2(-sz * 0.5 + Vector2(0, 6), sz))
-		s.draw_style_box(UiTheme.box(face, 14, 0), Rect2(-sz * 0.5, sz))
-		for i in 6:
-			s.draw_style_box(UiTheme.box(Palette.SERVER, 4, 0), Rect2(Vector2(-150 + i * 34, -14), Vector2(24, 28)))
-		s.draw_circle(Vector2(140, -12), 5.0, Palette.LED_GREEN)
-		s.draw_circle(Vector2(140, 6), 5.0, Palette.LED_YELLOW if g.blocked > 0.0 else Palette.LED_GREEN.darkened(0.3))
+		s.draw_style_box(UiTheme.box(Palette.SERVER.darkened(0.2), 14, 0), Rect2(-SERVER_FACE * 0.5 + Vector2(0, 6), SERVER_FACE))
+		_server_face(s, face, Palette.LED_YELLOW if g.blocked > 0.0 else Palette.LED_GREEN)
 		s.draw_set_transform(Vector2.ZERO)
 		# Seitliche Tiefenanzeige
 		var bar := Rect2(Vector2(s.size.x - 34, 30), Vector2(14, 200))
@@ -277,10 +279,9 @@ func _draw_server(s: Control, g: ServerSlideLogic) -> void:
 			s.draw_string(font, Vector2(0, s.size.y - 14), tr("Jammed ×%d") % g.jams, HORIZONTAL_ALIGNMENT_RIGHT, s.size.x - 20, 16, Palette.LED_RED.darkened(0.25))
 	else:
 		# Eingeschoben: Ohren mit Schraublöchern, darunter der Zeitbalken
-		var sz := Vector2(360, 66)
-		s.draw_style_box(UiTheme.box(Palette.SERVER_FRONT, 12, 0), Rect2(c - sz * 0.5, sz))
-		for i in 6:
-			s.draw_style_box(UiTheme.box(Palette.SERVER, 4, 0), Rect2(c + Vector2(-150 + i * 34, -14), Vector2(24, 28)))
+		s.draw_set_transform(c)
+		_server_face(s, Palette.SERVER_FRONT, Palette.LED_GREEN)
+		s.draw_set_transform(Vector2.ZERO)
 		for i in g.screw_count:
 			var sx := -1.0 if i % 2 == 0 else 1.0
 			var p := c + Vector2(sx * 214, -14 + floori(i / 2.0) * 28)
@@ -302,6 +303,30 @@ func _draw_server(s: Control, g: ServerSlideLogic) -> void:
 				s.draw_string(font, Vector2(20, s.size.y - 10), (g.tool as ToolData).display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
 
 
+## Serverblende von vorn um den Ursprung, angeordnet wie am Modell: Bedienfeld, sechs Laufwerke,
+## Lufteinlass und zwei Griffe.
+func _server_face(s: Control, face: Color, status: Color) -> void:
+	s.draw_style_box(UiTheme.box(face, 12, 0), Rect2(-SERVER_FACE * 0.5, SERVER_FACE))
+	s.draw_style_box(UiTheme.box(Palette.RACK, 6, 0), Rect2(Vector2(-148, -25), Vector2(52, 50)))
+	s.draw_circle(Vector2(-134, -10), 8.0, Palette.WHITE)
+	s.draw_circle(Vector2(-134, -10), 4.0, status)
+	s.draw_rect(Rect2(Vector2(-119, -16), Vector2(16, 5)), status)
+	s.draw_rect(Rect2(Vector2(-119, -7), Vector2(16, 5)), Palette.SERVER_FRONT)
+	for i in 4:
+		s.draw_rect(Rect2(Vector2(-143 + i * 11, 8), Vector2(8, 9)), Palette.INK)
+	for i in 6:
+		var at := Vector2(-88 + (i % 3) * 63, -25 if i < 3 else 2)
+		s.draw_style_box(UiTheme.box(Palette.SERVER, 4, 0), Rect2(at, Vector2(59, 23)))
+		s.draw_style_box(UiTheme.box(Palette.RACK_RAIL, 3, 0), Rect2(at + Vector2(45, 4), Vector2(10, 15)))
+		for k in 3:
+			s.draw_line(at + Vector2(10, 6.5 + k * 5), at + Vector2(40, 6.5 + k * 5), Palette.INK, 2.0)
+		s.draw_rect(Rect2(at + Vector2(4, 14), Vector2(3, 4)), Palette.LED_GREEN)
+	for i in 5:
+		s.draw_line(Vector2(110 + i * 9, -20), Vector2(110 + i * 9, 20), Palette.INK, 4.0)
+	for x: float in [-163.0, 163.0]:
+		s.draw_style_box(UiTheme.box(Palette.WHITE, 4, 0), Rect2(Vector2(x - 4, -22), Vector2(8, 44)))
+
+
 func _draw_gpu(s: Control, g: GpuInsertLogic) -> void:
 	var font := get_theme_default_font()
 	var c := Vector2(s.size.x * 0.5, 190)
@@ -309,17 +334,18 @@ func _draw_gpu(s: Control, g: GpuInsertLogic) -> void:
 	s.draw_style_box(UiTheme.box(Palette.PCB, 18, 0), Rect2(Vector2(30, 120), Vector2(s.size.x - 60, 160)))
 	for i in 9:
 		s.draw_line(Vector2(50 + i * 55, 140), Vector2(50 + i * 55, 260), Palette.PCB.darkened(0.12), 2.0)
-	var slot := Rect2(c - Vector2(170, 9), Vector2(340, 18))
+	var wide := 160.0 if _portrait else 340.0
+	var slot := Rect2(c - Vector2(wide * 0.5, 9), Vector2(wide, 18))
 	s.draw_style_box(UiTheme.box(Palette.INK, 6, 0), slot)
 	var lim := GpuInsertLogic.HIT_LIMIT * 150.0
 	if g.phase == GpuInsertLogic.Phase.ALIGN:
 		s.draw_line(Vector2(c.x - lim, 128), Vector2(c.x - lim, 270), Color(Palette.WHITE, 0.5), 2.0)
 		s.draw_line(Vector2(c.x + lim, 128), Vector2(c.x + lim, 270), Color(Palette.WHITE, 0.5), 2.0)
 		var x := g.offset * 150.0
-		var lift := (1.0 - g.lower) * 120.0
+		var lift := (1.0 - g.lower) * (52.0 if _portrait else 120.0)
 		var miss := absf(g.offset) > GpuInsertLogic.HIT_LIMIT
 		# Schatten auf dem Board zeigt, wo die Karte landen wird
-		s.draw_style_box(UiTheme.box(Color(Palette.INK, 0.15 + 0.3 * g.lower), 10, 0), Rect2(c + Vector2(x - 175, -14), Vector2(350, 28)))
+		s.draw_style_box(UiTheme.box(Color(Palette.INK, 0.15 + 0.3 * g.lower), 10, 0), Rect2(c + Vector2(x - wide * 0.5 - 5, -14), Vector2(wide + 10, 28)))
 		var scale := lerpf(1.2, 1.0, g.lower)
 		s.draw_set_transform(c + Vector2(x, -lift - 50), 0.0, Vector2.ONE * scale)
 		var body := Palette.GPU.lerp(Palette.LED_RED, 0.45) if miss and g.lower > 0.35 else Palette.GPU
@@ -336,15 +362,30 @@ func _draw_gpu(s: Control, g: GpuInsertLogic) -> void:
 	if not g.esd_protected:
 		var chip := Rect2(Vector2(14, 14), Vector2(170, 30))
 		s.draw_style_box(UiTheme.box(Palette.LED_RED, 12, 0), chip)
-		s.draw_string(font, chip.position + Vector2(0, 21), "⚡ Kein Armband!", HORIZONTAL_ALIGNMENT_CENTER, chip.size.x, 16, Palette.WHITE)
+		s.draw_string(font, chip.position + Vector2(0, 21), tr("⚡ No wrist strap!"), HORIZONTAL_ALIGNMENT_CENTER, chip.size.x, 16, Palette.WHITE)
 
 
 func _gpu_card(s: Control, body: Color) -> void:
+	if _portrait:
+		_portrait.paint(s, Vector2(-10, 52), Color.WHITE if body == Palette.GPU else Palette.LED_RED.lightened(0.5))
+		return
 	s.draw_style_box(UiTheme.box(body.darkened(0.25), 12, 0), Rect2(Vector2(-175, -32), Vector2(350, 72)))
 	s.draw_style_box(UiTheme.box(body, 12, 0), Rect2(Vector2(-175, -40), Vector2(350, 72)))
-	for fx: float in [-90.0, 30.0]:
-		s.draw_circle(Vector2(fx, -4), 28.0, body.lightened(0.25))
-		s.draw_circle(Vector2(fx, -4), 8.0, body.darkened(0.2))
+	# Zwei Lüfter mit Schaufeln, dazwischen der gelbe Streifen, links das Slotblech
+	for fx: float in [-80.0, 86.0]:
+		var hub := Vector2(fx, -4)
+		s.draw_circle(hub, 31.0, Palette.RACK_RAIL)
+		s.draw_circle(hub, 28.0, Palette.INK)
+		for i in 7:
+			var a := TAU * i / 7.0
+			var blade := PackedVector2Array()
+			for p: Vector2 in [Vector2(7, 0.0), Vector2(17, 0.25), Vector2(26, 0.55), Vector2(26, 1.05), Vector2(17, 0.8), Vector2(7, 0.55)]:
+				blade.append(hub + Vector2.from_angle(a + p.y) * p.x)
+			s.draw_colored_polygon(blade, Palette.SERVER_FRONT)
+		s.draw_circle(hub, 9.0, Palette.RACK_RAIL)
+		s.draw_circle(hub, 6.0, Palette.TAPE)
+	s.draw_colored_polygon(PackedVector2Array([Vector2(-4, -38), Vector2(10, -38), Vector2(5, -4), Vector2(10, 30), Vector2(-4, 30), Vector2(1, -4)]), Palette.TAPE)
+	s.draw_style_box(UiTheme.box(Palette.RACK_RAIL.lightened(0.2), 2, 0), Rect2(Vector2(-181, -44), Vector2(8, 84)))
 	s.draw_style_box(UiTheme.box(Palette.TAPE, 3, 0), Rect2(Vector2(-150, 32), Vector2(300, 10)))
 
 

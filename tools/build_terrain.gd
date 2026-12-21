@@ -34,8 +34,8 @@ func _build() -> void:
 			lo = minf(lo, h)
 			hi = maxf(hi, h)
 			heights.set_pixel(ix, iz, Color(h, 0, 0, 1))
-			# Terrain3D liest die Farbkarte linear: Pastelltöne aus sRGB umrechnen, sonst wirken sie ausgewaschen
-			var c := layout.color(x, z).srgb_to_linear()
+			# Dieselbe Umrechnung wie bei Laub und Büschen, sonst passen Rasen und Bäume nicht zusammen
+			var c := Palette.leaf(layout.color(x, z))
 			c.a = 0.5   # Rauheit neutral
 			colors.set_pixel(ix, iz, c)
 	print("Höhen %.1f bis %.1f m, %d×%d Punkte, %.1f s" % [lo, hi, px, px, (Time.get_ticks_msec() - started) / 1000.0])

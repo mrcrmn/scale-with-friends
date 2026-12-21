@@ -7,6 +7,7 @@ extends Node3D
 enum Kind { ROOF, CAR }
 
 const CHECK_EVERY := 0.5
+const ROOF_FILE := "roof_sign.glb"      ## aus tools/blender/build_garage.py
 
 var kind := Kind.ROOF
 var _sig := 0
@@ -64,18 +65,19 @@ static func _text(text: String, size: int, color: Color) -> Label3D:
 	return l
 
 
-## Werbetafel auf dem Dach: zwei Pfosten, helle Tafel mit Akzentstreifen, Logo links, Name rechts.
+## Werbetafel auf dem Dach: Gestell und Tafel aus dem Modell (Streifen in der Akzentfarbe), Logo
+## links, Name rechts.
 func _roof(b: Brand) -> void:
 	const W := 3.8
 	const H := 0.82
 	const LIFT := 0.62
-	for x: float in [-1.4, 1.4]:
-		add_child(Shapes.at(Shapes.box(Vector3(0.08, LIFT, 0.08), Palette.RACK_RAIL, 0.02), Vector3(x, LIFT * 0.5, -0.06)))
+	var model := ModelLib.scene(ROOF_FILE)
+	add_child(model)
+	for mi in ModelLib.meshes(model):
+		ModelLib.paint(mi, {"yellow": Palette.mat(b.secondary_color())})
 	var board := Node3D.new()
 	board.position = Vector3(0, LIFT + H * 0.5 - 0.1, 0)
 	add_child(board)
-	board.add_child(Shapes.box(Vector3(W, H, 0.08), Palette.WHITE, 0.08))
-	board.add_child(Shapes.at(Shapes.box(Vector3(W - 0.08, 0.1, 0.09), b.secondary_color(), 0.03), Vector3(0, -H * 0.5 + 0.08, 0.002)))
 	var mark := logo(b, 0.6)
 	mark.position = Vector3(-W * 0.5 + 0.44, 0.04, 0.05)
 	board.add_child(mark)

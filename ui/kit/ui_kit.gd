@@ -46,7 +46,19 @@ const KINDS := {
 	&"ghost": [Color(0, 0, 0, 0), INK], &"night": [NIGHT3, PAPER],
 }
 
+## Zustände und Schriftfarben, die ein Knopf im Theme kennt
+const BUTTON_STATES: Array[String] = ["normal", "hover", "pressed", "disabled"]
+const BUTTON_COLORS: Array[String] = ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color",
+	"font_hover_pressed_color"]
+
 const ICON_DIR := "res://assets/ui/icons/%s.svg"
+
+# Gezeichnete Bausteine
+const Bar := preload("res://ui/kit/bar.gd")
+const DashedFrame := preload("res://ui/kit/dashed_frame.gd")
+const Toggle := preload("res://ui/kit/toggle.gd")
+const BlobFace := preload("res://ui/kit/blob_face.gd")
+const BlobButton := preload("res://ui/kit/blob_button.gd")
 
 static var _theme: Theme
 static var _fonts := {}
@@ -80,78 +92,11 @@ static func font(kind := &"body") -> Font:
 	return f
 
 
-# --- Theme ------------------------------------------------------------------------
-
+## Das Theme für alle Oberflächen (einmal gebaut, siehe KitTheme)
 static func theme() -> Theme:
-	if _theme:
-		return _theme
-	var t := Theme.new()
-	t.default_font = font(&"body")
-	t.default_font_size = 16
-	for c: String in ["Label", "Button", "CheckBox", "LinkButton", "RichTextLabel"]:
-		t.set_color("font_color", c, INK)
-	t.set_color("default_color", "RichTextLabel", INK)
-	t.set_stylebox("panel", "PanelContainer", panel_box(PAPER))
-	t.set_stylebox("panel", "Panel", StyleBoxEmpty.new())
-	_button_styles(t, "Button", KINDS[&"secondary"][0], INK)
-	# Schieberegler: cremefarbene Spur, runder Griff
-	var track := box(CREAM, 999, 2, INK)
-	track.content_margin_top = 5
-	track.content_margin_bottom = 5
-	t.set_stylebox("slider", "HSlider", track)
-	var fill := box(CORAL, 999, 2, INK)
-	fill.content_margin_top = 5
-	fill.content_margin_bottom = 5
-	t.set_stylebox("grabber_area", "HSlider", fill)
-	t.set_stylebox("grabber_area_highlight", "HSlider", fill)
-	t.set_icon("grabber", "HSlider", knob(22, PAPER))
-	t.set_icon("grabber_highlight", "HSlider", knob(24, PAPER))
-	t.set_icon("grabber_disabled", "HSlider", knob(22, CREAM))
-	t.set_constant("center_grabber", "HSlider", 1)
-	# Schmale Scrollleiste
-	var bar := box(Color(INK, 0.25), 999, 0)
-	bar.content_margin_left = 3
-	bar.content_margin_right = 3
-	t.set_stylebox("grabber", "VScrollBar", bar)
-	t.set_stylebox("grabber_highlight", "VScrollBar", box(Color(INK, 0.4), 999, 0))
-	t.set_stylebox("grabber_pressed", "VScrollBar", box(Color(INK, 0.5), 999, 0))
-	var sc := StyleBoxEmpty.new()
-	sc.content_margin_left = 6
-	t.set_stylebox("scroll", "VScrollBar", sc)
-	t.set_stylebox("panel", "ScrollContainer", StyleBoxEmpty.new())
-	t.set_stylebox("panel", "TooltipPanel", box(INK, 10, 0))
-	t.set_color("font_color", "TooltipLabel", PAPER)
-	t.set_constant("separation", "HBoxContainer", 8)
-	t.set_constant("separation", "VBoxContainer", 8)
-	# Eingabefelder: cremefarben, beim Tippen weiß mit Koralle-Rand
-	var field := box(CREAM, 12, 2, INK, 0, 12)
-	field.content_margin_top = 10
-	field.content_margin_bottom = 10
-	t.set_stylebox("normal", "LineEdit", field)
-	var focus := box(PAPER, 12, 3, CORAL, 0, 12)
-	focus.content_margin_top = 10
-	focus.content_margin_bottom = 10
-	t.set_stylebox("focus", "LineEdit", focus)
-	t.set_stylebox("read_only", "LineEdit", box(SAND, 12, 2, SOFT, 0, 12))
-	t.set_color("font_color", "LineEdit", INK)
-	t.set_color("font_placeholder_color", "LineEdit", Color(SOFT, 0.7))
-	t.set_color("caret_color", "LineEdit", CORAL)
-	t.set_color("selection_color", "LineEdit", Color(LILAC, 0.6))
-	t.set_font_size("font_size", "LineEdit", 18)
-	_theme = t
-	return t
-
-
-static func _button_styles(t: Theme, type: String, bg: Color, fg: Color) -> void:
-	for st: String in ["normal", "hover", "pressed", "disabled", "focus"]:
-		t.set_stylebox(st, type, button_box(st, bg))
-	for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		t.set_color(c, type, fg)
-	t.set_color("font_disabled_color", type, SOFT)
-	t.set_font("font", type, font(&"bold"))
-	t.set_font_size("font_size", type, 16)
-	t.set_constant("h_separation", type, 8)
-	t.set_constant("icon_max_width", type, 22)
+	if _theme == null:
+		_theme = KitTheme.build()
+	return _theme
 
 
 # --- StyleBoxen -------------------------------------------------------------------
@@ -173,33 +118,44 @@ static func box(bg: Color, radius := 14, border := 2, border_color := INK, shado
 	return s
 
 
+## Setzt die Innenabstände einer Fläche: x links und rechts, y oben und unten.
+static func insets(s: StyleBoxFlat, x: float, y: float) -> StyleBoxFlat:
+	s.content_margin_left = x
+	s.content_margin_right = x
+	s.content_margin_top = y
+	s.content_margin_bottom = y
+	return s
+
+
 static func panel_box(bg := PAPER, radius := 18, shadow := 6, pad := 16) -> StyleBoxFlat:
 	return box(bg, radius, 2, INK, shadow, pad)
 
 
 static func button_box(state: String, bg: Color, radius := 14) -> StyleBoxFlat:
+	var solid := bg.a > 0.0
 	var s: StyleBoxFlat
 	match state:
 		"hover":
-			s = box(bg.lightened(0.12) if bg.a > 0.0 else Color(INK, 0.06), radius, 2, INK, 4 if bg.a > 0.0 else 0)
+			s = box(bg.lightened(0.12) if solid else Color(INK, 0.06), radius, 2, INK, 4 if solid else 0)
 		"pressed":
-			s = box(bg.darkened(0.06) if bg.a > 0.0 else Color(INK, 0.1), radius, 2, INK, 1 if bg.a > 0.0 else 0)
-			s.content_margin_top += 3
+			s = box(bg.darkened(0.06) if solid else Color(INK, 0.1), radius, 2, INK, 1 if solid else 0)
 		"disabled":
 			s = box(CREAM, radius, 2, Color(SOFT, 0.6))
 		"focus":
 			s = box(Color(0, 0, 0, 0), radius, 3, BLUE)
-			s.expand_margin_left = 3
-			s.expand_margin_right = 3
-			s.expand_margin_top = 3
-			s.expand_margin_bottom = 3
+			s.set_expand_margin_all(3)
 		_:
-			s = box(bg, radius, 2, INK if bg.a > 0.0 else Color(0, 0, 0, 0), 4 if bg.a > 0.0 else 0)
-	s.content_margin_left = 16
-	s.content_margin_right = 16
-	s.content_margin_top = 9 + (3 if state == "pressed" else 0)
-	s.content_margin_bottom = 9
+			s = box(bg, radius, 2, INK if solid else Color(0, 0, 0, 0), 4 if solid else 0)
+	insets(s, 16, 9)
+	if state == "pressed":
+		s.content_margin_top += 3
 	return s
+
+
+## Nimmt einem Knopf jede eigene Fläche; was man sieht, zeichnen dann seine Kinder.
+static func bare(b: Button) -> void:
+	for st: String in BUTTON_STATES + ["focus", "hover_pressed"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 
 
 # --- Bausteine -------------------------------------------------------------------
@@ -223,7 +179,15 @@ static func mono(text: String, size := 16, color := INK) -> Label:
 
 ## Kleine Überschrift in Großbuchstaben, z. B. „NEXT STEP“
 static func caps(text: String, color := SOFT, size := 12) -> Label:
-	var l := label(text.to_upper(), size, color, &"bold")
+	return label(text.to_upper(), size, color, &"bold")
+
+
+## Einzeiler, der den Platz in der Zeile füllt und zu Langes mit … kürzt
+static func line(text: String, size := 15, color := INK, kind := &"bold") -> Label:
+	var l := label(text, size, color, kind)
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
 
 
@@ -255,30 +219,37 @@ static func icon_tex(name: String) -> Texture2D:
 	return tex
 
 
-static func button(text: String, kind := &"secondary", icon_name := "", min_h := 44) -> Button:
+## on_press läuft nach dem Klang aus juice().
+static func button(text: String, kind := &"secondary", icon_name := "", min_h := 44, on_press := Callable()) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.custom_minimum_size.y = min_h
-	var bg: Color = KINDS.get(kind, KINDS[&"secondary"])[0]
-	var fg: Color = KINDS.get(kind, KINDS[&"secondary"])[1]
-	var radius := 14 if min_h >= 40 else 10
-	for st: String in ["normal", "hover", "pressed", "disabled"]:
-		var s := button_box(st, bg, radius)
-		if min_h < 40:
-			s.content_margin_top -= 4
-			s.content_margin_bottom -= 4
-			s.content_margin_left -= 4
-			s.content_margin_right -= 4
+	var colors: Array = KINDS.get(kind, KINDS[&"secondary"])
+	var small := min_h < 40
+	for st: String in BUTTON_STATES:
+		var s := button_box(st, colors[0], 10 if small else 14)
+		if small:
+			insets(s, 12, 5)
+			s.content_margin_top += 3 if st == "pressed" else 0
 		b.add_theme_stylebox_override(st, s)
-	for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(c, fg)
+	for c: String in BUTTON_COLORS:
+		b.add_theme_color_override(c, colors[1])
 	if icon_name != "":
 		b.icon = icon_tex(icon_name)
 		b.expand_icon = false
-		b.add_theme_constant_override("icon_max_width", 22 if min_h >= 40 else 18)
+		b.add_theme_constant_override("icon_max_width", 18 if small else 22)
 	juice(b, &"ui_cash" if kind == &"ok" else &"ui_click")
+	if on_press.is_valid():
+		b.pressed.connect(on_press)
+	return b
+
+
+## Gibt einen Knopf frei oder sperrt ihn; gesperrt nennt der Tooltip den Grund.
+static func gate(b: Button, open: bool, why := "") -> Button:
+	b.disabled = not open
+	b.tooltip_text = "" if open else why
 	return b
 
 
@@ -335,102 +306,93 @@ static func _spring(c: Control, target: float, time: float, trans := Tween.TRANS
 
 ## Panel mit Rand und hartem Schatten
 static func panel(bg := PAPER, radius := 18, shadow := 6, pad := 16) -> PanelContainer:
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", panel_box(bg, radius, shadow, pad))
-	return p
+	return framed(panel_box(bg, radius, shadow, pad))
 
 
 ## Fläche ohne Schatten, z. B. Hinweiskästen und Kacheln
 static func card(bg := CREAM, radius := 14, border := 2, pad := 12) -> PanelContainer:
+	return framed(box(bg, radius, border, INK, 0, pad))
+
+
+## PanelContainer mit dieser Fläche, optional gleich mit Inhalt
+static func framed(s: StyleBox, child: Control = null) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", box(bg, radius, border, INK, 0, pad))
+	p.add_theme_stylebox_override("panel", s)
+	if child:
+		p.add_child(child)
 	return p
+
+
+## Hängt child in den Behälter und gibt den Behälter zurück (zum Verschachteln in einem Ausdruck).
+static func put(container: Control, child: Control) -> Control:
+	container.add_child(child)
+	return container
 
 
 ## Gestrichelte Leer-Fläche (z. B. „Buy GPU“ oder leere Zustände)
 static func dashed(pad := 14) -> PanelContainer:
-	var p := PanelContainer.new()
 	var s := StyleBoxEmpty.new()
 	s.set_content_margin_all(pad)
-	p.add_theme_stylebox_override("panel", s)
 	var d := DashedFrame.new()
 	d.set_anchors_preset(Control.PRESET_FULL_RECT)
 	d.show_behind_parent = true
 	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(d)
-	return p
+	return framed(s, d)
 
 
 ## Pill mit Ton, optional mit Icon: Statusanzeigen in der Topbar und auf Karten
 static func pill(text: String, tone := &"neutral", icon_name := "", size := 14, mono_font := false) -> PanelContainer:
-	var p := PanelContainer.new()
-	var bg: Color = TONES.get(tone, TONES[&"neutral"])[1] if tone != &"neutral" else PAPER
-	var s := box(bg, 999, 2, INK, 0, 0)
-	s.content_margin_left = 12
-	s.content_margin_right = 12
-	s.content_margin_top = 4
-	s.content_margin_bottom = 4
-	p.add_theme_stylebox_override("panel", s)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 6)
-	if icon_name != "":
-		h.add_child(icon(icon_name, size + 4))
-	h.add_child(label(text, size, INK, &"mono" if mono_font else &"bold"))
-	p.add_child(h)
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return p
+	var bg: Color = PAPER if tone == &"neutral" else tone_of(tone)[1]
+	return _chip(insets(box(bg, 999), 12, 4), icon(icon_name, size + 4) if icon_name != "" else null,
+		label(text, size, INK, &"mono" if mono_font else &"bold"), 6)
 
 
 ## Kleiner Status-Tag
 static func tag(text: String, tone := &"neutral", icon_name := "") -> PanelContainer:
-	var p := PanelContainer.new()
-	var bg: Color = TONES.get(tone, TONES[&"neutral"])[1] if tone != &"neutral" else CREAM
-	var s := box(bg, 8, 2, INK, 0, 0)
-	s.content_margin_left = 8
-	s.content_margin_right = 8
-	s.content_margin_top = 1
-	s.content_margin_bottom = 1
-	p.add_theme_stylebox_override("panel", s)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 4)
-	if icon_name != "":
-		h.add_child(icon(icon_name, 14))
-	h.add_child(label(text, 13, INK, &"bold"))
-	p.add_child(h)
+	var p := _chip(insets(box(tone_of(tone)[1], 8), 8, 1), icon(icon_name, 14) if icon_name != "" else null,
+		label(text, 13, INK, &"bold"), 4)
 	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return p
+
+
+static func _chip(s: StyleBoxFlat, ic: Control, text: Label, sep: int) -> PanelContainer:
+	var p := framed(s, hbox(sep, [ic, text]))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
 
 
 ## Zähler-Badge (coral) für App-Icons
 static func badge(n: int) -> PanelContainer:
-	var p := PanelContainer.new()
-	var s := box(CORAL, 999, 2, INK, 0, 0)
-	s.content_margin_left = 5
-	s.content_margin_right = 5
-	p.add_theme_stylebox_override("panel", s)
-	var l := mono(str(n) if n < 100 else "99+", 12, PAPER)
+	var l := mono("", 12, PAPER)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.custom_minimum_size.x = 10
-	p.add_child(l)
+	var p := framed(insets(box(CORAL, 999), 5, 0), l)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_badge(p, n)
 	return p
+
+
+static func set_badge(p: PanelContainer, n: int) -> void:
+	(p.get_child(0) as Label).text = str(n) if n < 100 else "99+"
 
 
 ## Icon in farbiger Kachel (App-Icons, Listen)
 static func icon_tile(name: String, bg: Color, size := 40, radius := 12) -> PanelContainer:
-	var p := PanelContainer.new()
-	var s := box(bg, radius, 2, INK, 0, 0)
-	p.add_theme_stylebox_override("panel", s)
-	p.custom_minimum_size = Vector2(size, size)
 	var ic := icon(name, int(size * 0.62))
 	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	p.add_child(ic)
+	var p := framed(box(bg, radius, 2, INK, 0, 0), ic)
+	p.custom_minimum_size = Vector2(size, size)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return p
+
+
+## Dehnt ein Element waagerecht auf den freien Platz.
+static func expand(c: Control) -> Control:
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return c
 
 
 static func bar(fraction: float, fill := MINT, height := 14, marks: Array = []) -> Bar:
@@ -440,6 +402,24 @@ static func bar(fraction: float, fill := MINT, height := 14, marks: Array = []) 
 	b.marks = marks
 	b.custom_minimum_size = Vector2(40, height)
 	return b
+
+
+## Balken in einer Zeile neben Text: füllt die Breite, sitzt senkrecht mittig.
+static func row_bar(fraction: float, fill := MINT, height := 10) -> Bar:
+	var b := bar(fraction, fill, height)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return b
+
+
+## Ampelfarbe eines Werts: ab high Mint, ab mid Butter, darunter Alarm.
+static func traffic(value: float, high: float, mid: float) -> Color:
+	return MINT if value >= high else (BUTTER if value >= mid else ALARM)
+
+
+## Füllfarbe einer Auslastung: über mid Butter, über high Alarm.
+static func load_color(value: float, mid: float, high: float) -> Color:
+	return ALARM if value > high else (BUTTER if value > mid else SKY)
 
 
 static func hspace(w := 0) -> Control:
@@ -460,20 +440,51 @@ static func vspace(h := 0) -> Control:
 	return c
 
 
+## Zeile bzw. Spalte mit Abstand und Inhalt. null in der Liste wird übersprungen; so lassen
+## sich Teile mit „x if bedingung else null“ weglassen.
 static func hbox(sep := 8, children: Array = []) -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", sep)
-	for c: Control in children:
-		h.add_child(c)
+	add_all(h, children)
 	return h
 
 
 static func vbox(sep := 8, children: Array = []) -> VBoxContainer:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", sep)
-	for c: Control in children:
-		v.add_child(c)
+	add_all(v, children)
 	return v
+
+
+## Reihe, die bei Platzmangel umbricht (Tags)
+static func flow(sep := 6, children: Array = []) -> HFlowContainer:
+	var f := HFlowContainer.new()
+	f.add_theme_constant_override("h_separation", sep)
+	f.add_theme_constant_override("v_separation", sep)
+	add_all(f, children)
+	return f
+
+
+## Zeile mit einem Teil links und einem ganz rechts
+static func spread(left: Array, right: Array, sep := 8) -> HBoxContainer:
+	return hbox(sep, left + [hspace()] + right)
+
+
+static func add_all(container: Control, children: Array) -> void:
+	for c: Control in children:
+		if c:
+			container.add_child(c)
+
+
+## Rand um einen Inhalt, je Seite in Pixeln
+static func margin(left: int, top: int, right: int, bottom: int, child: Control = null) -> MarginContainer:
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", left)
+	m.add_theme_constant_override("margin_top", top)
+	m.add_theme_constant_override("margin_right", right)
+	m.add_theme_constant_override("margin_bottom", bottom)
+	add_all(m, [child])
+	return m
 
 
 ## Trennlinie
@@ -495,7 +506,7 @@ static func scroll(child: Control) -> ScrollContainer:
 	return s
 
 
-static func slider(value: float, min_v: float, max_v: float, step: float, fill := CORAL) -> HSlider:
+static func slider(value: float, min_v: float, max_v: float, step: float, color := CORAL) -> HSlider:
 	var s := HSlider.new()
 	s.min_value = min_v
 	s.max_value = max_v
@@ -504,9 +515,7 @@ static func slider(value: float, min_v: float, max_v: float, step: float, fill :
 	s.focus_mode = Control.FOCUS_NONE
 	s.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	s.custom_minimum_size.y = 26
-	var f := box(fill, 999, 2, INK, 0, 0)
-	f.content_margin_top = 5
-	f.content_margin_bottom = 5
+	var f := insets(box(color, 999), 0, 5)
 	s.add_theme_stylebox_override("grabber_area", f)
 	s.add_theme_stylebox_override("grabber_area_highlight", f)
 	return s
@@ -518,57 +527,46 @@ static func toggle(on: bool) -> Toggle:
 	return t
 
 
+## Spiel-Logo mit Schriftzug (Menü und Ladebildschirm); gap rückt die beiden Zeilen zusammen.
+static func logo_head(logo_px: int, title_px: int, gap: int, sep: int) -> HBoxContainer:
+	var logo := icon("", logo_px)
+	logo.texture = load("res://assets/icon/icon.svg")
+	var name := title(Fmt.t("Scale with\nFriends"), title_px, PAPER)
+	name.add_theme_constant_override("line_spacing", gap)
+	return hbox(sep, [logo, name])
+
+
 ## Kopf einer Karte: Icon + Titel, optional rechts etwas
 static func card_head(icon_name: String, text: String, right: Control = null, size := 20) -> HBoxContainer:
-	var h := hbox(10)
-	if icon_name != "":
-		h.add_child(icon(icon_name, 24))
-	h.add_child(title(text, size))
-	h.add_child(hspace())
-	if right:
-		h.add_child(right)
-	return h
+	return spread([icon(icon_name, 24) if icon_name != "" else null, title(text, size)], [right], 10)
 
 
 ## Kennzahl-Kachel: Icon, Überschrift, große Zahl, Unterzeile oder Tag
 static func stat(icon_name: String, icon_bg: Color, caption: String, value: String, sub: Control = null, value_size := 24) -> PanelContainer:
 	var p := panel(PAPER, 18, 6, 14)
-	var h := hbox(12)
-	if icon_name != "":
-		var it := icon_tile(icon_name, icon_bg, 44)
-		it.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		h.add_child(it)
-	var v := vbox(2)
-	v.add_child(caps(caption))
-	v.add_child(mono(value, value_size))
-	if sub:
-		v.add_child(sub)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(v)
-	p.add_child(h)
+	p.add_child(hbox(12, [_top_tile(icon_name, icon_bg, 44), expand(vbox(2, [caps(caption), mono(value, value_size), sub]))]))
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return p
 
 
+## Icon-Kachel, die neben mehrzeiligem Text oben bleibt
+static func _top_tile(icon_name: String, bg: Color, size: int, radius := 12) -> Control:
+	if icon_name == "":
+		return null
+	var it := icon_tile(icon_name, bg, size, radius)
+	it.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	return it
+
+
 ## Hinweiskasten in Tonfarbe mit Icon
 static func callout(icon_name: String, head: String, body: String, tone := &"info", action: Control = null) -> PanelContainer:
-	var p := card(TONES.get(tone, TONES[&"info"])[0], 16, 2, 14)
-	var h := hbox(12)
-	if icon_name != "":
-		var it := icon_tile(icon_name, TONES.get(tone, TONES[&"info"])[1], 40)
-		it.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		h.add_child(it)
-	var v := vbox(2)
-	if head != "":
-		v.add_child(label(head, 16, INK, &"bold"))
-	if body != "":
-		v.add_child(para(body, 14, INK))
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(v)
+	var colors: Array = TONES.get(tone, TONES[&"info"])
+	var p := card(colors[0], 16, 2, 14)
 	if action:
 		action.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(action)
-	p.add_child(h)
+	p.add_child(hbox(12, [_top_tile(icon_name, colors[1], 40), expand(vbox(2, [
+		label(head, 16, INK, &"bold") if head != "" else null,
+		para(body, 14, INK) if body != "" else null])), action]))
 	return p
 
 
@@ -581,6 +579,11 @@ static func event_callouts(items: Array) -> Array[Control]:
 	return out
 
 
+## Hintergrund und Füllung zu einem Ton
+static func tone_of(tone: StringName) -> Array:
+	return TONES.get(tone, TONES[&"neutral"])
+
+
 ## Ton zu Stufe aus AppViews (ok/warn/alert)
 static func level_tone(level: StringName) -> StringName:
 	match level:
@@ -588,11 +591,14 @@ static func level_tone(level: StringName) -> StringName:
 			return &"warn"
 		&"alert":
 			return &"alarm"
-		&"good":
-			return &"ok"
 		&"info":
 			return &"info"
 	return &"ok"
+
+
+## Füllfarbe zu einer Stufe (Balken, Punkte)
+static func level_color(level: StringName) -> Color:
+	return TONES[level_tone(level)][1]
 
 
 static func level_icon(level: StringName) -> String:
@@ -604,155 +610,3 @@ static func level_icon(level: StringName) -> String:
 		&"info":
 			return "status-info"
 	return "status-ok"
-
-
-## Runder Griff für Schieberegler
-static func knob(size: int, color: Color) -> ImageTexture:
-	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
-	var c := (size - 1) / 2.0
-	var r := c
-	for y in size:
-		for x in size:
-			var d := Vector2(x - c, y - c).length()
-			var col := Color(0, 0, 0, 0)
-			if d <= r:
-				col = INK if d > r - 2.2 else color
-				col.a = clampf(r - d + 0.5, 0.0, 1.0)
-			img.set_pixel(x, y, col)
-	return ImageTexture.create_from_image(img)
-
-
-# --- Gezeichnete Bausteine --------------------------------------------------------
-
-## Fortschrittsbalken mit Rand, optional mehreren Segmenten und Markierungen
-class Bar extends Control:
-	var fraction := 0.0:
-		set(v):
-			fraction = clampf(v, 0.0, 1.0)
-			queue_redraw()
-	var fill := MINT
-	## Mehrere Segmente: [[Anteil, Farbe], …] statt fraction/fill
-	var segments: Array = []
-	## Markierungen bei Anteilen 0–1
-	var marks: Array = []
-	var track := CREAM
-
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
-		var rad := int(size.y / 2.0)
-		draw_style_box(UiKit.box(track, rad, 0, INK, 0, 0), r)
-		var inner := r.grow(-2.0)
-		if segments.is_empty():
-			if fraction > 0.0:
-				var w := maxf(inner.size.x * fraction, inner.size.y)
-				draw_style_box(UiKit.box(fill, rad, 0, INK, 0, 0), Rect2(inner.position, Vector2(w, inner.size.y)))
-		else:
-			var x := inner.position.x
-			for i in segments.size():
-				var seg: Array = segments[i]
-				var w := inner.size.x * clampf(float(seg[0]), 0.0, 1.0)
-				if w <= 0.5:
-					continue
-				var sb := UiKit.box(seg[1], 0, 0, INK, 0, 0)
-				if i == 0:
-					sb.corner_radius_top_left = rad
-					sb.corner_radius_bottom_left = rad
-				if i == segments.size() - 1 or x + w >= inner.end.x - 1.0:
-					sb.corner_radius_top_right = rad
-					sb.corner_radius_bottom_right = rad
-				draw_style_box(sb, Rect2(Vector2(x, inner.position.y), Vector2(w, inner.size.y)))
-				x += w
-				if i < segments.size() - 1:
-					draw_line(Vector2(x, inner.position.y), Vector2(x, inner.end.y), INK, 2.0)
-		for m in marks:
-			var mx := inner.position.x + inner.size.x * float(m)
-			draw_line(Vector2(mx, 2), Vector2(mx, size.y - 2), Color(INK, 0.35), 2.0)
-		draw_style_box(UiKit.box(Color(0, 0, 0, 0), rad, 2, INK, 0, 0), r)
-
-
-## Gestrichelter Rahmen
-class DashedFrame extends Control:
-	func _draw() -> void:
-		var r := Rect2(Vector2(1, 1), size - Vector2(2, 2))
-		var rad := 14.0
-		var pts := PackedVector2Array()
-		# Abgerundetes Rechteck als Punktfolge
-		for corner in 4:
-			var c: Vector2 = [r.position + Vector2(rad, rad), Vector2(r.end.x - rad, r.position.y + rad),
-				r.end - Vector2(rad, rad), Vector2(r.position.x + rad, r.end.y - rad)][corner]
-			for i in 7:
-				var a := PI + corner * PI / 2.0 + i * PI / 12.0
-				pts.append(c + Vector2(cos(a), sin(a)) * rad)
-		pts.append(pts[0])
-		var dash := 7.0
-		var gap := 5.0
-		var acc := 0.0
-		var on := true
-		for i in pts.size() - 1:
-			var a := pts[i]
-			var b := pts[i + 1]
-			var len := a.distance_to(b)
-			var pos := 0.0
-			while pos < len:
-				var step := minf((dash if on else gap) - acc, len - pos)
-				if on:
-					draw_line(a.lerp(b, pos / len), a.lerp(b, (pos + step) / len), SOFT, 2.0, true)
-				pos += step
-				acc += step
-				if acc >= (dash if on else gap) - 0.01:
-					acc = 0.0
-					on = not on
-
-
-## Kippschalter
-class Toggle extends Button:
-	func _init() -> void:
-		toggle_mode = true
-		flat = true
-		focus_mode = Control.FOCUS_NONE
-		custom_minimum_size = Vector2(52, 30)
-		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		toggled.connect(func(_on: bool) -> void: queue_redraw())
-		UiKit.juice(self, &"ui_toggle", 1.06)
-		for st: String in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]:
-			add_theme_stylebox_override(st, StyleBoxEmpty.new())
-
-	func _draw() -> void:
-		var r := Rect2(Vector2(0, (size.y - 30) / 2.0), Vector2(52, 30))
-		var bg := UiKit.MINT if button_pressed else UiKit.CREAM
-		if disabled:
-			bg = UiKit.CREAM
-		draw_style_box(UiKit.box(bg, 15, 2, UiKit.INK, 0, 0), r)
-		var cx := r.end.x - 15.0 if button_pressed else r.position.x + 15.0
-		draw_circle(Vector2(cx, r.get_center().y), 10.0, UiKit.PAPER)
-		draw_arc(Vector2(cx, r.get_center().y), 10.0, 0, TAU, 32, UiKit.INK, 2.0, true)
-
-
-## Kleiner Blob (Kandidaten, Team, Telefon)
-class BlobFace extends Control:
-	var color := Color("8fd8d2")
-
-	func _init(c := Color("8fd8d2"), s := 44) -> void:
-		color = c
-		custom_minimum_size = Vector2(s, s)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var w := size.x
-		var h := size.y
-		var pts := PackedVector2Array()
-		# Tropfenform: oben rund, unten flach
-		for i in 25:
-			var a := PI + i * PI / 24.0
-			pts.append(Vector2(w * 0.5 + cos(a) * w * 0.4, h * 0.5 + sin(a) * h * 0.42))
-		pts.append(Vector2(w * 0.92, h * 0.92))
-		pts.append(Vector2(w * 0.08, h * 0.92))
-		draw_colored_polygon(pts, color)
-		pts.append(pts[0])
-		draw_polyline(pts, UiKit.INK, 2.0, true)
-		draw_circle(Vector2(w * 0.38, h * 0.52), w * 0.045, UiKit.INK)
-		draw_circle(Vector2(w * 0.62, h * 0.52), w * 0.045, UiKit.INK)
-		draw_arc(Vector2(w * 0.5, h * 0.6), w * 0.08, 0.2, PI - 0.2, 10, UiKit.INK, 2.0, true)

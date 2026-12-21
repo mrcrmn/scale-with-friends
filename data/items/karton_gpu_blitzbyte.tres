@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CrateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/crate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"karton_gpu_blitzbyte"
+display_name = "Gankmaster box"
+description = "The box shouts at you. The card inside is worse."
+category = 2
+color = Color(0.863, 0.267, 0.251, 1)
+weight_kg = 2.7
+size = Vector3(0.38, 0.14, 0.24)
+icon = "package"
+contents = &"gpu_blitzbyte"
+open_time = 0.9

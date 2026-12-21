@@ -60,7 +60,7 @@ func close_minigame() -> void:
 
 func _process(delta: float) -> void:
 	_goal_age += delta
-	var g: GoalTracker = world.get("goals") if world else null
+	var g := _goals()
 	if g:
 		var key := "%s|%s" % [g.step.get("step", 0), g.goal.get("target", &"")]
 		if key != _goal_key:
@@ -70,6 +70,10 @@ func _process(delta: float) -> void:
 		t.t -= delta
 	_toasts = _toasts.filter(func(t: Dictionary) -> bool: return t.t > 0.0)
 	_canvas.queue_redraw()
+
+
+func _goals() -> GoalTracker:
+	return world.get("goals") if world else null
 
 
 func _draw_hud() -> void:
@@ -103,6 +107,7 @@ func _draw_hud() -> void:
 		_draw_goal(c, size)
 		_draw_hotbar(c, font, size)
 		_draw_status(c, font, size)
+		_draw_gas(c, font, size)
 	if driving and blob.vehicle.has_method("km_h"):
 		_draw_speedo(c, font, size)
 
@@ -143,15 +148,23 @@ func _draw_hotbar(c: Control, font: Font, size: Vector2) -> void:
 			if tex:
 				var ir := Rect2(r.get_center() - Vector2(ICON, ICON) * 0.5, Vector2(ICON, ICON))
 				c.draw_texture_rect(tex, ir, false)
+				# Grafikkarten teilen sich ein Icon: ein Streifen in ihrer Farbe unterscheidet sie
+				if it.data is HardwareData and (it.data as HardwareData).hardware_kind == &"gpu":
+					c.draw_style_box(UiKit.box(it.data.color, 3, 1, UiKit.INK, 0, 0), Rect2(r.position + Vector2(12, SLOT - 13), Vector2(SLOT - 24, 7)))
 			else:
 				# Ersatz ohne Icon: Farbfeld mit Kurzname
 				c.draw_style_box(UiKit.box(it.data.color, 10, 2, UiKit.INK, 0, 0), Rect2(r.position + Vector2(12, 10), Vector2(SLOT - 24, SLOT - 30)))
 				c.draw_string(font, r.position + Vector2(0, SLOT - 6), _short(it.data.display_name), HORIZONTAL_ALIGNMENT_CENTER, SLOT, 11, UiKit.INK)
+		if it and it.data is BoostData:
+			_draw_puffs(c, r, it)
 		c.draw_string(mono, r.position + Vector2(7, 16), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.SOFT)
 	# Name des gewählten Gegenstands über der Leiste
 	var sel_it := inv.selected_item()
 	if sel_it:
-		_pill(c, font, Vector2(size.x * 0.5, y0 - 30), sel_it.data.display_name, 16, Color(UiKit.PAPER, 0.95))
+		var label := tr(sel_it.data.display_name)
+		if sel_it.data is BoostData and blob.carried == null and blob.gas.can_start():
+			label += " · " + tr("LMB: Inhale")
+		_pill(c, font, Vector2(size.x * 0.5, y0 - 30), label, 16, Color(UiKit.PAPER, 0.95))
 	# Rucksack rechts neben der Leiste
 	var bp := inv.backpack_weight()
 	if bp > 0.0:
@@ -174,6 +187,40 @@ func _draw_status(c: Control, font: Font, size: Vector2) -> void:
 	c.draw_style_box(UiTheme.box(col, 4, 0), Rect2(bar.position, Vector2(bar.size.x * clampf(ratio, 0.03, 1.0), 8)))
 
 
+## Züge, die noch in der Flasche sind, als kleine Punkte am unteren Rand des Platzes.
+func _draw_puffs(c: Control, r: Rect2, it: ItemInstance) -> void:
+	var d := it.data as BoostData
+	var left := d.puffs_left(it)
+	for i in d.puffs:
+		var at := Vector2(r.get_center().x + (i - (d.puffs - 1) * 0.5) * 11.0, r.end.y - 8.0)
+		c.draw_circle(at, 4.5, UiKit.INK)
+		c.draw_circle(at, 3.0, UiKit.MINT if i < left else UiKit.PAPER)
+
+
+## Lachgas wirkt: Icon und Balken mit der Restzeit rechts neben der Hotbar, blinkt kurz vor Schluss.
+func _draw_gas(c: Control, font: Font, size: Vector2) -> void:
+	var gas := blob.gas
+	if not gas.active() and not gas.inhaling():
+		return
+	var share := gas.rest() if gas.active() else 1.0
+	var blink := gas.ending() and fmod(gas.left, 0.5) < 0.25
+	var n := blob.inventory.hotbar.size()
+	var x := size.x * 0.5 + (n * SLOT + (n - 1) * GAP) * 0.5 + 18.0
+	var r := Rect2(x, size.y - SLOT - 24.0, 190.0, SLOT)
+	if blob.inventory.backpack_weight() > 0.0:
+		r.position.y -= SLOT + 10.0
+	c.draw_style_box(UiKit.box(UiKit.ALARM_BG if blink else Color(UiKit.PAPER, 0.95), 14, 2, UiKit.INK, 4, 0), r)
+	var icon := UiKit.icon_tex("laughing-gas")
+	if icon:
+		c.draw_texture_rect(icon, Rect2(r.position + Vector2(9, 13), Vector2(ICON, ICON)), false)
+	var x0 := r.position.x + 52.0
+	var text := tr("%d× speed · %d× strength") % [roundi(gas.speed_factor), roundi(gas.strength_factor)]
+	c.draw_string(font, Vector2(x0, r.position.y + 25.0), tr("Breathe in …") if gas.inhaling() else text, HORIZONTAL_ALIGNMENT_LEFT, 132, 12, UiKit.INK)
+	var bar := Rect2(x0, r.position.y + 35.0, 126.0, 10.0)
+	c.draw_style_box(UiKit.box(Color(UiKit.INK, 0.15), 5, 0, UiKit.INK, 0, 0), bar)
+	c.draw_style_box(UiKit.box(UiKit.ALARM if gas.ending() else UiKit.MINT, 5, 0, UiKit.INK, 0, 0), Rect2(bar.position, Vector2(maxf(bar.size.x * share, 10.0), bar.size.y)))
+
+
 func _draw_speedo(c: Control, font: Font, size: Vector2) -> void:
 	var k: Van = blob.vehicle
 	var at := Vector2(size.x - 120, size.y - 110)
@@ -189,7 +236,7 @@ func _draw_speedo(c: Control, font: Font, size: Vector2) -> void:
 
 ## Zielkarte oben links: nächster Schritt mit Titel und Hinweis (Daten aus GoalTracker).
 func _draw_goal(c: Control, size: Vector2) -> void:
-	var g: GoalTracker = world.get("goals") if world else null
+	var g := _goals()
 	if g == null or g.step.is_empty():
 		return
 	var goal: Dictionary = g.goal
@@ -232,7 +279,7 @@ func _draw_goal(c: Control, size: Vector2) -> void:
 
 ## Wegmarker für das Ziel des nächsten Schritts und für angekommene Lieferungen.
 func _draw_waypoint(c: Control, font: Font, size: Vector2) -> void:
-	var g: GoalTracker = world.get("goals") if world else null
+	var g := _goals()
 	if g == null:
 		return
 	if g.point != Vector3.INF:
@@ -259,17 +306,13 @@ func _marker(c: Control, font: Font, size: Vector2, point: Vector3, icon_name: S
 	var center := size * 0.5
 	var margin := Vector2(70.0, 90.0)
 	var inside := not behind and Rect2(margin, size - margin * 2.0).has_point(sp)
-	var icon := UiKit.icon_tex(icon_name)
 	var t := Time.get_ticks_msec() / 1000.0
 	var dist_text := RoadBuilder.distance_text(dist)
 	if inside:
 		var at := sp + Vector2(0, -26.0 + sin(t * 3.2) * 4.0)
 		var tip := PackedVector2Array([at + Vector2(-9, 15), at + Vector2(9, 15), at + Vector2(0, 28)])
 		c.draw_colored_polygon(tip, UiKit.INK)
-		c.draw_circle(at, 21.0, UiKit.INK)
-		c.draw_circle(at, 18.5, col)
-		if icon:
-			c.draw_texture_rect(icon, Rect2(at - Vector2(12, 12), Vector2(24, 24)), false)
+		_badge(c, at, icon_name, col)
 		_pill(c, font, at + Vector2(0, 50), dist_text, 14, Color(UiKit.PAPER, 0.9))
 		return
 	# Am Rand: Richtung vom Bildmittelpunkt aus, hinter der Kamera gespiegelt
@@ -285,11 +328,17 @@ func _marker(c: Control, font: Font, size: Vector2, point: Vector3, icon_name: S
 	var side := dir.orthogonal()
 	var arrow := PackedVector2Array([at + dir * 34.0, at + dir * 22.0 + side * 10.0, at + dir * 22.0 - side * 10.0])
 	c.draw_colored_polygon(arrow, UiKit.INK)
+	_badge(c, at, icon_name, col)
+	_pill(c, font, at - dir * 44.0, dist_text, 14, Color(UiKit.PAPER, 0.9))
+
+
+## Runde Scheibe mit Icon
+func _badge(c: Control, at: Vector2, icon_name: String, col: Color) -> void:
 	c.draw_circle(at, 21.0, UiKit.INK)
 	c.draw_circle(at, 18.5, col)
+	var icon := UiKit.icon_tex(icon_name)
 	if icon:
 		c.draw_texture_rect(icon, Rect2(at - Vector2(12, 12), Vector2(24, 24)), false)
-	_pill(c, font, at - dir * 44.0, dist_text, 14, Color(UiKit.PAPER, 0.9))
 
 
 ## Geld, Stromlast und Garagentemperatur unter der Uhr (Werte aus der Simulation).
@@ -298,9 +347,7 @@ func _draw_vitals(c: Control, font: Font, size: Vector2) -> void:
 	var st: Dictionary = snap.get("stats", {})
 	if st.is_empty():
 		return
-	var tripped := bool(snap.get("main_tripped", false))
-	for ci: Dictionary in snap.get("circuits", []):
-		tripped = tripped or bool(ci.get("tripped", false))
+	var tripped := AppViews.any_tripped(snap)
 	var temp := float(st.get("temp", 20.0))
 	var temp_bg := Color(Palette.WHITE, 0.85)
 	if temp >= Cooling.THROTTLE_FULL:

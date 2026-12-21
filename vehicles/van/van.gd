@@ -2,7 +2,7 @@ class_name Van
 extends RigidBody3D
 ## Der Van: Raycast-Fahrzeug mit Fahrphysik aus road-trip (car.gd).
 ## Jedes Rad hat eigene Federung, Raddrehzahl und Reifen (vereinfachtes Pacejka-Modell);
-## dazu Motor mit Drehmomentkurve, Automatik, Sperrdifferenzial, ABS und Handbremse.
+## dazu Motor und Automatik (Gearbox), Motorklang (EngineSound), Sperrdifferenzial, ABS, Handbremse.
 ## Hier dazu: Karosserie aus Bauteilen (VanModel), hohler Laderaum (VanBody), zwei Sitze,
 ## Netzabgleich (der Fahrer simuliert, alle anderen folgen) und Umfahren von Blobs.
 
@@ -54,15 +54,8 @@ const NET_EXTRAPOLATE := 0.25
 @export var rear_grip := 1.0
 @export var wheel_inertia := 1.2
 
-@export_group("Antrieb")
+@export_group("Antrieb")                 # Motor, Gänge und Schaltpunkte stehen in Gearbox
 @export var drive_front := 1.0           # Frontantrieb wie beim braven Lieferwagen
-@export var idle_rpm := 850.0
-@export var redline := 6000.0
-@export var peak_torque := 295.0
-@export var gear_ratios: PackedFloat32Array = [3.5, 2.1, 1.4, 1.0, 0.8]
-@export var reverse_ratio := 3.3
-@export var final_drive := 4.1
-@export var shift_time := 0.25
 @export var lsd_k := 20.0
 @export var brake_front := 2400.0
 @export var brake_rear := 1300.0
@@ -82,6 +75,8 @@ const NET_EXTRAPOLATE := 0.25
 @export var drift_angle := 0.4
 
 const SUBSTEPS := 8
+## So viel Drehmoment lässt die Traktionskontrolle durchdrehenden Rädern mindestens
+const TRACTION_MIN := 0.26
 
 class Wheel:
 	var front := false
@@ -136,14 +131,18 @@ var exploded := false
 var _needle := 0.0                      # Stand der Tachonadel, 0..1
 var _explode_tween: Tween
 
-var gear := 1                           # -1 = Rückwärts, 1..n
-var rpm := 850.0
+var gearbox := Gearbox.new()            # Motor, Kupplung, Automatik
+var gear: int:                          # -1 = Rückwärts, 1..n
+	get: return gearbox.gear
+	set(value): gearbox.gear = value
+var rpm: float:
+	get: return gearbox.rpm
+	set(value): gearbox.rpm = value
 var speed := 0.0                        # m/s vorwärts (vorzeichenbehaftet)
 var throttle := 0.0
 var brake := 0.0
 var handbrake := 0.0
 var steer_input := 0.0
-var _shift_timer := 0.0
 var _static_load := 3300.0
 var _ray := PhysicsRayQueryParameters3D.new()
 var _grounded_count := 0
@@ -155,7 +154,7 @@ var scripted := false
 var _net_xf := Transform3D()
 var _net_vel := Vector3.ZERO
 var _net_age := -1.0
-var _engine: AudioStreamPlayer3D
+var _engine: EngineSound
 var _horn_cooldown := 0.0
 
 
@@ -178,10 +177,10 @@ func _ready() -> void:
 	VanBody.build(self)
 	for p: int in Flap.values():
 		set_panel(p, panels[p], true)
-	_engine = AudioStreamPlayer3D.new()
-	_engine.stream = Sfx.streams.get("engine")
-	_engine.unit_size = 5.0
-	_engine.volume_db = -14.0
+	if not wheels.is_empty():
+		gearbox.wheel_radius = wheels[0].radius
+	gearbox.mass = car_mass
+	_engine = EngineSound.new()
 	_engine.position = Vector3(0, 0.8, -1.7)
 	add_child(_engine)
 	seats.changed.connect(refresh_authority)
@@ -235,7 +234,7 @@ func _physics_process(dt: float) -> void:
 		set_exploded(false)
 	if not simulating:
 		_follow_net(dt)
-		_update_sound()
+		_update_sound(dt)
 		return
 	_read_input(dt)
 	var basis := global_basis
@@ -343,7 +342,7 @@ func _physics_process(dt: float) -> void:
 
 	_slam_hood(dt)
 	_update_visuals(dt)
-	_update_sound()
+	_update_sound(dt)
 
 
 func _partner(w: Wheel) -> Wheel:
@@ -379,23 +378,21 @@ func _read_input(dt: float) -> void:
 	handbrake = hb
 
 	# Gas + Bremse gleichzeitig im Stand = Burnout, immer im Vorwärtsgang
+	var gas := t
+	brake = b
 	if t > 0.5 and b > 0.5 and absf(speed) < 6.0:
 		if gear < 1:
 			gear = 1
-		throttle = t
-		brake = b
-		return
 	# GTA-artig: Bremse wird im Stand zum Rückwärtsgang und umgekehrt
-	if gear >= 1:
-		throttle = t
-		brake = b
+	elif gear >= 1:
 		if b > 0.1 and t < 0.1 and speed < 0.8:
 			gear = -1
 	else:
-		throttle = b
+		gas = b
 		brake = t
 		if t > 0.1 and b < 0.1 and speed > -0.8:
 			gear = 1
+	throttle = Gearbox.pedal(throttle, gas, brake > 0.1, dt)
 
 
 func _update_steering(_dt: float) -> void:
@@ -418,11 +415,7 @@ func _update_steering(_dt: float) -> void:
 		w.steer = angle * (1.12 if inner else 0.9)
 
 
-func _torque_curve(r: float) -> float:
-	var t := clampf((r - 1000.0) / (redline - 1000.0), 0.0, 1.0)
-	return peak_torque * (0.68 + 0.32 * sin(t * PI * 0.95))
-
-
+## Drehmoment an der Antriebsachse. Motor, Kupplung und Gangwahl rechnet Gearbox.
 func _drivetrain(dt: float) -> float:
 	var driven_omega := 0.0
 	var n := 0
@@ -431,47 +424,18 @@ func _drivetrain(dt: float) -> float:
 			driven_omega += w.omega
 			n += 1
 	driven_omega = driven_omega / maxf(n, 1)
-	var ratio := (-reverse_ratio if gear < 0 else gear_ratios[gear - 1]) * final_drive
-	var wheel_rpm := absf(driven_omega * ratio) * 60.0 / TAU
-
-	# Kupplung schleift beim Anfahren
-	var engine_rpm := maxf(wheel_rpm, idle_rpm)
-	if absf(gear) == 1 and wheel_rpm < 2800.0:
-		engine_rpm = maxf(engine_rpm, lerpf(idle_rpm, 3200.0, throttle))
-	rpm = lerpf(rpm, engine_rpm, minf(dt * 12.0, 1.0))
-
-	# Schalten nach Fahrgeschwindigkeit, nicht nach durchdrehenden Rädern
-	var r0: float = wheels[0].radius if not wheels.is_empty() else 0.48
-	var ground_rpm := absf(speed) / r0 * absf(ratio) * 60.0 / TAU
-	_shift_timer = maxf(_shift_timer - dt, 0.0)
-	if gear >= 1 and _shift_timer <= 0.0:
-		if ground_rpm > redline - 400.0 and wheel_rpm > redline - 600.0 and gear < gear_ratios.size():
-			gear += 1
-			_shift_timer = shift_time
-		elif gear > 1:
-			var lower := absf(speed) / r0 * gear_ratios[gear - 2] * final_drive * 60.0 / TAU
-			if lower < redline - 1600.0 and (ground_rpm < 2300.0 or (throttle > 0.9 and lower < redline - 2200.0 and ground_rpm < 3200.0)):
-				gear -= 1
-				_shift_timer = shift_time * 0.6
-
-	var torque := 0.0
-	if _shift_timer > 0.0:
-		torque = 0.0
-	elif throttle > 0.01:
-		torque = _torque_curve(engine_rpm) * throttle
-		if wheel_rpm > redline:
-			torque = 0.0
-		if traction_control and handbrake < 0.1 and not is_burnout():
-			var spin := 0.0
-			for w in wheels:
-				if _drive_share(w) > 0.0 and w.grounded:
-					spin = maxf(spin, w.omega * w.radius * signf(ratio) - w.v_long * signf(ratio))
-			var allowed := 0.8 + 0.05 * absf(speed)
-			torque *= clampf(1.0 - (spin - allowed) * 0.5, 0.35, 1.0)
-	elif wheel_rpm > idle_rpm:
-		# Motorbremse
-		torque = -45.0 * (wheel_rpm / redline) * signf(driven_omega * ratio)
-	return torque * ratio * 0.9
+	var torque := gearbox.step(dt, throttle, brake, speed, driven_omega, is_burnout())
+	var ratio := gearbox.ratio()
+	if torque < 0.0:
+		torque *= signf(driven_omega * ratio)
+	elif traction_control and handbrake < 0.1 and not is_burnout():
+		var spin := 0.0
+		for w in wheels:
+			if _drive_share(w) > 0.0 and w.grounded:
+				spin = maxf(spin, (w.omega * w.radius - w.v_long) * signf(ratio))
+		var allowed := 0.8 + 0.05 * absf(speed)
+		torque *= clampf(1.0 - (spin - allowed) * 0.5, TRACTION_MIN, 1.0)
+	return torque * ratio * Gearbox.EFFICIENCY
 
 
 ## Gas + Bremse im Stand: Vorderräder halten, Hinterräder drehen frei durch (Line-Lock)
@@ -914,17 +878,11 @@ func _follow_net(dt: float) -> void:
 	_update_visuals(dt)
 
 
-func _update_sound() -> void:
-	if _engine.stream == null:
-		return
-	var running := seats.driver() != 0
-	if running and not _engine.playing:
-		_engine.play()
-	elif not running and _engine.playing:
-		_engine.stop()
-	if running:
-		_engine.pitch_scale = 0.55 + rpm / redline * 1.5
-		_engine.volume_db = -16.0 + throttle * 6.0
+## Motorklang aus Drehzahl, Gas und Geschwindigkeit: beim Fahrer wie bei Mitspielern derselbe Weg.
+func _update_sound(dt: float) -> void:
+	if not simulating:
+		gearbox.follow(dt, speed)
+	_engine.update(dt, seats.driver() != 0, rpm, throttle, speed, gearbox)
 
 
 # ---------------------------------------------------------------------------

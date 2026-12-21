@@ -35,6 +35,8 @@ var _econ_log_h := 0.0
 var _breaker := false
 var _hire := &""
 var _seed_seen := false
+var _retry_t := 0.0
+var _spin_seen := false
 var _seed_text := ""
 var _lead_sent := false
 var _lead_t := 0.0
@@ -175,6 +177,12 @@ func _guest_step() -> void:
 		9:
 			# Erst die Meldung vom Host zählt (eigene Ereignisse verwirft der Spiegel)
 			if not _seed_seen:
+				# Der Spiegel rechnet voraus: Kannte der Host das Angebot noch nicht, fragt der Gast nochmal
+				_retry_t += get_physics_process_delta_time()
+				if _retry_t > 3.0 and not Game.sim.funding.offer.is_empty():
+					_retry_t = 0.0
+					log_line("Gast nimmt das Angebot nochmal an")
+					Game.command(AppCommands.accept_offer())
 				return
 			_seed_t += get_physics_process_delta_time()
 			if _seed_t < 1.5 or not Game.sim.sites.is_rented(&"hall"):   # nächsten Zustand vom Host abwarten
@@ -189,12 +197,13 @@ func _guest_step() -> void:
 				_finish(false, "Spiegel nach der Hallenmiete falsch: Stufe %s, Tor offen %s" % [st.site_tier, hall_open])
 				return
 			_seed_text = "Seed-Runde über Gast-Befehl abgeschlossen (Kasse %s), Halle gemietet" % Fmt.money(st.cash)
+			log_line("Gast dreht am Spielautomaten: %s" % ("gesendet" if Game.command(AppCommands.play_slots(1, 50)).get("ok", false) else "abgelehnt"))
 			log_line("Gast wartet auf die erste Firmenanfrage")
 			_step = 10
 		10:
 			# M4 Etappe 1: Der Gast unterschreibt die erste Firmenanfrage, der Host führt den Befehl aus
 			var sim: GameSim = Game.sim
-			if _contract_seen and sim.clients.paying() > 0:
+			if _contract_seen and _spin_seen and sim.clients.paying() > 0:
 				var c: Dictionary = sim.clients.contracts[0]
 				_finish(true, _rack_text + ", Ragdoll ok, " + _seed_text + ", Vertrag mit %s (%d CE, %s) im Spiegel" % [
 					c.company, int(c.ce), Fmt.money(float(c.price))])
@@ -284,7 +293,7 @@ func _host_step() -> void:
 				return
 			var rack: Rack = world.garage.rack
 			var unit := rack.target_unit(2)
-			world._on_install_requested(blob, &"server", unit)
+			world.rack_work.request_install(blob, &"server", unit)
 			log_line("Host: Minigame „Server einschieben“ gestartet (Bot spielt)")
 			_step = 6
 		6:
@@ -298,7 +307,7 @@ func _host_step() -> void:
 				_finish(false, "GPU nicht mehr im Inventar")
 				return
 			blob.inventory.select(blob.inventory.hotbar.find(it))
-			world._on_install_requested(blob, &"gpu", server_uid)
+			world.rack_work.request_install(blob, &"gpu", server_uid)
 			log_line("Host: Minigame „GPU einsetzen“ gestartet")
 			_step = 7
 		7:
@@ -407,6 +416,9 @@ func _on_guest_event(e: Dictionary) -> void:
 	if e.get("type", &"") == &"contract_signed":
 		_contract_seen = true
 		log_line("Gast bekommt vom Host: Vertrag mit %s" % e.company)
+	if e.get("type", &"") == &"slot_spin":
+		_spin_seen = true
+		log_line("Gast bekommt vom Host: Walzen %s, %d-facher Einsatz" % [e.stops, int(e.payout)])
 	if e.get("type", &"") == &"seed_closed":
 		_seed_seen = true
 		log_line("Gast bekommt vom Host: Seed-Runde über %s abgeschlossen" % Fmt.money(e.amount))
@@ -419,9 +431,8 @@ func _on_guest_event(e: Dictionary) -> void:
 func _find(id: StringName, near: Vector3, radius: float) -> Prop:
 	var best: Prop
 	var best_d := radius
-	for uid: int in world.props:
-		var p: Prop = world.props[uid]
-		if not is_instance_valid(p) or p.data.id != id:
+	for p: Prop in world.all_props():
+		if p.data.id != id:
 			continue
 		var d := Vector2(p.global_position.x - near.x, p.global_position.z - near.z).length()
 		if d < best_d:

@@ -70,10 +70,8 @@ func test_speichern_und_laden() -> void:
 
 func test_alle_sim_ereignisse_ohne_fehler() -> void:
 	## Ein echter Spielverlauf darf keine Laufzeitfehler im Feed auslösen
-	var s := GameSim.new(Fixture.config())
+	var s := Fixture.with_server(GameSim.new(Fixture.config()))
 	var f := PhoneFeed.new()
-	s.add_server(1, &"server_racklord_2u", 0)
-	s.add_gpu(2, 1, &"gpu_verdia", 80.0)
 	s.order(&"gpu_verdia")
 	s.order(&"server_racklord_2u")
 	s.set_allocation(0.0, 1.0, 0.0)
@@ -219,3 +217,13 @@ func test_strassenfest() -> void:
 	assert_eq(n[0].level, PhoneFeed.GOOD)
 	assert_string_contains(n[0].body, "1,500")
 	assert_eq(f.unread_messages(), 1)
+
+
+func test_verlauf_als_anzeigedaten() -> void:
+	var f := PhoneFeed.new()
+	var st := {"time_h": 50.0, "day": 3, "hour": 2.0}
+	assert_eq(f.conversation("Niemand", st), {"role": "", "messages": []})
+	f.push_events([{"type": &"rebrand", "old": "Alt", "name": "Neu", "t": 48.0}])
+	f.reply("Henrike", "Deal!", 49.0)
+	var c := f.conversation("Henrike", st)
+	assert_eq(c.messages, [{"text": "Deal!", "mine": true, "time_text": Fmt.stamp(49.0, st)}])

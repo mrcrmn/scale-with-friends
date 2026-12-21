@@ -30,7 +30,7 @@ func add(item: ItemInstance) -> bool:
 		hotbar[free] = item
 		changed.emit()
 		return true
-	if item.data.category == ItemData.Category.PART and backpack_weight() + item.data.weight_kg <= backpack_max_kg:
+	if _fits_backpack(item.data):
 		backpack.append(item)
 		changed.emit()
 		return true
@@ -40,32 +40,28 @@ func add(item: ItemInstance) -> bool:
 func can_add(item_data: ItemData) -> bool:
 	if item_data == null or not item_data.is_small():
 		return false
-	if hotbar.has(null):
-		return true
+	return hotbar.has(null) or _fits_backpack(item_data)
+
+
+## In den Rucksack kommen nur Kleinteile, bis zum Höchstgewicht.
+func _fits_backpack(item_data: ItemData) -> bool:
 	return item_data.category == ItemData.Category.PART and backpack_weight() + item_data.weight_kg <= backpack_max_kg
 
 
 func remove_uid(uid: int) -> ItemInstance:
-	for i in HOTBAR_SIZE:
-		var it: ItemInstance = hotbar[i]
-		if it and it.uid == uid:
-			hotbar[i] = null
-			changed.emit()
-			return it
-	for i in backpack.size():
-		if backpack[i].uid == uid:
-			var it := backpack[i]
-			backpack.remove_at(i)
-			changed.emit()
-			return it
-	return null
+	var it := find_uid(uid)
+	if it:
+		var slot := hotbar.find(it)
+		if slot >= 0:
+			hotbar[slot] = null
+		else:
+			backpack.erase(it)
+		changed.emit()
+	return it
 
 
 func find_uid(uid: int) -> ItemInstance:
-	for it: ItemInstance in hotbar:
-		if it and it.uid == uid:
-			return it
-	for it in backpack:
+	for it in all_items():
 		if it.uid == uid:
 			return it
 	return null

@@ -95,6 +95,39 @@ func install_gpu(server_uid: int, gpu_uid: int, quality: float, damaged := false
 	return true
 
 
+## Karte aus einem Server nehmen; gibt ihren Eintrag zurück, leer, wenn sie dort nicht steckt.
+func remove_gpu(server_uid: int, gpu_uid: int) -> Dictionary:
+	var gpus: Array = devices.get(server_uid, {}).get("gpus", [])
+	for i in gpus.size():
+		if int(gpus[i].uid) == gpu_uid:
+			var g: Dictionary = gpus.pop_at(i)
+			changed.emit()
+			return g
+	return {}
+
+
+func has_gpu(server_uid: int, gpu_uid: int) -> bool:
+	return devices.get(server_uid, {}).get("gpus", []).any(func(g: Dictionary) -> bool: return int(g.uid) == gpu_uid)
+
+
+## Welche Karte in einem vollen Server beim Tausch weicht: erst ausgefallene (failed: ihre uids), sonst
+## die mit der geringsten Leistung. 0, solange ein Platz frei ist.
+func swap_candidate(server_uid: int, failed: Array = []) -> int:
+	if not devices.has(server_uid) or free_gpu_slots(server_uid) > 0:
+		return 0
+	var pick := 0
+	var least := INF
+	for g: Dictionary in devices[server_uid].gpus:
+		var hw := ItemDB.get_item(g.hw) as HardwareData
+		var ce := -1.0
+		if hw and not failed.has(int(g.uid)):
+			ce = hw.compute_ce * ComputePool.quality_factor(float(g.quality) * 100.0, bool(g.damaged))
+		if ce < least:
+			least = ce
+			pick = int(g.uid)
+	return pick
+
+
 ## Ausfallrate-Multiplikator eines Servers inkl. GPUs (für die spätere Simulation).
 func failure_multiplier(uid: int) -> float:
 	var d: Dictionary = devices.get(uid, {})

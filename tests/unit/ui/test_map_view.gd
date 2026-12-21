@@ -38,3 +38,23 @@ func test_entfernung_auf_schildern() -> void:
 	assert_eq(RoadBuilder.distance_text(86.0), "90 m")
 	assert_eq(RoadBuilder.distance_text(940.0), "940 m")
 	assert_eq(RoadBuilder.distance_text(1319.0), "1.3 km")
+
+
+func _mark(kind: StringName, pos: Vector2, label := "") -> Dictionary:
+	return {"kind": kind, "pos": pos, "label": label, "icon": "goal", "color": Color.WHITE}
+
+
+func test_legende_ziel_zuerst_dann_orte_nach_entfernung() -> void:
+	var all: Array[Dictionary] = [_mark(Places.PIN, Vector2(0, 900), "Fern"), _mark(Places.AREA, Vector2.ZERO, "Gebiet"),
+		_mark(Places.PIN, Vector2(0, 86), "Nah"), _mark(MapView.DELIVERY, Vector2(0, 500), "GPU"),
+		_mark(MapView.GOAL, Vector2(0, 700), "Ziel"), _mark(MapView.ME, Vector2.ZERO)]
+	var rows := MapView.legend(all)
+	assert_eq(rows.map(func(r: Dictionary) -> String: return r.title), ["Next: Ziel", "Delivery: GPU", "Nah", "Fern"])
+	assert_eq(rows[2].dist_text, "90 m")
+	assert_eq(MapView.nearest_place(all), "Nah · 90 m")
+
+
+func test_legende_ohne_eigenen_blob() -> void:
+	var all: Array[Dictionary] = [_mark(Places.PIN, Vector2(0, 86), "Nah")]
+	assert_true(MapView.legend(all).is_empty())
+	assert_eq(MapView.nearest_place(all), "Valley County")

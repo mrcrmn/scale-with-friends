@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="HardwareData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/hardware_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gpu_leviathan"
+display_name = "Verdia Leviathan L48"
+description = "Plumbing ports included, plumber sold separately. Runs on air and spite until then."
+category = 1
+color = Color(0.153, 0.275, 0.353, 1)
+weight_kg = 3.2
+size = Vector3(0.27, 0.04, 0.12)
+icon = "gpu"
+hardware_kind = &"gpu"
+esd_sensitive = true
+price = 24000
+base_failure_rate = 0.005
+compute_ce = 48.0
+idle_kw = 0.09
+max_kw = 1.5

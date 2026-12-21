@@ -63,13 +63,6 @@ func is_done(id: StringName) -> bool:
 	return done.has(id)
 
 
-func has_all(ids: Array) -> bool:
-	for id in ids:
-		if not done.has(StringName(id)):
-			return false
-	return true
-
-
 func can_research(id: StringName) -> bool:
 	if not nodes.has(id) or done.has(id):
 		return false

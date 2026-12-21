@@ -110,11 +110,6 @@ static func stamp(t_h: float, stats: Dictionary) -> String:
 	return t("Day %d") % int(m.day) + " · " + clock(float(m.hour))
 
 
-## Kopfzeile: "Day 3 · 14:05"
-static func day_time(stats: Dictionary) -> String:
-	return t("Day %d") % int(stats.get("day", 1)) + " · " + clock(float(stats.get("hour", 0.0)))
-
-
 static func temp(c: float) -> String:
 	return "%d °C" % roundi(c)
 

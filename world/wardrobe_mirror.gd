@@ -3,6 +3,7 @@ extends Node3D
 ## Standspiegel an der Garagenwand mit Hutablage. E öffnet den Kleiderschrank
 ## (Blobfarbe und Hut, siehe WardrobeOverlay). Vorderseite zeigt nach −Z (im Raum drehen).
 
+const FILE := "mirror.glb"      ## aus tools/blender/build_interior.py
 const SIZE := Vector3(0.62, 1.36, 0.06)
 
 var _open: WardrobeOverlay
@@ -10,28 +11,19 @@ var _open: WardrobeOverlay
 
 func _ready() -> void:
 	name = "WardrobeMirror"
-	var frame := Palette.WOOD.darkened(0.05)
-	add_child(Shapes.box(SIZE, frame, 0.05))
 	# Glas: hellblau mit etwas Eigenleuchten, damit es auch im Schatten nach Spiegel aussieht
-	var glass := Shapes.box(Vector3(SIZE.x - 0.1, SIZE.y - 0.1, 0.01), Color("d6ecf7"), 0.03)
 	var m := Palette.mat(Color("d6ecf7")).duplicate() as StandardMaterial3D
 	m.roughness = 0.08
 	m.metallic = 0.35
 	m.emission_enabled = true
 	m.emission = Color("bfe1f2")
 	m.emission_energy_multiplier = 0.25
-	glass.material_override = m
-	glass.position = Vector3(0, 0, -SIZE.z * 0.5 - 0.004)
-	add_child(glass)
-	# Zwei schräge Glanzstreifen
-	for i in 2:
-		var s := Shapes.box(Vector3(0.05 - i * 0.02, 0.5 - i * 0.18, 0.004), Palette.WHITE, 0.01)
-		s.position = Vector3(-0.12 + i * 0.09, 0.3 + i * 0.05, -SIZE.z * 0.5 - 0.011)
-		s.rotation.z = -0.5
-		add_child(s)
+	var model := ModelLib.scene(FILE)
+	add_child(model)
+	for mi in ModelLib.meshes(model):
+		ModelLib.paint(mi, {"mirror": m})
 	# Hutablage oben mit Mütze als Hinweis, was der Spiegel kann
 	var shelf_top := SIZE.y * 0.5 + 0.04 + 0.0175
-	add_child(Shapes.at(Shapes.box(Vector3(SIZE.x + 0.08, 0.035, 0.2), frame, 0.012), Vector3(0, SIZE.y * 0.5 + 0.04, -0.07)))
 	var beanie := Wardrobe.find(&"beanie")
 	if beanie:
 		const S := 0.45

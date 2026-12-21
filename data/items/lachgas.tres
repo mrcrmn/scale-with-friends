@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BoostData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/boost_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lachgas"
+display_name = "GiggleGas bottle"
+description = "Three puffs of laughing gas with a comfy mask. Inflates you, doubles your speed, triples your strength. Strictly for blobs, never for humans."
+category = 0
+color = Color(0.122, 0.678, 0.635, 1)
+weight_kg = 1.2
+size = Vector3(0.2, 0.36, 0.2)
+price = 49
+icon = "laughing-gas"
+puffs = 3
+duration_s = 30.0
+speed_factor = 2.0
+strength_factor = 3.0

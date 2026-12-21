@@ -20,6 +20,8 @@ func test_jede_art_kommt_vor() -> void:
 	assert_gt(nature.of_kind(&"bush").size(), 1000, "Büsche")
 	assert_gt(nature.of_kind(&"rock").size(), 500, "Steine")
 	assert_gt(nature.of_kind(&"cactus").size(), 150, "Kakteen")
+	assert_gt(nature.of_kind(&"reed").size(), 150, "Schilf")
+	assert_gt(nature.of_kind(&"stump").size(), 40, "Baumstümpfe")
 	assert_lt(nature.items.size(), 30000, "nicht zu viel für die MultiMeshes")
 
 
@@ -29,8 +31,29 @@ func test_strassen_bleiben_frei() -> void:
 		assert_false(layout.roads.on_road(p.x, p.z, 2.5), "%s bei %s auf der Straße" % [it.kind, p])
 
 
+func test_jede_form_gibt_es_im_bausatz() -> void:
+	var used := {}
+	for it in nature.items:
+		used[it.piece] = int(used.get(it.piece, 0)) + 1
+	for piece: StringName in used:
+		assert_not_null(Kit.mesh(piece), "%s fehlt" % piece)
+	for kind: StringName in NaturePlan.FORMS:
+		for form: StringName in NaturePlan.FORMS[kind]:
+			assert_gt(int(used.get(form, 0)), 40, "%s kommt vor" % form)
+	assert_gt(int(used.get(NaturePlan.BIRCH, 0)), 100, "Birkenhaine")
+
+
+func test_schilf_steht_am_ufer() -> void:
+	for it in nature.of_kind(&"reed"):
+		var p: Vector3 = it.pos
+		assert_between(p.y, ValleyLayout.WATER_LEVEL - 0.75, ValleyLayout.WATER_LEVEL + 0.6, "Schilf bei %s" % p)
+		assert_gt(layout.water_weight(p.x, p.z), 0.0, "Schilf bei %s steht am Wasser" % p)
+
+
 func test_kein_baum_im_wasser() -> void:
 	for it in nature.items:
+		if it.kind == &"reed":
+			continue
 		var p: Vector3 = it.pos
 		assert_eq(layout.water_weight(p.x, p.z), 0.0, "%s bei %s im Wasser" % [it.kind, p])
 		assert_gt(p.y, ValleyLayout.WATER_LEVEL, "%s bei %s unter dem Wasserspiegel" % [it.kind, p])

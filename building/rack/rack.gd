@@ -3,6 +3,7 @@ extends StaticBody3D
 ## 42-HE-Rack in der Welt. Die Belegung steckt im RackModel (ohne 3D testbar);
 ## dieser Node zeigt sie nur an und nimmt Einbauwünsche entgegen.
 ## Die Vorderseite zeigt nach +Z (lokal). Eingebaute Server sind reine Optik, keine Props.
+## Aussehen: assets/models/rack.glb (tools/blender/build_rack.py), Maße dort wie hier.
 
 signal install_requested(blob: Node, kind: StringName, target: int)
 ## E mit dem Rack-Bausatz in den Händen am leeren Platz: aufbauen
@@ -15,6 +16,11 @@ const DEPTH := 1.0
 const BASE := 0.09                       ## Sockel bis HE 1
 const OPENING := 0.486                   ## lichte Weite zwischen den Schienen (19 Zoll)
 const HEIGHT := BASE + RackModel.UNITS * RackModel.UNIT_HEIGHT + 0.07
+const MODELS := "rack.glb"
+const HEADER_Y := HEIGHT - 0.0345        ## Mitte der Kopfblende: Typenschild und Statusleuchte
+## GPU-Leuchten auf dem Bedienfeld der Serverblende: erste Leuchte ab Gerätemitte, Abstand der nächsten
+const GPU_LED := Vector3(-0.1795, -0.017, 0.331)
+const GPU_LED_STEP := 0.015
 const WORK_HEIGHT := 1.0                 ## bevorzugte Einbauhöhe über dem Boden (Brusthöhe)
 
 var rack_id := 1
@@ -75,14 +81,14 @@ func _build_spot() -> void:
 	col.shape = shape
 	col.position.y = HEIGHT * 0.5
 	_spot.add_child(col)
-	var tape := Vector3(WIDTH + 0.16, 0.02, DEPTH + 0.16)
-	for s: float in [-1.0, 1.0]:
-		_spot.add_child(Shapes.at(Shapes.box(Vector3(tape.x, tape.y, 0.08), Palette.TAPE, 0.0, 0.3), Vector3(0, 0.01, s * tape.z * 0.5)))
-		_spot.add_child(Shapes.at(Shapes.box(Vector3(0.08, tape.y, tape.z), Palette.TAPE, 0.0, 0.3), Vector3(s * tape.x * 0.5, 0.01, 0)))
+	# Klebeband leuchtet leicht, damit man den Platz auch im Dunkeln findet
+	var tape := ModelShelf.take(MODELS, &"RackSpot")
+	ModelLib.paint(tape, {"tape": Palette.mat(Palette.TAPE, 0.3)})
+	_spot.add_child(tape)
 	var word := Shapes.label(tr("RACK"), 96, Palette.TAPE)
-	word.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	word.pixel_size = 0.0023   # passt zwischen die Streifen
 	word.rotation = Vector3(-PI * 0.5, 0, 0)
-	word.position = Vector3(0, 0.03, 0.05)
+	word.position = Vector3(0, 0.02, 0.05)
 	_spot.add_child(word)
 	add_child(_spot)
 
@@ -124,38 +130,17 @@ func _build_prompt(blob: Node) -> String:
 
 
 func _build_frame() -> void:
-	var h := HEIGHT
-	var post := Vector3(0.05, h, 0.05)
-	var hx := WIDTH * 0.5 - 0.025
-	var hz := DEPTH * 0.5 - 0.025
-	for sx: float in [-1.0, 1.0]:
-		for sz: float in [-1.0, 1.0]:
-			_frame.add_child(Shapes.at(Shapes.box(post, Palette.RACK, 0.02), Vector3(sx * hx, h * 0.5, sz * hz)))
-		# Seitenwand, leicht zurückgesetzt, damit die Pfosten weich hervorstehen
-		_frame.add_child(Shapes.at(Shapes.box(Vector3(0.02, h - 0.1, DEPTH - 0.08), Palette.RACK, 0.008), Vector3(sx * (WIDTH * 0.5 - 0.02), h * 0.5, 0)))
-		# Schiene vorn mit HE-Raster
-		var rail_x := sx * (OPENING * 0.5 + 0.012)
-		_frame.add_child(Shapes.at(Shapes.box(Vector3(0.022, h - BASE - 0.05, 0.02), Palette.RACK_RAIL, 0.006), Vector3(rail_x, BASE + (h - BASE - 0.05) * 0.5, DEPTH * 0.5 - 0.06)))
-		for u in range(1, RackModel.UNITS + 1, 1):
-			var y := BASE + RackModel.unit_y(u)
-			var big := (u - 1) % 5 == 0
-			_frame.add_child(Shapes.at(Shapes.box(Vector3(0.008 if big else 0.005, 0.004, 0.004), Palette.WHITE, 0.0), Vector3(rail_x - sx * 0.016, y, DEPTH * 0.5 - 0.048)))
-	# Sockel, Deckel, Rückwand
-	_frame.add_child(Shapes.at(Shapes.box(Vector3(WIDTH, BASE, DEPTH), Palette.RACK, 0.03), Vector3(0, BASE * 0.5, 0)))
-	_frame.add_child(Shapes.at(Shapes.box(Vector3(WIDTH, 0.06, DEPTH), Palette.RACK, 0.03), Vector3(0, h - 0.03, 0)))
-	_frame.add_child(Shapes.at(Shapes.box(Vector3(WIDTH - 0.06, h - 0.1, 0.02), Palette.RACK.darkened(0.25), 0.008), Vector3(0, h * 0.5, -DEPTH * 0.5 + 0.03)))
-	# Kleine Füße und ein Typenschild
-	for sx: float in [-1.0, 1.0]:
-		for sz: float in [-1.0, 1.0]:
-			_frame.add_child(Shapes.at(Shapes.cylinder(0.025, 0.02, Palette.INK), Vector3(sx * 0.24, 0.0, sz * 0.4)))
-	var tag := Shapes.label("RACK %d" % rack_id, 40, Palette.WHITE)
-	tag.outline_modulate = Palette.RACK
-	tag.position = Vector3(0, h - 0.03, DEPTH * 0.5 + 0.005)
+	_frame.add_child(ModelShelf.take(MODELS, &"RackFrame"))
+	var tag := Shapes.label("RACK %d" % rack_id, 48)
+	tag.outline_size = 0
+	tag.pixel_size = 0.0007
+	tag.double_sided = false
+	tag.position = Vector3(0, HEADER_Y, DEPTH * 0.5 + 0.001)
 	_frame.add_child(tag)
-	# Status-LED oben: grün, sobald etwas eingebaut ist
-	var led := Shapes.sphere(0.012, Palette.LED_YELLOW, 2.0)
-	led.name = "StatusLed"
-	led.position = Vector3(WIDTH * 0.5 - 0.06, h - 0.03, DEPTH * 0.5 + 0.005)
+	# Status-LED in der Kopfblende: grün, sobald etwas eingebaut ist
+	var led := ModelShelf.take(MODELS, &"StatusLed")
+	led.position = Vector3(WIDTH * 0.5 - 0.06, HEADER_Y, DEPTH * 0.5 - 0.004)
+	led.material_override = Palette.mat(Palette.LED_YELLOW, 2.0)
 	_frame.add_child(led)
 
 
@@ -217,6 +202,10 @@ func interaction_prompt(blob: Node) -> String:
 			return tr("Aim at an installed server")
 		var free := model.free_gpu_slots(server_uid)
 		if free <= 0:
+			var out := swap_candidate(server_uid)
+			for g: Dictionary in model.devices[server_uid].gpus:
+				if out != 0 and int(g.uid) == out:
+					return (tr("E: Swap out broken %s") if _failed_gpus().has(out) else tr("E: Swap out %s")) % _hw_name(g.hw)
 			return tr("No free GPU slots")
 		return tr("E: Insert GPU (%d free)") % free
 	if server_uid != 0:
@@ -244,13 +233,35 @@ func interact(blob: Node) -> void:
 		return
 	if _selected_gpu(blob) and aim != Vector3.INF:
 		var server_uid := model.device_at(unit_at(aim))
-		if server_uid != 0 and model.free_gpu_slots(server_uid) > 0:
+		if server_uid != 0 and (model.free_gpu_slots(server_uid) > 0 or swap_candidate(server_uid) != 0):
 			install_requested.emit(blob, &"gpu", server_uid)
 		return
 	if _hands_free(blob) and aim != Vector3.INF:
 		var uid := model.device_at(unit_at(aim))
 		if uid != 0:
 			uninstall_requested.emit(blob, uid)
+
+
+## Karte, die am vollen Server für eine neue weicht (0: Platz frei oder nichts zu tauschen).
+func swap_candidate(server_uid: int) -> int:
+	return model.swap_candidate(server_uid, _failed_gpus())
+
+
+## Host: Karte aus dem Server ziehen, als Gegenstand für die Hand. Ausgefallene gelten danach als beschädigt.
+func pull_gpu(server_uid: int, gpu_uid: int) -> ItemInstance:
+	var broken := _failed_gpus().has(gpu_uid)
+	var g := model.remove_gpu(server_uid, gpu_uid)
+	var data := ItemDB.get_item(StringName(g.get("hw", &"")))
+	if data == null:
+		return null
+	var it := ItemInstance.new(data, gpu_uid, 0.3 if broken else clampf(float(g.quality), 0.3, 1.0))
+	if broken or bool(g.damaged):
+		it.extra = {"damaged": true}
+	return it
+
+
+func _failed_gpus() -> Array:
+	return [] if Game.sim == null else Game.sim.pool.gpus.keys().filter(func(uid: int) -> bool: return Game.sim.pool.gpus[uid].failed)
 
 
 ## Nichts getragen und keine GPU gewählt: dann baut E einen Server aus.
@@ -301,9 +312,9 @@ func _rebuild_devices() -> void:
 		# Eine kleine Leuchte pro eingesetzter GPU an der Front
 		for i in int(d.gpu_slots):
 			var on: bool = i < d.gpus.size()
-			var c := Palette.LED_GREEN if on else Palette.RACK_RAIL
-			var led := Shapes.sphere(0.006, c, 2.5 if on else 0.0)
-			led.position = Vector3(-0.2 + i * 0.018, unit_local_y(int(d.unit)) + 0.012, DEPTH * 0.5 - 0.03)
+			var led := ModelShelf.take(MODELS, &"GpuLed")
+			led.material_override = Palette.mat(Palette.LED_GREEN, 2.5) if on else Palette.mat(Palette.RACK_RAIL)
+			led.position = v.position + GPU_LED + Vector3.RIGHT * GPU_LED_STEP * i
 			_devices.add_child(led)
 			if on:
 				_gpu_leds.append({"mesh": led, "server": uid, "phase": randf() * TAU})

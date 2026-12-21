@@ -9,7 +9,7 @@ const TICK := 0.5
 
 var world: Node
 var _timer := 0.0
-var _cables := {}            ## uid → MeshInstance3D
+var _cables := {}            ## uid → {"cord", "plug": MeshInstance3D, "from", "to": Vector3}
 var _plugged := {}           ## uid → Stromkreis (für den Klick beim Einstecken)
 
 
@@ -66,8 +66,7 @@ func _physics_process(delta: float) -> void:
 				sim.remove_device(uid)
 	for uid: int in _cables.keys():
 		if not seen.has(uid):
-			_cables[uid].queue_free()
-			_cables.erase(uid)
+			_drop_cable(uid)
 
 
 func _process(delta: float) -> void:
@@ -87,27 +86,51 @@ func _process(delta: float) -> void:
 			led.visible = on
 
 
-## Dickes schwarzes Kabel vom Gerätefuß zur Leiste.
+## Kabel vom Gerät zur Leiste mit Stecker am Ende. Das Netz entsteht nur neu, wenn sich etwas bewegt hat.
 func _update_cable(uid: int, p: Prop, strip: Dictionary) -> void:
-	var cable: MeshInstance3D = _cables.get(uid)
 	if strip.is_empty():
-		if cable:
-			cable.visible = false
+		_drop_cable(uid)
 		return
-	if cable == null:
-		cable = Shapes.cylinder(0.012, 1.0, Palette.INK)
-		cable.top_level = true
-		add_child(cable)
-		_cables[uid] = cable
-	var to: Vector3 = strip.pos
-	var from := p.global_position
-	from.y = 0.03
-	to.y = 0.03
-	var len := from.distance_to(to)
-	cable.visible = len > 0.05
-	if not cable.visible:
-		return
-	var dir := (to - from) / len
-	var x := dir.cross(Vector3.UP).normalized()
-	var z := x.cross(dir)
-	cable.global_transform = Transform3D(Basis(x, dir * len, z), (from + to) * 0.5)
+	var from: Vector3 = p.visual.global_transform * ItemVisual.cord(p.visual)
+	var plug_xf := _socket(uid, strip.pos, from)
+	if _cables.has(uid):
+		var old: Dictionary = _cables[uid]
+		if from.distance_to(old.from) < 0.005 and plug_xf.origin.distance_to(old.to) < 0.005:
+			return
+		_drop_cable(uid)
+	var cord := MeshInstance3D.new()
+	cord.mesh = CableShape.mesh(CableShape.path(from, p.visual.global_basis.z, plug_xf * PowerStripVisual.PLUG_CORD,
+		plug_xf.basis.z, float(strip.pos.y) + PowerStripVisual.FLOOR_Y))
+	cord.material_override = Palette.mat(Palette.INK)
+	var plug := ModelShelf.take(PowerStripVisual.MODELS, &"Plug")
+	plug.transform = plug_xf
+	add_child(cord)
+	add_child(plug)
+	_cables[uid] = {"cord": cord, "plug": plug, "from": from, "to": plug_xf.origin}
+
+
+func _drop_cable(uid: int) -> void:
+	if _cables.has(uid):
+		_cables[uid].cord.queue_free()
+		_cables[uid].plug.queue_free()
+		_cables.erase(uid)
+
+
+## Steckplatz für dieses Gerät: jedes bekommt an seiner Leiste einen eigenen, solange welche frei sind.
+func _socket(uid: int, strip_pos: Vector3, device: Vector3) -> Transform3D:
+	var strip := PowerStripVisual.at(get_tree(), strip_pos)
+	if strip == null:
+		return Transform3D(Basis(), strip_pos + Vector3.UP * PowerStripVisual.SOCKET_Y)
+	var want := strip.plug_at(uid, device)
+	for i in PowerStripVisual.SOCKETS.size():
+		var spot := strip.plug_at(uid + i, device)
+		if _is_free(uid, spot.origin):
+			return spot
+	return want
+
+
+func _is_free(uid: int, socket: Vector3) -> bool:
+	for other: int in _cables:
+		if other != uid and socket.distance_to(_cables[other].to) < 0.03:
+			return false
+	return true

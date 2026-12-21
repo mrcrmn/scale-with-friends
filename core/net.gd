@@ -55,11 +55,6 @@ func join_steam(lobby_id: int, player_name: String) -> void:
 	steam.join(lobby_id)
 
 
-## Freunde über das Steam-Overlay einladen. Falsch ohne Steam-Lobby.
-func invite_friends() -> bool:
-	return via_steam and steam.invite()
-
-
 func _on_steam_lobby(lobby_id: int, as_host: bool) -> void:
 	var peer := steam.make_peer(as_host)
 	if peer == null:

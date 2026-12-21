@@ -44,10 +44,6 @@ static func edgy(extra := {}) -> Dictionary:
 	return d
 
 
-static func types(evs: Array) -> Array:
-	return evs.map(func(e: Dictionary) -> StringName: return e.type)
-
-
 func _run(rm: RivalMarket, from_h: float, to_h: float) -> Array:
 	var out: Array = []
 	var t := from_h
@@ -75,15 +71,15 @@ func test_zu_beginn_gleichen_die_bezugswerte_den_konstanten() -> void:
 func test_hype_kuendigt_an_und_liefert_weniger_als_versprochen() -> void:
 	var rm := RivalMarket.new([hype()], 1)
 	var evs := _run(rm, 0.0, 10.0)
-	assert_eq(types(evs), [&"rival_announced"])
+	assert_eq(Fixture.types(evs), [&"rival_announced"])
 	assert_eq(String(evs[0].model), "Omen 5")
 	assert_almost_eq(float(evs[0].promised), 107.0, 0.001)
 	assert_ne(rm.public({}).rivals[0].announced, "")
 	evs = _run(rm, 10.0, 30.0)
-	assert_eq(types(evs), [&"rival_hype"], "Zwischen Ankündigung und Lieferung nur Hype")
+	assert_eq(Fixture.types(evs), [&"rival_hype"], "Zwischen Ankündigung und Lieferung nur Hype")
 	evs = _run(rm, 30.0, 50.0)
-	assert_true(types(evs).has(&"rival_released"))
-	var rel: Dictionary = evs[types(evs).find(&"rival_released")]
+	assert_true(Fixture.types(evs).has(&"rival_released"))
+	var rel: Dictionary = evs[Fixture.types(evs).find(&"rival_released")]
 	assert_almost_eq(float(rel.quality), 95.0, 0.001)
 	assert_lt(float(rel.quality), float(rel.promised))
 	assert_false(bool(rel.shock))
@@ -96,24 +92,24 @@ func test_vorstandsdrama_verschiebt_die_lieferung() -> void:
 	_run(rm, 0.0, 10.0)
 	var due := float(rm.find(&"closedai").deliver_h)
 	var evs := _run(rm, 10.0, 30.0)
-	assert_eq(types(evs), [&"rival_drama"])
+	assert_eq(Fixture.types(evs), [&"rival_drama"])
 	assert_almost_eq(float(rm.find(&"closedai").deliver_h), due + 24.0, 0.001)
 	evs = _run(rm, 30.0, 50.0)
-	assert_eq(types(evs), [&"rival_hype"], "Höchstens ein Drama je Ankündigung")
+	assert_eq(Fixture.types(evs), [&"rival_hype"], "Höchstens ein Drama je Ankündigung")
 
 
 func test_billiganbieter_loest_marktschock_und_preiskampf_aus() -> void:
 	var rm := RivalMarket.new([hype({"first_h": 1000.0}), cheap()], 1)
 	var sub_before := rm.ref_sub_price()
 	var evs := _run(rm, 0.0, 100.0)
-	assert_eq(types(evs), [&"rival_released"])
+	assert_eq(Fixture.types(evs), [&"rival_released"])
 	assert_true(bool(evs[0].shock))
 	assert_almost_eq(float(evs[0].quality), 90.0, 0.001, "Holt bis knapp an die Spitze auf")
 	var cs := rm.find(&"cheapseek")
 	assert_almost_eq(float(cs.sub), 1.95, 0.001)
 	assert_almost_eq(float(cs.brand), 0.35, 0.001)
 	evs = _run(rm, 100.0, 100.0 + RivalMarket.REACT_H)
-	assert_eq(types(evs), [&"rival_price_cut"], "Der Platzhirsch zieht nach")
+	assert_eq(Fixture.types(evs), [&"rival_price_cut"], "Der Platzhirsch zieht nach")
 	assert_almost_eq(float(rm.find(&"closedai").sub), 15.0, 0.001)
 	assert_lt(rm.ref_sub_price(), sub_before, "Preiskampf senkt den Marktpreis")
 
@@ -121,7 +117,7 @@ func test_billiganbieter_loest_marktschock_und_preiskampf_aus() -> void:
 func test_sicherheits_lab_verweigert_und_liefert_ohne_ankuendigung() -> void:
 	var rm := RivalMarket.new([safety()], 1)
 	var evs := _run(rm, 0.0, 20.0)
-	assert_eq(types(evs), [&"rival_refusal", &"rival_refusal", &"rival_released"],
+	assert_eq(Fixture.types(evs), [&"rival_refusal", &"rival_refusal", &"rival_released"],
 		"Verweigerungen nach 5 und 15 h, Release nach 20 h ohne Ankündigung")
 	var rel: Dictionary = evs[2]
 	assert_eq(String(rel.model), "Ode 4")
@@ -138,17 +134,17 @@ func test_sicherheits_lab_verweigert_und_liefert_ohne_ankuendigung() -> void:
 func test_sicherheits_lab_pausiert_hoechstens_einmal_je_release() -> void:
 	var rm := RivalMarket.new([safety({"drama_chance": 1.0, "announce_every_h": 1000.0})], 1)
 	var evs := _run(rm, 0.0, 20.0)
-	assert_eq(types(evs), [&"rival_safety_pause"])
+	assert_eq(Fixture.types(evs), [&"rival_safety_pause"])
 	assert_almost_eq(float(evs[0].delay_h), 30.0, 0.001)
 	assert_eq(int(rm.find(&"misanthropic").version), 3)
 	evs = _run(rm, 20.0, 50.0)
-	assert_eq(types(evs), [&"rival_released"], "Nach der Pause wird geliefert")
+	assert_eq(Fixture.types(evs), [&"rival_released"], "Nach der Pause wird geliefert")
 
 
 func test_milliardaers_lab_postet_liefert_irgendwann_und_sorgt_fuer_skandale() -> void:
 	var rm := RivalMarket.new([edgy(), safety({"first_h": 1000.0, "announce_every_h": 1000.0})], 2)
 	var evs := _run(rm, 0.0, 10.0)
-	assert_eq(types(evs), [&"rival_post"])
+	assert_eq(Fixture.types(evs), [&"rival_post"])
 	assert_true(bool(evs[0].fresh), "Die erste Kurznachricht ist die Ankündigung")
 	assert_eq(String(evs[0].model), "Grokk 3")
 	assert_almost_eq(float(evs[0].promised), 109.0, 0.001)
@@ -158,7 +154,7 @@ func test_milliardaers_lab_postet_liefert_irgendwann_und_sorgt_fuer_skandale() -
 	# Skandal beim nächsten Post: Bekanntheit sinkt, das Sicherheits-Lab profitiert
 	rm.find(&"grokk").drama_chance = 1.0
 	evs = _run(rm, 10.0, 15.0)
-	assert_eq(types(evs), [&"rival_scandal"])
+	assert_eq(Fixture.types(evs), [&"rival_scandal"])
 	assert_almost_eq(float(rm.find(&"grokk").brand), 0.375, 0.001)
 	assert_almost_eq(float(rm.find(&"misanthropic").brand), 0.65, 0.001)
 	rm.find(&"grokk").drama_chance = 0.0
@@ -213,7 +209,7 @@ func test_speichern_und_laden() -> void:
 	for id: StringName in [&"closedai", &"cheapseek"]:
 		for k: String in RivalMarket.SAVED:
 			assert_almost_eq(float(b.find(id)[k]), float(a.find(id)[k]), 0.0001, "%s.%s" % [id, k])
-	assert_eq(types(_run(a, 120.0, 300.0)), types(_run(b, 120.0, 300.0)), "Gleicher Verlauf nach dem Laden")
+	assert_eq(Fixture.types(_run(a, 120.0, 300.0)), Fixture.types(_run(b, 120.0, 300.0)), "Gleicher Verlauf nach dem Laden")
 
 
 # --- Einbindung in die Simulation -------------------------------------------------------
@@ -227,12 +223,12 @@ func _sim(rivals: Array) -> GameSim:
 func test_simulation_meldet_konkurrenz_ereignisse_und_kauft_gpus_auf() -> void:
 	var sim := _sim([hype({"first_h": 0.5, "release_every_h": 2.0})])
 	sim.step(3.0)
-	var evs := types(sim.take_events())
+	var evs := Fixture.types(sim.take_events())
 	assert_true(evs.has(&"rival_announced"))
 	assert_true(evs.has(&"rival_released"))
 	assert_true(evs.has(&"rival_gpu_buyout"))
-	assert_eq(int(sim.catalog[0].stock), 1, "Von 3 GPUs bleibt eine übrig")
-	assert_eq(int(sim.catalog[1].stock), 2, "Server bleiben unangetastet")
+	assert_eq(int(sim.shop.offers[0].stock), 1, "Von 3 GPUs bleibt eine übrig")
+	assert_eq(int(sim.shop.offers[1].stock), 2, "Server bleiben unangetastet")
 	assert_almost_eq(sim.market.ref_quality, sim.rivals.ref_quality(), 0.0001)
 	assert_gt(sim.market.ref_quality, InferenceMarket.REF_QUALITY)
 
@@ -243,7 +239,7 @@ func test_marktschock_kostet_nutzer() -> void:
 	sim.market.users = 1000.0
 	sim.market.devs = 100.0
 	sim.step(2.5)
-	assert_true(types(sim.take_events()).has(&"rival_released"))
+	assert_true(Fixture.types(sim.take_events()).has(&"rival_released"))
 	assert_lt(sim.market.users, 1000.0 * (1.0 - InferenceMarket.SHOCK_USERS) + 50.0)
 	assert_lt(sim.market.devs, 100.0 * (1.0 - InferenceMarket.SHOCK_DEVS) + 5.0)
 
@@ -255,8 +251,8 @@ func test_milliardaers_release_kauft_alle_gpus_auf() -> void:
 	var buy := evs.filter(func(e: Dictionary) -> bool: return e.type == &"rival_gpu_buyout")
 	assert_eq(buy.size(), 1)
 	assert_true(bool(buy[0].all))
-	assert_eq(int(sim.catalog[0].stock), 0, "Alle GPUs weg")
-	assert_eq(int(sim.catalog[1].stock), 2, "Server bleiben unangetastet")
+	assert_eq(int(sim.shop.offers[0].stock), 0, "Alle GPUs weg")
+	assert_eq(int(sim.shop.offers[1].stock), 2, "Server bleiben unangetastet")
 
 
 func test_simulation_speichert_die_konkurrenz() -> void:

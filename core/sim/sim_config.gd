@@ -10,6 +10,10 @@ const RIVALS := ["res://data/rivals/closedai.tres", "res://data/rivals/cheapseek
 	"res://data/rivals/misanthropic.tres", "res://data/rivals/grokk.tres"]
 ## Weitere Standorte zum Mieten (Reihenfolge = Anzeige)
 const SITES := ["res://data/sites/hall.tres"]
+## Weitere Angebote je Warengruppe; hängen hinter denen der Standorte
+const CATALOGS := ["res://data/catalog/gpus.tres", "res://data/catalog/servers.tres",
+	"res://data/catalog/cooling.tres", "res://data/catalog/tools.tres",
+	"res://data/catalog/extras.tres"]
 ## Zufalls- und Story-Ereignisse
 const EVENTS := ["res://data/events/heat_wave.tres", "res://data/events/blackout.tres",
 	"res://data/events/gpu_shortage.tres", "res://data/events/viral_moment.tres",
@@ -25,15 +29,14 @@ static func load_site(path := GARAGE) -> SiteData:
 static func from_site(site: SiteData, seed := 1, tech_path := TECH, extra: Array = SITES) -> Dictionary:
 	var catalog: Array = []
 	var hardware := {}
-	_add_catalog(site, &"", catalog, hardware)
-	# Angebote weiterer Standorte hängen hinten an (Spielstände speichern den Bestand je Index)
+	_add_catalog(site.catalog, &"", catalog, hardware)
+	# Angebote weiterer Standorte hängen hinten an und ersetzen dort gleiche Gegenstände
 	var sites: Array = []
-	for p: String in extra:
-		var s := load(p) as SiteData
-		if s == null:
-			continue
+	for s: SiteData in _load_all(extra):
 		sites.append(site_dict(s))
-		_add_catalog(s, s.id, catalog, hardware)
+		_add_catalog(s.catalog, s.id, catalog, hardware)
+	for p: String in CATALOGS:
+		_add_catalog((load(p) as CatalogData).entries, &"", catalog, hardware)
 	var models := {}
 	for m: ModelData in site.models:
 		models[m.id] = {"name": m.display_name, "major": m.major, "budget_ce_h": m.budget_ce_h,
@@ -58,16 +61,19 @@ static func from_site(site: SiteData, seed := 1, tech_path := TECH, extra: Array
 	}
 
 
-static func _add_catalog(site: SiteData, site_id: StringName, catalog: Array, hardware: Dictionary) -> void:
-	for e: CatalogEntry in site.catalog:
+static func _add_catalog(entries: Array[CatalogEntry], site_id: StringName, catalog: Array, hardware: Dictionary) -> void:
+	for e: CatalogEntry in entries:
 		if e == null or e.item == null:
 			continue
 		var o := {
 			"id": e.item.id, "name": e.item.display_name, "shop": e.shop, "price": float(e.price()),
 			"kind": e.delivery_kind(), "hours": e.hours, "stock": e.stock, "desc": e.item.description,
 		}
-		if site_id != &"":
-			o.site = site_id
+		var at := site_id if site_id != &"" else e.site
+		if at != &"":
+			o.site = at
+		if e.unlock != &"":
+			o.unlock = e.unlock
 		catalog.append(o)
 		var spec := hardware_spec(e.item)
 		if not spec.is_empty():
@@ -85,34 +91,26 @@ static func site_dict(s: SiteData) -> Dictionary:
 	}
 
 
+## Alle Resources, die sich laden lassen
+static func _load_all(paths: Array) -> Array:
+	return paths.map(func(p: String) -> Resource: return load(p)).filter(func(r: Resource) -> bool: return r != null)
+
+
 static func events(paths: Array = EVENTS) -> Array:
-	var out: Array = []
-	for p: String in paths:
-		var e := load(p) as EventData
-		if e != null:
-			out.append(event_dict(e))
-	return out
+	return _load_all(paths).map(event_dict)
 
 
 static func event_dict(e: EventData) -> Dictionary:
-	var fx := {}
-	for k in e.effects:
-		fx[StringName(k)] = float(e.effects[k])
 	return {
 		"id": e.id, "name": e.display_name, "desc": e.description, "end_text": e.end_text, "app": e.app, "icon": e.icon,
 		"weight": e.weight, "duration_min_h": e.duration_h.x, "duration_max_h": maxf(e.duration_h.x, e.duration_h.y),
 		"cooldown_h": e.cooldown_h, "once": e.once,
-		"requires": Array(e.requires).map(func(x: String) -> StringName: return StringName(x)), "effects": fx,
+		"requires": Array(e.requires).map(func(x: String) -> StringName: return StringName(x)), "effects": _effects(e.effects),
 	}
 
 
 static func rivals(paths: Array = RIVALS) -> Array:
-	var out: Array = []
-	for p: String in paths:
-		var r := load(p) as RivalData
-		if r != null:
-			out.append(rival_dict(r))
-	return out
+	return _load_all(paths).map(rival_dict)
 
 
 static func rival_dict(r: RivalData) -> Dictionary:
@@ -161,7 +159,10 @@ static func hardware_spec(item: ItemData) -> Dictionary:
 		return {"kind": &"tool"}
 	if item is RackKitData:
 		return {"kind": &"rack"}
+	if item is BoostData:
+		var b := item as BoostData
+		return {"kind": &"boost", "puffs": b.puffs, "seconds": b.duration_s,
+			"speed": b.speed_factor, "strength": b.strength_factor}
 	if item is DeviceData:
-		var d := item as DeviceData
-		return {"kind": d.device_kind}
+		return {"kind": (item as DeviceData).device_kind}
 	return {}

@@ -2,6 +2,10 @@ extends Node3D
 ## Spielwelt: Himmel, Boden, Garage mit Rack, Straße, Händler, Blobs und lose Gegenstände.
 
 const SPAWN := Vector3(0.0, 0.1, 2.0)
+## Startladung: Serverkiste mitten im Laderaum (lokal im Van).
+const CARGO_CRATE := Vector3(0.0, 0.8, 1.4)
+## Van parkt rückwärts in der Einfahrt, Heckklappe offen zur Garage.
+const VAN_START := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.12, 10.6))
 
 var day_night: DayNight
 var garage: Garage
@@ -20,6 +24,8 @@ var phone: PhoneOverlay
 var devices: GarageDevices
 var goals: GoalTracker
 var saver: WorldSaver
+var rack_work: RackWork
+var options: StartOptions
 var deliveries := Deliveries.new()
 var valley := ValleyLayout.new()   ## Karte von Valley County (Höhen, Bodenarten)
 var town: TownPlan                 ## Händler, Halle und Kulisse je Zone
@@ -28,6 +34,7 @@ var terrain: Terrain3D
 var _clip_target := Node3D.new()   ## folgt der aktiven Kamera; Terrain3D braucht es auch ohne Kamera
 var _next_uid := 1
 var _pickups := 0
+var _setup_t := 0.0                ## bis zur nächsten Meldung an die Simulation (report_setup)
 
 
 func _ready() -> void:
@@ -70,10 +77,8 @@ func _ready() -> void:
 	add_child(hall)
 	racks.append(garage.rack)
 	racks.append_array(hall.racks)
-	for i in racks.size():
-		racks[i].install_requested.connect(_on_install_requested.bind(i))
-		racks[i].uninstall_requested.connect(_on_uninstall_requested.bind(i))
-		racks[i].build_requested.connect(_on_build_requested.bind(i))
+	rack_work = RackWork.new(self)
+	add_child(rack_work)
 	if not saved_world.is_empty():
 		saver.apply_rack(saved_world)
 	for i in racks.size():
@@ -92,11 +97,13 @@ func _ready() -> void:
 	places = Places.new(valley, town)
 	add_child(RoadBuilder.new(valley, Signposts.new(valley.roads, places.signed())))
 	add_child(Scenery.new(town))
-	add_child(Nature.new(NaturePlan.new(valley, town)))
+	var nature := NaturePlan.new(valley, town)
+	add_child(Nature.new(nature))
 	add_child(Water.new(valley))
 	shop = Shop.new()
 	shop.position = TownPlan.SHOP
 	add_child(shop)
+	add_child(Decor.new(DecorSpots.new(town, nature), garage, hall))
 	Van.ensure_input_actions()
 	van = Van.new()
 	van.name = "Van"
@@ -105,6 +112,8 @@ func _ready() -> void:
 	van.global_transform = VAN_START
 	van.seats.changed.connect(_on_van_seats)
 	van.refresh_authority()
+	options = StartOptions.new(self)
+	add_child(options)
 	Net.player_registered.connect(_on_player_registered)
 	Net.players_changed.connect(_sync_remote_blobs)
 	Net.player_left.connect(_on_player_left)
@@ -114,7 +123,7 @@ func _ready() -> void:
 			if Args.starter or Args.autotest or Args.smoke or Args.minigame != &"":
 				_spawn_start_props()
 			else:
-				_new_game()
+				garage.rack.set_built(false)   # Neues Spiel: leere Garage, alles andere kauft man im Tutorial
 		else:
 			saver.apply_world(saved_world)
 		_spawn_local_blob(spawn_transform(1))
@@ -124,10 +133,6 @@ func _ready() -> void:
 				Game.save_name, Game.sim.clock.day, Game.sim.ledger.cash, props.size(),
 				rack_devices(), Game.sim.pool.servers.size()])
 	_sync_remote_blobs()
-	if (Args.trunk != "" or Args.open != "") and (not multiplayer.has_multiplayer_peer() or multiplayer.is_server()):
-		get_tree().create_timer(0.3).timeout.connect(_open_from_args)
-	if Args.explode > 0.0:
-		van.model.explosion = Args.explode
 	if Intro.wanted(saved_world.is_empty()):
 		add_child(Intro.new(self))
 	if Args.perf > 0.0:
@@ -136,18 +141,7 @@ func _ready() -> void:
 		add_child(SmokeCheck.new(self))
 	if Args.autotest:
 		add_child(AutoTest.new(self))
-	if Args.laptop != "":
-		get_tree().create_timer(0.6).timeout.connect(_open_laptop)
-	if Args.phone != "":
-		get_tree().create_timer(0.8).timeout.connect(func() -> void:
-			if phone:
-				phone.open(StringName(Args.phone)))
-	if Args.wardrobe:
-		get_tree().create_timer(0.8).timeout.connect(func() -> void:
-			if garage and garage.mirror and local_blob:
-				garage.mirror.open_for(local_blob))
-	if Args.friends:
-		get_tree().create_timer(0.8).timeout.connect(open_friends.bind(true))
+	options.world_ready()
 	print("WORLD bereit (%s)" % ("Host" if Net.is_host() else "Gast, warte auf Snapshot"))
 
 
@@ -171,39 +165,16 @@ func open_friends(preview := false) -> bool:
 	return true
 
 
-## Startladung: Serverkiste mitten im Laderaum (lokal im Van).
-const CARGO_CRATE := Vector3(0.0, 0.8, 1.4)
-var _setup_t := 0.0
-
-## Van parkt rückwärts in der Einfahrt, Heckklappe offen zur Garage.
-const VAN_START := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.12, 10.6))
-
-
 ## Gelände-Detail folgt der Kamera, die gerade zeigt (Blob, Van, Laptop).
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam:
 		_clip_target.global_position = cam.global_position
-	# --drive: Autopilot folgt der nächsten Straße
-	if Args.drive > 0.0 and van and not van.auto_input.is_empty():
-		var fwd := -van.global_transform.basis.z
-		var p := Vector2(van.global_position.x, van.global_position.z)
-		van.auto_input.steer = RoadPilot.steer(valley.roads, p, Vector2(fwd.x, fwd.z).normalized())
 	if Game.sim and not Game.mirror:
-		_setup_t -= _delta
+		_setup_t -= delta
 		if _setup_t <= 0.0:
 			_setup_t = 1.0
-			_report_setup()
-
-
-## --trunk und --open: Klappen des Vans beim Start setzen.
-func _open_from_args() -> void:
-	if Args.trunk != "":
-		sync.request_panel(Van.Flap.TRUNK, Args.trunk == "open")
-	for what in Args.open.split(",", false):
-		for p: String in Van.Flap:
-			if what == "all" or what == p.to_lower():
-				sync.request_panel(Van.Flap[p], true)
+			report_setup()
 
 
 ## Untergrund für die Reifen (Van.Surface).
@@ -247,6 +218,7 @@ func _spawn_local_blob(xf: Transform3D) -> void:
 	local_blob = spawn_blob(Net.my_id(), true, xf)
 	hud = Hud.new(local_blob, self)
 	add_child(hud)
+	add_child(GasOverlay.new(local_blob))
 	# Solange GaragOS offen ist, stört das HUD nur
 	if garage and garage.laptop:
 		garage.laptop.opened.connect(func() -> void: hud.visible = false)
@@ -259,43 +231,7 @@ func _spawn_local_blob(xf: Transform3D) -> void:
 	goals.step_done.connect(func(title: String) -> void:
 		hud.toast(tr("Done: %s") % title, UiKit.MINT)
 		Sfx.play("success", null, -8.0))
-	if Args.flop:
-		get_tree().create_timer(1.5).timeout.connect(func() -> void: local_blob.flop())
-	if Args.seat >= 0 and van:
-		get_tree().create_timer(0.5).timeout.connect(func() -> void:
-			sync.request_seat(Args.seat)
-			local_blob._outside_cam = Args.car_cam
-			if Args.drive > 0.0:
-				van.auto_input = {"throttle": Args.drive, "steer": 0.0}
-			if Args.bail >= 0.0:
-				get_tree().create_timer(Args.bail).timeout.connect(func() -> void: sync.request_seat(-1)))
-	if Args.tools:
-		get_tree().create_timer(0.5).timeout.connect(func() -> void:
-			for id: StringName in [&"akkuschrauber", &"cuttermesser", &"antistatik_armband"]:
-				local_blob.inventory.add(make_item(id)))
-	if Args.kit and Net.is_host():
-		get_tree().create_timer(1.0).timeout.connect(func() -> void:
-			if not Args.tools:
-				for id: StringName in [&"akkuschrauber", &"cuttermesser", &"antistatik_armband"]:
-					local_blob.inventory.add(make_item(id))
-			var p := spawn_prop(make_item(&"rack_kit"), Transform3D(local_blob.global_basis, local_blob.hold_point()))
-			local_blob.pick_up(p)
-			get_tree().create_timer(2.0).timeout.connect(local_blob.interact))
-	if Args.minigame != &"":
-		get_tree().create_timer(0.8).timeout.connect(_try_minigame.bind(Args.minigame))
-	if Args.dummy:
-		# Schaut den Spieler an, damit man Gesicht und Wackeln sieht
-		var d := spawn_blob(99, false, Transform3D(Basis(Vector3.UP, PI), xf.origin + Vector3(0.6, 0, -1.7)))
-		d.visual.set_name_tag("Dummy")
-		d.set_meta("dummy", true)
-		if Args.hat != "":
-			d.set_look(Palette.blob(2), StringName(Args.hat))
-		local_blob.look_pitch = -0.25
-		# Nach kurzer Zeit einen Server in die Hände legen: zeigt Tragepose und Durchhängen
-		if Net.is_host():
-			get_tree().create_timer(1.0).timeout.connect(func() -> void:
-				var p := spawn_prop(make_item(&"server_racklord_2u"), Transform3D(Basis(), local_blob.hold_point()))
-				local_blob.pick_up(p))
+	options.blob_ready(xf)
 
 
 ## Gast: Weltzustand ist da, jetzt erst den eigenen Blob setzen (mit gemerktem Inventar).
@@ -377,6 +313,21 @@ func make_item(id: StringName) -> ItemInstance:
 # Gegenstände: Der Host entscheidet, Gäste fragen
 # ---------------------------------------------------------------------------
 
+## Gegenstand oder null, wenn es ihn nicht (mehr) gibt
+func prop(uid: int) -> Prop:
+	var p: Variant = props.get(uid)
+	return p if is_instance_valid(p) else null
+
+
+## Alle Gegenstände, die es gerade gibt
+func all_props() -> Array[Prop]:
+	var out: Array[Prop] = []
+	for p: Variant in props.values():
+		if is_instance_valid(p):
+			out.append(p)
+	return out
+
+
 ## Nur lokal anlegen (vom Host oder aus einem Netzpaket).
 func create_prop(item: ItemInstance, xf: Transform3D, vel := Vector3.ZERO) -> Prop:
 	var p := Prop.create(item)
@@ -402,9 +353,9 @@ func spawn_prop(item: ItemInstance, xf: Transform3D, vel := Vector3.ZERO) -> Pro
 
 ## Nur lokal entfernen.
 func destroy_prop(uid: int) -> void:
-	var p: Prop = props.get(uid)
+	var p := prop(uid)
 	props.erase(uid)
-	if p and is_instance_valid(p):
+	if p:
 		p.queue_free()
 
 
@@ -457,7 +408,7 @@ func open_crate(crate: Prop) -> void:
 	var xf := crate.global_transform
 	var vel := crate.linear_velocity
 	var condition := crate.item.condition
-	_claim_delivery(crate)
+	claim_delivery(crate)
 	remove_prop(crate)
 	var inner := make_item(cd.contents)
 	if inner:
@@ -471,135 +422,11 @@ func play_fx(kind: StringName, pos: Vector3, args: Array) -> void:
 	match kind:
 		&"crate":
 			Sfx.play("pop", pos, -2.0, 0.8)
-			_cardboard_burst(pos, args[0], args[1])
+			CardboardBurst.spawn(self, pos, args[0], args[1])
 		&"sound":
 			Sfx.play(args[0], pos, args[1], args[2])
 		&"courier":
 			Courier.walk(self, pos)
-
-
-## Kleine Pappfetzen als Effekt, nach ein paar Sekunden weg. Nur Optik.
-func _cardboard_burst(at: Vector3, c: Color, size: Vector3) -> void:
-	for i in 6:
-		var b := RigidBody3D.new()
-		b.collision_layer = 0
-		b.collision_mask = 1
-		b.mass = 0.05
-		var col := CollisionShape3D.new()
-		var sh := BoxShape3D.new()
-		var piece := Vector3(randf_range(0.12, 0.3) * size.x / 0.6 + 0.05, 0.012, randf_range(0.1, 0.25))
-		sh.size = piece
-		col.shape = sh
-		b.add_child(col)
-		b.add_child(Shapes.box(piece, c, 0.004))
-		b.position = at + Vector3(randf_range(-0.2, 0.2), size.y * 0.5 + 0.05, randf_range(-0.2, 0.2))
-		b.rotation = Vector3(randf(), randf(), randf()) * TAU
-		add_child(b)
-		b.linear_velocity = Vector3(randf_range(-2.0, 2.0), randf_range(2.0, 3.5), randf_range(-2.0, 2.0))
-		b.angular_velocity = Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9))
-		get_tree().create_timer(randf_range(3.5, 5.0)).timeout.connect(b.queue_free)
-
-
-## Einbauwunsch vom Rack (nur der lokale Blob): startet das passende Minigame.
-## Das Ergebnis (Qualität, Schaden) geht danach an den Host, der einbaut.
-func _on_install_requested(blob: Node, kind: StringName, target: int, rack_i := 0) -> void:
-	if hud == null or (hud.minigame and is_instance_valid(hud.minigame)):
-		return
-	var rack := rack_at(rack_i)
-	if rack == null or not rack.available():
-		return
-	var b := blob as Blob
-	var game: MinigameLogic
-	var title := ""
-	var valid: Callable
-	var item_uid := 0
-	match kind:
-		&"server":
-			var p: Prop = b.carried
-			if p == null or not (p.data is HardwareData):
-				return
-			item_uid = p.uid()
-			game = MinigameFactory.server(p.data, p.item.condition, b.inventory, p.carrier_count() - 1, randi())
-			title = tr("Install %s · U%d") % [p.data.display_name, target]
-			valid = func() -> bool:
-				return is_instance_valid(p) and b.carried == p and not b.is_ragdoll() \
-					and rack.model.can_place(target, (p.data as HardwareData).height_units)
-		&"gpu":
-			var it: ItemInstance = b.inventory.selected_item()
-			if it == null or not (it.data is HardwareData) or rack.model.free_gpu_slots(target) <= 0:
-				return
-			item_uid = it.uid
-			game = MinigameFactory.gpu(it.condition, b.inventory, randi())
-			title = tr("Insert %s") % it.data.display_name
-			valid = func() -> bool:
-				return b.inventory.find_uid(it.uid) != null and not b.is_ragdoll() \
-					and rack.model.free_gpu_slots(target) > 0
-		_:
-			return
-	var missing := MinigameFactory.missing_tools(kind, b.inventory)
-	if not missing.is_empty():
-		hud.toast(tr("Without %s this gets wobbly …") % ", ".join(missing), Palette.ZONE)
-	var overlay := MinigameOverlay.new(game, kind, title)
-	overlay.valid = valid
-	if b.bot:
-		overlay.bot_skill = 0.95
-	b.input_enabled = false
-	overlay.finished.connect(func(result: MinigameResult) -> void:
-		_finish_install(b, kind, rack_i, target, item_uid, result))
-	overlay.aborted.connect(func() -> void:
-		hud.close_minigame()
-		b.input_enabled = true
-		hud.toast(tr("Install cancelled")))
-	hud.open_minigame(overlay)
-
-
-## Startoption --minigame: Minigame ohne Einbau öffnen, mit voller Werkzeugausstattung.
-func _try_minigame(kind: StringName) -> void:
-	var b := local_blob
-	for id: StringName in [&"akkuschrauber", &"antistatik_armband"]:
-		b.inventory.add(make_item(id))
-	var hw := ItemDB.get_item(&"server_racklord_2u") as HardwareData
-	var game: MinigameLogic = MinigameFactory.gpu(1.0, b.inventory, randi()) if kind == MinigameFactory.GPU \
-		else MinigameFactory.server(hw, 1.0, b.inventory, 0, randi())
-	var overlay := MinigameOverlay.new(game, kind, tr("Practice: %s") % (tr("Insert %s") % "GPU" if kind == MinigameFactory.GPU else tr("Install %s") % tr(hw.display_name)))
-	overlay.bot_skill = Args.minigame_bot
-	b.input_enabled = false
-	var done := func(text: String) -> void:
-		hud.close_minigame()
-		b.input_enabled = true
-		hud.toast(text)
-	overlay.finished.connect(func(r: MinigameResult) -> void: done.call(r.describe()))
-	overlay.aborted.connect(func() -> void: done.call(tr("Practice cancelled")))
-	hud.open_minigame(overlay)
-
-
-func _finish_install(b: Blob, kind: StringName, rack_i: int, target: int, item_uid: int, result: MinigameResult) -> void:
-	hud.close_minigame()
-	b.input_enabled = true
-	var quality := result.score / 100.0
-	var col := Palette.LED_GREEN if result.score >= 60.0 else Palette.SHOP_SIGN
-	match kind:
-		&"server":
-			var p: Prop = b.carried
-			if p == null or p.uid() != item_uid:
-				return
-			var item := p.item.to_dict()
-			b.let_go()
-			_install(kind, rack_i, target, item, quality, result.damaged)
-		&"gpu":
-			var it := b.inventory.find_uid(item_uid)
-			if it == null:
-				return
-			b.inventory.remove_uid(item_uid)
-			_install(kind, rack_i, target, it.to_dict(), quality, result.damaged)
-	hud.toast(result.describe(), col)
-
-
-func _install(kind: StringName, rack_i: int, target: int, item: Dictionary, quality: float, damaged := false) -> void:
-	if Net.is_host():
-		host_install(1, kind, rack_i, target, item, quality, damaged)
-	else:
-		sync.request_install(kind, rack_i, target, item, quality, damaged)
 
 
 func rack_at(i: int) -> Rack:
@@ -612,77 +439,6 @@ func rack_devices() -> int:
 	for r in racks:
 		n += r.model.devices.size()
 	return n
-
-
-## Host prüft und baut ein. Klappt es nicht, bekommt der Spieler das Teil zurück.
-func host_install(peer: int, kind: StringName, rack_i: int, target: int, item: Dictionary, quality: float, damaged := false) -> void:
-	var rack := rack_at(rack_i)
-	if rack == null:
-		return
-	var model := rack.model
-	var at := rack.global_position + Vector3.UP * 1.0
-	quality = clampf(quality, 0.0, 1.0)
-	if not rack.available():
-		if kind == &"gpu":
-			var back := ItemInstance.from_dict(item)
-			if back:
-				sync.give_item(peer, back)
-		return
-	match kind:
-		&"server":
-			var p: Prop = props.get(int(item.get("uid", 0)))
-			if p == null or not is_instance_valid(p) or not (p.data is HardwareData):
-				return
-			var hw := p.data as HardwareData
-			var gpus := p.item.gpus().duplicate(true)
-			if model.place(p.uid(), hw.id, target, hw.height_units, quality, hw.gpu_slots):
-				remove_prop(p)
-				# Umzug: GPUs, die beim Ausbau im Server steckten, kommen gleich wieder mit
-				for g: Variant in gpus:
-					if g is Dictionary:
-						model.install_gpu(p.uid(), int(g.get("uid", 0)), clampf(float(g.get("quality", 1.0)), 0.0, 1.0),
-							bool(g.get("damaged", false)), StringName(g.get("hw", RackSimBridge.DEFAULT_GPU)))
-				sync.fx_all(&"sound", at, ["clack", -2.0, 1.0])
-		&"gpu":
-			var it := ItemInstance.from_dict(item)
-			if it == null:
-				return
-			if model.install_gpu(target, it.uid, quality, damaged, it.data.id):
-				sync.fx_all(&"sound", at, ["click", -2.0, 1.0])
-			else:
-				sync.give_item(peer, it)
-
-
-## Ausbauwunsch vom Rack (lokaler Blob): der Host nimmt den Server samt GPUs heraus.
-func _on_uninstall_requested(_blob: Node, server_uid: int, rack_i := 0) -> void:
-	if hud and hud.minigame and is_instance_valid(hud.minigame):
-		return
-	if Net.is_host():
-		host_uninstall(rack_i, server_uid)
-	else:
-		sync.request_uninstall(rack_i, server_uid)
-
-
-## Host: Server aus dem Rack nehmen und als Kiste davor abstellen. Die GPUs bleiben
-## im Server (ItemInstance.extra.gpus) und rasten beim nächsten Einbau wieder ein.
-func host_uninstall(rack_i: int, server_uid: int) -> bool:
-	var rack := rack_at(rack_i)
-	if rack == null or not rack.model.devices.has(server_uid) or props.has(server_uid):
-		return false
-	var d: Dictionary = rack.model.devices[server_uid]
-	var data := ItemDB.get_item(StringName(d.hw))
-	if data == null:
-		return false
-	var it := ItemInstance.new(data, server_uid)
-	it.condition = clampf(float(d.quality), 0.3, 1.0)
-	if not (d.gpus as Array).is_empty():
-		it.extra = {"gpus": (d.gpus as Array).duplicate(true)}
-	if not rack.model.remove(server_uid):
-		return false
-	var pos := rack.to_global(Vector3(0.0, 0.35, Rack.DEPTH * 0.5 + 0.7))
-	spawn_prop(it, Transform3D(rack.global_basis, pos))
-	sync.fx_all(&"sound", pos, ["clack", -2.0, 0.8])
-	return true
 
 
 ## Startausstattung: Werkzeug auf der Werkbank, Lieferung in der Einfahrt
@@ -704,44 +460,15 @@ func _spawn_start_props() -> void:
 	spawn_prop(make_item(&"fan_frostbyte"), at.call(Vector3(2.9, 0.5, -1.9), -0.4))
 
 
-## Neues Spiel: leere Garage, nur der Laptop. Alles andere kauft man im Tutorial.
-func _new_game() -> void:
-	garage.rack.set_built(false)
-
-
-## E mit dem Rack-Bausatz am leeren Platz (lokaler Blob).
-func _on_build_requested(blob: Node, rack_i: int) -> void:
-	var b := blob as Blob
-	if b == null or not b.local or b.carried == null:
-		return
-	var uid := b.carried.uid()
-	b.let_go()
-	sync.request_build_rack(rack_i, uid)
-
-
-## Host: Bausatz verschwindet, das Rack steht. Schickt es allen.
-func host_build_rack(rack_i: int, kit_uid: int) -> void:
-	var rack := rack_at(rack_i)
-	var p: Prop = props.get(kit_uid)
-	if rack == null or rack.built or p == null or not is_instance_valid(p) or not (p.data is RackKitData):
-		return
-	_claim_delivery(p)
-	remove_prop(p)
-	rack.set_built(true, true)
-	sync.host_rack_built(rack_i)
-	sync.fx_all(&"crate", rack.global_position + Vector3.UP * 0.4, [p.data.color, Vector3(0.7, 0.3, 1.2)])
-	_report_setup()
-
-
 ## Host meldet der Simulation, was schon aufgebaut ist (fürs Tutorial). Werkzeug zählt,
 ## sobald es irgendwo ist: im Inventar eines Spielers oder als Gegenstand in der Welt.
-func _report_setup() -> void:
+func report_setup() -> void:
 	if Game.sim == null or Game.mirror:
 		return
 	var tools := {}
-	for p in props.values():
-		if p is Prop and is_instance_valid(p) and (p as Prop).data is ToolData:
-			tools[(p as Prop).data.id] = true
+	for p in all_props():
+		if p.data is ToolData:
+			tools[p.data.id] = true
 	var invs: Array = saver.inventories.values()
 	if local_blob:
 		invs.append(local_blob.inventory.to_dict())
@@ -755,18 +482,6 @@ func _report_setup() -> void:
 	var s: Dictionary = Game.sim.setup
 	s.rack = garage.rack.built
 	s.tools = maxi(int(s.get("tools", 0)), tools.size())
-
-
-## Startoption --laptop [app]: GaragOS sofort öffnen (zum Prüfen und für Screenshots).
-func _open_laptop() -> void:
-	var b := local_blob
-	if b == null or garage.laptop == null:
-		return
-	var app := StringName(Args.laptop) if Args.laptop != "1" else &""
-	garage.laptop.open(b, app)
-	if Args.scroll > 0:
-		get_tree().create_timer(0.8).timeout.connect(func() -> void:
-			garage.laptop.os.scroll_to(Args.scroll))
 
 
 func _exit_tree() -> void:
@@ -801,11 +516,8 @@ func reset_breakers(site := &"garage") -> void:
 		return
 	var grid := sim.sites.grid_of(site)
 	var any := false
-	if grid.main_tripped:
-		any = sim.reset_breaker(-1, site).ok or any
-	for i in grid.circuits.size():
-		if grid.circuits[i].tripped:
-			any = sim.reset_breaker(i, site).ok or any
+	for c in range(-1, grid.circuits.size()):   # −1 = Hauptsicherung
+		any = sim.reset_breaker(c, site).ok or any
 	if any:
 		var b := building_of(site)
 		Sfx.play("clack", b.breaker.global_position, 0.0, 0.8)
@@ -858,13 +570,13 @@ func _deliver(order: Dictionary) -> void:
 		var p := spawn_prop(item, xf)
 		if p:
 			deliveries.remember(p.uid(), int(order.get("id", -1)))
-			p.carriers_changed.connect(_claim_delivery.bind(p))
+			p.carriers_changed.connect(claim_delivery.bind(p))
 	if not pickup:
 		sync.fx_all(&"courier", door)
 
 
 ## Paket angefasst oder geöffnet: Bestellung gilt als erhalten.
-func _claim_delivery(p: Prop) -> void:
+func claim_delivery(p: Prop) -> void:
 	if not is_instance_valid(p):
 		return
 	var id := deliveries.claim(p.uid())

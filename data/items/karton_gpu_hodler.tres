@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CrateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/crate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"karton_gpu_hodler"
+display_name = "Hodler H80 box (was bananas)"
+description = "Taped shut three times, by three different people."
+category = 2
+color = Color(0.741, 0.604, 0.424, 1)
+weight_kg = 2.2
+size = Vector3(0.38, 0.15, 0.25)
+icon = "package"
+contents = &"gpu_hodler"
+open_time = 1.2

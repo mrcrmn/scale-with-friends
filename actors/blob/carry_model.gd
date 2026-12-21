@@ -12,6 +12,7 @@ const HOLD_DAMPING := 0.75
 
 var weight_kg := 0.0
 var carriers := 1
+var strength := 1.0           ## Kraft dieses Blobs, > 1 mit Lachgas (GasBoost)
 ## 0..1; bei 1 kippt der Blob
 var strain := 0.0
 
@@ -22,7 +23,7 @@ func _init(weight := 0.0, carrier_count := 1) -> void:
 
 
 func effective_weight() -> float:
-	return weight_kg / carriers
+	return weight_kg / carriers / maxf(strength, 0.1)
 
 
 ## > 1 bedeutet: zu schwer für die Anzahl der Träger
@@ -65,8 +66,9 @@ func update(dt: float, moving: float, sprinting: bool, jumped := false) -> bool:
 
 
 ## Höchstkraft (N), mit der Träger einen Gegenstand halten können.
-static func max_hold_force(carrier_count: int) -> float:
-	return SOLO_CAPACITY_KG * HOLD_G * LIFT_RESERVE * maxi(carrier_count, 1)
+## power: Kraft aller Träger zusammen, ein Blob ohne Lachgas zählt 1.
+static func max_hold_force(power: float) -> float:
+	return SOLO_CAPACITY_KG * HOLD_G * LIFT_RESERVE * maxf(power, 1.0)
 
 
 ## Kraft der Haltefeder: zieht den Gegenstand zum Haltepunkt und trägt sein Gewicht.

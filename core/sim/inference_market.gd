@@ -186,21 +186,20 @@ func step(dt_h: float, capacity_ce: float) -> Dictionary:
 	var income_api := devs * DEV_TOKENS * service * api_price * dt_h
 	var income_abo := subscribers * sub_price / HOURS_PER_MONTH * dt_h
 
-	# Nutzer: logistisches Wachstum Richtung Potenzial, gebremst durch schlechten Service
-	var pu := potential_users()
-	var growth := USER_GROWTH * (1.0 if free_tier else 0.5)
-	users += _logistic(users, pu, growth * service, ORGANIC_USERS * service, dt_h)
-	users -= users * OUTAGE_CHURN * (1.0 - service) * dt_h
-	users = maxf(users, 0.0)
+	users = _grown(users, potential_users(), USER_GROWTH * (1.0 if free_tier else 0.5), ORGANIC_USERS, dt_h)
 	var target_subs := users * conversion() if free_tier else users
 	subscribers += (target_subs - subscribers) * (1.0 - exp(-dt_h / SUB_LAG_H))
-
-	var pd := potential_devs()
-	devs += _logistic(devs, pd, DEV_GROWTH * service, ORGANIC_DEVS * service, dt_h)
-	devs -= devs * OUTAGE_CHURN * (1.0 - service) * dt_h
-	devs = maxf(devs, 0.0)
+	devs = _grown(devs, potential_devs(), DEV_GROWTH, ORGANIC_DEVS, dt_h)
 
 	return {"used_ce": served_tokens / tokens_per_ce(), "abo": income_abo, "api": income_api}
+
+
+## Kundengruppe n nach einem Schritt: logistisches Wachstum Richtung Potenzial p, gebremst durch
+## schlechten Service, der außerdem Kunden vertreibt.
+func _grown(n: float, p: float, growth: float, organic: float, dt_h: float) -> float:
+	n += _logistic(n, p, growth * service, organic * service, dt_h)
+	n -= n * OUTAGE_CHURN * (1.0 - service) * dt_h
+	return maxf(n, 0.0)
 
 
 ## Änderung einer Population n mit Potenzial p: Wachstum r, Grundzulauf organic.

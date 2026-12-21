@@ -9,7 +9,7 @@ signal step_done(title: String)
 const INTERVAL := 0.25
 
 var world: Node
-## Aktueller Schritt (AppViews.next_step) und Ziel (GoalGuide.plan)
+## Aktueller Schritt (GoalSteps.next) und Ziel (GoalGuide.plan)
 var step := {}
 var goal := {}
 ## Angekommene Lieferungen zum Abholen: [{pos (Vector3), pickup, count, title}]
@@ -37,7 +37,7 @@ func _process(delta: float) -> void:
 
 func refresh() -> void:
 	var snap := Game.snapshot()
-	step = AppViews.next_step(snap)
+	step = GoalSteps.next(snap)
 	var n := int(step.get("step", 0))
 	if _last_step > 0 and n > _last_step:
 		step_done.emit(_last_title)
@@ -46,7 +46,7 @@ func refresh() -> void:
 	goal = GoalGuide.plan(step, facts(snap))
 	point = _resolve(goal.get("target", GoalGuide.NONE))
 	deliveries.clear()
-	for a: Dictionary in AppViews.arrived(snap):
+	for a: Dictionary in GoalSteps.arrived(snap):
 		var p := _site_point(a.site)
 		if p != Vector3.INF:
 			deliveries.append({"pos": p, "pickup": a.pickup, "count": a.count, "title": a.title, "site": a.site})
@@ -81,18 +81,11 @@ func facts(snap: Dictionary) -> Dictionary:
 		var key := _loose_key(p)
 		if key != &"":
 			w.loose[key] += 1
-	var tripped := bool(snap.get("main_tripped", false))
-	for c: Dictionary in snap.get("circuits", []):
-		tripped = tripped or bool(c.get("tripped", false))
-	w.tripped = tripped
+	w.tripped = AppViews.any_tripped(snap)
 	var st: Dictionary = snap.get("stats", {})
 	w.temp = float(st.get("temp", 20.0))
 	w.door_open = world.garage.door.open if world.garage and world.garage.door else true
-	w.hall_free = 0
-	if world.hall:
-		for r: Rack in world.hall.racks:
-			if r.available() and r.model.devices.is_empty():
-				w.hall_free += 1
+	w.hall_free = _free_hall_racks().size()
 	return w
 
 
@@ -103,8 +96,8 @@ func _resolve(target: StringName) -> Vector3:
 	match target:
 		GoalGuide.LAPTOP:
 			return g.laptop.global_position + Vector3.UP * 0.3 if g.laptop else Vector3.INF
-		GoalGuide.RACK:
-			return g.rack.global_position + Vector3.UP * (Rack.HEIGHT + 0.25)
+		GoalGuide.RACK, GoalGuide.RACK_SPOT:
+			return _above(g.rack)
 		GoalGuide.BREAKER:
 			return g.breaker.global_position + Vector3.UP * 0.35
 		GoalGuide.DOOR:
@@ -113,55 +106,40 @@ func _resolve(target: StringName) -> Vector3:
 			var h: Hall = world.hall
 			return h.door.switch_position() + Vector3.UP * 0.25 if h and h.door else Vector3.INF
 		GoalGuide.HALL_RACK:
-			return _free_hall_rack()
-		GoalGuide.RACK_SPOT:
-			return g.rack.global_position + Vector3.UP * (Rack.HEIGHT + 0.25)
+			return _nearest(_free_hall_racks().map(_above))
 		GoalGuide.SERVER, GoalGuide.GPU, GoalGuide.SERVER_CRATE, GoalGuide.GPU_CRATE, GoalGuide.CUTTER, \
 				GoalGuide.TOOL, GoalGuide.RACK_KIT:
-			var p := _nearest(target)
-			return p.global_position + Vector3.UP * 0.55 if p else Vector3.INF
+			var at := _nearest(_loose_props().filter(func(p: Prop) -> bool: return _loose_key(p) == target) \
+				.map(func(p: Prop) -> Vector3: return p.global_position))
+			return at + Vector3.UP * 0.55 if at != Vector3.INF else Vector3.INF
 	return Vector3.INF
 
 
-## Nächstes freies Rack in der Halle (Markierung über dem Rack)
-func _free_hall_rack() -> Vector3:
-	var h: Hall = world.hall
-	if h == null:
-		return Vector3.INF
+## Markierung über einem Rack
+static func _above(r: Rack) -> Vector3:
+	return r.global_position + Vector3.UP * (Rack.HEIGHT + 0.25)
+
+
+func _free_hall_racks() -> Array:
+	if world.hall == null:
+		return []
+	return (world.hall.racks as Array).filter(func(r: Rack) -> bool: return r.available() and r.model.devices.is_empty())
+
+
+## Der Punkt, der dem eigenen Blob am nächsten liegt (INF = keiner da)
+func _nearest(points: Array) -> Vector3:
 	var b: Blob = world.local_blob
 	var from: Vector3 = b.global_position if b and is_instance_valid(b) else Vector3.ZERO
 	var best := Vector3.INF
-	for r: Rack in h.racks:
-		if not r.available() or not r.model.devices.is_empty():
-			continue
-		var p := r.global_position + Vector3.UP * (Rack.HEIGHT + 0.25)
-		if best == Vector3.INF or from.distance_squared_to(p) < from.distance_squared_to(best):
-			best = p
-	return best
-
-
-func _nearest(key: StringName) -> Prop:
-	var b: Blob = world.local_blob
-	var from: Vector3 = b.global_position if b and is_instance_valid(b) else Vector3.ZERO
-	var best: Prop = null
-	var best_d := INF
-	for p: Prop in _loose_props():
-		if _loose_key(p) != key:
-			continue
-		var d := from.distance_squared_to(p.global_position)
-		if d < best_d:
-			best_d = d
+	for p: Vector3 in points:
+		if from.distance_squared_to(p) < from.distance_squared_to(best):
 			best = p
 	return best
 
 
 ## Lose Teile: liegen herum und werden von niemandem getragen.
 func _loose_props() -> Array[Prop]:
-	var out: Array[Prop] = []
-	for p in world.props.values():
-		if p is Prop and is_instance_valid(p) and not (p as Prop).is_carried():
-			out.append(p)
-	return out
+	return (world.all_props() as Array[Prop]).filter(func(p: Prop) -> bool: return not p.is_carried())
 
 
 static func _loose_key(p: Prop) -> StringName:

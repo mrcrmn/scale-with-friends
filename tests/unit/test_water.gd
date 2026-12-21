@@ -24,6 +24,14 @@ func test_see_fluss_und_becken_haben_wasser() -> void:
 	assert_true(_covered((a.x + b.x) * 0.5, (a.y + b.y) * 0.5), "Fluss")
 
 
+func test_wasser_steht_voll_ausser_am_rand_ueber_tiefem_land() -> void:
+	assert_eq(Water.fullness(layout, ValleyLayout.LAKE.center.x, ValleyLayout.LAKE.center.y), 1.0, "Seemitte")
+	assert_eq(Water.fullness(layout, 0.0, 0.0), 1.0, "Land über dem Spiegel: das Ufer verdeckt das Wasser")
+	# Nordwestlich des Sees liegt eine Senke unter dem Spiegel, die nicht zum See gehört
+	assert_lt(layout.height(406.0, 212.0), ValleyLayout.WATER_LEVEL)
+	assert_eq(Water.fullness(layout, 406.0, 212.0), 0.0, "Senke neben dem See bleibt trocken")
+
+
 func test_kein_wasser_an_land() -> void:
 	assert_false(_covered(0.0, 0.0), "Garage")
 	assert_false(_covered(470.0, 610.0), "Hafenfläche")

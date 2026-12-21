@@ -19,6 +19,10 @@ var phase := 0
 var finished := false
 var notes: PackedStringArray = []
 var penalty := 0.0
+## Timing-Zeiger 0..1, Ziel ist 0,5
+var ring := 0.0
+var _ring_dir := 1.0
+var _bot_rng := RandomNumberGenerator.new()
 
 
 func setup(seed_value: int, used_tool: ToolData = null, item_condition := 1.0) -> void:
@@ -77,6 +81,22 @@ func result() -> MinigameResult:
 ## Eingabe eines simulierten Spielers (für Tests und --autotest). skill 1 = sauber, 0 = planlos.
 func bot_input(_skill: float) -> Dictionary:
 	return {}
+
+
+## Timing-Zeiger pendeln lassen (rate Durchläufe pro Sekunde)
+func _swing_ring(dt: float, rate: float) -> void:
+	ring += _ring_dir * rate * 2.0 * dt
+	if ring > 1.0:
+		ring = 2.0 - ring
+		_ring_dir = -1.0
+	elif ring < 0.0:
+		ring = -ring
+		_ring_dir = 1.0
+
+
+## Abzug für Trödeln: ein halber Punkt je Sekunde nach der Freizeit
+func _time_penalty(free_s: float) -> float:
+	return maxf(time - free_s, 0.0) * 0.5
 
 
 func _note(text: String) -> void:

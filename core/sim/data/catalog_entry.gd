@@ -14,6 +14,10 @@ enum Delivery { PAKET, ABHOLUNG }
 @export var stock := -1
 ## Abweichender Preis; 0 = Listenpreis des Gegenstands
 @export var price_override := 0
+## Nur in data/catalog/: erst, wenn dieser Standort gemietet ist (leer = ab Start)
+@export var site: StringName
+## Nur in data/catalog/: erst ab diesem Meilenstein (GameSim.milestone_flags) oder dieser Forschung
+@export var unlock: StringName
 
 
 func price() -> int:

@@ -85,10 +85,6 @@ func reset(c: int) -> bool:
 	return true
 
 
-func load_of(c: int) -> float:
-	return float(circuits[c].load_kw) if c >= 0 and c < circuits.size() else 0.0
-
-
 ## Strompreis in €/kWh: nachts günstig, abends zur Spitzenlast teuer.
 static func price_at(hour: float) -> float:
 	var evening := exp(-pow(DayClock.wrapped_delta(19.0, hour) / 2.0, 2.0))

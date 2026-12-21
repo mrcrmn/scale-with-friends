@@ -66,15 +66,22 @@ func _init(c: Color, hat_id := &"") -> void:
 	for m in MOUTHS:
 		_mouths[m] = _take(src, m, pivot, skins, true)
 		_mouths[m].visible = m == MOUTHS[0]
+	antenna = _take(src, &"Antenna", pivot, skins)
+	src.free()
 	var h := Wardrobe.find(hat_id)
 	if h:
-		var worn := HatBuilder.build(h)
-		pivot.add_child(worn)
-		top = maxf(top, HatBuilder.top_of(worn))
-	else:
-		antenna = _take(src, &"Antenna", pivot, skins)
-	src.free()
+		wear(h)
 	set_face(BlobMood.new(1))
+
+
+## Hut aufsetzen, auch einen, den es im Kleiderschrank nicht gibt (Paketbote). Ersetzt die Antenne.
+func wear(h: HatData) -> void:
+	if antenna:
+		antenna.free()
+		antenna = null
+	var worn := HatBuilder.build(h)
+	pivot.add_child(worn)
+	top = maxf(top, HatBuilder.top_of(worn))
 
 
 ## Mimik anwenden; Blinzeln schließt beide Lider zusätzlich.
@@ -135,9 +142,9 @@ static func materials(c: Color) -> Dictionary:
 		_skin = load("res://actors/blob/blob_skin.gdshader")
 	var skin := ShaderMaterial.new()
 	skin.shader = _skin
-	skin.set_shader_parameter("base", c)
-	skin.set_shader_parameter("tummy", c.lightened(0.42))
-	skin.set_shader_parameter("blush", Color("ff6f8b").lerp(c, 0.35))
+	skin.set_shader_parameter("base", _tone(c))
+	skin.set_shader_parameter("tummy", _tone(c.lightened(0.42)))
+	skin.set_shader_parameter("blush", _tone(Color("ff6f8b").lerp(c, 0.35)))
 	_mats[c] = {
 		"skin": skin,
 		"foot": Palette.mat(c.darkened(0.2)),
@@ -147,6 +154,11 @@ static func materials(c: Color) -> Dictionary:
 		"bulb": Palette.mat(c.lightened(0.5), 1.2),
 	}
 	return _mats[c]
+
+
+## Haut bleibt etwas frischer als die Umgebung, damit man Mitspieler sofort sieht.
+static func _tone(c: Color) -> Color:
+	return Palette.natural(c).lerp(c, 0.4)
 
 
 ## Teil aus der geladenen Szene lösen, einfärben und umhängen.

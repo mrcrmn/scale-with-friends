@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CrateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/crate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"karton_gpu_monolith"
+display_name = "Verdia Monolith M24 box"
+description = "Heavy for its size. Hums faintly, although nothing in it can."
+category = 2
+color = Color(0.29, 0.278, 0.329, 1)
+weight_kg = 3.4
+size = Vector3(0.4, 0.15, 0.25)
+icon = "package"
+contents = &"gpu_monolith"
+open_time = 0.9

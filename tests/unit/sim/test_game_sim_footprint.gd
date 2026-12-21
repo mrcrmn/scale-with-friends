@@ -10,15 +10,11 @@ func _sim() -> GameSim:
 	return GameSim.new(c)
 
 
-func _of(s: GameSim, type: StringName) -> Array:
-	return s.take_events().filter(func(e: Dictionary) -> bool: return e.type == type)
-
-
 func test_leere_garage_bleibt_ruhig() -> void:
 	var s := _sim()
 	s.take_events()
 	s.step(48.0)
-	assert_eq(_of(s, &"neighbors"), [], "ohne Server kein Ärger")
+	assert_eq(Fixture.of_type(s.take_events(), &"neighbors"), [], "ohne Server kein Ärger")
 	var g: Dictionary = s.sites_public()[0]
 	assert_eq(g.neighbors, 0)
 	assert_gt(float(g.acceptance), 0.8)
@@ -28,7 +24,7 @@ func test_stufe_wird_gemeldet() -> void:
 	var s := _sim()
 	s.take_events()
 	s.force_footprint(2)
-	var ev := _of(s, &"neighbors")
+	var ev := Fixture.of_type(s.take_events(), &"neighbors")
 	assert_eq(ev.size(), 1)
 	assert_eq(ev[0].stage, 2)
 	assert_true(ev[0].up)
@@ -45,7 +41,7 @@ func test_strassenfest_kostet_und_beruhigt() -> void:
 	assert_true(r.ok)
 	assert_almost_eq(s.ledger.cash, cash - 1500.0, 0.01)
 	assert_eq(s.ledger.entries[-1].category, &"gemeinde")
-	var ev := _of(s, &"street_party")
+	var ev := Fixture.of_type(s.take_events(), &"street_party")
 	assert_eq(ev.size(), 1)
 	assert_lt(int(ev[0].stage), 2, "Wohlwollen senkt die Stufe")
 	assert_false(s.sponsor_party(&"garage").ok, "Pause bis zum nächsten Fest")

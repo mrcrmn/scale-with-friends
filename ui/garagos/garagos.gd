@@ -26,7 +26,9 @@ const ClientsApp := preload("res://ui/garagos/apps/clients_app.gd")
 const MessagesApp := preload("res://ui/garagos/apps/messages_app.gd")
 const BrandApp := preload("res://ui/garagos/apps/brand_app.gd")
 
-## id, Icon, Beschriftung, Untertitel, Icon-Farbe, Skript, Feed-App für Badges
+## Spalten der App-Tabelle: Name, Icon, Titel, Untertitel, Icon-Farbe, Skript, Feed-App für Badges
+enum { ID, ICON, TITLE, SUBTITLE, COLOR, SCRIPT, FEED }
+
 var apps: Array = [
 	[&"home", "laptop", "Home", "What's next for your garage AI company", UiKit.CREAM, HomeApp, &""],
 	[&"shop", "app-shop", "Shop", "Hardware, delivered or picked up", UiKit.CORAL_BG, ShopApp, &""],
@@ -49,6 +51,7 @@ var state := {}
 var hold := 0
 
 var _body_holder: MarginContainer
+var _header: HBoxContainer
 var _header_icon: PanelContainer
 var _header_title: Label
 var _header_sub: Label
@@ -99,7 +102,7 @@ func open(id: StringName) -> void:
 		Sfx.play("ui_tab", null, -10.0)
 	app = id
 	hold = 0
-	var feed_app: StringName = _info(id)[6]
+	var feed_app: StringName = info(id)[FEED]
 	if feed_app != &"" and Game.feed:
 		Game.feed.mark_app_read(feed_app)
 	_refresh(true)
@@ -153,19 +156,12 @@ func _build_frame() -> void:
 	bg.color = UiKit.NIGHT
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	var root := VBoxContainer.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_theme_constant_override("separation", 0)
-	add_child(root)
-	root.add_child(_build_topbar())
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 0)
+	var row := UiKit.hbox(0, [_build_dock(), _build_main()])
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(row)
-	row.add_child(_build_dock())
-	row.add_child(_build_main())
-	_toast_box = VBoxContainer.new()
-	_toast_box.add_theme_constant_override("separation", 8)
+	var root := UiKit.vbox(0, [_build_topbar(), row])
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(root)
+	_toast_box = UiKit.vbox(8)
 	_toast_box.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_toast_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_toast_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -175,79 +171,53 @@ func _build_frame() -> void:
 
 
 func _build_topbar() -> Control:
-	var bar := PanelContainer.new()
+	_crumb = UiKit.label("/ Home", 15, UiKit.MUTE, &"bold")
+	_cash = UiKit.pill("€0", &"ok", "money", 14, true)
+	_temp = UiKit.pill("20°C", &"ok", "temperature", 14, true)
+	_clock = UiKit.mono("Day 1 · 09:00", 15, UiKit.PAPER)
+	var h := UiKit.spread([UiKit.icon("laptop", 22, UiKit.NEON), UiKit.label("GaragOS", 17, UiKit.PAPER, &"title"), _crumb],
+		[_cash, _temp, UiKit.hspace(4), _clock], 10)
+	for c: Control in h.get_children():
+		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var sb := UiKit.box(UiKit.NIGHT, 0, 0, UiKit.INK, 0, 0)
 	sb.content_margin_left = 18
 	sb.content_margin_right = 14
-	bar.add_theme_stylebox_override("panel", sb)
+	var bar := UiKit.framed(sb, h)
 	bar.custom_minimum_size.y = 44
-	var h := UiKit.hbox(10)
-	bar.add_child(h)
-	h.add_child(UiKit.icon("laptop", 22, UiKit.NEON))
-	var os_name := UiKit.label("GaragOS", 17, UiKit.PAPER, &"title")
-	h.add_child(os_name)
-	_crumb = UiKit.label("/ Home", 15, UiKit.MUTE, &"bold")
-	h.add_child(_crumb)
-	h.add_child(UiKit.hspace())
-	_cash = UiKit.pill("€0", &"ok", "money", 14, true)
-	h.add_child(_cash)
-	_temp = UiKit.pill("20°C", &"ok", "temperature", 14, true)
-	h.add_child(_temp)
-	_clock = UiKit.mono("Day 1 · 09:00", 15, UiKit.PAPER)
-	h.add_child(UiKit.hspace(4))
-	h.add_child(_clock)
-	for c in h.get_children():
-		if c is Control:
-			c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return bar
 
 
 func _build_dock() -> Control:
-	var dock := PanelContainer.new()
-	var sb := UiKit.box(UiKit.NIGHT2, 0, 0, UiKit.INK, 0, 0)
-	sb.content_margin_top = 10
-	sb.content_margin_left = 6
-	sb.content_margin_right = 6
-	dock.add_theme_stylebox_override("panel", sb)
-	dock.custom_minimum_size.x = 84
 	# Bei vielen Apps rollt die Leiste, statt GaragOS über den Bildschirmrand zu drücken
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var scroll := UiKit.scroll(UiKit.vbox(DOCK_GAP, apps.map(_dock_button)))
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	dock.add_child(scroll)
-	var v := UiKit.vbox(DOCK_GAP)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(v)
-	for a: Array in apps:
-		var b := _dock_button(a)
-		v.add_child(b)
+	var sb := UiKit.insets(UiKit.box(UiKit.NIGHT2, 0, 0), 6, 0)
+	sb.content_margin_top = 10
+	var dock := UiKit.framed(sb, scroll)
+	dock.custom_minimum_size.x = 84
 	return dock
 
 
 func _dock_button(a: Array) -> Control:
-	var id: StringName = a[0]
+	var id: StringName = a[ID]
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(72, DOCK_BUTTON)
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	b.tooltip_text = Fmt.t(a[2])
-	for st: String in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]:
-		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-	var v := UiKit.vbox(3)
-	v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ic := UiKit.icon(a[1], 28)
-	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(ic)
-	var short := String(a[2]).get_slice(" ", 0)
-	var l := UiKit.label(Fmt.t(short), 11, UiKit.MUTE, &"bold")
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(l)
+	b.tooltip_text = Fmt.t(a[TITLE])
+	UiKit.bare(b)
 	var bg := Panel.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(bg)
+	var ic := UiKit.icon(a[ICON], 28)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var l := UiKit.label(Fmt.t(String(a[TITLE]).get_slice(" ", 0)), 11, UiKit.MUTE, &"bold")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var v := UiKit.vbox(3, [ic, l])
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(v)
 	var badge := UiKit.badge(0)
 	badge.position = Vector2(46, 2)
@@ -262,64 +232,51 @@ func _dock_button(a: Array) -> Control:
 
 
 func _build_main() -> Control:
-	var main := PanelContainer.new()
-	var sb := UiKit.box(UiKit.PAPER, 0, 0, UiKit.INK, 0, 0)
-	main.add_theme_stylebox_override("panel", sb)
-	main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var v := UiKit.vbox(0)
-	main.add_child(v)
-	# App-Kopf
-	var head := MarginContainer.new()
-	for side: String in ["left", "right"]:
-		head.add_theme_constant_override("margin_" + side, 28)
-	head.add_theme_constant_override("margin_top", 18)
-	head.add_theme_constant_override("margin_bottom", 12)
-	var h := UiKit.hbox(14)
-	head.add_child(h)
 	_header_icon = UiKit.icon_tile("laptop", UiKit.CREAM, 48, 14)
-	h.add_child(_header_icon)
-	var tv := UiKit.vbox(0)
 	_header_title = UiKit.title("Home", 26)
 	_header_sub = UiKit.para("", 14)
-	tv.add_child(_header_title)
-	tv.add_child(_header_sub)
-	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(tv)
-	var close := UiKit.button("", &"secondary", "close", 44)
+	var close := UiKit.button("", &"secondary", "close", 44, func() -> void: close_requested.emit())
 	close.custom_minimum_size.x = 44
 	close.tooltip_text = Fmt.t("Close laptop (Esc)")
 	close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	close.pressed.connect(func() -> void: close_requested.emit())
-	h.add_child(close)
-	v.add_child(head)
-	v.add_child(UiKit.rule())
-	_scroll = ScrollContainer.new()
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_body_holder = MarginContainer.new()
-	_body_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for side: String in ["left", "right", "top", "bottom"]:
-		_body_holder.add_theme_constant_override("margin_" + side, 24 if side != "left" else 28)
-	_scroll.add_child(_body_holder)
-	v.add_child(_scroll)
+	_header = UiKit.hbox(14, [_header_icon, UiKit.expand(UiKit.vbox(0, [_header_title, _header_sub])), close])
+	_body_holder = UiKit.margin(28, 24, 24, 24)
+	_scroll = UiKit.scroll(_body_holder)
+	var main := UiKit.framed(UiKit.box(UiKit.PAPER, 0, 0, UiKit.INK, 0, 0),
+		UiKit.vbox(0, [UiKit.margin(28, 18, 28, 12, _header), UiKit.rule(), _scroll]))
+	main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return main
 
 
 # --- Aktualisieren -----------------------------------------------------------------
 
-func _info(id: StringName) -> Array:
+## Zeile der App-Tabelle (unbekannt: Home)
+func info(id: StringName) -> Array:
 	for a: Array in apps:
-		if a[0] == id:
+		if a[ID] == id:
 			return a
 	return apps[0]
+
+
+## App, in der eine Meldung aus dem Feed zu Hause ist (leer: keine)
+func app_for(feed_app: StringName) -> StringName:
+	match feed_app:
+		PhoneFeed.STATUS:
+			return &"compute"
+		PhoneFeed.NEWS:
+			return &"models"
+	for a: Array in apps:
+		if a[FEED] == feed_app and feed_app != &"":
+			return a[ID]
+	return &""
 
 
 func _refresh(force: bool) -> void:
 	var snap := snapshot()
 	if snap.is_empty():
 		return
-	var a := _info(app)
-	var script: GDScript = a[5]
+	var a := info(app)
+	var script: GDScript = a[SCRIPT]
 	var data: Variant = script.data(self, snap)
 	var sig := hash([app, state, data])
 	_update_dock(snap)
@@ -327,13 +284,13 @@ func _refresh(force: bool) -> void:
 		return
 	_sig = sig
 	var keep := _scroll.scroll_vertical if not force else 0
-	_crumb.text = "/ " + Fmt.t(a[2])
-	_header_title.text = Fmt.t(a[2])
-	_header_sub.text = Fmt.t(a[3])
+	_crumb.text = "/ " + Fmt.t(a[TITLE])
+	_header_title.text = Fmt.t(a[TITLE])
+	_header_sub.text = Fmt.t(a[SUBTITLE])
 	_header_icon.queue_free()
-	_header_icon = UiKit.icon_tile(a[1], a[4], 48, 14)
-	_header_title.get_parent().get_parent().add_child(_header_icon)
-	_header_title.get_parent().get_parent().move_child(_header_icon, 0)
+	_header_icon = UiKit.icon_tile(a[ICON], a[COLOR], 48, 14)
+	_header.add_child(_header_icon)
+	_header.move_child(_header_icon, 0)
 	for c in _body_holder.get_children():
 		_body_holder.remove_child(c)
 		c.queue_free()
@@ -349,26 +306,27 @@ func scroll_to(px: int) -> void:
 
 func _update_dock(snap: Dictionary) -> void:
 	for a: Array in apps:
-		var id: StringName = a[0]
-		var parts: Array = _app_buttons[id]
+		var id: StringName = a[ID]
 		var active := id == app
-		var bg: Panel = parts[1]
-		bg.add_theme_stylebox_override("panel", UiKit.box(UiKit.NIGHT3, 14, 2, UiKit.PAPER, 0, 0) if active else StyleBoxEmpty.new())
-		(parts[2] as Label).add_theme_color_override("font_color", UiKit.PAPER if active else UiKit.MUTE)
-		var n := 0
-		if Game.feed:
-			if id == &"messages":
-				n = Game.feed.unread_messages()
-			elif a[6] != &"" and not active:
-				n = Game.feed.unread(a[6])
-		if id == &"deliveries":
-			n = 0
-			for o: Dictionary in snap.get("orders", []):
-				n += 1 if o.status == OrderBook.ANGEKOMMEN else 0
-		var badge: PanelContainer = _badges[id]
-		badge.visible = n > 0
+		var bg: Panel = _app_buttons[id][1]
+		var text: Label = _app_buttons[id][2]
+		bg.add_theme_stylebox_override("panel", UiKit.box(UiKit.NIGHT3, 14, 2, UiKit.PAPER) if active else StyleBoxEmpty.new())
+		text.add_theme_color_override("font_color", UiKit.PAPER if active else UiKit.MUTE)
+		var n := _badge_count(a, snap)
+		_badges[id].visible = n > 0
 		if n > 0:
-			(badge.get_child(0) as Label).text = str(n) if n < 100 else "99+"
+			UiKit.set_badge(_badges[id], n)
+
+
+## Zahl am App-Icon: angekommene Lieferungen, ungelesene Nachrichten, sonst neue Meldungen
+func _badge_count(a: Array, snap: Dictionary) -> int:
+	if a[ID] == &"deliveries":
+		return snap.get("orders", []).filter(func(o: Dictionary) -> bool: return o.status == OrderBook.ANGEKOMMEN).size()
+	if Game.feed == null:
+		return 0
+	if a[ID] == &"messages":
+		return Game.feed.unread_messages()
+	return Game.feed.unread(a[FEED]) if a[FEED] != &"" and a[ID] != app else 0
 
 
 func _update_topbar() -> void:

@@ -3,8 +3,11 @@ extends Node3D
 ## Sicherungskasten an der Wand: Hauptsicherung und ein Hebel je Stromkreis des Standorts.
 ## Leuchten zeigen den Zustand aus der Simulation, E schaltet geflogene Sicherungen
 ## wieder ein. Vorderseite zeigt nach −Z (im Raum drehen).
+## Aussehen: Scheiben aus assets/models/power.glb (tools/blender/build_power.py), je Stromkreis ein Feld.
 
-const PITCH := 0.09          ## Abstand der Hebel
+const MODELS := "power.glb"
+const PITCH := 0.09          ## Abstand der Hebel, Breite eines Felds im Modell
+const LEVER_ON := 0.55       ## Hebel zeigt nach oben (rad), geflogen genauso weit nach unten
 
 ## Standort (Garage, Halle …) und Zahl seiner Stromkreise; vor add_child setzen
 var site := &"garage"
@@ -19,8 +22,10 @@ var _state: Array[bool] = []
 func _ready() -> void:
 	name = "BreakerBox"
 	size.x = (circuits + 1) * PITCH + 0.06
-	add_child(Shapes.box(size, Color("dfe3e8"), 0.03))
-	add_child(Shapes.at(Shapes.box(Vector3(size.x - 0.06, 0.16, 0.02), Palette.SERVER_FRONT, 0.01), Vector3(0, -0.02, -size.z * 0.5 - 0.005)))
+	var front := -size.z * 0.5
+	_piece(&"BreakerTrim", Vector3.ZERO)
+	_piece(&"BreakerEndLeft", Vector3((circuits + 1) * PITCH * 0.5, 0, 0))
+	_piece(&"BreakerEndRight", Vector3((circuits + 1) * -PITCH * 0.5, 0, 0))
 	# Index 0 = Hauptsicherung, danach die Stromkreise
 	var names := ["MAIN"]
 	for i in circuits:
@@ -28,25 +33,22 @@ func _ready() -> void:
 	for i in names.size():
 		# Vorderseite zeigt nach −Z: von vorne gesehen liegt +x links, also MAIN ganz links bei +x
 		var x := circuits * PITCH * 0.5 - i * PITCH
-		var lever := Node3D.new()
-		lever.position = Vector3(x, -0.02, -size.z * 0.5 - 0.02)
-		lever.add_child(Shapes.at(Shapes.box(Vector3(0.03, 0.06, 0.025), Palette.SHOP if i == 0 else Palette.WHITE, 0.008), Vector3(0, 0.025, 0)))
-		add_child(lever)
+		_piece(&"BreakerField", Vector3(x, 0, 0))
+		var lever := _piece(&"BreakerLever", Vector3(x, -0.02, front - 0.004))
+		ItemVisual.tint(lever, Palette.SHOP if i == 0 else Palette.RACK_RAIL)
+		lever.rotation.x = LEVER_ON
 		_levers.append(lever)
-		var led := Shapes.sphere(0.012, Palette.LED_GREEN, 2.5)
-		led.position = Vector3(x, 0.1, -size.z * 0.5 - 0.008)
-		add_child(led)
+		var led := _piece(&"BreakerLed", Vector3(x, 0.1, front))
+		led.material_override = Palette.mat(Palette.LED_GREEN, 2.5)
 		_leds.append(led)
 		_state.append(true)
-		# „MAIN“ ist breiter als der Hebelabstand, daher kleiner
-		var l := Shapes.label(names[i], 12 if i == 0 else 22, Palette.INK)
+		var l := Shapes.label(names[i], 48, Palette.INK)
 		l.outline_size = 0
-		l.position = Vector3(x, 0.15, -size.z * 0.5 - 0.006)
+		l.pixel_size = 0.0005 if i == 0 else 0.0008   # „MAIN“ ist breiter als eine Ziffer
+		l.position = Vector3(x, 0.15, front - 0.0015)
 		l.rotation.y = PI
 		l.double_sided = false
 		add_child(l)
-	# Warnaufkleber
-	add_child(Shapes.at(Shapes.box(Vector3(0.08, 0.07, 0.004), Palette.LED_YELLOW, 0.004), Vector3(0, -0.18, -size.z * 0.5 - 0.003)))
 	var body := StaticBody3D.new()
 	var c := CollisionShape3D.new()
 	var s := BoxShape3D.new()
@@ -54,6 +56,13 @@ func _ready() -> void:
 	c.shape = s
 	body.add_child(c)
 	add_child(body)
+
+
+func _piece(model: StringName, at: Vector3) -> MeshInstance3D:
+	var mi := ModelShelf.take(MODELS, model)
+	mi.position = at
+	add_child(mi)
+	return mi
 
 
 ## true = Strom da. Index 0 Haupt, danach je Stromkreis des Standorts.
@@ -96,4 +105,4 @@ func _process(_delta: float) -> void:
 			continue
 		_state[i] = st[i]
 		_leds[i].material_override = Palette.mat(Palette.LED_GREEN if st[i] else Palette.LED_RED, 2.5)
-		_levers[i].rotation.x = 0.0 if st[i] else PI * 0.8
+		create_tween().tween_property(_levers[i], "rotation:x", LEVER_ON if st[i] else -LEVER_ON, 0.08)

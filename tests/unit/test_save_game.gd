@@ -38,9 +38,7 @@ func test_aufraeumen_behaelt_die_neuesten() -> void:
 
 
 func _sim() -> GameSim:
-	var s := GameSim.new(Fixture.config())
-	s.add_server(1, &"server_racklord_2u", 0)
-	s.add_gpu(2, 1, &"gpu_verdia", 80.0)
+	var s := Fixture.with_server(GameSim.new(Fixture.config()))
 	s.add_device(7, &"fan", 1)
 	s.order(&"gpu_verdia")
 	s.set_allocation(0.0, 1.0, 0.0)

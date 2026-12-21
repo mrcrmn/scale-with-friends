@@ -10,6 +10,8 @@ const HALL_H := 6.0
 const AWNING := Color("ff9aa2")
 const STACK := Color("e8e2d8")
 const WIRE := Color("6b6f86")
+## Wandteile, die im Erdgeschoss einen Sockel bekommen (Türen und Hallenteile haben ihren eigenen)
+const PLINTH: Array[StringName] = [&"wall", &"wall_window", &"wall_shutter", &"wall_office", &"wall_shop"]
 
 var plan: TownPlan
 var _batches := {}              ## "zone|teil" → {"piece", "xf": Array, "color": Array}
@@ -83,8 +85,7 @@ func _quay() -> void:
 		add_child(Shapes.at(Shapes.box(Vector3(w[1].x + 0.1, 0.18, w[1].z + 0.1), Palette.CONCRETE.lightened(0.2), 0.06), Vector3(w[0].x, top + 0.05, w[0].z)))
 	var x := c.x - half.x + 4.0
 	while x < c.x + half.x:
-		add_child(Shapes.at(Shapes.cylinder(0.22, 0.6, Palette.RACK), Vector3(x, top + 0.3, south + 0.6)))
-		add_child(Shapes.at(Shapes.cylinder(0.3, 0.1, Palette.RACK), Vector3(x, top + 0.62, south + 0.6)))
+		_put({"zone": &"hafen"}, &"mooring", Transform3D(Basis(), Vector3(x, top + 0.13, south + 0.6)), Color.WHITE)
 		x += 12.0
 
 
@@ -102,6 +103,8 @@ func _facade(lot: Dictionary, b: Transform3D, side: int, y: float, pieces: Array
 		var size := M * (2.0 if p == &"hall_door" else 1.0)
 		var local := Transform3D(basis, basis * Vector3(x + size * 0.5, y, out))
 		_put(lot, p, b * local, color)
+		if y == 0.0 and p in PLINTH:
+			_put(lot, &"plinth", b * local, color)
 		x += size
 
 
@@ -130,11 +133,11 @@ func _house(lot: Dictionary, b: Transform3D) -> void:
 	var door := n / 2
 	for f in floors:
 		var y := f * FLOOR
-		var front := _modules(n, &"wall_window", 1, &"wall_window")
+		var front := _modules(n, &"wall_shutter", 1, &"wall_shutter")
 		if f == 0:
 			front[door] = &"wall_door"
 		_facade(lot, b, 0, y, front, lot.color)
-		_facade(lot, b, 2, y, _modules(n, &"wall_window", 2, &"wall"), lot.color)
+		_facade(lot, b, 2, y, _modules(n, &"wall_shutter", 2, &"wall"), lot.color)
 		_facade(lot, b, 1, y, _modules(nd, &"wall", 3, &"wall_window"), lot.color)
 		_facade(lot, b, 3, y, _modules(nd, &"wall", 3, &"wall_window"), lot.color)
 	_corners(lot, b, floors)
@@ -143,7 +146,15 @@ func _house(lot: Dictionary, b: Transform3D) -> void:
 		_put(lot, &"roof_gable", b * Transform3D(Basis(), Vector3(-lot.size.x * 0.5 + M * (i + 0.5), top, 0)), lot.roof)
 	for s: float in [-1.0, 1.0]:
 		var basis := Basis(Vector3.UP, s * PI * 0.5)
-		_put(lot, &"gable_end", b * Transform3D(basis, Vector3(s * lot.size.x * 0.5, top, 0)), lot.color)
+		var gable := b * Transform3D(basis, Vector3(s * lot.size.x * 0.5, top, 0))
+		_put(lot, &"gable_end", gable, lot.color)
+		_put(lot, &"roof_verge", gable, lot.roof)
+		# Fallrohre neben den vorderen Ecken
+		var pipe := Vector3(s * (lot.size.x * 0.5 - 0.28), 0, lot.size.y * 0.5)
+		_put(lot, &"downpipe_foot", b.translated_local(pipe), Color.WHITE)
+		_put(lot, &"downpipe", b.translated_local(pipe + Vector3(0, top, 0)), Color.WHITE)
+		for f in range(1, floors):
+			_put(lot, &"downpipe_ext", b.translated_local(pipe + Vector3(0, top - (f - 1) * FLOOR, 0)), Color.WHITE)
 	if _rng.randf() < 0.6:
 		_put(lot, &"chimney", b * Transform3D(Basis(), Vector3(lot.size.x * 0.25, top + 1.2, -1.5)), Color.WHITE)
 	_collide(b, Vector3(lot.size.x, top + 1.4, lot.size.y))
@@ -165,13 +176,10 @@ func _cafe(lot: Dictionary, b: Transform3D) -> void:
 	_flat_roof(lot, b, FLOOR)
 	var title := "Bean There" if lot.kind == &"cafe" else "Mesa Diner"
 	var sub := "Coffee · Cake · Wi-Fi" if lot.kind == &"cafe" else "Pie · Coffee · Open 24/7"
-	_sign(b, Vector3(0, FLOOR + 0.75, lot.size.y * 0.5 + 0.45), tr(title), tr(sub), AWNING)
+	_sign(lot, b, Vector3(0, FLOOR + 0.75, lot.size.y * 0.5 + 0.45), tr(title), tr(sub), AWNING)
 	# Zwei Tische mit Sonnenschirm vor der Tür
 	for s: float in [-1.0, 1.0]:
-		var at := b * Vector3(s * 3.6, 0, lot.size.y * 0.5 + 2.6)
-		add_child(Shapes.at(Shapes.cylinder(0.45, 0.06, Palette.WHITE), at + Vector3(0, 0.75, 0)))
-		add_child(Shapes.at(Shapes.cylinder(0.05, 2.3, Palette.WHITE), at + Vector3(0, 1.15, 0)))
-		add_child(Shapes.at(Shapes.cylinder(1.3, 0.12, AWNING, 0.0), at + Vector3(0, 2.3, 0)))
+		_put(lot, &"table_set", b * Transform3D(Basis(), Vector3(s * 3.6, 0, lot.size.y * 0.5 + 2.6)), AWNING)
 	_collide(b, Vector3(lot.size.x, FLOOR + 0.6, lot.size.y))
 
 
@@ -194,18 +202,16 @@ func _office(lot: Dictionary, b: Transform3D) -> void:
 	var nd := int(lot.size.y / M)
 	var floors: int = lot.floors
 	for f in floors:
-		var front := _modules(n, &"wall_window", 1, &"wall_window")
+		var front := _modules(n, &"wall_office", 1, &"wall_office")
 		if f == 0:
 			front[n / 2] = &"wall_door"
 		_facade(lot, b, 0, f * FLOOR, front, lot.color)
-		_facade(lot, b, 2, f * FLOOR, _modules(n, &"wall_window", 1, &"wall_window"), lot.color)
-		_facade(lot, b, 1, f * FLOOR, _modules(nd, &"wall_window", 1, &"wall_window"), lot.color)
-		_facade(lot, b, 3, f * FLOOR, _modules(nd, &"wall_window", 1, &"wall_window"), lot.color)
+		_facade(lot, b, 2, f * FLOOR, _modules(n, &"wall_office", 1, &"wall_office"), lot.color)
+		_facade(lot, b, 1, f * FLOOR, _modules(nd, &"wall_office", 1, &"wall_office"), lot.color)
+		_facade(lot, b, 3, f * FLOOR, _modules(nd, &"wall_office", 1, &"wall_office"), lot.color)
 	_corners(lot, b, floors)
 	_flat_roof(lot, b, floors * FLOOR)
-	var unit := Shapes.box(Vector3(3.0, 1.4, 2.0), Color("c9ccd8"), 0.1)
-	unit.transform = b * Transform3D(Basis(), Vector3(lot.size.x * 0.2, floors * FLOOR + 1.0, -1.0))
-	add_child(unit)
+	_put(lot, &"roof_unit", b * Transform3D(Basis(), Vector3(lot.size.x * 0.2, floors * FLOOR + 0.2, -1.0)), Color.WHITE)
 	_collide(b, Vector3(lot.size.x, floors * FLOOR + 0.4, lot.size.y))
 
 
@@ -238,17 +244,25 @@ func _warehouse(lot: Dictionary, b: Transform3D, rows: int) -> void:
 	_collide(b, Vector3(lot.size.x, rows * HALL_H + 0.4, lot.size.y))
 
 
+## Flachdach: Attika aus dem Bausatz rundherum, dazwischen die Dachfläche.
 func _flat_roof(lot: Dictionary, b: Transform3D, y: float, color := Palette.WHITE) -> void:
-	var roof := Shapes.box(Vector3(lot.size.x + 0.5, 0.4, lot.size.y + 0.5), color, 0.12)
-	roof.transform = b * Transform3D(Basis(), Vector3(0, y + 0.2, 0))
-	roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	add_child(roof)
+	var hw: float = lot.size.x * 0.5
+	var hd: float = lot.size.y * 0.5
+	for side in 4:
+		var length := (hw if side % 2 == 0 else hd) * 2.0
+		var out := hd if side % 2 == 0 else hw
+		var basis := Basis(Vector3.UP, side * PI * 0.5)
+		for i in roundi(length / M):
+			_put(lot, &"parapet", b * Transform3D(basis, basis * Vector3(-length * 0.5 + M * (i + 0.5), 0, out) + Vector3(0, y, 0)), color)
+	for c: Vector2 in [Vector2(hw, hd), Vector2(-hw, hd), Vector2(hw, -hd), Vector2(-hw, -hd)]:
+		_put(lot, &"parapet_corner", b * Transform3D(Basis(), Vector3(c.x, y, c.y)), color)
+	var deck := Shapes.box(Vector3(lot.size.x - 0.1, 0.24, lot.size.y - 0.1), color, 0.02)
+	deck.transform = b * Transform3D(Basis(), Vector3(0, y + 0.08, 0))
+	add_child(deck)
 
 
-func _sign(b: Transform3D, at: Vector3, title: String, sub: String, color: Color) -> void:
-	var board := Shapes.box(Vector3(6.4, 1.2, 0.2), Palette.WHITE, 0.1)
-	board.transform = b * Transform3D(Basis(), at)
-	add_child(board)
+func _sign(lot: Dictionary, b: Transform3D, at: Vector3, title: String, sub: String, color: Color) -> void:
+	_put(lot, &"signboard", b * Transform3D(Basis(), at), color)
 	var t := Shapes.label(title, 150, color.darkened(0.35))
 	t.outline_modulate = Palette.WHITE
 	t.double_sided = false
@@ -400,7 +414,7 @@ func _commit() -> void:
 		mm.instance_count = batch.xf.size()
 		for i in batch.xf.size():
 			mm.set_instance_transform(i, batch.xf[i])
-			mm.set_instance_color(i, batch.color[i])
+			mm.set_instance_color(i, Palette.natural(batch.color[i]))
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = key.replace("|", "_")
 		mmi.multimesh = mm

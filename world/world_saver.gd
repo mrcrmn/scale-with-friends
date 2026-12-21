@@ -80,11 +80,9 @@ func save() -> bool:
 
 func capture() -> Dictionary:
 	var list := []
-	for uid: int in world.props:
-		var p: Prop = world.props[uid]
-		if not is_instance_valid(p) or not p.is_inside_tree():
-			continue
-		list.append({"item": p.item.to_dict(), "xf": p.global_transform, "cut": p.cut_progress})
+	for p: Prop in world.all_props():
+		if p.is_inside_tree():
+			list.append({"item": p.item.to_dict(), "xf": p.global_transform, "cut": p.cut_progress})
 	var inv := inventories.duplicate(true)
 	if world.local_blob:
 		inv[HOST_KEY] = world.local_blob.inventory.to_dict()
@@ -149,7 +147,7 @@ func apply_world(w: Dictionary) -> void:
 		var p: Prop = world.props.get(uid)
 		if p:
 			world.deliveries.remember(uid, int(pending[uid]))
-			p.carriers_changed.connect(world._claim_delivery.bind(p))
+			p.carriers_changed.connect(world.claim_delivery.bind(p))
 	if car.has("xf"):
 		world.van.place(TownPlan.moved(car.xf, version))
 	world.van.apply_panels(car.panels)

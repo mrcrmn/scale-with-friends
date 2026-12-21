@@ -1,6 +1,6 @@
 class_name GoalGuide
 extends RefCounted
-## Übersetzt den nächsten Schritt (AppViews.next_step) in ein Ziel in der Welt:
+## Übersetzt den nächsten Schritt (GoalSteps.next) in ein Ziel in der Welt:
 ## welches Ding gerade markiert wird und was der Hinweis dazu sagt.
 ## Ohne Nodes, damit es sich ohne Szene testen lässt.
 ##

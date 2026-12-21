@@ -10,10 +10,7 @@ func _sim() -> GameSim:
 
 ## Server mit einer GPU eingebaut und eingesteckt
 func _running_sim() -> GameSim:
-	var s := _sim()
-	s.add_server(1, &"server_racklord_2u", 0)
-	s.add_gpu(2, 1, &"gpu_verdia", 80.0)
-	return s
+	return Fixture.with_server(_sim())
 
 
 func test_bestellen_kostet_geld_und_kommt_an() -> void:
@@ -22,7 +19,7 @@ func test_bestellen_kostet_geld_und_kommt_an() -> void:
 	assert_true(r.ok)
 	assert_almost_eq(s.ledger.cash, 12000.0 - 2800.0, 0.01)
 	s.step(3.1)
-	var types := s.take_events().map(func(e: Dictionary) -> StringName: return e.type)
+	var types := Fixture.types(s.take_events())
 	assert_has(types, &"order_arrived")
 	assert_true(s.collect_order(r.order.id).ok)
 
@@ -57,7 +54,7 @@ func test_training_bis_release() -> void:
 	assert_true(r.ok)
 	assert_true(s.market.released)
 	s.step(0.1)
-	var types := s.take_events().map(func(e: Dictionary) -> StringName: return e.type)
+	var types := Fixture.types(s.take_events())
 	assert_has(types, &"checkpoint")
 	assert_has(types, &"model_released")
 	assert_has(types, &"candidate_available")
@@ -87,7 +84,7 @@ func test_ueberlast_wirft_sicherung() -> void:
 		s.add_gpu(30 + i, 3, &"gpu_verdia", 80.0)
 	s.start_training(&"v0_mini")
 	s.step(1.0)
-	var types := s.take_events().map(func(e: Dictionary) -> StringName: return e.type)
+	var types := Fixture.types(s.take_events())
 	assert_has(types, &"breaker_tripped")
 	assert_eq(s.ce_total, 0.0)
 	s.plug(2, 1)

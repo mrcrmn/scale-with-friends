@@ -4,6 +4,7 @@ extends Node
 ## Mehrere Varianten (ui_click_2.ogg, ui_click_3.ogg …) werden zufällig abgewechselt.
 
 const RATE := 22050
+const LOOP_FADE := 0.06   ## s Überblendung am Ende einer Schleife
 const AUDIO_DIR := "res://assets/audio/"
 
 var streams := {}
@@ -81,23 +82,12 @@ func _ready() -> void:
 		return sin(TAU * (300.0 + 1400.0 * t) * t) * 0.5 * sin(PI * t / 0.18))
 	streams["ui_close"] = _make(0.16, func(t: float) -> float:
 		return sin(TAU * (900.0 - 1800.0 * t) * t) * 0.5 * sin(PI * t / 0.16))
-	var engine := _make(1.0, func(t: float) -> float:
-		var f := 55.0
-		var s := 0.0
-		for h in range(1, 6):
-			s += sin(TAU * f * h * t + h) / h
-		return s * 0.35 * (0.85 + 0.15 * sin(TAU * 11.0 * t)))
-	engine.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	engine.loop_end = RATE
-	streams["engine"] = engine
 	# Serverlüfter: gefiltertes Rauschen plus Netzbrummen, als Schleife
 	var lp := [0.0]
-	var hum := _make(1.0, func(t: float) -> float:
+	var hum := _make(1.0 + LOOP_FADE, func(t: float) -> float:
 		lp[0] += (_noise() - lp[0]) * 0.18
 		return lp[0] * 0.9 + sin(TAU * 100.0 * t) * 0.12 + sin(TAU * 240.0 * t) * 0.05)
-	hum.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	hum.loop_end = RATE
-	streams["hum"] = hum
+	streams["hum"] = _seamless(hum)
 	# Türklingel: Ding-Dong
 	streams["bell"] = _make(1.1, func(t: float) -> float:
 		var f := 659.25 if t < 0.45 else 523.25
@@ -106,6 +96,8 @@ func _ready() -> void:
 	# Sicherung fliegt: dumpfer Schlag mit Knistern
 	streams["breaker"] = _make(0.4, func(t: float) -> float:
 		return (sin(TAU * 70.0 * t) * exp(-t * 18.0) + _noise() * 0.6 * exp(-t * 30.0) + _noise() * 0.15 * exp(-t * 6.0)) * 0.9)
+	_make_gas()
+	_make_casino()
 	_load_files()
 	for i in 12:
 		var p := AudioStreamPlayer3D.new()
@@ -118,6 +110,63 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_pool_2d.append(p)
+
+
+## Lachgas: Zischen beim Einatmen, Kichern und die Luft, die am Ende wieder herauspfeift.
+func _make_gas() -> void:
+	var low := [0.0]
+	streams["gas_hiss"] = _make(1.4, func(t: float) -> float:
+		var n := _noise()
+		low[0] += (n - low[0]) * 0.35
+		var swell := minf(t * 9.0, 1.0) * minf((1.4 - t) * 5.0, 1.0)
+		# Unter dem Zischen ein dünner Pfeifton, der mit dem Blob größer wird
+		return ((n - low[0]) * 0.55 + sin(TAU * (240.0 + 170.0 * t) * t) * 0.12) * swell)
+	streams["giggle"] = _make(0.86, func(t: float) -> float:
+		# Fünf kurze „ha“, jedes etwas tiefer und leiser
+		var i := mini(int(t / 0.16), 4)
+		var lt := t - i * 0.16
+		var f := (560.0 - 38.0 * i) * (1.0 - lt * 0.9)
+		var voice := sin(TAU * f * lt) * 0.6 + sin(TAU * f * 2.0 * lt) * 0.28 + sin(TAU * f * 3.0 * lt) * 0.14
+		var env := minf(lt * 60.0, 1.0) * exp(-lt * 17.0)
+		return (voice + _noise() * 0.12) * env * (1.0 - i * 0.12))
+	var ph := [0.0]
+	streams["deflate"] = _make(1.15, func(t: float) -> float:
+		# Luftballon: flatternder Ton, der abrutscht
+		var f := lerpf(290.0, 95.0, t / 1.15) * (1.0 + 0.16 * sin(TAU * 13.0 * t))
+		ph[0] = fmod(ph[0] + f / RATE, 1.0)
+		var flap := 1.0 if ph[0] < 0.32 else -0.35
+		return (flap * 0.42 + _noise() * 0.22) * minf(t * 40.0, 1.0) * minf((1.15 - t) * 3.5, 1.0))
+
+
+## Spielautomat: Hebel, Walze rastet ein, Gewinnmelodie, Münzen und das kleine „schade“.
+func _make_casino() -> void:
+	streams["slot_lever"] = _make(0.42, func(t: float) -> float:
+		var ratchet := _noise() * exp(-fmod(t, 0.045) * 130.0) * (1.0 if t < 0.2 else 0.0)
+		var spring := sin(TAU * (190.0 + 900.0 * maxf(t - 0.2, 0.0)) * t) * exp(-absf(t - 0.22) * 16.0) * 0.5
+		return ratchet * 0.6 + spring)
+	streams["slot_stop"] = _make(0.16, func(t: float) -> float:
+		return (sin(TAU * 210.0 * t) * 0.7 + sin(TAU * 1480.0 * t) * 0.3 * exp(-t * 60.0) + _noise() * 0.5 * exp(-t * 120.0)) * exp(-t * 26.0))
+	streams["slot_lose"] = _make(0.4, func(t: float) -> float:
+		var f := 330.0 if t < 0.16 else 247.0
+		var lt := t if t < 0.16 else t - 0.16
+		return (sin(TAU * f * t) + 0.3 * sin(TAU * f * 2.0 * t)) * exp(-lt * 11.0) * 0.5)
+	var tune := [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5]
+	streams["slot_win"] = _make(1.0, func(t: float) -> float:
+		var i := mini(int(t / 0.095), tune.size() - 1)
+		var lt := t - i * 0.095
+		var f: float = tune[i]
+		return (sin(TAU * f * lt) + 0.45 * sin(TAU * f * 2.0 * lt) + 0.2 * sin(TAU * f * 3.01 * lt)) * exp(-lt * (6.0 if i == tune.size() - 1 else 9.0)) * 0.45)
+	# Münzregen: viele kurze metallische Schläge, die langsam weniger werden
+	var hits: Array = []
+	for i in 34:
+		hits.append([1.7 * pow(_rng.randf(), 1.4), _rng.randf_range(2300.0, 4200.0), _rng.randf_range(0.25, 0.6)])
+	streams["slot_coins"] = _make(1.9, func(t: float) -> float:
+		var sum := 0.0
+		for h: Array in hits:
+			var lt: float = t - h[0]
+			if lt >= 0.0 and lt < 0.25:
+				sum += (sin(TAU * h[1] * lt) + 0.6 * sin(TAU * h[1] * 1.51 * lt)) * h[2] * exp(-lt * 26.0)
+		return sum * 0.4)
 
 
 ## Dateien aus AUDIO_DIR einlesen: name.ogg ersetzt streams[name], name_2.ogg usw. sind Varianten.
@@ -172,6 +221,21 @@ func play(sound: String, pos: Variant = null, volume_db := 0.0, pitch := 1.0) ->
 	best.volume_db = volume_db
 	best.pitch_scale = pitch
 	best.play()
+
+
+## Schleife ohne Knacksen: Das Ende (LOOP_FADE) wird weich in den Anfang geblendet.
+func _seamless(s: AudioStreamWAV) -> AudioStreamWAV:
+	var d := s.data
+	var fade := int(LOOP_FADE * RATE)
+	var end := d.size() / 2 - fade
+	for i in fade:
+		var v := lerpf(d.decode_s16((end + i) * 2), d.decode_s16(i * 2), float(i) / fade)
+		d.encode_s16(i * 2, int(v))
+		d.encode_s16((end + i) * 2, int(v))
+	s.data = d
+	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	s.loop_end = end
+	return s
 
 
 func _noise() -> float:

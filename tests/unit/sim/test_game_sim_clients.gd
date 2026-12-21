@@ -16,10 +16,6 @@ func _sim() -> GameSim:
 	return s
 
 
-func _types(s: GameSim) -> Array:
-	return s.take_events().map(func(e: Dictionary) -> StringName: return e.type)
-
-
 func _wait_for_lead(s: GameSim) -> Dictionary:
 	for i in 200:
 		s.step(0.5)
@@ -32,7 +28,7 @@ func test_vor_der_seed_runde_keine_firmen() -> void:
 	var s := _sim()
 	s.step(48.0)
 	assert_eq(s.clients.leads.size(), 0)
-	assert_does_not_have(_types(s), &"lead_new")
+	assert_does_not_have(Fixture.types(s.take_events()), &"lead_new")
 
 
 func test_nach_der_seed_runde_kommen_anfragen() -> void:
@@ -40,7 +36,7 @@ func test_nach_der_seed_runde_kommen_anfragen() -> void:
 	s.funding.seed_done = true
 	var l := _wait_for_lead(s)
 	assert_false(l.is_empty())
-	assert_has(_types(s), &"lead_new")
+	assert_has(Fixture.types(s.take_events()), &"lead_new")
 
 
 func test_vertrag_bringt_umsatz_und_belegt_inferenz() -> void:
@@ -50,7 +46,7 @@ func test_vertrag_bringt_umsatz_und_belegt_inferenz() -> void:
 	s.market.quality = 99.0
 	var r := s.accept_lead(int(l.id))
 	assert_true(r.ok)
-	assert_has(_types(s), &"contract_signed")
+	assert_has(Fixture.types(s.take_events()), &"contract_signed")
 	s.step(1.0)
 	var st := s.stats()
 	assert_eq(int(st.clients), 1)
@@ -72,7 +68,7 @@ func test_ohne_inferenz_bricht_das_sla() -> void:
 	s.take_events()
 	s.set_allocation(0.0, 0.0, 1.0)
 	s.step(EnterpriseBook.WINDOW_H + 1.0)
-	assert_has(_types(s), &"sla_breach")
+	assert_has(Fixture.types(s.take_events()), &"sla_breach")
 
 
 func test_zu_schwaches_modell_kann_nicht_unterschreiben() -> void:
@@ -95,14 +91,14 @@ func test_series_a_nach_zehn_firmen() -> void:
 		s.clients.contracts.append({"id": 100 + i, "company": "Firma %d" % i, "ce": 0.0, "price": 9000.0,
 			"sla": 0.95, "since": 0.0, "strikes": 0, "win_h": 0.0, "win_ok": 0.0, "uptime": 1.0, "service": 1.0})
 	s.step(0.1)
-	assert_has(_types(s), &"series_a_offer")
+	assert_has(Fixture.types(s.take_events()), &"series_a_offer")
 	assert_eq(StringName(s.funding.offer.round), &"series_a")
 	var cash := s.ledger.cash
 	var r := s.accept_offer()
 	assert_true(r.ok)
 	assert_true(s.funding.series_a_done)
 	assert_almost_eq(s.ledger.cash - cash, Funding.A_AMOUNT, 1.0)
-	assert_has(_types(s), &"series_a_closed")
+	assert_has(Fixture.types(s.take_events()), &"series_a_closed")
 	assert_eq(s.funding.current_round(), &"")
 	assert_true(bool(s.milestone_flags()[&"series_a"]))
 

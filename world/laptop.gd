@@ -8,6 +8,8 @@ extends Node3D
 signal opened
 signal closed
 
+## Gehäuse aus tools/blender/build_interior.py; das Bild liegt als eigenes Rechteck im Deckel
+const FILE := "laptop.glb"
 const SCREEN := Vector2(0.36, 0.225)
 const LID_ANGLE := deg_to_rad(-104.0)
 ## Wie oft der Bildschirm in der Welt neu gezeichnet wird, solange niemand davor sitzt
@@ -56,17 +58,12 @@ func _ready() -> void:
 
 
 func _build_body() -> void:
-	var dark := Color("3a3550")
-	# Unterteil mit Tastatur und Touchpad
-	add_child(Shapes.at(Shapes.box(Vector3(0.38, 0.022, 0.26), Color("d9dbe6"), 0.01), Vector3(0, 0.011, 0)))
-	add_child(Shapes.at(Shapes.box(Vector3(0.32, 0.004, 0.12), dark, 0.002), Vector3(0, 0.023, -0.035)))
-	add_child(Shapes.at(Shapes.box(Vector3(0.11, 0.003, 0.065), Color("c3c6d4"), 0.004), Vector3(0, 0.023, 0.075)))
+	var model := ModelLib.scene(FILE)
+	add_child(model)
 	# Deckel, hinten angeschlagen und leicht nach hinten geneigt
-	var lid := Node3D.new()
+	var lid := model.find_child("Lid", true, false) as Node3D
 	lid.position = Vector3(0, 0.022, -0.125)
 	lid.rotation.x = LID_ANGLE + PI * 0.5
-	add_child(lid)
-	lid.add_child(Shapes.at(Shapes.box(Vector3(0.38, 0.25, 0.012), Color("d9dbe6"), 0.01), Vector3(0, 0.125, -0.006)))
 	var screen := MeshInstance3D.new()
 	var quad := QuadMesh.new()
 	quad.size = SCREEN
@@ -79,8 +76,6 @@ func _build_body() -> void:
 	screen.position = Vector3(0, 0.13, 0.0005)
 	lid.add_child(screen)
 	_screen = screen
-	# Kleiner Aufkleber hinten auf dem Deckel
-	lid.add_child(Shapes.at(Shapes.cylinder(0.03, 0.002, Color("ff9f8a")), Vector3(0, 0.13, -0.0125), Vector3(PI * 0.5, 0, 0)))
 	# Kollision für den Blick-Strahl (Ebene 1)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
@@ -230,6 +225,7 @@ func _screen_look(on: bool) -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.tonemap_exposure = 1.0
 	env.glow_enabled = false
+	env.ssao_enabled = false
 	env.adjustment_enabled = false
 	_cam.environment = env
 	_cam.attributes = CameraAttributesPractical.new()

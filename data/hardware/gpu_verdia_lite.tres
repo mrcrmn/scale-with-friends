@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="HardwareData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/hardware_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gpu_verdia_lite"
+display_name = "Verdia T25 Lite"
+description = "Sips power like herbal tea. Your breaker box sends its regards."
+category = 1
+color = Color(0.384, 0.741, 0.522, 1)
+weight_kg = 0.5
+size = Vector3(0.2, 0.022, 0.075)
+icon = "gpu"
+hardware_kind = &"gpu"
+esd_sensitive = true
+price = 2100
+base_failure_rate = 0.005
+compute_ce = 6.0
+idle_kw = 0.01
+max_kw = 0.2

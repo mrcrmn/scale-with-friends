@@ -28,6 +28,6 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = 0.62;
 	SPECULAR = 0.35;
-	RIM = 0.4;
+	RIM = 0.18;
 	RIM_TINT = 0.6;
 }

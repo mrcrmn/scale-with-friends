@@ -5,9 +5,7 @@ const Fixture := preload("res://tests/unit/sim/sim_fixture.gd")
 
 
 func _sim() -> GameSim:
-	var s := GameSim.new(Fixture.config())
-	s.add_server(1, &"server_racklord_2u", 0)
-	s.add_gpu(2, 1, &"gpu_verdia", 80.0)
+	var s := Fixture.with_server(GameSim.new(Fixture.config()))
 	s.set_door(true)
 	return s
 
@@ -37,7 +35,7 @@ func test_forschung_fliesst_ins_ziel() -> void:
 		s.step(1.0)
 		guard += 1
 	assert_true(s.tech.is_done(&"fast_network"))
-	var types := s.take_events().map(func(e: Dictionary) -> StringName: return e.type)
+	var types := Fixture.types(s.take_events())
 	assert_has(types, &"research_done")
 	assert_almost_eq(s.modifier(&"ce"), 0.05, 0.0001)
 
@@ -69,7 +67,7 @@ func test_minor_version_nach_release() -> void:
 	assert_eq(spec.minor, 1)
 	assert_eq(spec.label, "v0.1")
 	assert_eq(spec.name, "v0.1 Mini")
-	assert_almost_eq(float(spec.budget_ce_h), 340.0 * GameSim.MINOR_BUDGET, 0.01)
+	assert_almost_eq(float(spec.budget_ce_h), 340.0 * ModelVersions.MINOR_BUDGET, 0.01)
 	assert_gt(float(spec.target_quality), 55.0)
 	assert_gt(float(spec.base_quality), 0.0)
 	assert_true(s.start_training(&"v0_mini").ok)

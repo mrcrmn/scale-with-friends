@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CrateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/crate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"karton_lachgas"
+display_name = "GiggleGas box"
+description = "Small box that keeps snickering. One bottle inside."
+category = 2
+color = Color(0.56, 0.85, 0.83, 1)
+weight_kg = 1.6
+size = Vector3(0.3, 0.24, 0.3)
+icon = "package"
+contents = &"lachgas"
+open_time = 0.7

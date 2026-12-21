@@ -19,6 +19,8 @@ const PUSH_FORCE := 320.0      ## N, mit denen ein Blob lose Gegenstände schieb
 const DROP_DISTANCE := 1.7     ## Gegenstand hängt zu weit hinterher: loslassen
 const FOV := 78.0
 const SPRINT_FOV := 86.0
+const GAS_FOV := 7.0           ## mit Lachgas: weiteres Blickfeld …
+const GAS_EYE := 0.16          ## … und etwas höhere Augen (m)
 const LAYER := 2
 const MASK := 1 | 2 | 4 | 8
 const TP_DISTANCE := 3.2       ## Abstand der Third-Person-Kamera beim Ragdoll
@@ -34,6 +36,9 @@ var motor := BlobMotor.new()
 var inventory := Inventory.new()
 var _scroll := ScrollStepper.new()
 var carry: CarryModel
+var gas := GasBoost.new()       ## Lachgas: Größe, Tempo und Kraft
+var _gas_item: ItemInstance    ## Flasche, aus der er gerade inhaliert
+var _gas_phase := GasBoost.Phase.OFF
 var carried: Prop
 var look_yaw := 0.0
 var look_pitch := 0.0
@@ -113,6 +118,7 @@ func _ready() -> void:
 	look_yaw = rotation.y
 	visual = BlobVisual.new(color, self)
 	visual.hat = hat
+	visual.gas = gas
 	add_child(visual)
 	add_to_group("blobs")
 	if local:
@@ -136,6 +142,7 @@ func _make_camera() -> void:
 	camera.global_position = global_position + Vector3.UP * EYE_HEIGHT
 	camera.current = true
 	viewmodel = Viewmodel.new(color)
+	viewmodel.gas = gas
 	camera.add_child(viewmodel)
 
 
@@ -246,6 +253,7 @@ func _pad_look(delta: float) -> void:
 # ---------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
+	_update_gas(delta)
 	if vehicle:
 		_physics_seated()
 		return
@@ -268,6 +276,7 @@ func _physics_process(delta: float) -> void:
 	motor.speed_factor = carry.speed_factor() if carry else 1.0
 	if phone_open:
 		motor.speed_factor *= PHONE_SPEED
+	motor.speed_factor *= gas.speed()
 	motor.jump_factor = carry.jump_factor() if carry else 1.0
 	motor.velocity = velocity
 	var jumped := motor.step(delta, wish, is_on_floor(), _sprinting, _jump_held)
@@ -292,7 +301,8 @@ func _physics_process(delta: float) -> void:
 
 ## Zustand eines Mitspielers aus dem Netz.
 func apply_net_state(pos: Vector3, vel: Vector3, yaw: float, pitch: float, carrying: bool,
-		rag := false, rot := Quaternion.IDENTITY) -> void:
+		rag := false, rot := Quaternion.IDENTITY, gas_phase := 0) -> void:
+	gas.follow(gas_phase)
 	_net_rag = rag
 	_net_rot = rot
 	if rag and not is_ragdoll():
@@ -358,7 +368,7 @@ func _push_bodies(delta: float) -> void:
 		var gap := my_speed - body.linear_velocity.dot(dir)
 		if gap <= 0.0:
 			continue
-		var impulse := minf(PUSH_FORCE * delta, body.mass * gap)
+		var impulse := minf(PUSH_FORCE * gas.strength() * delta, body.mass * gap)
 		var offset := c.get_position() - body.global_position + Vector3.UP * 0.05
 		var w := _world()
 		if body is Prop and w and not w.sync.owns(body):
@@ -373,7 +383,7 @@ func _push_bodies(delta: float) -> void:
 
 ## Haltepunkt vor der Brust, folgt dem Blick ein Stück nach oben und unten.
 func hold_point() -> Vector3:
-	var depth := 0.55
+	var depth := 0.55 + gas.level * 0.2   # aufgeblasen: der Bauch braucht Platz
 	if carried:
 		depth += carried.data.size.z * 0.5
 	var pitch := clampf(look_pitch, -0.6, 0.5)
@@ -427,6 +437,7 @@ func let_go(throw_speed := 0.0) -> Prop:
 func _on_carriers_changed() -> void:
 	if carried:
 		carry = CarryModel.new(carried.data.weight_kg, carried.carrier_count())
+		carry.strength = gas.strength()
 
 
 func _update_carry(delta: float, jumped: bool) -> void:
@@ -438,7 +449,8 @@ func _update_carry(delta: float, jumped: bool) -> void:
 		inventory.release()
 		return
 	var hp := hold_point()
-	carried.set_hold(peer_id, hp, velocity, look_yaw)
+	carried.set_hold(peer_id, hp, velocity, look_yaw, gas.strength())
+	carry.strength = gas.strength()
 	# Klemmt der Gegenstand fest (oder zieht der andere Träger weg), lässt der Blob los
 	if carried.global_position.distance_to(hp) > DROP_DISTANCE:
 		let_go()
@@ -654,13 +666,16 @@ func drop() -> void:
 func use() -> void:
 	if carried:
 		var m := carried.mass
-		let_go(9.0 * clampf(1.0 - m / 40.0, 0.12, 1.0))
+		let_go(9.0 * clampf(1.0 - m / (40.0 * gas.strength()), 0.12, 1.0))
 		if viewmodel:
 			viewmodel.poke(1.5)
 		return
+	var it := inventory.selected_item()
+	if it and it.data is BoostData:
+		inhale(it)
+		return
 	if viewmodel:
 		viewmodel.poke(1.0)
-	var it := inventory.selected_item()
 	if it and it.data is ToolData:
 		match (it.data as ToolData).tool_kind:
 			&"screwdriver":
@@ -669,6 +684,42 @@ func use() -> void:
 				Sfx.play("cut", global_position, -10.0)
 			_:
 				Sfx.play("click", global_position, -8.0)
+
+
+## Lachgasflasche in der Hand: Maske aufsetzen und einatmen. Der Zug zählt, wenn er voll ist.
+func inhale(it: ItemInstance) -> bool:
+	var d := it.data as BoostData
+	if d == null or carried or vehicle or is_ragdoll():
+		return false
+	if d.puffs_left(it) <= 0 or not gas.start(d.duration_s, d.speed_factor, d.strength_factor):
+		Sfx.play("ui_deny", null, -8.0)
+		return false
+	_gas_item = it
+	return true
+
+
+## Wirkung weiterrechnen, Klänge zur Phase; beim eigenen Blob den Zug aus der Flasche nehmen.
+func _update_gas(delta: float) -> void:
+	if _gas_item and gas.inhaling() and (inventory.selected_item() != _gas_item or carried or vehicle or is_ragdoll()):
+		gas.cancel()
+		_gas_item = null
+	if gas.step(delta) and _gas_item:
+		if (_gas_item.data as BoostData).use_puff(_gas_item) <= 0:
+			inventory.remove_uid(_gas_item.uid)   # leer: weg damit
+			Sfx.play("clack", global_position, -6.0, 1.2)
+		else:
+			inventory.changed.emit()   # Füllstand anzeigen und speichern
+		_gas_item = null
+	if gas.phase == _gas_phase:
+		return
+	_gas_phase = gas.phase
+	match gas.phase:
+		GasBoost.Phase.INHALE:
+			Sfx.play("gas_hiss", global_position, -6.0)
+		GasBoost.Phase.ACTIVE:
+			Sfx.play("giggle", global_position, -3.0, 0.85)
+		GasBoost.Phase.DEFLATE:
+			Sfx.play("deflate", global_position, -2.0)
 
 
 func _world() -> Node:
@@ -712,7 +763,7 @@ func _process(delta: float) -> void:
 		viewmodel.visible = true
 	camera.global_transform = _first_person_transform(delta)
 	var flat := Vector2(velocity.x, velocity.z).length()
-	var want_fov := SPRINT_FOV if _sprinting and flat > BlobMotor.WALK_SPEED * 0.9 else FOV
+	var want_fov := (SPRINT_FOV if _sprinting and flat > BlobMotor.WALK_SPEED * 0.9 else FOV) + gas.level * GAS_FOV
 	camera.fov = lerpf(camera.fov, want_fov, 1.0 - exp(-delta * 6.0))
 	viewmodel.bob_amount = clampf(flat / BlobMotor.WALK_SPEED, 0.0, 1.5)
 	viewmodel.grounded = is_on_floor()
@@ -725,7 +776,8 @@ func _first_person_transform(delta: float) -> Transform3D:
 	var flat := Vector2(velocity.x, velocity.z).length()
 	var amount := clampf(flat / BlobMotor.WALK_SPEED, 0.0, 1.5)
 	if is_on_floor():
-		_bob_phase += delta * (4.0 + flat * 2.0)
+		# Mit Lachgas doppelt so schnell: längere Schritte statt einer zitternden Kamera
+		_bob_phase += delta * (4.0 + minf(flat, BlobMotor.SPRINT_SPEED * 1.2) * 2.0)
 	var bob := Vector3(sin(_bob_phase) * 0.025, absf(sin(_bob_phase)) * 0.045, 0) * minf(amount, 1.2)
 	var bump := _cam_bump.step(delta)
 	var sway := carry.sway() if carry else 0.0
@@ -733,7 +785,7 @@ func _first_person_transform(delta: float) -> Transform3D:
 	var roll := -strafe * 0.006 + sin(Time.get_ticks_msec() * 0.0021) * 0.035 * sway
 	var yaw_basis := Basis(Vector3.UP, look_yaw)
 	var basis := yaw_basis * Basis(Vector3.RIGHT, look_pitch + bump.y * 0.08) * Basis(Vector3.FORWARD, roll)
-	return Transform3D(basis, origin + Vector3.UP * (EYE_HEIGHT + bump.y * 0.25 - sway * 0.05) + yaw_basis * Vector3(bob.x, bob.y, 0))
+	return Transform3D(basis, origin + Vector3.UP * (EYE_HEIGHT + gas.level * GAS_EYE + bump.y * 0.25 - sway * 0.05) + yaw_basis * Vector3(bob.x, bob.y, 0))
 
 
 ## Spiegelansicht: Kamera schräg vor dem Blob, Blick auf Gesicht und Hut.
