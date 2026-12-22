@@ -10,12 +10,13 @@ const DEFAULTS := {
 	&"particles": 1.0,   ## Teilchen, Ringe und schwebende Wörter
 	&"shake": 1.0,       ## Kamerawackeln und Blickfeldstöße
 	&"flash": 1.0,       ## Lichtblitze, Randleuchten und Tempolinien
+	&"sway": 1.0,        ## Schwanken und Doppelbilder im Rausch (nur das Bild)
 	&"master": 1.0,      ## Gesamtlautstärke
 	&"world": 1.0,       ## Geräusche in der Welt
 	&"ui": 1.0,          ## Oberfläche und Fanfaren
 	&"music": 1.0,       ## Hintergrundmusik
 }
-const CALM := {&"particles": 0.5, &"shake": 0.0, &"flash": 0.0}
+const CALM := {&"particles": 0.5, &"shake": 0.0, &"flash": 0.0, &"sway": 0.12}
 
 static var _shared: FxSettings
 

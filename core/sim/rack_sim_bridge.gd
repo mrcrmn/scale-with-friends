@@ -40,8 +40,11 @@ static func sync_all(entries: Array, sim: GameSim) -> Dictionary:
 			continue   # steht auf einem Stellplatz, nicht in einem Rack
 		var w: Dictionary = want_servers.get(s_uid, {})
 		var srv: Dictionary = sim.pool.servers[s_uid]
-		if w.is_empty() or StringName(srv.get("site", &"")) != w.site or int(srv.get("circuit", -1)) != w.circuit:
+		if w.is_empty() or StringName(srv.get("site", &"")) != w.site:
 			removed += _drop_server(sim, s_uid)
+		elif int(srv.get("circuit", -1)) != w.circuit:
+			# Umgesteckt: gleicher Server, gleiche Karten, nur an einer anderen (oder keiner) Dose
+			sim.plug(s_uid, w.circuit)
 	for g_uid: int in sim.pool.gpus.keys():
 		if TurnkeyFloor.owns(g_uid):
 			continue

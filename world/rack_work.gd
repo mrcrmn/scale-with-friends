@@ -227,5 +227,6 @@ func host_build_rack(rack_i: int, kit_uid: int) -> void:
 	world.remove_prop(p)
 	rack.set_built(true, true)
 	world.sync.host_rack_built(rack_i)
+	world.cords.host_rack_built(rack_i)
 	world.sync.fx_all(&"crate", rack.global_position + Vector3.UP * 0.4, [p.data.color, Vector3(0.7, 0.3, 1.2)])
 	world.report_setup()

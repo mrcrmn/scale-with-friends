@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DrinkData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/drink_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"beer"
+display_name = "Cold brew (beer)"
+description = "Four sips. Not the coffee kind. Everything gets a little easier, then a lot harder."
+category = 0
+color = Color(0.93, 0.66, 0.2, 1)
+weight_kg = 0.6
+size = Vector3(0.12, 0.15, 0.09)
+price = 9
+icon = "beer"
+sips = 4
+alcohol = 0.25

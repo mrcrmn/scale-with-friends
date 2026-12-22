@@ -15,6 +15,7 @@ const WALL_REACH := 1.2
 const WALL_Y := 0.27
 
 var led: MeshInstance3D
+var circuit := 0
 var _wait := 2                   ## Physik-Schritte, bis die Wände im Raum stehen
 
 
@@ -35,7 +36,8 @@ static func at(tree: SceneTree, pos: Vector3) -> PowerStripVisual:
 	return null
 
 
-func _init(circuit := 0) -> void:
+func _init(circuit_index := 0) -> void:
+	circuit = circuit_index
 	add_to_group(GROUP)
 	add_child(ModelShelf.take(MODELS, &"PowerStrip"))
 	led = ModelShelf.take(MODELS, &"StripLed")
@@ -55,6 +57,15 @@ func plug_at(index: int, device: Vector3) -> Transform3D:
 	var side := 1.0 if to_local(device).z >= 0.0 else -1.0
 	var local := Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3(SOCKETS[posmod(index, SOCKETS.size())], SOCKET_Y, 0))
 	return global_transform * local
+
+
+## Dose, die einer Stelle entlang der Leiste (lokal x) am nächsten ist.
+func socket_near(x: float) -> int:
+	var best := 0
+	for i in SOCKETS.size():
+		if absf(SOCKETS[i] - x) < absf(SOCKETS[best] - x):
+			best = i
+	return best
 
 
 func _physics_process(_delta: float) -> void:

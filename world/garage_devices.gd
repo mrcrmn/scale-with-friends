@@ -9,6 +9,7 @@ extends Node
 
 const TICK := 0.5
 const SPIN := 16.0              ## rad/s, wenn das Modell nichts anderes sagt
+const SOCKET_NEAR := 0.03       ## m; näher beieinander ist es dieselbe Dose
 const SPIN_UP := 1.6            ## so schnell läuft ein Rotor an und aus (je s)
 
 var world: Node
@@ -147,7 +148,13 @@ func _socket(uid: int, strip_pos: Vector3, device: Vector3) -> Transform3D:
 
 
 func _is_free(uid: int, socket: Vector3) -> bool:
+	var cords: RackCords = world.get("cords") if world else null
+	return not takes(socket, uid) and not (cords and cords.takes(socket))
+
+
+## Steckt an dieser Stelle der Welt schon ein Gerät (außer `but`)?
+func takes(socket: Vector3, but := 0) -> bool:
 	for other: int in _cables:
-		if other != uid and socket.distance_to(_cables[other].to) < 0.03:
-			return false
-	return true
+		if other != but and socket.distance_to(_cables[other].to) < SOCKET_NEAR:
+			return true
+	return false

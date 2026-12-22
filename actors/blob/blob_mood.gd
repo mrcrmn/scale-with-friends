@@ -44,13 +44,15 @@ func _init(seed_value := 0) -> void:
 
 
 ## Stimmung aus der Lage; die stärkste gewinnt.
-static func mood_for(ragdoll: bool, fall_speed: float, strain: float, speed_ratio: float, cheering: bool) -> Mood:
+static func mood_for(ragdoll: bool, fall_speed: float, strain: float, speed_ratio: float, cheering: bool, dizzy := false) -> Mood:
 	if ragdoll:
 		return Mood.DIZZY
 	if fall_speed > FALL_SCARE:
 		return Mood.SCARED
 	if strain > STRAIN_MIN:
 		return Mood.STRAIN
+	if dizzy:
+		return Mood.DIZZY
 	if cheering or speed_ratio > JOY_SPEED:
 		return Mood.JOY
 	return Mood.HAPPY

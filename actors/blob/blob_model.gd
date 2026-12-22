@@ -9,6 +9,9 @@ const FILE := "blob.glb"
 const LID_UP := Vector2(1.36, -0.34)
 const LID_LOW := Vector2(-1.43, -0.38)
 const EYE_SCALE := Vector3(1.0, 1.14, 1.0)
+## Pupille: Kugelkappe um die Augenmitte, Radius (m) und halber Öffnungswinkel wie in build_blob.py
+const PUPIL_R := 0.1022
+const PUPIL_ANGLE := 0.53
 const LOOK_MAX := Vector2(0.5, 0.36)      ## Pupillen: seitlich und hoch (rad)
 const MOUTHS: Array[StringName] = [&"MouthSmile", &"MouthOpen", &"MouthOh", &"MouthGrit", &"MouthWavy"]
 const FOOT_REST := Vector3(0.2, 0.06, -0.05)
@@ -28,6 +31,8 @@ var antenna: Node3D                    ## null, wenn der Blob einen Hut trägt
 var top := 1.46                        ## Höhe des höchsten Punkts (für das Namensschild)
 var _eyes: Array[Node3D] = []
 var _pupils: Array[Node3D] = []
+var _look := Vector2.ZERO                  ## Blick: seitlich, hoch (rad)
+var _pupil_size := 1.0
 var _lids_up: Array[Node3D] = []
 var _lids_low: Array[Node3D] = []
 var _brows: Array[Node3D] = []
@@ -88,11 +93,12 @@ func wear(h: HatData) -> void:
 ## Mimik anwenden; Blinzeln schließt beide Lider zusätzlich.
 func set_face(f: BlobMood) -> void:
 	var blink := f.blink_amount()
+	_pupil_size = f.pupil
 	for i in _eyes.size():
 		var sgn := -1.0 if i == 0 else 1.0
 		_lids_up[i].rotation.x = lerpf(LID_UP.x, LID_UP.y, maxf(f.up, blink))
 		_lids_low[i].rotation.x = lerpf(LID_LOW.x, LID_LOW.y, maxf(f.low, blink))
-		_pupils[i].scale = Vector3(f.pupil, f.pupil, 1.0)
+		_pupils[i].transform = pupil_pose(f.pupil, _look)
 		_brows[i].position = _brow_rest[i] + Vector3(0, f.brow - blink * 0.006, 0)
 		_brows[i].rotation.z = -sgn * f.tilt
 	for m: StringName in _mouths:
@@ -104,8 +110,18 @@ func set_face(f: BlobMood) -> void:
 
 ## Blickrichtung der Pupillen: yaw nach links positiv, pitch nach oben positiv (rad).
 func look(yaw: float, pitch: float) -> void:
+	_look = Vector2(clampf(yaw, -LOOK_MAX.x, LOOK_MAX.x), clampf(pitch, -LOOK_MAX.y, LOOK_MAX.y))
 	for p in _pupils:
-		p.rotation = Vector3(clampf(pitch, -LOOK_MAX.y, LOOK_MAX.y), clampf(yaw, -LOOK_MAX.x, LOOK_MAX.x), 0)
+		p.transform = pupil_pose(_pupil_size, _look)
+
+
+## Lage einer Pupille für Größe und Blick. Nur schmaler gemacht sänke der Rand der Kappe in den
+## Augapfel; sie wird deshalb auch flacher und rückt nach vorn, bis sie wieder auf der Kugel liegt.
+static func pupil_pose(size: float, gaze: Vector2) -> Transform3D:
+	var edge := asin(minf(sin(PUPIL_ANGLE) * size, 1.0))
+	var flat := (1.0 - cos(edge)) / (1.0 - cos(PUPIL_ANGLE))
+	var turn := Basis.from_euler(Vector3(gaze.y, gaze.x, 0.0))
+	return Transform3D(turn * Basis.from_scale(Vector3(size, size, flat)), turn * Vector3(0, 0, -PUPIL_R * (1.0 - flat)))
 
 
 ## Füße in Ruhelage (i: 0 links, 1 rechts).

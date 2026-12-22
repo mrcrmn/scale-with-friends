@@ -11,6 +11,8 @@ extends RefCounted
 ##   has_cutter: bool                     – Cuttermesser im Inventar
 ##   loose: {server, gpu, server_crate, gpu_crate, cutter, tool, rack_kit: int} – lose Teile in der Welt
 ##   rack_built: bool (Standard true), carrying_rack_kit, has_drill: bool – Rack aufbauen
+##   rack_plugged: bool (Standard true)   – das Garagen-Rack hängt am Strom (oder jemand zieht gerade sein Kabel)
+##   holding_plug, dark_rack: bool        – Stecker in der eigenen Hand; ein Rack mit Servern ist nicht eingesteckt
 ##   tripped: bool                        – eine Sicherung ist draußen
 ##   temp: float, door_open: bool         – Garagenklima
 ##   hall_free: int                       – freie Racks in der Gewerbehalle
@@ -36,6 +38,8 @@ const RACK_KIT := &"rack_kit"    ## Flachkarton mit dem Rack
 const RACK_SPOT := &"rack_spot"  ## abgeklebter Platz in der Garage
 const PARCEL := &"parcel"        ## Lieferung vor der Tür
 const PICKUP := &"pickup"        ## Abholung beim Händler
+const PLUG := &"plug"            ## Stecker eines Racks ohne Strom
+const SOCKET := &"socket"        ## Leiste mit freier Dose für den Stecker in der Hand
 
 ## Ab dieser Entfernung (m) lohnt sich der Van
 const FAR := 60.0
@@ -49,6 +53,10 @@ static func plan(step: Dictionary, w: Dictionary) -> Dictionary:
 	# Dringendes zuerst: ohne Strom und mit Hitze läuft nichts weiter.
 	if bool(w.get("tripped", false)):
 		return _goal(BREAKER, "Power is out", "Flip the breaker back on at the fuse box.", true)
+	if bool(w.get("holding_plug", false)):
+		return _goal(SOCKET, "Plug in the rack", "Carry the plug to a power strip and press E. Mind the cable length.")
+	if bool(w.get("dark_rack", false)):
+		return _goal(PLUG, "A rack has no power", "Take its plug and press E at a power strip.", true)
 	var servers := int(w.get("rack_servers", 0))
 	if servers > 0 and float(w.get("temp", 20.0)) >= HOT and not bool(w.get("door_open", true)):
 		return _goal(DOOR, "It's getting hot", "Open the garage door to let some air in.", true)
@@ -103,6 +111,8 @@ static func _hardware(w: Dictionary) -> Dictionary:
 	var servers := int(w.get("rack_servers", 0))
 	if bool(w.get("carrying_server", false)):
 		return _goal(RACK, "Install the server", "Walk to the rack and press E.")
+	if not bool(w.get("rack_plugged", true)):
+		return _goal(PLUG, "Plug in the rack", "Its plug lies next to it. Press E to take it, then press E at a power strip.")
 	if servers == 0:
 		if int(loose.get("server", 0)) > 0:
 			return _goal(SERVER, "Grab the server", "Press E to carry it. Heavy things are easier with a friend.")

@@ -598,7 +598,7 @@ const CATEGORIES := {
 	&"zinsen": ["Interest", &"alarm"], &"einkauf": ["Hardware", &"info"], &"finanzierung": ["Funding", &"ok"],
 	&"start": ["Savings", &"neutral"], &"miete": ["Rent", &"warn"], &"kaution": ["Deposit", &"info"],
 	&"gutschrift": ["Credits", &"alarm"], &"gemeinde": ["Community", &"lilac"], &"firmen": ["Enterprise", &"ok"],
-	&"casino": ["Casino", &"lilac"], &"mining": ["Mining", &"ok"],
+	&"casino": ["Casino", &"lilac"], &"bar": ["Bar", &"lilac"], &"mining": ["Mining", &"ok"],
 }
 
 

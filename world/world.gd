@@ -29,6 +29,8 @@ var saver: WorldSaver
 var rack_work: RackWork
 var options: StartOptions
 var boards: BoardSync              ## Whiteboards in Garage und Halle
+var fun: FunSync                   ## Bar und Spiele: Bestellungen zum Host
+var cords: RackCords               ## Stromkabel der Racks
 var deliveries := Deliveries.new()
 var traffic: Traffic               ## Autos auf den Straßen
 var valley := ValleyLayout.new()   ## Karte von Valley County (Höhen, Bodenarten)
@@ -87,6 +89,8 @@ func _ready() -> void:
 	add_child(hall)
 	boards = BoardSync.new(self)
 	add_child(boards)
+	fun = FunSync.new(self)
+	add_child(fun)
 	racks.append(garage.rack)
 	racks.append_array(hall.racks)
 	rack_work = RackWork.new(self)
@@ -97,6 +101,8 @@ func _ready() -> void:
 		racks[i].model.changed.connect(sync.host_rack_changed.bind(i))
 		# Rack → Simulation: eingebaute Server und GPUs rechnen und ziehen Strom
 		racks[i].model.changed.connect(_sync_rack_sim)
+	cords = RackCords.new(self)
+	add_child(cords)
 	_sync_rack_sim()
 	garage.door.set_open(true, true)
 	hall.door.set_open(false, true)
@@ -161,10 +167,12 @@ func _ready() -> void:
 		boards.start_pictures()
 		# Nur der Host legt Gegenstände an und vergibt uids; Gäste bekommen einen Snapshot
 		if saved_world.is_empty():
-			if Args.starter or Args.autotest or Args.smoke or Args.minigame != &"":
+			if Args.starter or Args.autotest or Args.smoke or Args.minigame != &"" or Args.cable != "":
+				cords.start(CableDemo.starts_plugged(Args.cable))
 				_spawn_start_props()
 			else:
 				garage.rack.set_built(false)   # Neues Spiel: leere Garage, alles andere kauft man im Tutorial
+				cords.start(false)
 		else:
 			saver.apply_world(saved_world)
 		_spawn_local_blob(spawn_transform(1))
@@ -230,7 +238,7 @@ func _process(delta: float) -> void:
 			report_setup()
 
 
-## „The Lucky Token“ am Rathausplatz: Gebäude und die Bedienung der drei Automaten.
+## „The Lucky Token“ am Rathausplatz: Gebäude, die Bedienung der drei Automaten und der Tresen.
 func _build_casino() -> void:
 	casino = Casino.new()
 	var at := TownPlan.CASINO
@@ -242,6 +250,7 @@ func _build_casino() -> void:
 		spots.append(casino.machine_transform(i))
 	play.setup(casino.machines, spots)
 	casino.add_child(play)
+	casino.add_child(BarCounter.new(self))
 
 
 ## Untergrund für die Reifen (Van.Surface).
@@ -281,6 +290,7 @@ func _spawn_local_blob(xf: Transform3D) -> void:
 	hud = Hud.new(local_blob, self)
 	add_child(hud)
 	add_child(GasOverlay.new(local_blob))
+	add_child(TipsyOverlay.new(local_blob))
 	# Solange GaragOS offen ist, stört das HUD nur
 	if garage and garage.laptop:
 		garage.laptop.opened.connect(func() -> void: hud.visible = false)
@@ -364,6 +374,7 @@ func _on_player_left(id: int) -> void:
 	if Net.is_host():
 		sync.host_player_left(id)
 		boards.host_player_left(id)
+		cords.host_player_left(id)
 	_remove_blob(id)
 
 

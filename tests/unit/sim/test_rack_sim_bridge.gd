@@ -112,3 +112,20 @@ func test_umzug_von_der_garage_in_die_halle() -> void:
 	assert_eq(int(sim.pool.servers[10].circuit), 1)
 	assert_true(sim.pool.gpus.has(11))
 	assert_eq(int(sim.pool.gpus[11].server), 10)
+
+
+func test_umstecken_behaelt_server_und_karten() -> void:
+	var r: Array = _setup()
+	var model: RackModel = r[0]
+	var sim: GameSim = r[1]
+	model.place(10, &"server_racklord_2u", 1, 2, 0.9, 4)
+	model.install_gpu(10, 11, 0.5)
+	RackSimBridge.sync(model, sim)
+	for circuit: int in [-1, 2, -1, 0]:
+		RackSimBridge.sync_all([{"model": model, "circuit": circuit, "site": &"garage"}], sim)
+		assert_eq(int(sim.pool.servers[10].circuit), circuit)
+		assert_true(sim.pool.gpus.has(11), "die Karte bleibt im Server")
+		sim.pool.update_power(sim.sites.grid_of(&"garage"))
+		assert_eq(bool(sim.pool.servers[10].powered), circuit >= 0, "Strom nur mit Stecker in der Dose")
+		assert_eq(sim.pool.total_ce() > 0.0, circuit >= 0, "Rechenleistung nur mit Strom")
+		assert_eq(sim.pool.demand_by_circuit().keys(), [circuit] if circuit >= 0 else [], "ohne Stecker zieht nichts Strom")

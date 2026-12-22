@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DrinkData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/drink_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"coffee"
+display_name = "Reality check (coffee)"
+description = "Two sips of very honest espresso. Brings you back down to earth."
+category = 0
+color = Color(0.42, 0.27, 0.18, 1)
+weight_kg = 0.3
+size = Vector3(0.11, 0.1, 0.085)
+price = 6
+icon = "coffee"
+sips = 2
+sobers = 0.35

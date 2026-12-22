@@ -92,7 +92,7 @@ Ladung ist physikalisch simuliert: Wer zu schnell fährt oder nicht festzurrt, v
 - **Verkehrsregeln:** Autos halten an Rot und Stoppschildern, ordnen sich zum Abbiegen ein und richten sich nach den Tempolimits. Für Spieler hat eine rote Ampel keine Folgen außer dem Verkehr, der gerade Grün hat.
 - **Straßen mit Geschichte:** Geflickter Asphalt, verwaschene Linien, Risse mit Gras und ab und zu ein Schlagloch, das den Van durchrüttelt, aber nie umwirft. Schotter und Sand fahren sich spürbar anders als frischer Asphalt.
 - **Nichts wirkt gestempelt:** Bäume, Steine, Zäune, Laternen und Gartendeko gibt es in mehreren Formen, Zuständen und Farben, passend zum Ort.
-- **The Lucky Token:** kleines Casino mit Bar und drei Spielautomaten (GPU Fever, Unicorn Rush, Burn Rate) neben dem Rathaus. Gespielt wird nur mit dem Geld der Firma, der Erwartungswert ist 0,99 je Einsatz: Auf Dauer verliert man langsam, mit Glück rettet ein Dreh die Runway.
+- **The Lucky Token:** kleines Casino mit Bar und drei Spielautomaten (GPU Fever, Unicorn Rush, Burn Rate) neben dem Rathaus. Gespielt wird nur mit dem Geld der Firma, der Erwartungswert ist 0,99 je Einsatz: Auf Dauer verliert man langsam, mit Glück rettet ein Dreh die Runway. Am Tresen gibt es Bier, Kaffee und Wasser auf Firmenkosten. Bier bringt keinen Bonus: Die Sicht schwankt, der Blob torkelt, der Van zieht zur Seite, und wer es übertreibt, kippt um. Kaffee und Wasser machen wieder nüchtern.
 
 ## Infrastruktur: Räume, Racks, Kühlung, Strom
 
@@ -105,6 +105,7 @@ Jedes Rack braucht drei Dinge, damit es Compute liefert: einen Stellplatz, genug
 - Räume haben Typen: Serverraum, Technikraum (USV, Verteilung), Lager (Kisten), Büro (Forschung, Kundenservice), Aufenthaltsraum (Kaffee = Tempo-Buff), Besprechungsraum (Whiteboard, Planung).
 - **Die Halle wächst mit der Firma.** Vor der Miete steht dort nur Kram des Vormieters. Nach dem Einzug kommen Schreibtische und Umzugskartons, mit den ersten Angestellten Küche, Besprechungsecke und Monitorwand, nach der Series A Pokalvitrine, Kicker und Firmenlogo. Reine Dekoration ohne Spielwerte; neue Möbel erscheinen, während niemand hinsieht.
 - Kabel werden sichtbar über Trassen gezogen. Lose Kabel auf dem Boden sind Stolperfallen für Ragdolls.
+- **Das Stromkabel zieht man selbst.** Ein frisch aufgebautes Rack hat keinen Strom; sein Kabel (6,8 m) liegt aufgerollt daneben. Stecker nehmen, zur Steckdosenleiste ziehen, einstecken: Die Leiste legt den Stromkreis fest. Das Kabel schleift über den Boden, läuft um Kisten, Beine und Ecken herum, zieht Leichtes mit und bleibt an Schwerem hängen; eine Kiste darauf klemmt es ein. Ist es straff, bremst es, und wer weiterzieht, verliert den Stecker. Zerrt etwas am eingesteckten Kabel, reißt es aus der Dose, und das Rack ist aus. Über ein flach liegendes Kabel läuft man einfach hinweg; wer in ein gespanntes hineinrennt, purzelt und reißt den Stecker heraus. Fertige KI-Racks hängen an der Stromschiene und brauchen kein Kabel.
 
 ### Stromversorgung
 

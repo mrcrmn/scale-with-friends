@@ -12,6 +12,8 @@ func test_die_staerkste_lage_bestimmt_die_stimmung() -> void:
 	assert_eq(BlobMood.mood_for(false, 0.0, 0.5, 1.5, true), Mood.STRAIN, "schwere Last schlägt Freude")
 	assert_eq(BlobMood.mood_for(false, 9.0, 0.5, 0.0, false), Mood.SCARED)
 	assert_eq(BlobMood.mood_for(true, 9.0, 0.5, 0.0, false), Mood.DIZZY)
+	assert_eq(BlobMood.mood_for(false, 0.0, 0.0, 1.5, true, true), Mood.DIZZY, "betrunken schlägt Freude")
+	assert_eq(BlobMood.mood_for(false, 0.0, 0.5, 0.0, false, true), Mood.STRAIN, "schwere Last sieht man auch betrunken")
 
 
 func test_haltung_gleitet_und_der_mund_springt() -> void:
@@ -89,3 +91,13 @@ func test_blick_zeigt_zum_anderen_blob() -> void:
 	assert_almost_eq(BlobVisual.gaze_to(xf, xf * Vector3(0, 0, -3)), Vector2.ZERO, Vector2.ONE * 0.001)
 	assert_gt(BlobVisual.gaze_to(xf, xf * Vector3(-1, 0, -2)).x, 0.2, "links ist positiv")
 	assert_gt(BlobVisual.gaze_to(xf, xf * Vector3(0, 1, -2)).y, 0.2, "oben ist positiv")
+
+
+func test_pupille_bleibt_auf_dem_augapfel() -> void:
+	# Kappe aus build_blob.py: Augapfel 0,100 m, Lider ab 0,1065 m, Glanzpunkte bei 0,1042 m
+	for size: float in [0.7, 0.85, 0.9, 1.0, 1.08]:
+		var pose := BlobModel.pupil_pose(size, Vector2(0.5, -0.36))
+		for i in 11:
+			var a := BlobModel.PUPIL_ANGLE * i / 10.0
+			var r := (pose * (Vector3(sin(a), 0, -cos(a)) * BlobModel.PUPIL_R)).length()
+			assert_between(r, 0.1015, 0.1035, "Größe %.2f, Winkel %.2f" % [size, a])

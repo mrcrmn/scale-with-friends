@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DrinkData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/drink_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"water"
+display_name = "Still water"
+description = "Runs deep, costs 5 €. Sobers you up twice as fast for a minute."
+category = 0
+color = Color(0.72, 0.88, 0.95, 1)
+weight_kg = 0.4
+size = Vector3(0.085, 0.132, 0.085)
+price = 5
+icon = "water"
+sips = 3
+water_s = 60.0

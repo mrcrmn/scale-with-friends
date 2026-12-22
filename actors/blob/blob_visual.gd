@@ -17,6 +17,9 @@ const HOLD := {
 	GripData.Style.PINCH: [Vector3(0.42, 0.53, -0.32), Vector3(16, 14, -50)],
 }
 const HOLD_MASK := Vector3(0.33, 0.46, -0.52)      ## rechte Hand mit der Flasche beim Einatmen
+const HOLD_SIP := Vector3(0.13, 0.74, -0.66)       ## … und mit dem Glas am Mund
+const SIP_TILT := 1.0                              ## so weit kippt das Glas zum Mund (rad)
+const DRUNK_LEAN := 0.3                            ## so weit neigt sich der Körper voll betrunken
 const HOLD_TURN := 0.35                           ## Schulter rutscht beim Halten so weit nach vorn (rad)
 const LOAD_TURN := 0.75                           ## … und beim Tragen großer Lasten
 const SEAT_SIZE := 1.0       ## im Van etwas zusammengedrückt, sonst stößt er ans Dach
@@ -39,6 +42,7 @@ var driving := false         ## am Steuer: Hände ans Lenkrad
 var ragdoll: BlobRagdoll     ## gesetzt: Aussehen folgt den Physikkörpern
 var hat: StringName          ## id aus data/hats/, leer = ohne Hut
 var gas: GasBoost            ## Lachgas: bläht den Blob auf
+var tipsy: Tipsy             ## Rausch: schwankt, schielt und setzt das Glas an
 var board_arm: BoardArm      ## streckt die rechte Hand beim Malen ans Whiteboard
 var model: BlobModel
 var face := BlobMood.new()
@@ -183,6 +187,13 @@ func squash(amount: float) -> void:
 	_squash.kick(Vector3(0, amount, 0))
 
 
+## Schluckauf: kleiner Hüpfer durch den ganzen Körper.
+func hiccup() -> void:
+	_squash.kick(Vector3(0, 3.4, 0))
+	_lean.kick(Vector3(-1.2, 0, 0))
+	face.pop = 1.5
+
+
 ## Ragdoll an oder aus. Beim Aus springt alles in die Grundhaltung zurück, mit Boing.
 func set_ragdoll(r: BlobRagdoll) -> void:
 	ragdoll = r
@@ -281,6 +292,10 @@ func _process(delta: float) -> void:
 	var shake := sin(_time * 47.0) * 0.012 * carry_strain
 	_twist = lerpf(_twist, clampf(-turn * 0.07, -0.4, 0.4) if not seated else 0.0, 1.0 - exp(-10.0 * delta))
 	var body_lean := Vector3(lean.x + (0.0 if seated else local_vel.z * 0.014) + carry_pose * 0.1, _twist, lean.z + waddle)
+	var drunk := tipsy.power / Tipsy.Stage.WASTED if tipsy else 0.0
+	if drunk > 0.0:   # torkelt um die eigene Mitte, im Sitz weniger
+		var tilt := tipsy.lean() * (0.12 if seated else DRUNK_LEAN)
+		body_lean += Vector3(tilt.x, 0.0, tilt.y)
 	_pose_body(delta, body_lean, Vector3(shake, hop, 0), sin(_time * 2.3) * 0.018)
 	# Schon hier, die Hände suchen ihre Stelle an der Last in der Welt
 	global_transform = Transform3D(xf.basis.orthonormalized().scaled_local(Vector3.ONE * (SEAT_SIZE if seated else SIZE) * size_factor()), pos)
@@ -293,10 +308,10 @@ func _process(delta: float) -> void:
 		var whip := _bob.step(delta, push * 1.6 + Vector3(0, 0, turn * 2.0)).clamp(-Vector3.ONE * 0.8, Vector3.ONE * 0.8)
 		model.antenna.rotation = Vector3(whip.x - _squash.value.y * 0.5, 0, whip.z - sin(_phase) * 0.12 * amount)
 
-	face.step(delta, BlobMood.mood_for(false, 0.0 if seated else fall, carry_strain, amount, face.cheering()))
+	face.step(delta, BlobMood.mood_for(false, 0.0 if seated else fall, carry_strain, amount, face.cheering(), tipsy != null and tipsy.dizzy()))
 	model.set_face(face)
 	_update_gaze(delta, xf, turn)
-	model.look(_gaze.x, _gaze.y)
+	model.look(_gaze.x + sin(_time * 2.4) * 0.45 * drunk, _gaze.y + cos(_time * 2.4) * 0.3 * drunk)   # Augen kreisen
 
 
 ## Um so viel größer als sonst. Im Van bleibt er schlank, sonst stößt er ans Dach.
@@ -428,10 +443,13 @@ func _hold_at(amount: float) -> Transform3D:
 	if mask > 0.0:   # Flasche vor den Bauch, sonst läuft der Schlauch hindurch
 		at = at.lerp(HOLD_MASK, mask)
 		turn.y += 0.5 * mask
+	var sip := tipsy.sip_pose() if tipsy else 0.0
+	at = at.lerp(HOLD_SIP, sip)
 	at += Vector3(0.03, 0.10, 0.0) * _air
 	var shoulder := _shoulder(1, HOLD_TURN)
-	var nod := Basis(Vector3.RIGHT, _hold_nod(amount))
-	return Transform3D((nod * Basis.from_euler(turn) * _wrist).scaled(Vector3.ONE * HandShape.get_shape().scale), shoulder + _hold_bob(amount) + nod * (at - shoulder))
+	var nod := Basis(Vector3.RIGHT, _hold_nod(amount) * (1.0 - sip))
+	var tip := Basis(Vector3.RIGHT, SIP_TILT * sip)
+	return Transform3D((nod * tip * Basis.from_euler(turn) * _wrist).scaled(Vector3.ONE * HandShape.get_shape().scale), shoulder + _hold_bob(amount) + nod * (at - shoulder))
 
 
 ## Neigung der haltenden Hand (rad): folgt dem Blick und nickt beim Laufen.

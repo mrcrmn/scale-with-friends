@@ -691,6 +691,11 @@ func play_slots(machine: int, bet: int) -> Dictionary:
 	return r
 
 
+## Bar: ein Getränk aus der Firmenkasse. Wer es bekommt, regelt die Welt (FunSync).
+func order_drink(id: StringName) -> Dictionary:
+	return BarTab.order(id, ledger, time_h)
+
+
 ## Nur Host, echte Sekunden: laufende Drehungen zu Ende bringen.
 func step_slots(seconds: float) -> void:
 	for r in slots.step(seconds, ledger, time_h):

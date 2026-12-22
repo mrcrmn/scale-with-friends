@@ -21,7 +21,7 @@ const GAIN_WAV := -3.0
 const FILE_GAIN := {"ui_hover": -12.0, "ui_click": -8.0, "ui_toggle": -10.0, "ui_cash": -8.0, "success": -4.0, "breaker": -2.0, "thud": -3.0, "hum": 0.0}
 ## Klänge mit fester Tonhöhe: ohne Zufall, sonst klingen Tonleitern und Fanfaren verstimmt.
 const TONAL: Array[String] = ["bell", "success", "fanfare", "fanfare_big", "fanfare_huge", "sparkle", "coin",
-	"screw", "rack_part", "cash_big", "alarm", "power_up", "spin_up", "honk"]
+	"screw", "rack_part", "cash_big", "alarm", "power_up", "spin_up", "honk", "glass"]
 
 ## Name → Klang (erste Variante). Alles, was play() kennt.
 var streams := {}
@@ -46,6 +46,7 @@ func _ready() -> void:
 		return tyres[0] * 1.1 + motor * (0.9 + 0.1 * sin(TAU * 9.0 * t))))
 	_make_gas()
 	_make_casino()
+	_make_bar()
 	_make_board()
 	_load_files()
 	for i in VOICES:
@@ -139,6 +140,28 @@ func _make_casino() -> void:
 			if lt >= 0.0 and lt < 0.25:
 				sum += (sin(TAU * h[1] * lt) + 0.6 * sin(TAU * h[1] * 1.51 * lt)) * h[2] * exp(-lt * 26.0)
 		return sum * 0.4)
+
+
+## Tresen: Schluck, Schluckauf und Gläser.
+func _make_bar() -> void:
+	var gulp := [0.0]
+	streams["gulp"] = _make(0.42, func(t: float) -> float:
+		# Zwei Schlucke: ein Blubb, der nach oben zieht, mit etwas Rauschen davor
+		var lt := t if t < 0.2 else t - 0.2
+		gulp[0] = fmod(gulp[0] + (150.0 + 1500.0 * lt * lt * 14.0) / RATE, 1.0)
+		var body := sin(TAU * gulp[0]) * minf(lt * 70.0, 1.0) * exp(-lt * 19.0)
+		return body * (0.9 if t < 0.2 else 0.65) + _noise() * 0.07 * exp(-lt * 60.0))
+	var hic := [0.0]
+	streams["hiccup"] = _make(0.3, func(t: float) -> float:
+		# „Hick“: Stimme schnellt hoch und reißt hart ab
+		hic[0] = fmod(hic[0] + lerpf(330.0, 980.0, clampf(t / 0.09, 0.0, 1.0)) / RATE, 1.0)
+		var voice := sin(TAU * hic[0]) * 0.65 + sin(TAU * 2.0 * hic[0]) * 0.3 + sin(TAU * 3.0 * hic[0]) * 0.15
+		var cut := minf(t * 90.0, 1.0) * (1.0 if t < 0.1 else exp(-(t - 0.1) * 85.0))
+		return voice * cut + _noise() * 0.16 * exp(-absf(t - 0.105) * 70.0))
+	streams["glass"] = _make(0.7, func(t: float) -> float:
+		# Glas auf Holz: heller Klang über einem kurzen dumpfen Schlag
+		var ring := sin(TAU * 2140.0 * t) * 0.5 + sin(TAU * 3570.0 * t) * 0.3 * exp(-t * 8.0) + sin(TAU * 5210.0 * t) * 0.16 * exp(-t * 18.0)
+		return ring * exp(-t * 9.0) * 0.5 + sin(TAU * 170.0 * t) * exp(-t * 48.0) * 0.6)
 
 
 ## Whiteboard: Filzstift auf glatter Fläche, reibender Schwamm (beide als Schleife), Kappe ab und auf.

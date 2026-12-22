@@ -155,7 +155,7 @@ func _physics_process(delta: float) -> void:
 		var rag := blob.is_ragdoll()
 		var rot := blob.ragdoll_body.torso.global_basis.get_rotation_quaternion() if rag else Quaternion.IDENTITY
 		var vel := blob.ragdoll_body.torso.linear_velocity if rag else blob.velocity
-		_blob_state.rpc(blob.global_position, vel, blob.look_yaw, blob.look_pitch, carrying, rag, rot, blob.gas.phase)
+		_blob_state.rpc(blob.global_position, vel, blob.look_yaw, blob.look_pitch, carrying, rag, rot, blob.gas.phase, blob.tipsy_state())
 	_prop_t += delta
 	_full_t += delta
 	if _prop_t >= PROP_RATE:
@@ -227,34 +227,51 @@ func _follow_props(delta: float) -> void:
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _blob_state(pos: Vector3, vel: Vector3, yaw: float, pitch: float, carrying: int, rag: bool, rot: Quaternion, gas_phase: int) -> void:
+func _blob_state(pos: Vector3, vel: Vector3, yaw: float, pitch: float, carrying: int, rag: bool, rot: Quaternion, gas_phase: int, drunk: int) -> void:
 	var b: Blob = world.blobs.get(multiplayer.get_remote_sender_id())
 	if b and not b.local:
-		b.apply_net_state(pos, vel, yaw, pitch, world.prop(carrying), rag, rot, gas_phase)
+		b.apply_net_state(pos, vel, yaw, pitch, world.prop(carrying), rag, rot, gas_phase, drunk)
 		_show_held(b)
 
 
-## Gegenstand in der rechten Hand: [id, Züge in der Flasche oder -1], nur bei Wechsel verschickt.
+## Schluckauf des eigenen Blobs: Bei allen hüpft er und ist zu hören.
+func tell_hiccup() -> void:
+	if online():
+		_hiccup.rpc()
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _hiccup() -> void:
+	var b: Blob = world.blobs.get(multiplayer.get_remote_sender_id())
+	if b and not b.local:
+		b.hiccup()
+
+
+## Gegenstand in der rechten Hand: [id, Züge bzw. Schlucke oder -1], nur bei Wechsel verschickt.
 ## Der Host legt den Stand aller Spieler dem Snapshot für später Beitretende bei.
 static func held_state(it: ItemInstance) -> Array:
 	if it == null or it.data == null or not it.data.is_small():
 		return [&"", -1]
+	if it.data is DrinkData:
+		return [it.data.id, (it.data as DrinkData).sips_left(it)]
 	return [it.data.id, (it.data as BoostData).puffs_left(it) if it.data is BoostData else -1]
 
 
 ## Gegenstück: Exemplar nur zum Anzeigen, null für die leere Hand oder eine unbekannte id.
 static func held_item(state: Array) -> ItemInstance:
+	if state[0] == PlugItem.ID:
+		return PlugItem.item()
 	var data := ItemDB.get_item(state[0]) if state[0] != &"" else null
 	if data == null:
 		return null
 	var it := ItemInstance.new(data)
 	if int(state[1]) >= 0:
-		it.extra.puffs = int(state[1])
+		it.extra["sips" if data is DrinkData else "puffs"] = int(state[1])
 	return it
 
 
 func _send_held(blob: Blob) -> void:
-	var state := held_state(blob.inventory.selected_item())
+	var state := held_state(blob.held_item())
 	if held.get(me()) == state:
 		return
 	held[me()] = state
@@ -863,6 +880,7 @@ func host_send_snapshot(id: int, spawn: Transform3D) -> void:
 		"doors": doors_dict(),
 		"inventory": world.saver.returned_inventory(id),
 		"boards": world.boards.state(),
+		"cords": world.cords.snapshot(),
 		"held": held.duplicate(),
 	}
 	_snapshot.rpc_id(id, data)
@@ -892,5 +910,6 @@ func _snapshot(data: Dictionary) -> void:
 			held[id] = data.held[id]
 	has_snapshot = true
 	world.boards.apply_state(data.get("boards"))
+	world.cords.apply_snapshot(data.get("cords"))
 	var inv: Variant = data.get("inventory", {})
 	world.on_snapshot(data.spawn, inv if inv is Dictionary else {})

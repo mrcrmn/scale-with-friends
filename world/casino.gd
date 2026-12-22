@@ -116,7 +116,7 @@ func _texts() -> Dictionary:
 		"mural_left": [tr("YOU MISS\n100 %\nOF THE JACKPOTS\nYOU DON'T FUND"), &"title", Color("d8c39a")],
 		"mural_right": [tr("OUR MOAT?\nNO CLOCK\nON THE WALL"), &"title", Color("d8c39a")],
 		"rtp": [tr("RTP 99 %. We lose money on volume."), &"title", gold],
-		"menu": [tr("COLD BREW  9 €      PIVOT PUNCH  12 €\nBURN RATE (flaming)  15 €\nRUNWAY ON THE ROCKS  sold out"), &"body", light],
+		"menu": [_menu(), &"body", light],
 		"tips": [tr("ANGEL\nROUND"), &"title", dark],
 		"atm_head": [tr("INSTANT RUNWAY"), &"title", Color("8c2036")],
 		"atm_screen": [tr("OUT OF CASH\nTry a bridge round"), &"mono", Color("8dffb8")],
@@ -134,6 +134,16 @@ func _texts() -> Dictionary:
 		"fit": [tr("The house has\nproduct-market fit"), &"title", gold],
 		"staff": [tr("STAFF\n(1)"), &"title", dark],
 	}
+
+
+## Karte über dem Tresen: was BarTab ausschenkt, mit den echten Preisen.
+static func _menu() -> String:
+	var lines: Array[String] = []
+	for id in BarTab.MENU:
+		var d := BarTab.drink(id)
+		lines.append("%s  %s" % [TranslationServer.translate(d.display_name).to_upper(), Fmt.money(d.price)])
+	lines.append(TranslationServer.translate("RUNWAY ON THE ROCKS  sold out"))
+	return "\n".join(lines)
 
 
 func _build_texts() -> void:

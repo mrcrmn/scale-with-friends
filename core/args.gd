@@ -14,7 +14,7 @@ const VALUES := {
 	"--lobby": "steam_lobby", "--screenshot": "screenshot_path", "--shot-at": "shot_at", "--time": "start_hour",
 	"--seat": "seat", "--trunk": "trunk", "--open": "open", "--perf": "perf", "--drive": "drive", "--bail": "bail",
 	"--minigame": "minigame", "--minigame-bot": "minigame_bot", "--scroll": "scroll", "--train": "train", "--turnkey": "turnkey", "--event": "event", "--hat": "hat",
-	"--music": "music",
+	"--music": "music", "--cable": "cable", "--drunk": "drunk",
 }
 
 var host := false
@@ -32,6 +32,7 @@ var starter := false         ## --starter: altes Startpaket (Rack steht, Werkzeu
 var intro := ""              ## --intro / --no-intro: Vorfahrt-Intro erzwingen bzw. abschalten (sonst nur bei neuem Spiel mit Fenster)
 var kit := false             ## --kit: Rack-Bausatz in den Händen, Werkzeug im Inventar, nach 2 s E (Aufbau prüfen)
 var gas := false          ## --gas: Lachgasflasche in der Hand, nach kurzer Zeit wird inhaliert
+var drunk := -1           ## --drunk <0–3>: Bier in der Hand und diese Rauschstufe, nach 2 s ein Schluck
 var whiteboard := ""         ## --whiteboard [draw|full|wipe|clear|tray|hold|hall]: am Board beginnen, ein Bot malt
 var board_test := false      ## --boardtest: Host und Gast malen und wischen gleichzeitig, vergleichen, laden neu (check.sh)
 var plain := false           ## --plain: ohne Oberflächenstruktur und Decals (Vergleich, Leistung messen)
@@ -66,6 +67,7 @@ var friends := false       ## --friends: Freundesliste zum Einladen sofort öffn
 var traffic := 1.0         ## --traffic <0–2> / --no-traffic: Dichte des Straßenverkehrs (1 = normal)
 var cars := ""             ## --cars [typ]: alle Fahrzeugtypen (bzw. Lackierungen eines Typs) vor der Garage aufstellen
 var music := &""           ## --music <stimmung>: Musik dieser Stimmung erzwingen (MusicDirector.MOODS), „off“ schaltet sie ab
+var cable := ""            ## --cable coil|plugged|hand|box|plug: Startpaket, dazu das Stromkabel des Racks vorführen (CableDemo)
 var minigame_bot := -1.0   ## --minigame-bot s: ein Bot mit Können s (0–1) spielt es
 var spawn := Vector4(INF, 0, 0, 0)   ## --spawn x,y,z[,yaw]: Startpunkt zum Testen (yaw in Grad)
 var window_pos := Vector2i(-1, -1)

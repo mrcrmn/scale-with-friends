@@ -41,6 +41,9 @@ var carry: CarryModel
 var gas := GasBoost.new()       ## Lachgas: Größe, Tempo und Kraft
 var _gas_item: ItemInstance    ## Flasche, aus der er gerade inhaliert
 var _gas_phase := GasBoost.Phase.OFF
+var tipsy := Tipsy.new()       ## Rausch: Schlingern, träge Lenkung, schwankendes Bild
+var _drink_item: ItemInstance  ## Glas, aus dem er gerade trinkt
+var _net_sip := false          ## Mitspieler hatte das Glas zuletzt am Mund
 var carried: Prop
 var look_yaw := 0.0
 var look_pitch := 0.0
@@ -55,6 +58,7 @@ var prompt := ""               ## Hinweistext fürs HUD
 
 var visual: BlobVisual
 var board_hand: BoardHand      ## nur beim eigenen Blob: Malen am Whiteboard
+var plug: RackCord             ## nur beim eigenen Blob: Stecker in der Hand, sonst null
 var camera: Camera3D
 var viewmodel: Viewmodel
 
@@ -128,6 +132,7 @@ func _ready() -> void:
 	visual = BlobVisual.new(color, self)
 	visual.hat = hat
 	visual.gas = gas
+	visual.tipsy = tipsy
 	add_child(visual)
 	add_to_group("blobs")
 	if local:
@@ -152,6 +157,7 @@ func _make_camera() -> void:
 	camera.current = true
 	viewmodel = Viewmodel.new(color)
 	viewmodel.gas = gas
+	viewmodel.tipsy = tipsy
 	viewmodel.body = self
 	camera.add_child(viewmodel)
 
@@ -268,6 +274,7 @@ func _pad_look(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_gas(delta)
+	_update_tipsy(delta)
 	if local:
 		_help_van(delta)
 	if vehicle:
@@ -292,11 +299,15 @@ func _physics_process(delta: float) -> void:
 	motor.speed_factor = carry.speed_factor() if carry else 1.0
 	if phone_open:
 		motor.speed_factor *= PHONE_SPEED
-	motor.speed_factor *= gas.speed()
+	motor.speed_factor *= gas.speed() * tipsy.pace()
+	if not bot:
+		wish = tipsy.walk(wish)
 	motor.jump_factor = carry.jump_factor() if carry else 1.0
 	motor.velocity = velocity
 	var jumped := motor.step(delta, wish, is_on_floor(), _sprinting, _jump_held)
 	velocity = motor.velocity
+	if plug:
+		velocity = plug.brake(velocity)
 	rotation.y = look_yaw
 	if not is_on_floor():
 		_fall_speed = maxf(_fall_speed, -velocity.y)
@@ -319,8 +330,9 @@ func _physics_process(delta: float) -> void:
 
 ## Zustand eines Mitspielers aus dem Netz.
 func apply_net_state(pos: Vector3, vel: Vector3, yaw: float, pitch: float, load_prop: Prop,
-		rag := false, rot := Quaternion.IDENTITY, gas_phase := 0) -> void:
+		rag := false, rot := Quaternion.IDENTITY, gas_phase := 0, drunk := 0) -> void:
 	gas.follow(gas_phase)
+	_follow_tipsy(drunk)
 	_net_rag = rag
 	_net_rot = rot
 	if rag and not is_ragdoll():
@@ -415,6 +427,8 @@ func hold_point() -> Vector3:
 func pick_up(p: Prop) -> bool:
 	if p == null or carried != null or not p.is_large():
 		return false
+	if plug:
+		plug.release()
 	if not inventory.hold(p.item):
 		return false
 	carried = p
@@ -433,6 +447,8 @@ func pick_up(p: Prop) -> bool:
 
 ## Loslassen. Mit throw_speed > 0 wird der Gegenstand in Blickrichtung geworfen.
 func let_go(throw_speed := 0.0) -> Prop:
+	if plug:
+		plug.release()
 	var p := carried
 	if p == null:
 		return null
@@ -646,6 +662,8 @@ func interact() -> void:
 			else:
 				p.queue_free()
 	elif focus:
+		if plug and focus is Rack:
+			return   # erst einstecken oder weglegen; sonst landet die gewählte GPU im Rack
 		interact_requested.emit(focus)
 		if focus.has_method("interact"):
 			focus.interact(self)
@@ -676,6 +694,9 @@ func _update_cutting(delta: float) -> void:
 
 ## F: Getragenes absetzen, sonst das gewählte Werkzeug vor sich fallen lassen.
 func drop() -> void:
+	if plug:
+		plug.release()
+		return
 	if carried:
 		let_go()
 		Sfx.play("drop", global_position, -8.0, 0.8)
@@ -700,9 +721,16 @@ func use() -> void:
 		if viewmodel:
 			viewmodel.poke(1.5)
 		return
+	if plug:
+		if viewmodel:
+			viewmodel.poke(1.0)
+		return
 	var it := inventory.selected_item()
 	if it and it.data is BoostData:
 		inhale(it)
+		return
+	if it and it.data is DrinkData:
+		sip(it)
 		return
 	if board_hand and board_hand.takes_use():
 		return   # LMB malt
@@ -754,15 +782,93 @@ func _update_gas(delta: float) -> void:
 			Sfx.play("deflate", global_position, -2.0)
 
 
+## Glas in der Hand: ansetzen. Der Schluck zählt, sobald er unten ist.
+func sip(it: ItemInstance) -> bool:
+	var d := it.data as DrinkData
+	if d == null or carried or vehicle or is_ragdoll() or tipsy.sipping():
+		return false
+	if d.sips_left(it) <= 0 or not tipsy.start_sip():
+		Sfx.play("ui_deny", null, -8.0)
+		return false
+	_drink_item = it
+	return true
+
+
+## Rausch weiterrechnen und zeigen, was dabei passiert. Bei Mitspielern laufen nur Schluck und Wirkung.
+func _update_tipsy(delta: float) -> void:
+	if _drink_item and tipsy.sipping() and (inventory.selected_item() != _drink_item or carried or vehicle or is_ragdoll()):
+		tipsy.cancel_sip()
+	var walking := local and vehicle == null and not is_ragdoll() and Vector2(velocity.x, velocity.z).length() > 1.0
+	for what in tipsy.step(delta, walking):
+		match what:
+			&"sip":
+				Sfx.play("gulp", global_position, -4.0)
+				if _drink_item:
+					(_drink_item.data as DrinkData).take_sip(_drink_item, tipsy)
+					inventory.changed.emit()   # Füllstand anzeigen und speichern
+			&"hiccup":
+				hiccup()
+				var w := _world()
+				if local and w and w.get("sync"):
+					w.sync.tell_hiccup()
+			&"stumble", &"blackout":
+				if vehicle == null and not is_ragdoll():
+					flop()
+	if _drink_item and not tipsy.sipping():
+		if (_drink_item.data as DrinkData).sips_left(_drink_item) <= 0:
+			inventory.remove_uid(_drink_item.uid)   # ausgetrunken: Glas weg
+			Sfx.play("glass", global_position, -8.0)
+		_drink_item = null
+
+
+## Schluckauf: hörbar für alle, der Körper hüpft und das eigene Bild ruckt mit.
+func hiccup() -> void:
+	Sfx.play("hiccup", global_position, -5.0)
+	if visual:
+		visual.hiccup()
+	if local:
+		_cam_bump.kick(Vector3(0, 1.1, 0))
+
+
+## Rausch für das Netz in einer Zahl: Stufe in den unteren zwei Bits, 4 = Glas am Mund.
+func tipsy_state() -> int:
+	return int(tipsy.stage) | (4 if tipsy.sipping() else 0)
+
+
+func _follow_tipsy(state: int) -> void:
+	tipsy.follow(state & 3)
+	var sips := state & 4 != 0
+	if sips and not _net_sip:
+		tipsy.start_sip()
+	_net_sip = sips
+
+
 func _world() -> Node:
 	return get_tree().get_first_node_in_group("world")
 
 
 func _on_inventory_changed() -> void:
 	if viewmodel:
-		viewmodel.show_item(inventory.selected_item())
+		viewmodel.show_item(held_item())
 	if visual:
-		visual.hold_item(inventory.selected_item())
+		visual.hold_item(held_item())
+
+
+## Was in der rechten Hand zu sehen ist: der Stecker eines Rack-Kabels geht vor.
+func held_item() -> ItemInstance:
+	if not local:
+		return visual.held() if visual else null
+	return PlugItem.item() if plug else inventory.selected_item()
+
+
+## Stecker in die Hand nehmen (null = loslassen). Entschieden hat das schon RackCords.
+func hold_plug(cord: RackCord) -> void:
+	if plug == cord:
+		return
+	plug = cord
+	_on_inventory_changed()
+	if viewmodel:
+		viewmodel.poke(0.6)
 
 
 # ---------------------------------------------------------------------------
@@ -823,10 +929,15 @@ func _first_person_transform(delta: float) -> Transform3D:
 	var bump := _cam_bump.step(delta)
 	var sway := carry.sway() if carry else 0.0
 	var strafe := (Basis(Vector3.UP, look_yaw).inverse() * velocity).x
-	var roll := -strafe * 0.006 + sin(Time.get_ticks_msec() * 0.0021) * 0.035 * sway
+	var roll := -strafe * 0.006 + sin(Time.get_ticks_msec() * 0.0021) * 0.035 * sway + _drunk_roll()
 	var yaw_basis := Basis(Vector3.UP, look_yaw)
 	var basis := yaw_basis * Basis(Vector3.RIGHT, look_pitch + bump.y * 0.08) * Basis(Vector3.FORWARD, roll)
 	return Transform3D(basis, origin + Vector3.UP * (EYE_HEIGHT + gas.level * GAS_EYE + bump.y * 0.25 - sway * 0.05) + yaw_basis * Vector3(bob.x, bob.y, 0))
+
+
+## Kamerarollen im Rausch (rad), regelbar über „Drunk camera“.
+func _drunk_roll() -> float:
+	return tipsy.roll() * FxSettings.amount(&"sway") if not tipsy.sober() else 0.0
 
 
 ## Spiegelansicht: Kamera schräg vor dem Blob, Blick auf Gesicht und Hut.
@@ -880,6 +991,8 @@ func set_vehicle(k: Van, s: int) -> void:
 	if k:
 		if carried:
 			let_go()
+		if plug:
+			plug.release()
 		if is_ragdoll():
 			_end_ragdoll(global_position)
 		if old != k:
@@ -1045,6 +1158,7 @@ func _seated_camera(delta: float) -> void:
 		camera.global_transform = _van_cam.outside(delta, sx, vehicle.SEATS[seat].x, yaw, pitch)
 	else:
 		camera.global_transform = _van_cam.cockpit(delta, sx, SEAT_EYE, yaw, pitch)
+	camera.rotate_object_local(Vector3.FORWARD, _drunk_roll())
 	_seat_fov = lerpf(_seat_fov, FOV + _van_cam.wide(), 1.0 - exp(-delta * 4.0))
 	camera.fov = _seat_fov
 	if near > 0.0:

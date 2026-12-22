@@ -17,10 +17,18 @@ class FakeSync extends Node:
 		built.append(rack_i)
 
 
+class FakeCords extends Node:
+	var built := []
+
+	func host_rack_built(rack_i: int) -> void:
+		built.append(rack_i)
+
+
 class FakeWorld extends Node:
 	var racks: Array[Rack] = []
 	var props := {}
 	var sync := FakeSync.new()
+	var cords := FakeCords.new()
 	var claimed := []
 
 	func rack_at(i: int) -> Rack:
@@ -54,6 +62,7 @@ var work: RackWork
 func before_each() -> void:
 	world = add_child_autofree(FakeWorld.new())
 	world.add_child(world.sync)
+	world.add_child(world.cords)
 	rack = Rack.new()
 	world.add_child(rack)
 	world.racks.append(rack)
@@ -136,4 +145,5 @@ func test_bausatz_baut_das_rack_einmal_auf() -> void:
 	work.host_build_rack(0, 30)
 	assert_true(rack.built)
 	assert_eq([world.claimed, world.sync.built], [[30], [0]])
+	assert_eq(world.cords.built, [0], "das neue Rack bekommt sein Stromkabel")
 	assert_false(world.props.has(30))

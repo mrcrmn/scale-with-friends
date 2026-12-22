@@ -6,7 +6,7 @@ class_name ItemVisual
 
 const FILE := "items.glb"
 ## Weitere Dateien mit Gegenständen; ein Modell heißt überall wie die id seines Gegenstands
-const FILES: Array[String] = [FILE, "gpus.glb", "servers.glb", "cooling.glb", "tools.glb", "boost.glb", "whiteboard.glb"]
+const FILES: Array[String] = [FILE, "gpus.glb", "servers.glb", "cooling.glb", "tools.glb", "boost.glb", "whiteboard.glb", "power.glb", "drinks.glb"]
 ## Höhe der Schrift auf Kartons in m (kleiner, wenn der Name sonst nicht passt)
 const NAME_HEIGHT := 0.05
 ## Drehung des Manometerzeigers von voll auf leer (rad)
@@ -44,8 +44,14 @@ static func tint(model: Node3D, color: Color) -> void:
 		ModelLib.paint(mi, swap)
 
 
-## Füllstand am Manometer (Unterteil „Needle…“; die Neigung um x gehört zum Modell und bleibt), z. B. an der Lachgasflasche.
+## Füllstand am Manometer (Unterteil „Needle…“; die Neigung um x gehört zum Modell und bleibt), z. B. an der Lachgasflasche,
+## oder im Glas (Unterteile „Fill…<n>“ für n Schlucke, höchstens eines ist zu sehen).
 static func show_fill(visual: Node3D, item: ItemInstance) -> void:
+	if item and item.data is DrinkData:
+		var left := (item.data as DrinkData).sips_left(item)
+		for part: Node3D in visual.find_children("Fill*", "Node3D", true, false):
+			part.visible = String(part.name).ends_with(str(left))
+		return
 	if item == null or not (item.data is BoostData):
 		return
 	var needle := visual.find_child("Needle*", true, false) as Node3D

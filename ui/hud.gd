@@ -7,6 +7,7 @@ const SLOT := 60.0
 const GAP := 8.0
 const ICON := 34.0
 const TOAST_TIME := 4.0
+const DRUNK_NAMES: Array[String] = ["Sober", "Buzzed", "Tipsy", "Wasted"]   ## je Tipsy.Stage
 
 var blob: Blob
 var world: Node
@@ -124,6 +125,7 @@ func _draw_hud() -> void:
 		_draw_hotbar(c, font, size)
 		_draw_status(c, font, size)
 		_draw_gas(c, font, size)
+		_draw_tipsy(c, font, size)
 	if driving and not on_map and blob.vehicle.has_method("km_h"):
 		_draw_speedo(c, font, size)
 
@@ -196,7 +198,9 @@ func _draw_hotbar(c: Control, font: Font, size: Vector2) -> void:
 				c.draw_style_box(UiKit.box(it.data.color, 10, 2, UiKit.INK, 0, 0), Rect2(r.position + Vector2(12, 10), Vector2(SLOT - 24, SLOT - 30)))
 				c.draw_string(font, r.position + Vector2(0, SLOT - 6), _short(it.data.display_name), HORIZONTAL_ALIGNMENT_CENTER, SLOT, 11, UiKit.INK)
 		if it and it.data is BoostData:
-			_draw_puffs(c, r, it)
+			_draw_dots(c, r, (it.data as BoostData).puffs, (it.data as BoostData).puffs_left(it), UiKit.MINT)
+		elif it and it.data is DrinkData:
+			_draw_dots(c, r, (it.data as DrinkData).sips, (it.data as DrinkData).sips_left(it), UiKit.BUTTER)
 		c.draw_string(mono, r.position + Vector2(7, 16), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.SOFT)
 	# Name des gewählten Gegenstands über der Leiste
 	var sel_it := inv.selected_item()
@@ -204,6 +208,8 @@ func _draw_hotbar(c: Control, font: Font, size: Vector2) -> void:
 		var label := tr(sel_it.data.display_name)
 		if sel_it.data is BoostData and blob.carried == null and blob.gas.can_start():
 			label += " · " + tr("LMB: Inhale")
+		elif sel_it.data is DrinkData and blob.carried == null and blob.vehicle == null:
+			label += " · " + tr("LMB: Drink")
 		_pill(c, font, Vector2(size.x * 0.5, y0 - 30), label, 16, Color(UiKit.PAPER, 0.95))
 	# Rucksack rechts neben der Leiste
 	var bp := inv.backpack_weight()
@@ -227,14 +233,12 @@ func _draw_status(c: Control, font: Font, size: Vector2) -> void:
 	c.draw_style_box(UiTheme.box(col, 4, 0), Rect2(bar.position, Vector2(bar.size.x * clampf(ratio, 0.03, 1.0), 8)))
 
 
-## Züge, die noch in der Flasche sind, als kleine Punkte am unteren Rand des Platzes.
-func _draw_puffs(c: Control, r: Rect2, it: ItemInstance) -> void:
-	var d := it.data as BoostData
-	var left := d.puffs_left(it)
-	for i in d.puffs:
-		var at := Vector2(r.get_center().x + (i - (d.puffs - 1) * 0.5) * 11.0, r.end.y - 8.0)
+## Züge in der Flasche oder Schlucke im Glas als kleine Punkte am unteren Rand des Platzes.
+func _draw_dots(c: Control, r: Rect2, total: int, left: int, col: Color) -> void:
+	for i in total:
+		var at := Vector2(r.get_center().x + (i - (total - 1) * 0.5) * 11.0, r.end.y - 8.0)
 		c.draw_circle(at, 4.5, UiKit.INK)
-		c.draw_circle(at, 3.0, UiKit.MINT if i < left else UiKit.PAPER)
+		c.draw_circle(at, 3.0, col if i < left else UiKit.PAPER)
 
 
 ## Lachgas wirkt: Icon und Balken mit der Restzeit rechts neben der Hotbar, blinkt kurz vor Schluss.
@@ -259,6 +263,26 @@ func _draw_gas(c: Control, font: Font, size: Vector2) -> void:
 	var bar := Rect2(x0, r.position.y + 35.0, 126.0, 10.0)
 	c.draw_style_box(UiKit.box(Color(UiKit.INK, 0.15), 5, 0, UiKit.INK, 0, 0), bar)
 	c.draw_style_box(UiKit.box(UiKit.ALARM if gas.ending() else UiKit.MINT, 5, 0, UiKit.INK, 0, 0), Rect2(bar.position, Vector2(maxf(bar.size.x * share, 10.0), bar.size.y)))
+
+
+## Rausch: Stufe und Pegel rechts neben der Hotbar, bei Lachgas eine Zeile höher.
+func _draw_tipsy(c: Control, font: Font, size: Vector2) -> void:
+	var t := blob.tipsy
+	if t.level < 0.03 and t.stage == Tipsy.Stage.SOBER:
+		return
+	var n := blob.inventory.hotbar.size()
+	var r := Rect2(size.x * 0.5 + (n * SLOT + (n - 1) * GAP) * 0.5 + 18.0, size.y - SLOT - 24.0, 190.0, SLOT)
+	for above: bool in [blob.inventory.backpack_weight() > 0.0, blob.gas.active() or blob.gas.inhaling()]:
+		if above:
+			r.position.y -= SLOT + 10.0
+	c.draw_style_box(UiKit.box(Color(UiKit.PAPER, 0.95), 14, 2, UiKit.INK, 4, 0), r)
+	c.draw_texture_rect(UiKit.icon_tex("beer", int(ICON)), Rect2(r.position + Vector2(9, 13), Vector2(ICON, ICON)), false)
+	var x0 := r.position.x + 52.0
+	c.draw_string(font, Vector2(x0, r.position.y + 25.0), tr(DRUNK_NAMES[t.stage]), HORIZONTAL_ALIGNMENT_LEFT, 132, 12, UiKit.INK)
+	var bar := Rect2(x0, r.position.y + 35.0, 126.0, 10.0)
+	c.draw_style_box(UiKit.box(Color(UiKit.INK, 0.15), 5, 0, UiKit.INK, 0, 0), bar)
+	var col := UiKit.ALARM if t.stage == Tipsy.Stage.WASTED else UiKit.BUTTER
+	c.draw_style_box(UiKit.box(col, 5, 0, UiKit.INK, 0, 0), Rect2(bar.position, Vector2(maxf(bar.size.x * clampf(t.level, 0.0, 1.0), 10.0), bar.size.y)))
 
 
 func _draw_speedo(c: Control, font: Font, size: Vector2) -> void:

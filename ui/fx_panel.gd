@@ -11,6 +11,7 @@ const ROWS := [
 	[&"particles", "Particles", ""],
 	[&"shake", "Camera shake", ""],
 	[&"flash", "Flashes and speed lines", ""],
+	[&"sway", "Drunk camera", ""],
 ]
 
 var world: Node          ## null im Hauptmenü
@@ -125,7 +126,7 @@ func _build() -> void:
 	calm.pressed.connect(_preset.bind(FxSettings.CALM))
 	foot.add_child(calm)
 	var full := UiKit.button(tr("Everything on max"), &"secondary")
-	full.pressed.connect(_preset.bind({&"particles": 1.0, &"shake": 1.0, &"flash": 1.0}))
+	full.pressed.connect(_preset.bind({&"particles": 1.0, &"shake": 1.0, &"flash": 1.0, &"sway": 1.0}))
 	foot.add_child(full)
 	var gap := UiKit.hspace()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL

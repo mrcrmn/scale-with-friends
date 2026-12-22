@@ -52,6 +52,8 @@ func world_ready() -> void:
 		_after(1.5, _train)
 	if Args.turnkey != "" and Net.is_host():
 		_turnkey(Args.turnkey)
+	if Args.cable != "":
+		world.add_child(CableDemo.new(world, Args.cable))
 	if Args.pause:
 		_after(0.9, world.open_pause)
 	if Args.friends:
@@ -71,6 +73,8 @@ func blob_ready(xf: Transform3D) -> void:
 		_after(1.0, _carry_rack_kit)
 	if Args.gas:
 		_after(0.5, _inhale)
+	if Args.drunk >= 0:
+		_after(0.5, _drink)
 	if Args.minigame != &"":
 		_after(0.8, func() -> void:
 			_give([&"akkuschrauber", &"antistatik_armband"])
@@ -130,17 +134,34 @@ func _inhale() -> void:
 			(world.blobs[99] as Blob).gas.start())
 
 
+## --drunk: Bier in die Hand, Rausch auf diese Stufe und nach zwei Sekunden ein Schluck; der Testblob macht mit.
+func _drink() -> void:
+	var blob: Blob = world.local_blob
+	var glass: ItemInstance = world.make_item(&"beer")
+	blob.inventory.add(glass)
+	blob.inventory.select(blob.inventory.hotbar.find(glass))
+	blob.tipsy.set_stage(Args.drunk)
+	var dummy: Blob = world.blobs.get(99)
+	if dummy:
+		dummy.visual.hold_item(glass)
+		dummy.tipsy.follow(Args.drunk)
+	_after(2.0, func() -> void:
+		blob.sip(glass)
+		if dummy:
+			dummy.tipsy.start_sip())
+
+
 ## --dummy: Testblob, der den Spieler anschaut, damit man Gesicht und Wackeln sieht.
 func _add_dummy(xf: Transform3D) -> void:
 	var blob: Blob = world.local_blob
-	var d: Blob = world.spawn_blob(99, false, Transform3D(Basis(Vector3.UP, PI), xf.origin + Vector3(0.6, 0, -3.4 if Args.gas else -1.7)))
+	var d: Blob = world.spawn_blob(99, false, Transform3D(Basis(Vector3.UP, PI), xf.origin + Vector3(0.6, 0, -3.4 if Args.gas else (-2.4 if Args.drunk >= 0 else -1.7))))
 	d.visual.set_name_tag("Dummy")
 	d.set_meta("dummy", true)
 	if Args.hat != "":
 		d.set_look(Palette.blob(2), StringName(Args.hat))
 	blob.look_pitch = -0.25
 	# Nach kurzer Zeit einen Server in die Hände legen: zeigt Tragepose und Durchhängen
-	if Net.is_host() and not Args.gas:
+	if Net.is_host() and not Args.gas and Args.drunk < 0:
 		_after(1.0, func() -> void:
 			blob.pick_up(world.spawn_prop(world.make_item(&"server_racklord_2u"), Transform3D(Basis(), blob.hold_point()))))
 

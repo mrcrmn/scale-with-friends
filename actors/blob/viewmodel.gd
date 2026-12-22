@@ -17,6 +17,9 @@ const SWAP := 9.0                              ## so schnell schließen sich die
 ## Lachgas-Maske in Kamerakoordinaten: Weg von unten bis vors Gesicht
 const MASK_REST := Vector3(-0.2, -0.42, -0.4)
 const MASK_FACE := Vector3(0.0, -0.17, -0.26)
+## Hand mit dem Glas am Mund, und so weit kippt es zum Gesicht (rad)
+const SIP_AT := Vector3(0.075, -0.18, -0.31)
+const SIP_TILT := 0.72
 
 var color := Color.WHITE
 var bob_amount := 0.0      ## 0..1.5 aus der Laufgeschwindigkeit
@@ -24,6 +27,7 @@ var carry_pose := 0.0      ## 0..1
 var carry_strain := 0.0    ## zittern bei schwerer Last
 var grounded := true
 var gas: GasBoost          ## Lachgas: Maske vors Gesicht, dicke Hände
+var tipsy: Tipsy           ## Glas ansetzen
 ## Malhand (BoardHand): 1 = rechte Hand steht bei work_pose am Board, der Arm streckt sich dahin
 var work := 0.0
 var work_pose := Transform3D()
@@ -156,7 +160,7 @@ func _process(delta: float) -> void:
 	var poke := _poke.step(delta) * 0.04
 	if carry_pose < 1.0 or _load == null:
 		_pose_hand(0, REST, 0.0, Vector3(0, -0.04, 0) - bob + drift, size)
-		_pose_hand(1, HOLD[_grip.style] if _grip else REST, _grasp, bob + drift + poke, size)
+		_pose_hand(1, _sip_hold(HOLD[_grip.style]) if _grip else REST, _grasp, bob + drift + poke, size)
 	if carry_pose > 0.0 and _load:
 		_hold_load(delta)
 	elif _load_grip:
@@ -164,6 +168,15 @@ func _process(delta: float) -> void:
 	_hold_mask(gas.mask_pose() if gas else 0.0)
 	if work > 0.0:
 		_put(1, (_arms[1].transform * _arms[1].hand).interpolate_with(work_pose, work))
+
+
+## Handhaltung beim Trinken: Das Glas kommt vor den Mund und kippt zum Gesicht.
+func _sip_hold(hold: Array) -> Array:
+	var sip := tipsy.sip_pose() if tipsy else 0.0
+	if sip <= 0.0:
+		return hold
+	var turned := Basis(Vector3.RIGHT, SIP_TILT * sip) * Basis.from_euler((hold[1] as Vector3) * (PI / 180.0))
+	return [(hold[0] as Vector3).lerp(SIP_AT, sip), turned.get_euler() * (180.0 / PI)]
 
 
 ## Hand frei vor der Kamera: leer oder um den Gegenstand geschlossen (grasp 0..1).

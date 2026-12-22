@@ -31,6 +31,14 @@ func test_fuellstand_der_flasche_kommt_mit() -> void:
 	assert_eq((bottle.data as BoostData).puffs_left(sync.held_item(state)), 1)
 
 
+func test_schlucke_im_glas_kommen_mit() -> void:
+	var beer := _item(&"beer")
+	beer.extra.sips = 2
+	var state: Array = sync.held_state(beer)
+	assert_eq(state, [&"beer", 2])
+	assert_eq((beer.data as DrinkData).sips_left(sync.held_item(state)), 2)
+
+
 func test_leere_hand_und_unbekannte_id() -> void:
 	assert_eq(sync.held_state(null), [&"", -1])
 	assert_null(sync.held_item([&"", -1]))

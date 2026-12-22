@@ -476,6 +476,8 @@ func _read_input(dt: float) -> void:
 		hb = Input.get_action_strength("car_handbrake")
 		if Input.is_action_just_pressed("car_horn"):
 			honk()
+		# Wer getrunken hat, dessen Einschlag kommt spät an, und der Van zieht zur Seite
+		s = local_driver.tipsy.steer(dt, s)
 	steering.step(dt, s, speed)
 	handbrake = hb
 

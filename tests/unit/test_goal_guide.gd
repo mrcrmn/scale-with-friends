@@ -151,3 +151,28 @@ func test_weite_wege_empfehlen_den_van() -> void:
 	assert_eq(near.hint, before, "Wer schon fährt, braucht den Hinweis nicht")
 	GoalGuide.add_travel(near, 200.0, false)
 	assert_string_contains(near.hint, "van")
+
+
+func test_aufgebautes_rack_will_eingesteckt_werden() -> void:
+	var w := {"rack_built": true, "rack_plugged": false}
+	assert_eq(GoalGuide.plan(_step(2), w).target, GoalGuide.PLUG)
+	w.holding_plug = true
+	assert_eq(GoalGuide.plan(_step(2), w).target, GoalGuide.SOCKET)
+	w.holding_plug = false
+	w.rack_plugged = true
+	assert_eq(GoalGuide.plan(_step(2), w).target, GoalGuide.LAPTOP)
+
+
+func test_werkzeug_und_getragener_server_gehen_vor_dem_stecker() -> void:
+	assert_eq(GoalGuide.plan(_step(1), {"rack_plugged": false, "loose": {"tool": 1}}).target, GoalGuide.TOOL)
+	assert_eq(GoalGuide.plan(_step(1), {"rack_plugged": false, "carrying_server": true}).target, GoalGuide.RACK)
+	assert_ne(GoalGuide.plan(_step(1), {"rack_built": false, "rack_plugged": false}).target, GoalGuide.PLUG,
+			"ohne Rack gibt es keinen Stecker")
+
+
+func test_dunkles_rack_mit_servern_ist_spaeter_dringend() -> void:
+	var g := GoalGuide.plan(_step(8, &"bank"), {"dark_rack": true, "rack_servers": 2})
+	assert_eq(g.target, GoalGuide.PLUG)
+	assert_true(g.urgent)
+	assert_eq(GoalGuide.plan(_step(8, &"bank"), {"rack_plugged": false}).target, GoalGuide.LAPTOP,
+			"ein leeres Rack drängt nicht")

@@ -89,6 +89,11 @@ func facts(snap: Dictionary) -> Dictionary:
 		var key := _loose_key(p)
 		if key != &"":
 			w.loose[key] += 1
+	var cords: RackCords = world.get("cords")
+	if cords:
+		w.holding_plug = b != null and b.plug != null
+		w.dark_rack = _dark(cords).any(func(c: RackCord) -> bool: return not c.rack.model.devices.is_empty())
+		w.rack_plugged = not _dark(cords).any(func(c: RackCord) -> bool: return c.rack == rack)
 	w.arrived = _arrived(snap)
 	w.cutter_eta = _tool_eta(snap, &"cutter")
 	w.drill_eta = _tool_eta(snap, &"screwdriver")
@@ -151,6 +156,11 @@ func _resolve(target: StringName) -> Vector3:
 			return _site_point(_arrived(Game.snapshot()).get("site", &"garage"))
 		GoalGuide.PICKUP:
 			return _site_point(&"shop")
+		GoalGuide.PLUG:
+			return _nearest(_plugs())
+		GoalGuide.SOCKET:
+			var b: Blob = world.local_blob
+			return _nearest(world.cords.free_strips(b.plug)) if b and b.plug else Vector3.INF
 		GoalGuide.HALL_RACK:
 			return _nearest(_free_hall_racks().map(_above))
 		GoalGuide.SERVER, GoalGuide.GPU, GoalGuide.SERVER_CRATE, GoalGuide.GPU_CRATE, GoalGuide.CUTTER, \
@@ -159,6 +169,19 @@ func _resolve(target: StringName) -> Vector3:
 				.map(func(p: Prop) -> Vector3: return p.global_position))
 			return at + Vector3.UP * 0.55 if at != Vector3.INF else Vector3.INF
 	return Vector3.INF
+
+
+## Kabel, deren Stecker lose herumliegt, während ihr Rack steht und benutzt werden kann
+static func _dark(cords: RackCords) -> Array:
+	return cords.cords.filter(func(c: RackCord) -> bool:
+		return c.rack.built and c.rack.available() and c.state.mode == CordState.LOOSE)
+
+
+## Wo diese Stecker liegen; Racks mit Servern gehen vor
+func _plugs() -> Array:
+	var dark := _dark(world.cords)
+	var full := dark.filter(func(c: RackCord) -> bool: return not c.rack.model.devices.is_empty())
+	return (dark if full.is_empty() else full).map(func(c: RackCord) -> Vector3: return c.plug_position() + Vector3.UP * 0.45)
 
 
 ## Markierung über einem Rack

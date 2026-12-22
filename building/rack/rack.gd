@@ -190,6 +190,8 @@ func interaction_prompt(blob: Node) -> String:
 		return _build_prompt(blob)
 	if not available():
 		return tr("Not rented yet")
+	if blob.get("plug") != null:
+		return tr("Plug it into a power strip")
 	var aim: Vector3 = blob.get("focus_point") if blob.get("focus_point") != null else Vector3.INF
 	var hw := _carried_server(blob)
 	if hw:
