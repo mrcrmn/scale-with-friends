@@ -2,10 +2,10 @@ extends RefCounted
 ## Karte „Sell power“ der App Power: was gerade an die Stadt geht, Preis über den Tag, Leitung, Liefervertrag und
 ## die Bitten des Bürgermeisters. Zahlen und Texte rechnet TownPowerView.
 
-const PriceBars := preload("res://ui/garagos/cards/price_bars.gd")
+const DayChart := preload("res://ui/kit/day_chart.gd")
 
 
-static func data(snap: Dictionary) -> Dictionary:
+static func data(_os: Control, snap: Dictionary) -> Dictionary:
 	return TownPowerView.card(snap)
 
 
@@ -13,32 +13,41 @@ static func build(os: Control, d: Dictionary) -> Control:
 	if not bool(d.active):
 		return OsUi.section("money", Fmt.t("Sell power"), null, [
 			UiKit.para(Fmt.t("Make more power than you use and the town will buy the rest. The mayor has already cleaned the socket."), 15)])
-	return UiKit.vbox(16, [
-		_party() if d.party else null,
-		_plea(os, d.plea) if not (d.plea as Dictionary).is_empty() else null,
-		OsUi.section("money", Fmt.t("Sell power"), UiKit.tag(d.stage_text, &"ok", "users"), [
-			OsUi.grid(3, 10, [
-				OsUi.figure(Fmt.t("To the town"), d.sold_text), OsUi.figure(Fmt.t("Price now"), d.price_text),
-				OsUi.figure(Fmt.t("Income"), d.income_text, 20, UiKit.MINT_BG)]),
-			UiKit.tag(d.hint, &"warn", "status-info") if String(d.hint) != "" else null,
-			UiKit.tag(d.promise, &"lilac", "clock") if String(d.promise) != "" else null,
-			UiKit.hbox(18, [
-				UiKit.expand(UiKit.vbox(8, [UiKit.caps(Fmt.t("What the town pays today")), _bars(d)])),
-				UiKit.expand(UiKit.vbox(8, [
-					UiKit.spread([UiKit.caps(Fmt.t("The town runs on you"))], [UiKit.mono(d.share_text, 15)]),
-					UiKit.bar(d.share, UiKit.BUTTER, 16, d.marks),
-					UiKit.spread([UiKit.caps(Fmt.t("Trust"))], [UiKit.label(d.trust_text, 14, UiKit.INK, &"bold")]),
-					UiKit.bar(d.trust, UiKit.traffic(d.trust, 0.6, 0.3), 12),
-					UiKit.para(d.trust_hint, 13)]))]),
-			UiKit.rule(),
-			UiKit.hbox(18, [_line(os, d.line), _contract(os, d)])])])
+	return OsUi.section("money", Fmt.t("Sell power"), UiKit.tag(d.stage_text, &"ok", "users"), [
+		OsUi.grid(3, 10, [
+			OsUi.figure(Fmt.t("To the town"), d.sold_text), OsUi.figure(Fmt.t("Price now"), d.price_text),
+			OsUi.figure(Fmt.t("Income"), d.income_text, 20, UiKit.MINT_BG)]),
+		UiKit.callout("status-info", "", d.hint, &"warn") if String(d.hint) != "" else null,
+		UiKit.callout("clock", "", d.promise, &"lilac") if String(d.promise) != "" else null,
+		UiKit.hbox(18, [
+			UiKit.expand(UiKit.vbox(8, [UiKit.caps(Fmt.t("What the town pays today")), _day(d)])),
+			UiKit.expand(UiKit.vbox(8, [
+				UiKit.spread([UiKit.caps(Fmt.t("The town runs on you"))], [UiKit.mono(d.share_text, 15)]),
+				UiKit.bar(d.share, UiKit.BUTTER, 16, d.marks),
+				UiKit.spread([UiKit.caps(Fmt.t("Trust"))], [UiKit.label(d.trust_text, 14, UiKit.INK, &"bold")]),
+				UiKit.bar(d.trust, UiKit.traffic(d.trust, 0.6, 0.3), 12),
+				UiKit.para(d.trust_hint, 13)]))]),
+		UiKit.rule(),
+		UiKit.hbox(18, [_line(os, d.line), _contract(os, d)])])
 
 
-static func _bars(d: Dictionary) -> Control:
-	var b := PriceBars.new()
-	b.values = d.prices
-	b.hour = d.hour
-	return b
+## Was nicht warten kann, steht ganz oben in der App: der Bürgermeister am Telefon oder am Rathaus.
+static func banner(os: Control, d: Dictionary) -> Control:
+	if not bool(d.active):
+		return null
+	if not (d.plea as Dictionary).is_empty():
+		return _plea(os, d.plea)
+	return _party() if d.party else null
+
+
+static func _day(d: Dictionary) -> Control:
+	var c := DayChart.new()
+	c.line = d.prices
+	c.line_color = UiKit.MINT
+	c.high = maxf(float((d.prices as Array).max()), 0.05) * 1.15
+	c.now = d.minute
+	c.custom_minimum_size.y = 110
+	return c
 
 
 static func _party() -> Control:

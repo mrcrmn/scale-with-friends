@@ -3,7 +3,8 @@ extends RefCounted
 ## am Umspannwerk und die eigenen Stromquellen. Texte und Zahlen rechnet PowerView.
 
 const DayChart := preload("res://ui/kit/day_chart.gd")
-## Karten der späteren Strom-Etappen. Jede Datei hat wie eine App data(os, snap) und build(os, d);
+## Karten der späteren Strom-Etappen. Jede Datei hat wie eine App data(os, snap) und build(os, d),
+## dazu banner(os, d) für Dringendes ganz oben (oder null);
 ## fehlt sie, bleibt der Platz leer.
 const CARDS: Array[String] = ["res://ui/garagos/apps/power_sale.gd"]
 const RIGHT := 400
@@ -24,10 +25,12 @@ static func cards() -> Array:
 static func build(os: Control, d: Dictionary) -> Control:
 	var s: Dictionary = d.status
 	var extra: Array = []
+	var urgent: Array = []       # was eine Karte ganz oben zeigen will
 	var scripts := cards()
 	for i in scripts.size():
 		extra.append((scripts[i] as GDScript).call("build", os, d.cards[i]))
-	return UiKit.vbox(18, [
+		urgent.append((scripts[i] as GDScript).call("banner", os, d.cards[i]))
+	return UiKit.vbox(18, urgent + [
 		UiKit.callout(UiKit.level_icon(s.level), s.title, s.body, UiKit.level_tone(s.level) if s.level != &"ok" else &"ok"),
 		UiKit.hbox(18, [
 			OsUi.column(0, 18, [_grid(d), _price(d), _sources(d)] + extra),

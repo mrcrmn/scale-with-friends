@@ -3,6 +3,7 @@ extends Control
 ## Smartphone: schlanke Ansicht auf Bank, Lieferungen, Status, Nachrichten und Karte.
 ## Wer mehr will (Shop, Preise, Team), muss an den Laptop. Bedient wird mit der Maus.
 
+const PowerSale := preload("res://ui/garagos/apps/power_sale.gd")
 const SIZE := Vector2i(390, 844)
 const REFRESH_S := 1.0
 const MAX_TX := 8
@@ -175,6 +176,7 @@ func _data(snap: Dictionary) -> Dictionary:
 			var talk: Dictionary = Game.feed.conversation(thread, st) if Game.feed else {"role": "", "messages": []}
 			var offer: Dictionary = st.get("offer", {})
 			talk.offer = not offer.is_empty() and String(offer.get("investor", "")) == thread
+			talk.plea = TownPowerView.plea(snap.get("town_power", {})) if thread == TownNews.MAYOR else {}
 			return talk
 	var unread := {}
 	for a: Array in APPS:
@@ -373,6 +375,9 @@ func _build_thread(d: Dictionary) -> void:
 		bubble.size_flags_horizontal = Control.SIZE_SHRINK_END if m.mine else Control.SIZE_SHRINK_BEGIN
 		bubble.add_child(UiKit.vbox(4, [text, OsUi.right(UiKit.label(m.time_text, 11, UiKit.SOFT))]))
 		_show([bubble])
+	if not (d.plea as Dictionary).is_empty():      # die Bitte des Bürgermeisters wartet nicht, bis man am Laptop sitzt
+		_show([UiKit.flow(6, (d.plea.tags as Array).map(func(t: Array) -> Control: return UiKit.tag(t[0], t[1], t[2]))),
+			PowerSale.answers(d.plea, func(c: Dictionary) -> void: Game.command(c), 40)])
 	if bool(d.offer):
 		_show([UiKit.callout("seed-offer", Fmt.t("Term sheet attached"),
 			Fmt.t("Too big for a phone screen. Open it on the laptop to read and sign."), &"lilac")])

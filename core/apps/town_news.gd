@@ -5,7 +5,7 @@ extends EventNews
 
 const MAYOR := "Mayor Butterworth"
 ## In welcher App die geschäftlichen Meldungen stehen
-const APP := PhoneFeed.SITES
+const APP := PhoneFeed.POWER
 
 ## Je Stufe beim Anstieg: [Schlagzeile, Text, Doris, Bürgermeister]; %s = Firma
 const STAGE_UP := [

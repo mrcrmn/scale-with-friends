@@ -28,7 +28,7 @@ static func card(snap: Dictionary) -> Dictionary:
 		"share": clampf(share, 0.0, 1.0), "share_text": Fmt.percent(share), "stage_text": _t(STAGES[stage]), "marks": s.stage_at,
 		"trust": float(s.trust), "trust_text": trust_text(float(s.trust)),
 		"trust_hint": _t("A town that trusts you pays a little more and digs faster."),
-		"prices": s.prices, "hour": float(st.get("hour", 0.0)),
+		"prices": s.prices, "minute": snappedf(float(st.get("hour", 0.0)), 0.25),
 		"hint": _hint(s), "line": _line(s.line, float(st.get("available", 0.0))),
 		"contract": _contract(s), "offers": _offers(s), "plea": plea(s), "promise": _promise(s),
 		"party": bool(s.can_switch),
