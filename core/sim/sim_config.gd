@@ -75,6 +75,7 @@ static func from_site(site: SiteData, seed := 1, tech_path := TECH, extra: Array
 		"catalog": catalog, "hardware": hardware, "models": models, "candidates": candidates,
 		"rivals": rivals(), "sites": sites, "benchmarks": benchmarks(),
 		"weather": weather(), "valley": valley(load(VALLEY) as ValleyGridData),
+		"power_market": PowerMarketData.config(),
 	}
 
 

@@ -3,7 +3,7 @@ extends SceneTree
 ## Godot --headless --path . -s tools/measure_balance.gd -- --style normal --seeds 1-4 --hours 400
 ## Weitere Schalter: --log (Ablauf des ersten Laufs), --curve <h> (Stand alle h Stunden), --miner, --no-racks,
 ## --waste <€> (früh verpulvertes Geld), --drag <faktor> (alles dauert länger), --minors-from <h>,
-## --json <pfad> (Kennzahlen als JSON-Zeilen).
+## --json <pfad> (Kennzahlen als JSON-Zeilen), --sell <h>:<kW>,… (ab dann so viel Überschuss an die Stadt, z. B. 110:200,350:2500).
 
 const Bot := preload("res://tests/unit/sim/campaign_bot.gd")
 
@@ -42,7 +42,20 @@ func run_one(style: StringName, s: int, hours: float, a: Dictionary) -> Bot:
 	bot.waste_after = StringName(a.get("waste-after", ""))
 	bot.drag = float(a.get("drag", "1"))
 	bot.minors_from = float(a.get("minors-from", "0"))
+	for part: String in String(a.get("sell", "")).split(",", false):
+		var kw := float(part.get_slice(":", 1))
+		bot.later(float(part.get_slice(":", 0)), "%.0f kW für die Stadt" % kw, func() -> void:
+			PowerSales.force_surplus(bot.sim, kw)
+			var m := bot.sim.power_market          # dazu der größte Vertrag, der sicher zu halten ist
+			var safe := m.contract_sizes.filter(func(size: float) -> bool: return size <= kw * 0.8)
+			if not safe.is_empty():
+				m.cancel_contract()
+				m.sign_contract(safe.back(), bot.sim.time_h))
 	bot.run(hours)
+	if a.has("sell"):
+		var m := bot.sim.power_market
+		print("        Strom: %.0f kW für %.0f €/Tag, Anteil der Stadt %.0f %%, Stufe %d, Vertrauen %.2f, zusammen %.0f MWh" % [
+			m.sold_kw, m.income_h * 24.0 * GameSim.ECON_SCALE, m.share * 100.0, m.stage, m.trust, m.sold_kwh / 1000.0])
 	return bot
 
 

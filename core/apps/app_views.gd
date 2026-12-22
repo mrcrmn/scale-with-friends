@@ -631,6 +631,7 @@ const CATEGORIES := {
 	&"start": ["Savings", &"neutral"], &"miete": ["Rent", &"warn"], &"kaution": ["Deposit", &"info"],
 	&"gutschrift": ["Credits", &"alarm"], &"gemeinde": ["Community", &"lilac"], &"firmen": ["Enterprise", &"ok"],
 	&"bau": ["Construction", &"info"], &"van": ["Van", &"neutral"],
+	&"stromverkauf": ["Power sales", &"ok"], &"stadtstrafe": ["Penalty", &"alarm"],
 	&"casino": ["Casino", &"lilac"], &"bar": ["Bar", &"lilac"], &"mining": ["Mining", &"ok"],
 	&"cafe": ["Café", &"lilac"], &"gefallen": ["Favors", &"ok"],
 }

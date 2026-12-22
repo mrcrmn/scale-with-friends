@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="PowerPleaData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/power_plea_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ribbon"
+title = "A small ribbon, a large pair of scissors"
+icon = "crown"
+text = "The regional news is coming, and I may have told them the power plant was my idea. It was a very small lie, it just grew. If you nod along, the town picks up the bill for the catering. And yours."
+yes_label = "Nod along"
+no_label = "Set it straight"
+yes_text = "You were magnificent. The nodding! The scissors! I have already forgotten that it wasn't my idea."
+no_text = "You were very honest on live television. The town loved it. I am hiding in the archive."
+silent_text = "I cut the ribbon alone. Twice, the first time was off camera."
+min_stage = 2
+once = true
+weight = 0.9
+answer_h = 10.0
+cash = 15000.0
+trust_yes = 0.12
+trust_no = -0.08
+trust_silent = -0.03
+mood_yes = -0.05
+mood_no = 0.2

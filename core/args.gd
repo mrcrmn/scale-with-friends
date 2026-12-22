@@ -21,6 +21,7 @@ const VALUES := {
 	"--power-station": "power_station",
 	"--ram": "ram",
 	"--talk": "talk", "--favor": "favor", "--damage": "damage", "--sleep": "sleep", "--wind": "wind",
+	"--surplus": "surplus", "--town-stage": "town_stage", "--plea": "plea",
 }
 
 var host := false
@@ -84,6 +85,9 @@ var wind := -1.0           ## --wind <stärke>: Wind in Laub und Gras festhalten
 var event := ""            ## --event <id>: dieses Ereignis sofort auslösen (Host/offline, zum Prüfen)
 var grid := ""             ## --grid tight|overload|dc|both: Stromnetz des Tals knapp, überlastet, mit laufendem Rechenzentrum (GridDemo, Host/offline)
 var footprint := -1        ## --footprint <0–3>: Nachbarschaft der Garage sofort auf diese Stufe setzen (Host/offline)
+var surplus := -1.0        ## --surplus <kW>: Testquelle, die den Verbrauch deckt und so viel übrig lässt (Host/offline)
+var town_stage := -1       ## --town-stage <0–6>: so viel der Stadt hängt schon an euch; 4 = Feier wartet, 5 = der Schalter wird nach 6 s umgelegt, 6 = Feier vorbei (Host/offline)
+var plea := ""             ## --plea <id>: diese Bitte des Bürgermeisters sofort stellen (data/power/pleas/, Host/offline)
 var scroll := 0            ## --scroll px: geöffnete Laptop-App so weit nach unten rollen (Screenshots)
 var hat := ""              ## --hat <id>: Wunschhut (data/hats/); am Dummy auch gesperrte Hüte zum Ansehen
 var wardrobe := false      ## --wardrobe: Kleiderschrank sofort öffnen

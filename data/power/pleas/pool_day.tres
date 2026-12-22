@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="PowerPleaData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/power_plea_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pool_day"
+title = "The swimming pool is cold"
+icon = "water"
+text = "Mayor Butterworth, in trunks. We opened the outdoor pool and the lifeguard turned blue. If you let us have the current for next to nothing until tomorrow, we can heat it, and you get the good lane."
+yes_label = "Heat the pool"
+no_label = "Cold is healthy"
+yes_text = "Twenty-eight degrees! The lifeguard is pink again. Your lane has a little sign."
+no_text = "We renamed it the Nordic Experience and doubled the price. You may have done us a favor."
+silent_text = "We are holding a memorial for the warm water on Sunday."
+min_stage = 2
+hours = Vector2(7, 16)
+weight = 0.8
+answer_h = 6.0
+lasts_h = 14.0
+training = 1.0
+price = 0.35
+trust_yes = 0.12
+trust_no = -0.02
+trust_silent = -0.04
+mood_yes = 0.2
+mood_no = -0.03

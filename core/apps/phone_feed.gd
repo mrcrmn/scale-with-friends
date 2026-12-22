@@ -64,7 +64,8 @@ func from_event(e: Dictionary) -> Dictionary:
 	if String(e.get("type", &"")).begins_with("turbine_"):
 		return TurbineNews.new(self, e).write()
 	var rival := String(e.get("type", &"")).begins_with("rival_")
-	var news := RivalNews.new(self, e) if rival else EventNews.new(self, e)
+	var town := String(e.get("type", &"")).begins_with("town_")
+	var news := RivalNews.new(self, e) if rival else (TownNews.new(self, e) if town else EventNews.new(self, e))
 	return news.write()
 
 

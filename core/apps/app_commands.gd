@@ -28,11 +28,12 @@ const DECLINE_LEAD := &"decline_lead"
 const PLAY_SLOTS := &"play_slots"
 const TURNKEY := &"turnkey"
 const SET_GRID_POLICY := &"set_grid_policy"
+const TOWN_POWER := &"town_power"
 
 const ALL: Array[StringName] = [ORDER, RETURN_ORDER, START_TRAINING, RELEASE_MODEL, SET_PRICES,
 	SET_FREE_TIER, SET_ALLOCATION, TURBINE, HIRE, ACCEPT_OFFER, DECLINE_OFFER, SET_RESEARCH,
 	SET_SAVE_MODE, EVALUATE_MODEL, RENT_SITE, ORDER_HOOKUP, SPONSOR_PARTY, SET_BRAND, ACCEPT_LEAD, DECLINE_LEAD, PLAY_SLOTS,
-	TURNKEY, SET_GRID_POLICY]
+	TURNKEY, SET_GRID_POLICY, TOWN_POWER]
 
 const MAX_QTY := 10
 
@@ -141,6 +142,11 @@ static func set_grid_policy(policy: StringName) -> Dictionary:
 	return {"cmd": SET_GRID_POLICY, "policy": policy}
 
 
+## Strom an die Stadt (PowerSales.ACTIONS): Vertrag über value kW, Leitung, Antwort an den Bürgermeister (1 = Ja), Schalter
+static func town_power(what: StringName, value := 0.0) -> Dictionary:
+	return {"cmd": TOWN_POWER, "what": what, "value": value}
+
+
 ## Prüft einen (womöglich fremden) Befehl und bringt ihn in Form.
 ## Gibt {} zurück, wenn er unbrauchbar ist. Wirft nie: Netzdaten können alles enthalten.
 static func sanitize(raw: Variant) -> Dictionary:
@@ -214,6 +220,10 @@ static func sanitize(raw: Variant) -> Dictionary:
 			if not _is_id(d.get("policy")) or not ValleyGrid.POLICIES.has(StringName(d.policy)):
 				return {}
 			return set_grid_policy(StringName(d.policy))
+		TOWN_POWER:
+			if not _is_num(d.get("value")) or not _is_id(d.get("what")) or not PowerSales.ACTIONS.has(StringName(d.what)):
+				return {}
+			return town_power(StringName(d.what), _finite(d.value))
 		SET_BRAND:
 			if not _is_num(d.get("primary")) or not _is_num(d.get("secondary")):
 				return {}
@@ -286,6 +296,8 @@ static func apply(sim: GameSim, raw: Variant) -> Dictionary:
 			return sim.turnkey_action(c.spot, c.what)
 		SET_GRID_POLICY:
 			return ValleyLink.set_policy(sim, c.policy)
+		TOWN_POWER:
+			return PowerSales.command(sim, c.what, c.value)
 		SET_BRAND:
 			return sim.set_brand(c.company, c.family, c.primary, c.secondary)
 	return {"ok": false, "reason": "Unknown command"}
