@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="PitchDeck" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://minigames/pitch/pitch_deck.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+topics = Dictionary[StringName, PackedStringArray]({
+&"machines": PackedStringArray("Server rack", "Graphics card", "Cooling fan", "Power strip", "Cable spaghetti", "Dead battery", "Printer jam", "Vending machine", "Loading bar"),
+&"animals": PackedStringArray("Unicorn", "Rubber duck", "Penguin", "Python", "Elephant in the room", "Office dog", "Cash cow", "Parrot", "Black swan", "Herding cats"),
+&"money": PackedStringArray("Burn rate", "Golden parachute", "Piggy bank", "Money printer", "Paywall", "Seed round", "Hockey stick curve", "Pie chart", "Angel investor", "Golden handcuffs"),
+&"office": PackedStringArray("Standing desk", "Coffee machine", "Bean bag", "Ping pong table", "Whiteboard", "Sticky notes", "Office plant", "Free pizza", "Energy drink", "Water cooler"),
+&"people": PackedStringArray("Intern", "Night shift", "Rockstar developer", "Code ninja", "Robot boss", "Keynote speaker", "Remote worker", "Founder in a hoodie", "Juggler", "Support hotline"),
+&"ai": PackedStringArray("Robot", "Chatbot", "Neural network", "Hallucination", "Crystal ball", "Robot uprising", "Self-driving car", "Brain in a jar", "Paperclip factory", "Magic wand"),
+&"security": PackedStringArray("Firewall", "Trojan horse", "Phishing", "Backdoor", "Cookies", "Spam", "Honeypot", "Password on a note", "Sandbox", "Bug"),
+&"space": PackedStringArray("Cloud", "Rocket launch", "Moonshot", "Satellite", "Black hole", "Data center", "Shooting star", "Alien", "Thunderstorm", "Flying saucer"),
+&"plans": PackedStringArray("Roadmap", "Runway", "Bottleneck", "Low-hanging fruit", "Silver bullet", "Moving goalposts", "Rabbit hole", "Elevator pitch", "Pivot", "Tip of the iceberg"),
+&"trouble": PackedStringArray("Data leak", "Dumpster fire", "Sinking ship", "Can of worms", "House of cards", "Roller coaster", "Snowball effect", "Power outage", "Broken link", "Infinite loop"),
+&"time": PackedStringArray("Deadline", "Alarm clock", "Hourglass", "Coffee break", "Video call", "Endless meeting", "Monday morning", "Vacation", "Time machine", "Nap pod"),
+&"events": PackedStringArray("Launch party", "Garage startup", "Team photo", "Karaoke night", "Trophy", "Ribbon cutting", "Escape room", "High five", "Food truck", "Treasure map")
+})
