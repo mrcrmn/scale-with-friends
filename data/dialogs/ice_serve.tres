@@ -10,7 +10,7 @@ text = "Ciao! One scoop or bad decisions?"
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2")
-text = "New flavour: vanilla. The app calls it 'Off-White Experience'."
+text = "New flavor: vanilla. The app calls it 'Off-White Experience'."
 
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2")
