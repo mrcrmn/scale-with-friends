@@ -14,6 +14,7 @@ const ALARMS: Array[StringName] = [&"overheat", &"breaker_tripped"]
 var beds := {}                 ## Bett → Spieler
 var _awake := {}               ## Spieler, die noch im Bett liegen, aber schon wach sind
 var _calm := 0.0               ## s, seit alle liegen
+var _day := false             ## war es zuletzt Tag?
 
 
 static func is_bedtime(hour: float) -> bool:
@@ -65,6 +66,16 @@ func wake_all() -> void:
 	for peer: int in beds.values():
 		_awake[peer] = true
 	_calm = 0.0
+
+
+## Bei jedem Bild: Wer morgens liegen geblieben ist, schläft abends wieder ein. true, wenn das gerade geschah.
+func dusk(hour: float) -> bool:
+	var evening := _day and is_bedtime(hour)
+	_day = not is_bedtime(hour)
+	if not evening or _awake.is_empty():
+		return false
+	_awake.clear()
+	return true
 
 
 func is_asleep(peer: int) -> bool:

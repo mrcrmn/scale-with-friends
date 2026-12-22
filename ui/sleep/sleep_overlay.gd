@@ -58,6 +58,9 @@ func _ready() -> void:
 
 
 func fall_asleep() -> void:
+	if is_instance_valid(card):
+		card.close()                   # wer liegen blieb, hat sie vielleicht noch offen
+		card = null
 	_opening = 0.0
 	_show_hud(false)
 

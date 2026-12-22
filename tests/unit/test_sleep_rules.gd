@@ -48,6 +48,20 @@ func test_los_geht_es_erst_wenn_alle_eine_weile_liegen() -> void:
 	assert_false(r.ready_after(0.01, ALL, 21.0), "die Wartezeit beginnt von vorn")
 
 
+func test_wer_liegen_bleibt_schlaeft_abends_wieder_ein() -> void:
+	var r := _all_lying()
+	r.dusk(23.0)
+	r.wake_all()
+	assert_false(r.dusk(23.1), "nach dem Wecker bleibt man in derselben Nacht wach")
+	assert_eq(r.count(ALL).x, 0)
+	assert_false(r.dusk(7.0))
+	assert_false(r.dusk(19.9))
+	assert_eq(r.count(ALL).x, 0, "tagsüber schläft niemand")
+	assert_true(r.dusk(20.0), "abends schlafen alle, die noch liegen")
+	assert_true(r.all_in_bed(ALL))
+	assert_false(r.dusk(20.1), "nur einmal je Abend")
+
+
 func test_wer_weg_ist_zaehlt_nicht_und_neue_zaehlen_mit() -> void:
 	var r := _all_lying()
 	r.rise(3)

@@ -241,6 +241,8 @@ func _process(delta: float) -> void:
 
 
 func _run_night(delta: float) -> void:
+	if roster.dusk(hour()):
+		_doze()
 	if lapse:
 		var tick_h: float = Game.TICK * Game.sim.clock.rate()
 		Game.skip(lapse.ticks_due(Game.sim.time_h - _from_t, tick_h), func(events: Array) -> bool: return events.any(SleepRoster.wakes))
@@ -257,6 +259,14 @@ func _run_night(delta: float) -> void:
 			_wake(SleepReport.MORNING)
 	elif not held and roster.ready_after(delta, players(), hour()):
 		_start()
+
+
+## Es ist wieder Abend: Wer noch im Bett liegt, schläft weiter, ohne erst aufzustehen.
+func _doze() -> void:
+	_base = SleepReport.begin(Game.sim, Game.feed)
+	for b: Array in beds.values():
+		b[AWAKE] = false
+	_share_beds()
 
 
 func _start() -> void:
