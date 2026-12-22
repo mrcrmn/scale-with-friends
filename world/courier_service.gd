@@ -447,6 +447,12 @@ func _give_up(tour: Tour) -> void:
 		_finish(tour)
 
 
+## Zeitsprung beim Schlafen: Alles, was gerade zugestellt wird, steht sofort da.
+func finish_all() -> void:
+	for tour: Tour in tours.values():
+		_give_up(tour)
+
+
 # --- Netz -----------------------------------------------------------------------------
 
 func _door(tour: Tour, open: bool, away: bool) -> void:

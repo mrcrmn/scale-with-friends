@@ -4,7 +4,7 @@
 #   --quick     überspringt Netzwerk und Ablauf-Test
 #   --parallel  dieselben Prüfungen gleichzeitig statt nacheinander
 # CHECK_LOCK=<ordner> wartet, bis kein anderer Lauf mit demselben Ordner mehr läuft (höchstens 5 min).
-# CHECK_PORT=<n> legt den ersten von fünf Ports fest (mehrere Läufe zugleich), sonst zufällig.
+# CHECK_PORT=<n> legt den ersten von sechs Ports fest (mehrere Läufe zugleich), sonst zufällig.
 # CHECK_SHARDS=<n> teilt große Testordner bei --parallel auf so viele Prozesse auf (Standard 5).
 # CHECK_SAVE=<name> gibt dem Ablauf-Test einen eigenen Spielstand (mehrere Läufe zugleich).
 set -u
@@ -122,6 +122,11 @@ check_fun() {
 	return $bad
 }
 
+check_sleep() {
+	step "Schlaf-Test: Sofa und Feldbett, Zeitraffer, Aufstehen, Stromausfall (Port $((PORT + 5)))"
+	run_pair Schlaf-Test "$((PORT + 5))" SLEEPTEST ""
+}
+
 check_flow() {
 	local line e bad=0
 	step "Ablauf-Test: Kiste, Tragen, Einbau, GPU, Seed-Runde (Port $((PORT + 1)))"
@@ -181,6 +186,7 @@ if [ $PARALLEL -eq 1 ]; then
 		spawn board check_board
 		spawn pitch check_pitch
 		spawn fun check_fun
+		spawn sleep check_sleep
 	fi
 	for i in "${!PIDS[@]}"; do
 		wait "${PIDS[$i]}" || FAIL=1
@@ -195,6 +201,7 @@ else
 		check_board || FAIL=1
 		check_pitch || FAIL=1
 		check_fun || FAIL=1
+		check_sleep || FAIL=1
 	fi
 fi
 

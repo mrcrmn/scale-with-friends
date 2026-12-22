@@ -140,6 +140,23 @@ func _process(delta: float) -> void:
 			send_state()
 
 
+## Host: Zeitsprung (Schlafen). Rechnet so viele Takte sofort, genau so, wie sie sonst nach und nach
+## kämen, und hält direkt nach dem Takt an, bei dem stop(Ereignisse) wahr ist. Gibt die Zahl der Takte zurück.
+func skip(ticks: int, stop := Callable()) -> int:
+	var done := 0
+	while done < ticks and sim != null and not mirror:
+		sim.step(TICK * sim.clock.rate())
+		done += 1
+		_snap_dirty = true
+		var events := sim.take_events()
+		_publish(events)
+		if not events.is_empty() and stop.is_valid() and stop.call(events):
+			break
+	if done > 0:
+		ticked.emit()
+	return done
+
+
 ## Host: Ereignisse lokal melden und an alle Gäste schicken.
 func _publish(events: Array) -> void:
 	if events.is_empty():

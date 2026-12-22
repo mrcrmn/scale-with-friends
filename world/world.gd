@@ -48,6 +48,7 @@ var traffic: Traffic               ## Autos auf den Straßen
 var courier: CourierService        ## Paketbote mit Postvan
 var decor_spots: DecorSpots        ## wo draußen Deko steht
 var damage: DamageSync             ## Schäden an Van und Verkehrsautos
+var sleep: SleepSync               ## Betten, Zeitraffer der Nacht, Aufwachen
 var valley := ValleyLayout.new()   ## Karte von Valley County (Höhen, Bodenarten)
 var town: TownPlan                 ## Händler, Halle und Kulisse je Zone
 var places: Places                 ## benannte Orte (Karte, Wegweiser)
@@ -65,6 +66,7 @@ var _setup_t := 0.0                ## bis zur nächsten Meldung an die Simulatio
 
 func _ready() -> void:
 	add_to_group("world")
+	SleepSpots.clear()
 	# Wirtschaftssimulation für Laptop und Telefon: Der Host rechnet, Gäste spiegeln ihn
 	var save := {}
 	if multiplayer.is_server():
@@ -101,6 +103,8 @@ func _ready() -> void:
 	add_child(garage)
 	house = House42.new()
 	add_child(house)
+	for bed: Transform3D in house.beds():
+		SleepSpots.register(bed, SleepSpots.BED)
 	house_sync = HouseSync.new(self)
 	add_child(house_sync)
 	hall = Hall.new()
@@ -214,6 +218,8 @@ func _ready() -> void:
 	add_child(traffic)
 	courier = CourierService.new(self)
 	add_child(courier)
+	sleep = SleepSync.new(self)
+	add_child(sleep)
 	Net.player_registered.connect(_on_player_registered)
 	Net.players_changed.connect(_sync_remote_blobs)
 	Net.player_left.connect(_on_player_left)
@@ -250,6 +256,8 @@ func _ready() -> void:
 		add_child(PitchCheck.new(self))
 	if Args.bar_test:
 		add_child(BarCheck.new(self))
+	if Args.sleep_test:
+		add_child(SleepCheck.new(self))
 	options.world_ready()
 	print("WORLD bereit (%s)" % ("Host" if Net.is_host() else "Gast, warte auf Snapshot"))
 

@@ -90,6 +90,13 @@ func sober_up(amount: float) -> void:
 	level = maxf(level - maxf(amount, 0.0), 0.0)
 
 
+## Geschlafen: Was im Magen war, ist verdaut, und der Pegel um so viel gesunken.
+func sleep_off(amount: float) -> void:
+	level = maxf(level + stomach - maxf(amount, 0.0), 0.0)
+	stomach = 0.0
+	blackout = 0.0
+
+
 ## Wasser: Der Pegel sinkt für diese Zeit doppelt so schnell.
 func water(seconds := WATER_TIME) -> void:
 	_water = maxf(_water, seconds)

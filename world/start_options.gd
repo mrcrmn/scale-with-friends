@@ -125,11 +125,30 @@ func blob_ready(xf: Transform3D) -> void:
 		_after(0.5, func() -> void: world.add_child(FindDemo.new(world, Args.finds)))
 	if Args.bar != "":
 		_after(0.6, _in_the_bar)
+	if Args.sleep != "":
+		_go_to_bed()
 
 
 func _give(ids: Array[StringName]) -> void:
 	for id in ids:
 		world.local_blob.inventory.add(world.make_item(id))
+
+
+## --sleep: neben Sofa oder Bett stellen und hinlegen. Der Test-Blob nimmt danach ein Feldbett, in Nr. 42 das Bett daneben.
+func _go_to_bed() -> void:
+	var kind := StringName(Args.sleep.get_slice(",", 0))
+	var home := kind == SleepSpots.BED
+	var spots := SleepSpots.all().filter(func(spot: Dictionary) -> bool: return spot.kind == kind)
+	world.local_blob.global_position = HousePlan.bed_exit(0).origin if home else Vector3(-1.3, 0.1, 1.3)
+	world.sleep.held = Args.sleep.ends_with("still")
+	_after(1.0, func() -> void:
+		world.sleep.request_bed(SleepSpots.COT if spots.is_empty() else spots[0].key)
+		_after(0.3, func() -> void: world.local_blob.sleep.outside = Args.car_cam))
+	if Args.dummy and Net.is_host():
+		_after(1.2, func() -> void:
+			for id: int in world.blobs:
+				if world.blobs[id].has_meta("dummy"):
+					world.sleep._give_bed(id, spots[1].key if home else SleepSpots.COT))
 
 
 ## --trunk und --open: Klappen des Vans beim Start setzen.
@@ -205,7 +224,7 @@ func _add_dummy(xf: Transform3D) -> void:
 		d.set_look(Palette.blob(2), StringName(Args.hat))
 	blob.look_pitch = -0.25
 	# Nach kurzer Zeit einen Server in die Hände legen: zeigt Tragepose und Durchhängen
-	if Net.is_host() and not Args.gas and Args.drunk < 0:
+	if Net.is_host() and not Args.gas and Args.drunk < 0 and Args.sleep == "":
 		_after(1.0, func() -> void:
 			blob.pick_up(world.spawn_prop(world.make_item(&"server_racklord_2u"), Transform3D(Basis(), blob.hold_point()))))
 

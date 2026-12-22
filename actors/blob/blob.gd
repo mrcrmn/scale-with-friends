@@ -60,6 +60,7 @@ var visual: BlobVisual
 var board_hand: BoardHand      ## nur beim eigenen Blob: Malen am Whiteboard
 var plug: RackCord             ## nur beim eigenen Blob: Stecker in der Hand, sonst null
 var darts: DartHand            ## nur beim eigenen Blob: Pfeil in der Hand, solange er wirft
+var sleep := BlobSleep.new()    ## im Bett: Haltung, Kamera, Decke und Mütze
 var camera: Camera3D
 var viewmodel: Viewmodel
 
@@ -133,6 +134,8 @@ func _ready() -> void:
 	visual = BlobVisual.new(color, self)
 	visual.hat = hat
 	visual.gas = gas
+	visual.sleep = sleep
+	sleep.blob = self
 	visual.tipsy = tipsy
 	add_child(visual)
 	add_to_group("blobs")
@@ -203,6 +206,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if vehicle:
 		_seated_input(event)
+		return
+	if sleep.active():
+		sleep.input(event)
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var rel: Vector2 = (event as InputEventMouseMotion).relative
@@ -284,6 +290,9 @@ func _physics_process(delta: float) -> void:
 		_help_van(delta)
 	if vehicle:
 		_physics_seated()
+		return
+	if sleep.active():
+		sleep.hold()
 		return
 	if not local:
 		_follow_net(delta)
@@ -511,7 +520,7 @@ func is_ragdoll() -> bool:
 ## Umfallen. impulse ist eine Geschwindigkeitsänderung in m/s, spin eine Drehung in rad/s.
 ## Ohne Angaben: lustiger Plumps nach vorn (Taste G).
 func flop(impulse := Vector3.INF, spin := Vector3.INF) -> void:
-	if not local:
+	if not local or sleep.active():
 		return
 	if impulse == Vector3.INF:
 		impulse = -global_basis.z * 1.8 + Vector3.UP * 3.2
@@ -913,6 +922,8 @@ func _process(delta: float) -> void:
 		return
 	if vehicle:
 		_seated_camera(delta)
+		return
+	if sleep.camera(delta):
 		return
 	if input_enabled:
 		_pad_look(delta)

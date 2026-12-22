@@ -162,7 +162,7 @@ func _process(_delta: float) -> void:
 # --- Push-Karten ------------------------------------------------------------------
 
 func _on_notified(items: Array) -> void:
-	if is_open or items.is_empty():
+	if is_open or items.is_empty() or world.sleep.dreaming():
 		return
 	var buzz := false
 	for it: Dictionary in items:

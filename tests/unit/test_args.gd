@@ -25,7 +25,7 @@ func test_schalter() -> void:
 	var names := {"--host": "host", "--steam": "steam", "--no-steam": "no_steam", "--offline": "offline",
 		"--smoke": "smoke", "--autotest": "autotest", "--tools": "tools", "--dummy": "dummy", "--flop": "flop",
 		"--kit": "kit", "--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
-		"--boardtest": "board_test", "--jump": "jump", "--bartest": "bar_test"}
+		"--boardtest": "board_test", "--jump": "jump", "--bartest": "bar_test", "--sleeptest": "sleep_test"}
 	for k: String in names:
 		assert_false(_args("").get(names[k]), k)
 		assert_true(_args(k).get(names[k]), k)
@@ -46,7 +46,7 @@ func test_werte_mit_passendem_typ() -> void:
 		"--grid overload": ["grid", "overload"], "--datacenter 0.4": ["datacenter", 0.4],
 		"--power-station running:0.8": ["power_station", "running:0.8"],
 		"--ram bin": ["ram", &"bin"],
-		"--talk cats:ee1": ["talk", "cats:ee1"], "--favor all": ["favor", &"all"], "--damage 0.7": ["damage", 0.7]}
+		"--talk cats:ee1": ["talk", "cats:ee1"], "--favor all": ["favor", &"all"], "--damage 0.7": ["damage", 0.7], "--sleep cot": ["sleep", "cot"]}
 	for line: String in want:
 		var got: Variant = _args(line).get(want[line][0])
 		assert_eq(got, want[line][1], line)

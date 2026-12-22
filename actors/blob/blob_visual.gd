@@ -45,6 +45,7 @@ var gas: GasBoost            ## Lachgas: bläht den Blob auf
 var tipsy: Tipsy             ## Rausch: schwankt, schielt und setzt das Glas an
 var dig := DigSwing.new()    ## Schaufel: Ablauf eines Stichs, auch für die Ich-Ansicht
 var board_arm: BoardArm      ## streckt die rechte Hand beim Malen ans Whiteboard
+var sleep: BlobSleep         ## im Bett: legt den Blob hin, statt ihn laufen zu lassen
 var model: BlobModel
 var face := BlobMood.new()
 
@@ -250,6 +251,8 @@ func _process(delta: float) -> void:
 	_time += delta
 	if ragdoll and is_instance_valid(ragdoll) and ragdoll.torso:
 		_process_ragdoll(delta)
+		return
+	if sleep and sleep.pose(self, delta):
 		return
 	_update_gas(delta)
 	var xf := target.get_global_transform_interpolated()

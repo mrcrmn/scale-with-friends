@@ -8,6 +8,7 @@ const FLAGS := {
 	"--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
 	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test", "--pitchtest": "pitch_test", "--navi": "navi", "--pause": "pause", "--jump": "jump",
 	"--bartest": "bar_test",
+	"--sleeptest": "sleep_test",
 }
 ## Option mit einem Wert → Variable (deren Typ bestimmt die Umwandlung)
 const VALUES := {
@@ -19,7 +20,7 @@ const VALUES := {
 	"--music": "music", "--cable": "cable", "--drunk": "drunk", "--finds": "finds", "--grid": "grid", "--datacenter": "datacenter",
 	"--power-station": "power_station",
 	"--ram": "ram",
-	"--talk": "talk", "--favor": "favor", "--damage": "damage",
+	"--talk": "talk", "--favor": "favor", "--damage": "damage", "--sleep": "sleep",
 }
 
 var host := false
@@ -38,6 +39,8 @@ var intro := ""              ## --intro / --no-intro: Vorfahrt-Intro erzwingen b
 var kit := false             ## --kit: Rack-Bausatz in den Händen, Werkzeug im Inventar, nach 2 s E (Aufbau prüfen)
 var gas := false          ## --gas: Lachgasflasche in der Hand, nach kurzer Zeit wird inhaliert
 var drunk := -1           ## --drunk <0–3>: Bier in der Hand und diese Rauschstufe, nach 2 s ein Schluck
+var sleep := ""           ## --sleep sofa|cot|bed[,still]: abends sofort ins Bett (mit --time 21), --carcam von außen, --dummy schläft mit; still: die Nacht beginnt nicht
+var sleep_test := false      ## --sleeptest: Host und Gast schlafen zwei Nächte, Prüfung für check.sh
 var whiteboard := ""         ## --whiteboard [draw|full|wipe|clear|tray|hold|hall]: am Board beginnen, ein Bot malt
 var board_test := false      ## --boardtest: Host und Gast malen und wischen gleichzeitig, vergleichen, laden neu (check.sh)
 var pitch := ""              ## --pitch [guess|draw|hall]: Pitch & Guess mit einem Bot, er malt zuerst oder man selbst
