@@ -43,8 +43,7 @@ void vertex() {
 	shine = code == GLASS ? glow : 0.0;
 	COLOR.rgb = pow(COLOR.rgb, vec3(2.2));      // Palettenfarben sind sRGB
 	if (shimmer > 0.0) {
-		float lit = 1.0 + shimmer * min(weather_wind.x, 2.0) * (wind_gust(at.xz) - 0.35) * smoothstep(0.0, 0.3, high);
-		COLOR.rgb *= lit;
+		COLOR.rgb *= 1.0 + wind_sheen(at.xz, shimmer) * smoothstep(0.0, 0.3, high);
 	}
 }
 

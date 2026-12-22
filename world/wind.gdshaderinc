@@ -23,6 +23,12 @@ float wind_gust(vec2 at) {
 	return front * front * mix(0.4, 1.0, group) * 0.82 + small * 0.18;
 }
 
+// Gras, das eine Böe umlegt, zeigt seine helle Seite: Daran sieht man die Wellen über die Wiese ziehen.
+// Rückgabe: Anteil, um den es heller (oder zwischen den Böen dunkler) wird
+float wind_sheen(vec2 at, float amount) {
+	return amount * min(weather_wind.x, 2.2) * (wind_gust(at) - 0.33);
+}
+
 // Feines Zittern in Metern je Meter Ausschlag: benachbarte Ecken gegeneinander
 vec3 wind_tremble(vec3 at) {
 	float t = wind_time();

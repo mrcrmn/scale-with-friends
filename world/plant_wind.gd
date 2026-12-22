@@ -17,17 +17,17 @@ const SHADER := preload("res://world/plant_wind.gdshader")
 ##   hold     Kasten im Modell, in dem alles steht
 const RULES := {
 	# Bäume: Der Stamm biegt sich ab calm mit, sonst rutschte die Krone von ihm herunter
-	"tree": {"bend": 0.03, "calm": 1.4, "flutter": 0.03},
-	"tree_apple": {"bend": 0.03, "calm": 1.1, "flutter": 0.028},
-	"tree_birch": {"bend": 0.036, "calm": 1.2, "flutter": 0.036},
-	"tree_dead": {"bend": 0.009, "calm": 1.0},
-	"tree_hollow": {"bend": 0.022, "calm": 2.0, "flutter": 0.03},
-	"tree_pine": {"bend": 0.02, "calm": 0.8, "flutter": 0.018},
-	"tree_pine_young": {"bend": 0.03, "calm": 0.3, "flutter": 0.018},
-	"tree_round": {"bend": 0.03, "calm": 1.5, "flutter": 0.03},
-	"tree_staked": {"bend": 0.034, "calm": 1.6, "flutter": 0.03},       # Pfähle enden bei 1,6 m
-	"tree_tall": {"bend": 0.03, "calm": 1.2, "flutter": 0.034},
-	"tree_young": {"bend": 0.04, "calm": 0.9, "flutter": 0.03},
+	"tree": {"bend": 0.05, "calm": 1.4, "flutter": 0.03},
+	"tree_apple": {"bend": 0.048, "calm": 1.1, "flutter": 0.028},
+	"tree_birch": {"bend": 0.058, "calm": 1.2, "flutter": 0.036},
+	"tree_dead": {"bend": 0.014, "calm": 1.0},
+	"tree_hollow": {"bend": 0.034, "calm": 2.0, "flutter": 0.03},
+	"tree_pine": {"bend": 0.032, "calm": 0.8, "flutter": 0.018},
+	"tree_pine_young": {"bend": 0.05, "calm": 0.3, "flutter": 0.018},
+	"tree_round": {"bend": 0.05, "calm": 1.5, "flutter": 0.03},
+	"tree_staked": {"bend": 0.055, "calm": 1.6, "flutter": 0.03},       # Pfähle enden bei 1,6 m
+	"tree_tall": {"bend": 0.048, "calm": 1.2, "flutter": 0.034},
+	"tree_young": {"bend": 0.06, "calm": 0.9, "flutter": 0.03},
 	# Büsche, Hecken, Schilf
 	"bush": {"bend": 0.06, "calm": 0.05, "flutter": 0.02},
 	"bush_broom": {"bend": 0.09, "calm": 0.05, "flutter": 0.014},
@@ -75,7 +75,7 @@ const RULES := {
 	"walls.glb/planter": {"bend": 0.24, "calm": 0.26},
 	"chassis_bed": {"bend": 0.2, "calm": 0.46},
 	# Stadt und Land
-	"pflanzring": {"bend": 0.045, "calm": 0.56, "flutter": 0.018, "plus": ["wood"]},
+	"pflanzring": {"bend": 0.06, "calm": 0.56, "flutter": 0.018, "plus": ["wood"]},
 	"lastenrad": {"only": &"leaf", "bend": 0.22, "calm": 0.57},
 	"vine_row": {"only": &"leaf", "bend": 0.045, "calm": 0.7, "flutter": 0.016},
 	"founder_bus": {"only": &"leaf", "bend": 0.02, "calm": 0.1, "flutter": 0.02},

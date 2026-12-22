@@ -2,6 +2,8 @@
 // Beläge. Gelände und Straßenmeshes rechnen die Wiese mit derselben Funktion; deshalb sieht man nicht,
 // wo ein Band endet und das Gelände anfängt.
 
+#include "res://world/wind.gdshaderinc"
+
 uniform sampler2D noise_tex : filter_linear_mipmap_anisotropic, repeat_enable;    // siehe tools/build_ground_textures.gd
 uniform sampler2D stone_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D litter_tex : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -116,6 +118,7 @@ Look natural(vec2 p, Noise n) {
 	o.albedo = c * (1.0 + strokes * mix(0.25, 1.0, green)) + c * vec3(0.3, 0.22, 0.0) * max(s1 - 0.72, 0.0) * green;
 	o.rough = 0.95;
 	o.lean = vec2(s1 - s2, s2 - 0.5) * 0.12 * green;
+	o.albedo *= 1.0 + wind_sheen(p, 0.2) * green * (1.0 - 0.5 * lawn);              // Böen laufen als Wellen durch die Wiese
 
 	// Erde: kahle Stellen und was ausgetreten ist
 	bare = smoothstep(0.42, 0.72, bare);
