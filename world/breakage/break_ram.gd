@@ -2,10 +2,13 @@ class_name BreakRam
 extends Node
 ## --ram <modell>: stellt den Van mit Anlauf vor das nächste Stück dieses Modells und fährt es um, zum Prüfen
 ## und für Bilder. Als Modell geht auch eine Art aus data/breakage/ (holz, blech, laterne …). Mit --drive
-## bestimmt man das Gas danach, sonst rollt er aus.
+## Jede Änderung am Bruchstand schreibt er mit; „--ram zusehen“ macht nur das (zweiter Spieler). Mit --drive
+## bestimmt man das Gas danach, sonst rollt er aus. Mit --screenshot und ohne --carcam schaut eine Kamera
+## von der Seite zu.
 
 const RUN := 24.0                ## m Anlauf
 const SPEED := 13.0              ## m/s
+const WATCH := &"zusehen"
 const LEAD := 2.0                ## s nach dem Einsteigen geht es los
 
 var world: Node
@@ -14,6 +17,7 @@ var target: BreakPiece
 var _from := Transform3D()
 var _t := 0.0
 var _going := false
+var _seen := ""
 
 
 func _init(w: Node, model: StringName) -> void:
@@ -70,9 +74,46 @@ func _is_free(p: BreakPiece, dir: Vector3) -> bool:
 	return space.intersect_shape(q, 1).is_empty()
 
 
+## Kamera schräg vor dem Ziel, neben der Bahn, wo der Blick frei ist.
+func _watch() -> void:
+	var fwd := -_from.basis.z
+	var end := target.foot() + Vector3.UP * 0.9
+	var best := Vector3.ZERO
+	var far := 0.0
+	for side: float in [1.0, -1.0]:
+		for ahead: float in [4.5, 2.0, -3.0]:
+			var eye := end + _from.basis.x * side * 6.5 + fwd * ahead + Vector3.UP * 1.3
+			var ray := PhysicsRayQueryParameters3D.create(end + Vector3.UP * 0.6, eye, 1)
+			var hit: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(ray)
+			var d := end.distance_to(hit.position) if hit else end.distance_to(eye) + 1.0
+			if d > far:
+				far = d
+				best = eye
+	var cam := Camera3D.new()
+	cam.fov = 60.0
+	add_child(cam)
+	cam.look_at_from_position(best, end + fwd * 1.0)
+	cam.make_current()
+
+
+## Was gerade kaputt ist, sobald sich daran etwas ändert.
+func _process(_delta: float) -> void:
+	if Engine.get_process_frames() % 15 != 0:
+		return
+	var out := PackedStringArray()
+	for p: BreakPiece in world.wreck.index.pieces:
+		if p.state != BreakPiece.State.WHOLE:
+			out.append("%s%s%s" % [p.id, p.foot().snappedf(0.1), "" if p.lean == Vector2.ZERO else " schief %d Grad" % roundi(rad_to_deg(p.lean.length()))])
+	out.sort()
+	var now := "%d: %s" % [out.size(), "; ".join(out)]
+	if now != _seen and world.wreck._sway.is_empty():
+		_seen = now
+		print("RAM Stand ", now)
+
+
 func _physics_process(dt: float) -> void:
 	var van: Van = world.van
-	if not van or not van.simulating or world.local_blob == null or world.local_blob.vehicle != van:
+	if what == WATCH or not van or not van.simulating or world.local_blob == null or world.local_blob.vehicle != van:
 		return
 	if target == null:
 		_aim()
@@ -81,6 +122,8 @@ func _physics_process(dt: float) -> void:
 			set_physics_process(false)
 			return
 		van.place(_from)
+		if Args.screenshot_path != "" and not Args.car_cam:
+			_watch()
 		print("RAM Ziel %s (%s) bei %s" % [target.id, target.kind.id, target.foot().snappedf(0.1)])
 	_t += dt
 	if not _going and _t > LEAD:

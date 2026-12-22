@@ -84,7 +84,7 @@ func blob_ready(xf: Transform3D) -> void:
 			world.van.place(Transform3D(Basis(), Vector3(at.x, world.valley.height(at.x, at.y) + 0.5, at.y))))
 	if Args.ram != &"":
 		add_child(BreakRam.new(world, Args.ram))
-	if (Args.seat >= 0 or Args.jump or Args.ram != &"") and world.van:
+	if (Args.seat >= 0 or Args.jump or not Args.ram in [&"", BreakRam.WATCH]) and world.van:
 		_after(0.5, _take_seat)
 	if Args.tools:
 		_after(0.5, _give.bind(TOOLS))

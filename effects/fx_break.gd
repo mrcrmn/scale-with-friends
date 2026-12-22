@@ -6,9 +6,13 @@ extends RefCounted
 const GLINT: Array[Color] = [Color("e6f6ff"), Color("bfe3f5"), Color("ffffff")]
 const SPRAY: Array[Color] = [Color("bfe6f7"), Color("e4f6fc"), Color("8fcdea")]
 const JET := 5.0                 ## s, so lange sprudelt ein Hydrant
+const HUSH := 0.35              ## s zwischen zwei Wörtern: Ein ganzer Zaun ruft nur einmal
 const WORDS := {&"wood": ["CRACK!", "SPLINTER!"], &"metal": ["CLANG!", "CLONK!"], &"plastic": ["POP!", "BOINK!"],
 	&"leaves": ["RUSTLE!", "FWOOSH!"], &"stone": ["CRUNCH!", "THUD!"], &"glass": ["CRASH!", "SMASH!"], &"cloth": ["FLAP!", "FLOOF!"],
 	&"hydrant": ["SPLASH!", "GUSH!"], &"pole": ["BOING!", "CLONG!"]}
+
+
+static var _said := -INF
 
 
 ## Ein Stück ist umgefahren. at: Mitte des Treffers, foot: sein Fuß, way: Geschwindigkeit des Vans,
@@ -51,7 +55,8 @@ static func hit(kind: BreakKind, at: Vector3, foot: Vector3, way: Vector3, k: fl
 			stage.burst(FxParticles.Form.CARD, 6 + int(k * 8.0), at, chips)
 	if kind.effect == &"hydrant":
 		_jet(stage, foot)
-	if k > 0.3:
+	if k > 0.3 and Fx._now() - _said > HUSH:
+		_said = Fx._now()
 		var words: Array = WORDS.get(kind.effect, ["BONK!"])
 		stage.word(words[randi() % words.size()], at + Vector3.UP * 0.9, Color("ffb347"), 0.26 + 0.14 * k)
 

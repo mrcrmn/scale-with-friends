@@ -59,7 +59,8 @@ func _settle() -> void:
 		BreakMark.index = null
 	var loose: Array[VisualInstance3D] = []
 	for n: Node in world.find_children("*", "Label3D", true, false) + world.find_children("*", "OmniLight3D", true, false):
-		loose.append(n)
+		if not world.van.is_ancestor_of(n):
+			loose.append(n)
 	var decor: Node = world.get_node_or_null(^"Deko")
 	for n: Node in decor.find_children("*", "MeshInstance3D", true, false) if decor else []:
 		if not index.baked.has((n as MeshInstance3D).mesh):
@@ -207,9 +208,8 @@ func _req_hit(id: StringName, foot: Vector3, lean: Vector2, v: Vector3) -> void:
 
 ## Host: glaubhaft? Dann merken und allen sagen.
 func _judge(peer: int, id: StringName, foot: Vector3, lean: Vector2, v: Vector3) -> void:
-	if not (foot.is_finite() and lean.is_finite() and v.is_finite()) or foot.distance_to(world.van.global_position) > REACH + v.length() * 0.4:
-		if peer != Net.my_id():
-			_mended.rpc_id(peer, id, foot)
+	if peer != Net.my_id() and not _is_likely(peer, id, foot, lean, v):
+		_mended.rpc_id(peer, id, foot)
 		return
 	lean = lean.limit_length(BreakHit.LEAN_MAX)
 	if not book.hit(id, foot, lean, world.day_night.clock.total_hours()):
@@ -222,6 +222,16 @@ func _judge(peer: int, id: StringName, foot: Vector3, lean: Vector2, v: Vector3)
 		Game.sim._emit({"type": &"street_wreck", "count": book.today()})
 
 
+## Sitzt der Gast am Steuer, ist der Van in der Nähe, und gibt es das Stück?
+func _is_likely(peer: int, id: StringName, foot: Vector3, lean: Vector2, v: Vector3) -> bool:
+	if not (foot.is_finite() and lean.is_finite() and v.is_finite()) or v.length() > 80.0:
+		return false
+	var van: Van = world.van
+	var p := index.find(id, foot)
+	return p != null and van.seats.authority() == peer and (lean != Vector2.ZERO) == (p.kind.mode == BreakKind.Mode.BENDS) \
+			and foot.distance_to(van.global_position) < REACH + v.length() * 0.4
+
+
 @rpc("authority", "call_remote", "reliable")
 func _broken(id: StringName, foot: Vector3, lean: Vector2, v: Vector3) -> void:
 	_show(id, foot, lean, v)
@@ -232,8 +242,7 @@ func _show(id: StringName, foot: Vector3, lean: Vector2, v: Vector3) -> void:
 	var p := index.find(id, foot)
 	if p == null or p.state == BreakPiece.State.GONE:
 		return
-	var known: Vector2 = _sway[p].to if _sway.has(p) else p.lean
-	if p.state == BreakPiece.State.BENT and known.is_equal_approx(lean):
+	if _now - float(_cool.get(p, -INF)) < AGAIN * 3.0:
 		return
 	_break(p, lean, v)
 
@@ -286,7 +295,7 @@ func apply_save(list: Variant) -> void:
 
 
 func _show_all(list: Array) -> void:
-	for e: Dictionary in list:
+	for e: Dictionary in list.duplicate():
 		var p := index.find(e.id, e.foot)
 		if p:
 			_take(p, e.lean)
