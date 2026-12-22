@@ -121,7 +121,7 @@ static func params(state: StringName, amount: float) -> Dictionary:
 	var p := {
 		"fresh": {}, "ruin": 0.0, "roofed": true, "domed": true, "glazed": true, "wired": true, "site": false, "build": 1.0,
 		"lamps": 1.0, "screens": 1.0, "beacon": 1.0, "steam": 0.0, "spin": 0.0, "glow": 0.12, "rods": 0.0, "alarm": 0.0,
-		"murk": 0.0, "barrier": 1.0, "flood": 1.0, "jets": 0.0, "music": &"",
+		"murk": 0.0, "barrier": 1.0, "flood": 1.0, "jets": 0.0,
 	}
 	for id: StringName in STAGES:
 		p.fresh[id] = 1.0
