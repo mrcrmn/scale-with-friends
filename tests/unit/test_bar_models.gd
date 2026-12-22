@@ -150,3 +150,21 @@ func test_aussenlampen_leuchten_nur_nachts() -> void:
 	for s in out.mesh.get_surface_count():
 		glass += 1 if out.get_active_material(s) == PorchLights.glass() else 0
 	assert_eq(glass, 1, "das Lampenglas ist nicht mit eingebacken")
+
+
+## Spitze nach −z, der bunte Flug hinten am Schaft: Hand, Flug und Scheibe verlassen sich darauf.
+func test_pfeil_hat_die_spitze_vorn_und_den_flug_hinten() -> void:
+	var dart: MeshInstance3D = autofree(ModelShelf.take(Bar.MODELS, &"Dart"))
+	var steel := _span_z(dart, "swf_bar_steel")
+	var flight := _span_z(dart, "swf_tint")
+	assert_lt(steel.y, 0.0, "Stahlspitze vorn")
+	assert_gt(flight.x, 0.03, "Flug hinter dem Griff")
+
+
+func _span_z(mi: MeshInstance3D, material: String) -> Vector2:
+	var span := Vector2(INF, -INF)
+	for s in mi.mesh.get_surface_count():
+		if mi.mesh.surface_get_material(s).resource_name == material:
+			for p: Vector3 in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				span = Vector2(minf(span.x, p.z), maxf(span.y, p.z))
+	return span

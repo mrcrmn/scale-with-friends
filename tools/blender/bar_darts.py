@@ -75,6 +75,6 @@ def dart():
     p.turned([(0.034, 0.0062), (0.036, 0.0046), (0.088, 0.0036), (TAIL, 0.0030), (TAIL, 0.0)], "ink", (0, 0, 0), "z", 8)
     for k in range(4):                                                         # Flug aus vier Flügeln
         with p.placed(Matrix.Rotation(math.tau * k / 4 + math.pi / 4, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X")) as q:
-            # x radial, y entlang −z des Pfeils
-            q.plate([(0.0, -0.066), (0.0, -TAIL - 0.004), (0.026, -TAIL - 0.004), (0.030, -TAIL + 0.004), (0.028, -0.084), (0.012, -0.070)][::1], "tint" if k % 2 else "tint_dark", -0.0009, 0.0009)
+            # x radial, y wird zur Längsachse z: hinten am Schaft, die Spitze zeigt nach −z
+            q.plate([(0.0, 0.066), (0.012, 0.070), (0.028, 0.084), (0.030, TAIL - 0.004), (0.026, TAIL + 0.004), (0.0, TAIL + 0.004)], "tint" if k % 2 else "tint_dark", -0.0009, 0.0009)
     p.build(40)
