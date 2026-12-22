@@ -167,6 +167,8 @@ func _ready() -> void:
 	add_child(traffic)
 	courier = CourierService.new(self)
 	add_child(courier)
+	if not Args.is_headless():
+		add_child(Reflections.new(self))
 	Net.player_registered.connect(_on_player_registered)
 	Net.players_changed.connect(_sync_remote_blobs)
 	Net.player_left.connect(_on_player_left)
