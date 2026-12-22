@@ -31,6 +31,8 @@ func _physics_process(delta: float) -> void:
 ## Prüft einen Gegenstand und legt ihn notfalls zurück auf den Boden.
 func check(p: Prop) -> bool:
 	var at := p.global_position
+	if at.y < BoardSync.LOST_Y and p.data is BoardToolData:
+		return false                       # Stifte holt sich das Whiteboard selbst auf die Ablage zurück
 	var ground := ground_height(at)
 	if at.y > ground - DEPTH or has_floor(at):
 		return false

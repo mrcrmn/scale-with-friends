@@ -9,7 +9,7 @@ extends RefCounted
 ##   rack_servers, gpus_installed: int    – was schon im Rack steckt
 ##   free_gpu_slots: int                  – freie GPU-Plätze in eingebauten Servern
 ##   has_cutter: bool                     – Cuttermesser im Inventar
-##   loose: {server, gpu, server_crate, gpu_crate, cutter, tool, rack_kit: int} – lose Teile in der Welt
+##   loose: {server, gpu, server_crate, gpu_crate, cutter, tool, tool_parcel, rack_kit: int} – lose Teile in der Welt
 ##   rack_built: bool (Standard true), carrying_rack_kit, has_drill: bool – Rack aufbauen
 ##   rack_plugged: bool (Standard true)   – das Garagen-Rack hängt am Strom (oder jemand zieht gerade sein Kabel)
 ##   holding_plug, dark_rack: bool        – Stecker in der eigenen Hand; ein Rack mit Servern ist nicht eingesteckt
@@ -34,6 +34,7 @@ const DOOR := &"door"
 const HALL := &"hall"
 const HALL_RACK := &"hall_rack"
 const TOOL := &"tool"            ## gelieferte Werkzeuge (außer dem Cuttermesser)
+const TOOL_PARCEL := &"tool_parcel"   ## ungeöffnetes Paket, in dem Werkzeug steckt
 const RACK_KIT := &"rack_kit"    ## Flachkarton mit dem Rack
 const RACK_SPOT := &"rack_spot"  ## abgeklebter Platz in der Garage
 const PARCEL := &"parcel"        ## Lieferung vor der Tür
@@ -100,6 +101,8 @@ static func _hardware(w: Dictionary) -> Dictionary:
 	var cutters := 0 if bool(w.get("has_cutter", false)) else int(loose.get("cutter", 0))
 	if tools + cutters > 0:
 		return _goal(TOOL if tools > 0 else CUTTER, "Pick up your tools", "Press E to put them in your hotbar.")
+	if int(loose.get("tool_parcel", 0)) > 0:
+		return _goal(TOOL_PARCEL, "Open the parcel", "Press E, no knife needed. Your tools are inside.")
 	if not bool(w.get("rack_built", true)):
 		if bool(w.get("carrying_rack_kit", false)):
 			if not bool(w.get("has_drill", false)):

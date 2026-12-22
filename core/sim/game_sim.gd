@@ -703,6 +703,15 @@ func step_slots(seconds: float) -> void:
 			_emit({"type": &"slot_win", "machine": r.machine, "bet": r.bet, "amount": r.win, "payout": r.payout})
 
 
+## Der Paketbote hat die Ware an die Tür gestellt.
+func order_delivered(order_id: int) -> Dictionary:
+	if not orders.hand_over(order_id):
+		return _fail("Nothing to deliver")
+	var o := orders.get_order(order_id)
+	_emit({"type": &"order_arrived", "order": o, "handed": true})
+	return {"ok": true, "order": o}
+
+
 ## Ware an der Tür aufgenommen bzw. beim Händler abgeholt.
 func collect_order(order_id: int) -> Dictionary:
 	if not orders.mark_received(order_id):

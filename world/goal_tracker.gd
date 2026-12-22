@@ -58,7 +58,7 @@ func refresh() -> void:
 ## Lage der Welt für GoalGuide.
 func facts(snap: Dictionary) -> Dictionary:
 	var b: Blob = world.local_blob
-	var w := {"loose": {"server": 0, "gpu": 0, "server_crate": 0, "gpu_crate": 0, "cutter": 0, "tool": 0, "rack_kit": 0}}
+	var w := {"loose": {"server": 0, "gpu": 0, "server_crate": 0, "gpu_crate": 0, "cutter": 0, "tool": 0, "tool_parcel": 0, "rack_kit": 0}}
 	if b and is_instance_valid(b):
 		w.has_cutter = b.inventory.has_tool(&"cutter")
 		w.carrying_server = b.carried != null and _kind(b.carried.data) == &"server"
@@ -164,7 +164,7 @@ func _resolve(target: StringName) -> Vector3:
 		GoalGuide.HALL_RACK:
 			return _nearest(_free_hall_racks().map(_above))
 		GoalGuide.SERVER, GoalGuide.GPU, GoalGuide.SERVER_CRATE, GoalGuide.GPU_CRATE, GoalGuide.CUTTER, \
-				GoalGuide.TOOL, GoalGuide.RACK_KIT:
+				GoalGuide.TOOL, GoalGuide.TOOL_PARCEL, GoalGuide.RACK_KIT:
 			var at := _nearest(_loose_props().filter(func(p: Prop) -> bool: return _loose_key(p) == target) \
 				.map(func(p: Prop) -> Vector3: return p.global_position))
 			return at + Vector3.UP * 0.55 if at != Vector3.INF else Vector3.INF
@@ -221,6 +221,9 @@ static func _loose_key(p: Prop) -> StringName:
 	if p.data is HardwareData:
 		var k := _kind(p.data)
 		return k if k in [&"server", &"gpu"] else &""
+	if p.opens_by_hand():
+		var tools := Deliveries.inside(p.item).any(func(e: Dictionary) -> bool: return ItemDB.get_item(e.id) is ToolData)
+		return GoalGuide.TOOL_PARCEL if tools else &""
 	if p.data is CrateData:
 		var inner := ItemDB.get_item((p.data as CrateData).contents)
 		var k := _kind(inner)

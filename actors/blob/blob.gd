@@ -650,7 +650,11 @@ func _van_from_behind(dir: Vector3) -> Van:
 func interact() -> void:
 	if focus is Prop:
 		var p := focus as Prop
-		if p.is_large():
+		if p.opens_by_hand():
+			if carried == null and _world():
+				_world().open_crate(p)
+				Sfx.play("cut", p.global_position, -10.0, 1.3)
+		elif p.is_large():
 			pick_up(p)
 		elif inventory.add(p.item):
 			Sfx.play("pop", p.global_position, -4.0, 1.3)
@@ -672,7 +676,7 @@ func interact() -> void:
 ## Linksklick halten mit Cuttermesser auf eine Kiste: Klebeband aufschneiden.
 func _update_cutting(delta: float) -> void:
 	var crate := focus as Prop
-	if not input_enabled or phone_open or crate == null or not (crate.data is CrateData) or carried:
+	if not input_enabled or phone_open or crate == null or not (crate.data is CrateData) or crate.opens_by_hand() or carried:
 		return
 	if not Input.is_action_pressed("use"):
 		return

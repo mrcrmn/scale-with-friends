@@ -102,6 +102,7 @@ func capture() -> Dictionary:
 		"next_uid": world._next_uid,
 		"pickups": world._pickups,
 		"deliveries": world.deliveries.pending.duplicate(),
+		"courier": world.courier.to_save(),
 		"inventories": inv,
 		"layout": TownPlan.LAYOUT_VERSION,
 		"boards": world.boards.state(),
@@ -169,6 +170,7 @@ func apply_world(w: Dictionary) -> void:
 	world.cords.apply_save(w.get("cords"))
 	world.jump.apply_board(w.get("jump"))
 	world.sync.apply_doors(w)
+	world.courier.apply_save(w.get("courier"))   # nach Van und Gegenständen: sucht freie Plätze
 	inventories = (w.get("inventories", {}) as Dictionary).duplicate(true)
 
 

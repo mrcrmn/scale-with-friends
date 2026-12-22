@@ -10,6 +10,9 @@ const DETAIL := 150.0          ## weiter weg genügt eine einfachere Rechnung
 const UNSEEN := 14.0           ## hinter der Kamera drehen sich ab hier keine Räder
 const SHADOW_FAR := 130.0      ## Fernmodelle werfen nur bis hier Schatten
 const RUMBLE := 0.004
+const DOOR_OUT := 0.09         ## Schiebetür: erst so weit nach außen (m) …
+const DOOR_BACK := 1.12        ## … dann so weit nach hinten
+const DOOR_TIME := 0.9
 
 static var _meshes := {}       ## "typ/Name" → Mesh
 
@@ -23,6 +26,10 @@ var speed := 0.0               ## für Ton und Räder
 var _near := MeshInstance3D.new()
 var _far := MeshInstance3D.new()
 var _wheels: Array[MeshInstance3D] = []
+var away := false              ## Fahrer ist ausgestiegen (Paketbote)
+var _door: MeshInstance3D      ## Schiebetür, falls das Modell eine hat
+var _door_open := false
+var _door_at := 0.0            ## 0 zu – 1 offen
 var _spin := 0.0
 var _steer := 0.0
 var _yaw := INF
@@ -54,8 +61,15 @@ func _init(c: TrafficCar) -> void:
 	_far.visibility_range_begin = NEAR
 	_far.visibility_range_begin_margin = MARGIN
 	add_child(_far)
-	for mi: MeshInstance3D in [_near, _far]:
-		CarPaint.apply(mi, c.data, look)
+	if has_mesh(c.data, "Door"):
+		_door = MeshInstance3D.new()
+		_door.mesh = mesh(c.data, "Door")
+		_door.visibility_range_end = NEAR
+		_door.visibility_range_end_margin = MARGIN
+		hull.add_child(_door)
+	for mi: MeshInstance3D in [_near, _far, _door]:
+		if mi:
+			CarPaint.apply(mi, c.data, look)
 	hull.add_child(CarText.new(c.data, look))
 	for i in 4:
 		var w := MeshInstance3D.new()
@@ -70,6 +84,12 @@ func _init(c: TrafficCar) -> void:
 ## Netz aus <typ>_lod.glb; einmal geladen, dann für alle Autos dieses Typs dasselbe.
 static func mesh(data: CarData, node: String) -> Mesh:
 	return _load(data.file("_lod"), node)
+
+
+## Hat dieser Typ ein eigenes Netz mit diesem Namen? Die Schiebetür gibt es nur am Postvan.
+static func has_mesh(data: CarData, node: String) -> bool:
+	mesh(data, "Near")                     # lädt alle Netze der Datei
+	return _meshes.has(data.file("_lod") + "/" + node)
 
 
 static func wheel(rim: StringName) -> Mesh:
@@ -131,6 +151,11 @@ func update(g: LaneGraph, ahead: float, delta: float, eye: Vector3, look_dir: Ve
 	_set_lamps(headlights, time)
 	_far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if d < SHADOW_FAR else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	close.visible = d < NEAR + MARGIN * 2.0
+	# Auch wenn gerade niemand hinschaut, sonst stünde sie beim Umdrehen noch zu
+	if _door and _door_at != float(_door_open):
+		_slide_door(move_toward(_door_at, float(_door_open), delta / DOOR_TIME))
+		if _door_at == 0.0:
+			Sfx.play("flap", _door_place(), -6.0, 1.25)
 	if not close.visible or (d > UNSEEN and (position - eye).dot(look_dir) < 0.0):
 		_yaw = INF
 		_last_v = car.v
@@ -192,8 +217,11 @@ func _set_lamps(headlights: bool, time: float) -> void:
 ## Fahrer ans Steuer setzen, ins Robotaxi einen Fahrgast (nur in der Nähe).
 func seat_driver() -> void:
 	var room := (car.data.headroom - car.data.seats[0].y) / car.data.seat_scale
-	driver = BlobModel.new(Palette.blob(look.driver_color), look.driver_hat)
-	if look.driver_hat != &"" and driver.top > room:
+	if car.data.id == Courier.VAN:
+		driver = Courier.in_uniform()
+	else:
+		driver = BlobModel.new(Palette.blob(look.driver_color), look.driver_hat)
+	if car.data.id != Courier.VAN and look.driver_hat != &"" and driver.top > room:
 		driver.free()
 		driver = BlobModel.new(Palette.blob(look.driver_color))
 	if driver.antenna and driver.top > room:
@@ -209,6 +237,30 @@ func seat_driver() -> void:
 func remove_driver() -> void:
 	driver.queue_free()
 	driver = null
+
+
+## Paketbote bei der Arbeit: Schiebetür auf oder zu, Fahrer draußen oder am Steuer. now = ohne
+## Bewegung, wenn das Auto gerade erst auf den Bildschirm kommt.
+func serve(open: bool, out: bool, now := false) -> void:
+	away = out
+	if driver:
+		driver.visible = not out
+	if _door == null or open == _door_open:
+		return
+	_door_open = open
+	if now:
+		_slide_door(float(open))
+	else:
+		Sfx.play("door_roll", _door_place(), -9.0, 1.7)
+
+
+func _door_place() -> Vector3:
+	return to_global(_door.get_aabb().get_center())
+
+
+func _slide_door(to: float) -> void:
+	_door_at = to
+	_door.position = Vector3(DOOR_OUT * smoothstep(0.0, 0.22, to), 0.0, DOOR_BACK * smoothstep(0.15, 1.0, to))
 
 
 func _drive_pose(delta: float, eye: Vector3, time: float) -> void:
