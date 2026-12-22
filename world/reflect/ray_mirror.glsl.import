@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://lurt71qwjrpe"
+path="res://.godot/imported/ray_mirror.glsl-65785093e52f2849f54ace5053f6c07e.res"
+
+[deps]
+
+source_file="res://world/reflect/ray_mirror.glsl"
+dest_files=["res://.godot/imported/ray_mirror.glsl-65785093e52f2849f54ace5053f6c07e.res"]
+
+[params]
+

@@ -159,6 +159,8 @@ func _draw_garden(pieces: Array[Dictionary], step: float) -> void:
 		if TIPPING.has(model):
 			_add_toy(p)
 			continue
+		if model == &"paddling_pool":
+			add_child(PoolWater.new(xf))
 		if model == &"weather_station":
 			var cups := _moving(&"weather_cups", Color.WHITE)
 			cups.position = xf * Vector3(0.34, 2.45, 0.0)

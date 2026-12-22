@@ -21,7 +21,7 @@ const VALUES := {
 	"--power-station": "power_station",
 	"--ram": "ram",
 	"--talk": "talk", "--favor": "favor", "--damage": "damage", "--sleep": "sleep", "--wind": "wind",
-	"--surplus": "surplus", "--town-stage": "town_stage", "--plea": "plea",
+	"--surplus": "surplus", "--town-stage": "town_stage", "--plea": "plea", "--reflect": "reflect", "--reflect-lab": "reflect_lab",
 }
 
 var host := false
@@ -95,6 +95,8 @@ var friends := false       ## --friends: Freundesliste zum Einladen sofort öffn
 var traffic := 1.0         ## --traffic <0–2> / --no-traffic: Dichte des Straßenverkehrs (1 = normal)
 var cars := ""             ## --cars [typ]: alle Fahrzeugtypen (bzw. Lackierungen eines Typs) vor der Garage aufstellen
 var music := &""           ## --music <stimmung>: Musik dieser Stimmung erzwingen (MusicDirector.MOODS), „off“ schaltet sie ab
+var reflect := ""           ## --reflect off|simple|raytraced: Spiegelungen nur für diesen Start (raytraced braucht --rendering-driver vulkan)
+var reflect_lab := ""       ## --reflect-lab <ordner>: Bilder und Bildzeiten aller Spiegelungen im Vergleich, dann beenden (ReflectLab)
 var cable := ""            ## --cable coil|plugged|hand|box|plug: Startpaket, dazu das Stromkabel des Racks vorführen (CableDemo)
 var power_station := ""      ## --power-station <zustand>[:<0–1>]: Kraftwerk in diesem Zustand zeigen, z. B. running:0.8
 var minigame_bot := -1.0   ## --minigame-bot s: ein Bot mit Können s (0–1) spielt es

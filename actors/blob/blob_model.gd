@@ -17,6 +17,10 @@ const MOUTHS: Array[StringName] = [&"MouthSmile", &"MouthOpen", &"MouthOh", &"Mo
 const FOOT_REST := Vector3(0.2, 0.06, -0.05)
 ## Kleinteile im Gesicht werfen keinen Schatten
 const NO_SHADOW := &"no_shadow"
+## Ebenen für den eigenen Blob vor einem Spiegel (project.godot, layer_names): Der Körper ist nur dort zu
+## sehen, die Arme der Ich-Ansicht nur vor der eigenen Kamera
+const LAYER_SELF := 2
+const LAYER_HANDS := 4
 
 static var _mats := {}
 static var _skin: Shader
@@ -132,12 +136,22 @@ static func foot_rest(i: int) -> Vector3:
 ## Schatten: normal, oder unsichtbar mit Schatten (eigener Blob in der Ich-Ansicht).
 func set_shadow_only(only: bool) -> void:
 	for mi in ModelLib.meshes(self):
+		mi.layers = 1
 		if only:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		elif mi.has_meta(NO_SHADOW):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		else:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+## Ich-Ansicht vor einem Spiegel: ganz da mit normalem Schatten, aber auf der Ebene, die die eigene Kamera
+## auslässt (Reflections). set_shadow_only hebt es wieder auf.
+func show_in_mirror() -> void:
+	for mi in ModelLib.meshes(self):
+		if mi.layers != LAYER_SELF:
+			mi.layers = LAYER_SELF
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if mi.has_meta(NO_SHADOW) else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 ## Einzelner Arm für die Ich-Ansicht: side -1 links, 1 rechts.

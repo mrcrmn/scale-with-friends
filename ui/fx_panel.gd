@@ -14,10 +14,12 @@ const ROWS := [
 	[&"lightning", "Lightning in storms", ""],
 	[&"sway", "Drunk camera", ""],
 ]
+const REFLECTIONS: Array[String] = ["Off", "Simple", "Raytraced"]      ## Reihenfolge wie ReflectChoice.Mode
 
 var world: Node          ## null im Hauptmenü
 var _root: Control
 var _sliders := {}       ## Schlüssel → HSlider
+var _choices := {}       ## ReflectChoice.Mode → Button
 var _had_mouse := false
 var _had_input := true   ## vorher frei? Aus dem Pausenmenü heraus bleibt der Blob gesperrt
 
@@ -121,6 +123,7 @@ func _build() -> void:
 	v.add_child(UiKit.rule())
 	for row: Array in ROWS:
 		v.add_child(_row(row[0], tr(row[1]), row[2]))
+	v.add_child(_reflections())
 	v.add_child(UiKit.rule())
 	var foot := UiKit.hbox(10)
 	var calm := UiKit.button(tr("Calm"), &"secondary")
@@ -157,6 +160,35 @@ func _row(key: StringName, text: String, sample: String) -> Control:
 		_taste(key, sample))
 	_sliders[key] = s
 	return h
+
+
+## Spiegelungen: drei Knöpfe, der laufende ist hervorgehoben. Wirkt sofort.
+func _reflections() -> Control:
+	var h := UiKit.hbox(12)
+	var l := UiKit.label(tr("Reflections"), 16, UiKit.INK, &"bold")
+	l.custom_minimum_size.x = 210
+	h.add_child(l)
+	var can := Reflections.can_trace()
+	var now := ReflectChoice.effective(FxSettings.shared().reflections, can)
+	_choices.clear()
+	for m: ReflectChoice.Mode in [ReflectChoice.Mode.OFF, ReflectChoice.Mode.SIMPLE, ReflectChoice.Mode.RAYTRACED]:
+		var b := UiKit.button(tr(REFLECTIONS[m]), &"primary" if m == now else &"secondary", "", 36)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(_reflect.bind(m))
+		UiKit.gate(b, ReflectChoice.allowed(m, can), tr("Needs a ray tracing card and the Vulkan driver."))
+		_choices[m] = b
+		h.add_child(b)
+	return h
+
+
+func _reflect(m: ReflectChoice.Mode) -> void:
+	FxSettings.shared().reflections = m
+	var old := (_choices[m] as Button).get_parent()
+	old.add_sibling(_reflections())
+	old.queue_free()
+	var node := world.get_node_or_null("Reflections") as Reflections if world else null
+	if node:
+		node.set_mode(m)
 
 
 ## Kostprobe: Klang bei den Lautstärken, sonst der passende Effekt (nur im Spiel sichtbar).

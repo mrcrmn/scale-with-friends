@@ -46,6 +46,9 @@ joypads/ignore_joypad_on_unfocused_application=true
 
 3d_render/layer_1="welt"
 3d_render/layer_2="eigener_koerper"
+3d_render/layer_3="eigene_haende"
+3d_render/layer_4="spiegelsonne"
+3d_render/layer_5="sonne"
 3d_physics/layer_1="welt"
 3d_physics/layer_2="spieler"
 3d_physics/layer_3="gegenstaende"

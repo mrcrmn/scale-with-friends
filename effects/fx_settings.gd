@@ -23,6 +23,7 @@ static var _shared: FxSettings
 
 var values := DEFAULTS.duplicate()
 var calm := false        ## --calm: Werte gelten nur für diesen Start
+var reflections := ReflectChoice.DEFAULT   ## Spiegelungen: aus, zweite Kamera oder Raytracing
 
 
 ## Einstellungen des laufenden Spiels (beim ersten Zugriff geladen).
@@ -51,6 +52,7 @@ func read(path := PATH) -> void:
 		return
 	for key: StringName in DEFAULTS:
 		put(key, float(file.get_value(SECTION, String(key), DEFAULTS[key])))
+	reflections = ReflectChoice.parse(str(file.get_value(SECTION, "reflections", "")))
 
 
 func write(path := PATH) -> void:
@@ -59,6 +61,7 @@ func write(path := PATH) -> void:
 	var file := ConfigFile.new()
 	for key: StringName in values:
 		file.set_value(SECTION, String(key), values[key])
+	file.set_value(SECTION, "reflections", String(ReflectChoice.IDS[reflections]))
 	file.save(path)
 
 

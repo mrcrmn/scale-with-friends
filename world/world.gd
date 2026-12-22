@@ -225,6 +225,8 @@ func _ready() -> void:
 	add_child(courier)
 	sleep = SleepSync.new(self)
 	add_child(sleep)
+	if not Args.is_headless():
+		add_child(Reflections.new(self))
 	Net.player_registered.connect(_on_player_registered)
 	Net.players_changed.connect(_sync_remote_blobs)
 	Net.player_left.connect(_on_player_left)

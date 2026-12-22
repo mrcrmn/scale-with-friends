@@ -2,26 +2,33 @@ class_name WardrobeMirror
 extends Node3D
 ## Standspiegel an der Garagenwand mit Hutablage. E öffnet den Kleiderschrank
 ## (Blobfarbe und Hut, siehe WardrobeOverlay). Vorderseite zeigt nach −Z (im Raum drehen).
+## Das Glas spiegelt wirklich: MirrorSurface meldet es bei Reflections an.
 
 const FILE := "mirror.glb"      ## aus tools/blender/build_interior.py
 const SIZE := Vector3(0.62, 1.36, 0.06)
+const GLASS := Vector3(0.508, 1.248, 0.0235)      ## Maße des Glases und sein Abstand vor der Mitte
 
+var surface: MirrorSurface
 var _open: WardrobeOverlay
 
 
 func _ready() -> void:
 	name = "WardrobeMirror"
-	# Glas: hellblau mit etwas Eigenleuchten, damit es auch im Schatten nach Spiegel aussieht
-	var m := Palette.mat(Color("d6ecf7")).duplicate() as StandardMaterial3D
-	m.roughness = 0.08
-	m.metallic = 0.35
-	m.emission_enabled = true
-	m.emission = Color("bfe1f2")
-	m.emission_energy_multiplier = 0.25
+	var glass := ShaderMaterial.new()
+	glass.shader = preload("res://world/reflect/mirror_glass.gdshader")
+	glass.set_shader_parameter(&"glass", Vector4(0.0, 0.0, GLASS.x, GLASS.y))
 	var model := ModelLib.scene(FILE)
 	add_child(model)
+	# Der gemalte Glanzstreifen verblasst, sobald das Glas wirklich spiegelt
+	var stripe := glass.duplicate() as ShaderMaterial
+	stripe.set_shader_parameter(&"stripe", 1.0)
+	stripe.set_shader_parameter(&"calm", Palette.natural(Palette.WHITE))
 	for mi in ModelLib.meshes(model):
-		ModelLib.paint(mi, {"mirror": m})
+		ModelLib.paint(mi, {"mirror": glass, "white": stripe})
+	surface = MirrorSurface.new(Vector2(GLASS.x, GLASS.y), glass)
+	surface.also = [stripe]
+	surface.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -GLASS.z))
+	add_child(surface)
 	# Hutablage oben mit Mütze als Hinweis, was der Spiegel kann
 	var shelf_top := SIZE.y * 0.5 + 0.04 + 0.0175
 	var beanie := Wardrobe.find(&"beanie")
