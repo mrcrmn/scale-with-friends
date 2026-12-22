@@ -14,6 +14,8 @@ var _heap: Node3D
 var _cross: Node3D
 var _chest: Node3D
 var _lid: Node3D
+var _post: Node3D
+var _note: Label3D
 var _solid: CollisionShape3D
 var _pop := Jiggle.new(240.0, 11.0)     ## Wackeln nach einem Stich
 var _grow := 0.0                        ## gezeigter Fortschritt, läuft dem Stand nach
@@ -36,6 +38,13 @@ func interaction_prompt(blob: Node) -> String:
 	if inv.best_tool(&"shovel", true):
 		return tr("Hold LMB: Dig") if stage == 0 else tr("Hold LMB: Dig (%d %%)") % roundi(share() * 100.0)
 	return tr("Select the shovel to dig") if inv.has_tool(&"shovel") else tr("X marks the spot. You'll need a shovel.")
+
+
+## Carls Zettel am Schild. Ändert sich, wenn woanders etwas gefunden wurde.
+func set_note(text: String) -> void:
+	if _note:
+		_note.free()
+	_note = print_on(_post, "note", wrapped(text), Palette.INK)
 
 
 func show_stage(n: int, from: Blob = null) -> void:
@@ -103,7 +112,8 @@ func _build() -> void:
 	post.rotation.y = 0.28
 	print_on(post, "head", tr("DIG HERE"), Color("b03a2e"))
 	print_on(post, "line", tr("(or don't)"), Palette.INK)
-	print_on(post, "note", wrapped(world.finds.note_after(id)), Palette.INK)
+	_post = post
+	set_note(world.finds.note_after(id))
 	# Boden zum Anvisieren und die Kiste, an der man hängen bleibt
 	var area := Area3D.new()
 	area.collision_layer = SolidBuilder.LAYER

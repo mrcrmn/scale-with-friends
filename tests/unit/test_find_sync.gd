@@ -177,6 +177,16 @@ func test_zettel_verraet_die_naechste_offene_stelle() -> void:
 	assert_string_contains(finds.note_after(&"tree"), "stop burying")
 
 
+func test_schild_und_staender_nennen_keine_leere_stelle() -> void:
+	var tree: FindSite = finds.spots[&"tree"]
+	assert_string_contains(tree._note.text.replace("\n", " "), "by the lake")
+	finds._show_taken(&"lake", 1)
+	assert_string_contains(tree._note.text.replace("\n", " "), "on a hill", "die Stelle am See ist jetzt leer")
+	for id: StringName in [&"tree", &"hill"]:
+		finds.log.site(id).taken = true
+	assert_string_contains(finds._stand_note(), "flag", "am Rack gibt es kein rotes Kreuz")
+
+
 func test_spaeter_gast_uebernimmt_den_stand() -> void:
 	_finish(&"hill")
 	finds.log.take(&"hill")

@@ -100,7 +100,8 @@ func _stand_note() -> String:
 	var open := log.open_sites()
 	if open.is_empty():
 		return Fmt.t("All dug up!\nWell done.")
-	return Fmt.t("Carl's old GPUs:\n%s.\nLook for the X!") % FindPlan.spot_text(open[0].id, open[0].pos, _places)
+	var mark := Fmt.t("Look for the X!") if FindPlan.is_dig(open[0].id) else Fmt.t("Look for the flag!")
+	return Fmt.t("Carl's old GPUs:\n%s.\n%s") % [FindPlan.spot_text(open[0].id, open[0].pos, _places), mark]
 
 
 # --- Aufbau ---------------------------------------------------------------------------------------
@@ -362,6 +363,9 @@ func _show_taken(id: StringName, peer: int) -> void:
 	s.taken = true
 	var finder: Blob = world.blobs.get(peer)
 	(spots[id] as FindSpot).show_taken(finder)
+	for n: Node in spots.values():
+		if n is FindSite:
+			(n as FindSite).set_note(note_after(n.id))
 	stand.set_note(_stand_note())
 	var card := ItemDB.get_item(FindPlan.FINDS[id].item)
 	var left := log.open_sites().size()
