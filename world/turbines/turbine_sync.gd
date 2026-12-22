@@ -106,6 +106,7 @@ func _refresh() -> void:
 			_bring(t)
 		var u: TurbineUnit = units[t.id]
 		u.model.show_source(t)
+		u.model.night = world.day_night.is_night()
 		if u.line.state.mode == CordState.PLUGGED:
 			lamps[u.line.state.socket] = u.model.lamp
 	for id: StringName in units.keys():

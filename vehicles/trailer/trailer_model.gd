@@ -131,7 +131,7 @@ func _signs() -> void:
 
 func _lights() -> void:
 	_lamp = _take(&"feed_lamp")
-	_lamp.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(-W - 0.018, 1.175, -0.72))
+	_lamp.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(-W - 0.018, 1.46, GAUGES[2]))
 	_lamp_mat.roughness = 0.3
 	_lamp_mat.emission_enabled = true
 	_lamp.material_override = _lamp_mat
@@ -231,7 +231,7 @@ func show_source(t: TurbineSource) -> void:
 		_board.text = tr("PROPERTY OF YOU.\nFINALLY.") if owned else tr("MEGAWATT MIKE'S\nPower to go")
 		SignText.fit(_board, 0.82, 0.62, 0.16)
 		_plank.text = tr("TEMPORARY\nDay %d") % days
-		SignText.fit(_plank, 0.56, 0.50, 0.17)
+		SignText.fit(_plank, 0.49, 0.46, 0.17)
 	lamp = &"off"
 	if t.state == TurbineSource.DRY:
 		lamp = &"dry"
