@@ -1,0 +1,287 @@
+class_name PoolCheck
+extends Node
+## --pooltest: Host und Gast spielen Billard. Der Host hat schon angefangen, der Gast kommt mitten in
+## einem Stoß dazu; danach eine Partie gegeneinander mit Vergleich der Endpositionen nach jedem Stoß,
+## Verbotenes vom Gast, Sieg, Revanche und Aussteigen durch Verbindungsabbruch. Exit-Code 0/1.
+## Dazu --pool: Tisch bei der Garage aufstellen und vorführen.
+
+const TIMEOUT := 75.0
+const SPOT := Vector2(-9.0, 7.5)          ## Platz neben der Garage (x, z)
+const SHOTS := [[0.02, 0.95], [2.4, 0.6], [-0.35, 0.8], [1.1, 1.0], [-2.7, 0.7], [0.5, 0.9]]
+const SAME := 0.002                       ## so weit dürfen die Kugeln vor der Korrektur auseinanderliegen (m)
+
+var world: Node
+var _t := 0.0
+var _over := false
+var _stage := 0
+var _report := {}
+
+
+func _init(w: Node) -> void:
+	world = w
+	name = "PoolCheck"
+
+
+## Freier Platz für den Prüftisch.
+static func outside(w: Node) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(SPOT.x, w.valley.height(SPOT.x, SPOT.y) + 0.02, SPOT.y))
+
+
+## --pool: davorstellen; play und top spielen sofort gegen einen Stammgast, bots lässt zwei spielen.
+static func show(w: Node, what: String) -> void:
+	var view: PoolView = w.pool.view
+	var blob: Blob = w.local_blob
+	if view == null or blob == null:
+		return
+	if Args.spawn.x == INF:
+		stand_at(view, blob, Vector2(0.2, 1.75))
+	if what == "bots":
+		if w.pool.decides():
+			w.pool.game.start_bots()
+	elif what != "table":
+		w.pool.join()
+		w.get_tree().create_timer(0.4).timeout.connect(w.pool.start)
+		if what == "top":
+			w.get_tree().create_timer(1.5).timeout.connect(func() -> void: view.player.look_down(true))
+
+
+static func stand_at(view: PoolView, blob: Blob, at: Vector2) -> void:
+	blob.global_position = view.to_global(Vector3(at.x, 0.05, at.y))
+	var to := view.global_position - blob.global_position
+	blob.look_yaw = atan2(-to.x, -to.z)
+	blob.look_pitch = -0.4
+	blob.reset_physics_interpolation()
+
+
+# --- Prüfung ------------------------------------------------------------------------------------
+
+func _ready() -> void:
+	if Net.is_host():
+		world.pool.place_outside(outside(world))
+		_host.call_deferred()
+	else:
+		_guest.call_deferred()
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	if _t > TIMEOUT and not _over:
+		_finish(false, "Zeitüberschreitung (Stufe %d)" % _stage)
+
+
+func _pool() -> PoolSync:
+	return world.pool
+
+
+func _game() -> PoolMatch:
+	return world.pool.game
+
+
+func _host() -> void:
+	stand_at(_pool().view, world.local_blob, Vector2(-1.79, 0.0))
+	await _wait(0.2)
+	_pool().join()
+	_pool().start()
+	if not _game().playing() or not PoolMatch.is_bot(_game().match_state.players[1]):
+		return _finish(false, "allein sollte ein Bot mitspielen")
+	_pool().shoot(0.01, 0.85)
+	print("POOLTEST Host spielt allein, Gäste: %d" % (Net.players.size() - 1))
+	if not await _reach(1):
+		return
+	# Der Gast ist da: so lange weiterspielen, bis der Host wieder dran ist, dann rollt sein Stoß
+	if not await _until(func() -> bool: return _my_shot()):
+		return
+	_pool().shoot(0.4, 0.9)
+	if not await _reach(2):
+		return
+	_pool().leave()
+	if _game().match_state.phase != MatchState.Phase.LOBBY:
+		return _finish(false, "ohne Menschen sollte der Tisch frei sein")
+	_pool().join()
+	_tell(1)
+	if not await _until(func() -> bool: return _game().humans().size() == 2):
+		return
+	_pool().start()
+	if not await _play():
+		return
+	# Verbotenes hat nichts verändert, und beide Tische liegen gleich
+	if not await _until(func() -> bool: return _report.has("table")):
+		return
+	var off := _game().table.distance_to(_report.table)
+	print("POOLTEST %d Stöße, größte Abweichung vor der Korrektur %.3f mm, danach %.3f mm" % [_game().shot, float(_report.drift) * 1000.0, off * 1000.0])
+	if off > 0.0 or float(_report.drift) > SAME or int(_report.shot) != _game().shot:
+		return _finish(false, "Tische liegen nicht gleich")
+	# Schwarz liegt vor der Tasche: Host gewinnt, der Gast will Revanche
+	var me := _pool().me()
+	while _game().current() != me:
+		_game().match_state.next_turn()
+	var goal := PoolTable.pockets()[3]
+	var way := goal.normalized()
+	for i in PoolRules.left(_game().table, _game().side_of(me)):
+		_game().table.down[i] = 1
+	_game().table.pos[PoolTable.BLACK] = goal - way * 0.25
+	_game().table.pos[PoolTable.WHITE] = goal - way * 0.55
+	_game().changed.emit()
+	_pool().shoot(way.angle(), 0.35)
+	if not await _until(func() -> bool: return _game().over()):
+		return
+	if _game().match_state.winners != ([me] as Array[int]):
+		return _finish(false, "der Host sollte gewonnen haben: %s" % _game().verdict)
+	_tell(2)
+	if not await _until(func() -> bool: return _game().playing() and _game().match_state.round_no >= 2):
+		return
+	if _game().current() == me:
+		return _finish(false, "bei der Revanche stößt der andere an")
+	print("POOLTEST Host gewinnt, Revanche läuft (Partie %d)" % _game().match_state.round_no)
+	_tell(3)
+	if not await _until(func() -> bool: return Net.players.size() == 1):
+		return
+	if not await _until(func() -> bool: return _game().over()):
+		return
+	if _game().match_state.winners != ([me] as Array[int]):
+		return _finish(false, "wer bleibt, gewinnt")
+	_finish(true, "Host: gleiche Positionen, Sieg, Revanche, Gast ausgestiegen")
+
+
+func _guest() -> void:
+	if not await _until(func() -> bool: return world.sync.has_snapshot and world.local_blob != null and _pool().view != null):
+		return
+	if not _game().playing() or not _game().match_state.has(1):
+		return _finish(false, "der Gast kennt die laufende Partie nicht")
+	stand_at(_pool().view, world.local_blob, Vector2(1.79, 0.2))
+	await _wait(0.4)
+	_tell(1)
+	# Mitten im Stoß des Hosts alles vergessen und den Stand neu holen, wie beim Beitreten
+	if not await _until(func() -> bool: return _game().rolling and _game().current() == 1 and _game().table.steps > 40):
+		return
+	var number := _game().shot
+	_pool().game.apply_dict(PoolMatch.new().to_dict())
+	_pool().drift = -1.0
+	_pool()._req_state.rpc_id(1)
+	if not await _until(func() -> bool: return _game().rolling and _game().shot == number):
+		return
+	var caught := _game().table.steps
+	if not await _until(func() -> bool: return not _game().rolling):
+		return
+	print("POOLTEST Gast: mitten im Stoß beigetreten (Schritt %d), Abweichung am Ende %.3f mm" % [caught, _pool().drift * 1000.0])
+	if caught < 20 or _pool().drift < 0.0 or _pool().drift > SAME:
+		return _finish(false, "nach spätem Beitreten liegen die Kugeln anders")
+	_tell(2)
+	if not await _reach(1):
+		return
+	_pool().join()
+	if not await _until(func() -> bool: return _game().playing() and _game().match_state.has(_pool().me())):
+		return
+	if not _pool().view.player.is_on():
+		return _finish(false, "beim Anstoß sollte der Gast am Tisch stehen")
+	if not await _play():
+		return
+	if not await _reach(2):
+		return
+	if not _game().over():
+		return _finish(false, "der Gast sieht das Ende nicht")
+	await _wait(0.2)
+	_pool().start()
+	if not await _reach(3):
+		return
+	_finish(true, "Gast: beigetreten, gespielt, Revanche")
+
+
+## Beide stoßen abwechselnd nach SHOTS. Der Gast merkt sich, wie weit sein Endstand vom Host abweicht.
+func _play() -> bool:
+	var worst := 0.0
+	for i in SHOTS.size():
+		var number := i + 1
+		if not await _until(func() -> bool: return _game().shot >= number or _my_shot() and _game().shot == number - 1):
+			return false
+		if _my_shot() and _game().shot == number - 1:
+			if not await _strike(SHOTS[i][0], SHOTS[i][1], i % 2 == 0):
+				return false
+		elif not Net.is_host():
+			_cheat()
+		if not await _until(func() -> bool: return _game().shot > number or _game().shot == number and not _game().rolling):
+			return false
+		if not Net.is_host():
+			if _pool().drift < 0.0:
+				_finish(false, "Stoß %d wurde nicht verglichen" % number)
+				return false
+			worst = maxf(worst, _pool().drift)
+			_pool().drift = -1.0
+		if _game().over():
+			break
+	if not Net.is_host():
+		await _wait(0.2)
+		_result.rpc_id(1, {"table": _game().table.to_dict(), "drift": worst, "shot": _game().shot})
+	return true
+
+
+func _my_shot() -> bool:
+	return _game().may_shoot(_pool().me()) and _game().pause <= 0.0
+
+
+## Stoßen, wie es ein Spieler täte (Maustaste halten und loslassen), oder direkt.
+func _strike(angle: float, power: float, by_hand: bool) -> bool:
+	var number := _game().shot + 1
+	var player := _pool().view.player
+	if by_hand and player.is_on():
+		await get_tree().process_frame
+		player.angle = angle
+		player.press()
+		await _wait(PoolPlayer.LOAD_S * power)
+		player.release()
+	else:
+		_pool().shoot(angle, power)
+	if _game().shot != number:
+		_finish(false, "Stoß %d kam nicht zustande" % number)
+		return false
+	return true
+
+
+## Was ein veränderter Client schicken könnte: nicht dran, falsche Nummer, Unsinn, fremder Queue.
+func _cheat() -> void:
+	var p := _pool()
+	p._req_shot.rpc_id(1, _game().shot + 1, 1.0, 1.0)
+	p._req_shot.rpc_id(1, 900, 1.0, 1.0)
+	p._req_shot.rpc_id(1, _game().shot + 1, NAN, 5.0)
+	p._aim.rpc_id(1, 1, INF, 1.0)
+	p._req_start.rpc_id(1)
+
+
+func _reach(stage: int) -> bool:
+	return await _until(func() -> bool: return _stage >= stage)
+
+
+func _tell(stage: int) -> void:
+	_reached.rpc(stage)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _reached(stage: int) -> void:
+	_stage = stage
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _result(r: Dictionary) -> void:
+	_report = r
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+## Auf eine Bedingung warten; false, wenn die Prüfung inzwischen vorbei ist.
+func _until(what: Callable) -> bool:
+	while not _over:
+		if what.call():
+			return true
+		await get_tree().process_frame
+	return false
+
+
+func _finish(ok: bool, text: String) -> void:
+	if _over:
+		return
+	_over = true
+	print("POOLTEST %s: %s" % ["OK" if ok else "FEHLER", text])
+	await _wait(0.3)
+	get_tree().quit(0 if ok else 1)

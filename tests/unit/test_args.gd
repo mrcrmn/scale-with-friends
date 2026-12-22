@@ -24,7 +24,7 @@ func test_schalter() -> void:
 	var names := {"--host": "host", "--steam": "steam", "--no-steam": "no_steam", "--offline": "offline",
 		"--smoke": "smoke", "--autotest": "autotest", "--tools": "tools", "--dummy": "dummy", "--flop": "flop",
 		"--kit": "kit", "--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
-		"--boardtest": "board_test", "--jump": "jump"}
+		"--boardtest": "board_test", "--jump": "jump", "--pooltest": "pool_test"}
 	for k: String in names:
 		assert_false(_args("").get(names[k]), k)
 		assert_true(_args(k).get(names[k]), k)
@@ -65,6 +65,8 @@ func test_app_ist_bei_laptop_und_telefon_optional() -> void:
 	assert_eq(_args("--whiteboard").whiteboard, "draw")
 	assert_eq(_args("--whiteboard full").whiteboard, "full")
 	assert_eq(_args("--cable box").cable, "box")
+	assert_eq(_args("--pool").pool, "table")
+	assert_eq(_args("--pool play").pool, "play")
 	var a := _args("--phone --laptop --seat 0")
 	assert_eq([a.phone, a.laptop, a.seat], ["home", "1", 0], "die nächste Option ist kein App-Name")
 

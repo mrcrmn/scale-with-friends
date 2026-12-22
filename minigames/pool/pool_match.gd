@@ -19,6 +19,7 @@ var shot := 0                             ## Nummer des letzten Stoßes in diese
 var rolling := false
 var verdict := {}                         ## Wertung des letzten Stoßes (PoolRules.judge) samt "by"
 var pause := 0.0
+var end := {}                             ## Tisch am Ende des letzten Stoßes, bevor die Weiße zurückkam
 
 var _angle := 0.0                         ## laufender Stoß, für spätes Beitreten
 var _power := 0.0
@@ -227,9 +228,12 @@ func _judge() -> void:
 	verdict.by = by
 	verdict.side = side
 	pause = PAUSE
+	end = table.to_dict()
+	var heard := table.hits.duplicate()
 	if verdict.foul or table.down[PoolTable.WHITE] == 1:
 		table.place_white()
 	table.stop()
+	table.hits = heard
 	if verdict.winner >= 0:
 		for p in side_players(verdict.winner):
 			match_state.add_score(p, 1)
@@ -268,6 +272,8 @@ func to_dict() -> Dictionary:
 		"table": _before.duplicate() if rolling else table.to_dict()}
 	if rolling:
 		d.rolling = [_angle, _power, table.steps]
+	elif not end.is_empty():
+		d.end = end.duplicate()
 	return d
 
 
@@ -280,6 +286,8 @@ func apply_dict(d: Variant) -> bool:
 	shot = int(d.get("shot", 0))
 	pause = float(d.get("pause", 0.0))
 	rolling = false
+	var last: Variant = d.get("end")
+	end = (last as Dictionary).duplicate() if last is Dictionary else {}
 	var run: Variant = d.get("rolling")
 	if run is Array and (run as Array).size() == 3:
 		play(shot, float(run[0]), float(run[1]))

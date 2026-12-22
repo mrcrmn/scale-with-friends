@@ -69,6 +69,8 @@ func world_ready() -> void:
 		world.add_child(CableDemo.new(world, Args.cable))
 	if Args.pause:
 		_after(0.9, world.open_pause)
+	if Args.pool != "" and Net.is_host():
+		world.pool.place_outside(PoolCheck.outside(world))
 	if Args.friends:
 		_after(0.8, world.open_friends.bind(true))
 
@@ -98,6 +100,8 @@ func blob_ready(xf: Transform3D) -> void:
 			world.rack_work.practice(Args.minigame, Args.minigame_bot))
 	if Args.dummy:
 		_add_dummy(xf)
+	if Args.pool != "":
+		_after(1.0, func() -> void: PoolCheck.show(world, Args.pool))
 	if Args.whiteboard != "":
 		_after(0.6, _at_the_board)
 

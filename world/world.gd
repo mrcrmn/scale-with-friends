@@ -30,6 +30,7 @@ var rack_work: RackWork
 var options: StartOptions
 var boards: BoardSync              ## Whiteboards in Garage und Halle
 var fun: FunSync                   ## Bar und Spiele: Bestellungen zum Host
+var pool: PoolSync                 ## Billard: Partie, Bots und Netz; den Tisch stellt pool.place() auf
 var jump: JumpCourse               ## Park & Fly Open: Weitsprung mit dem Van
 var cords: RackCords               ## Stromkabel der Racks
 var deliveries := Deliveries.new()
@@ -93,6 +94,8 @@ func _ready() -> void:
 	add_child(boards)
 	fun = FunSync.new(self)
 	add_child(fun)
+	pool = PoolSync.new(self)
+	add_child(pool)
 	add_child(PropRescue.new(self))
 	racks.append(garage.rack)
 	racks.append_array(hall.racks)
@@ -199,6 +202,8 @@ func _ready() -> void:
 		add_child(AutoTest.new(self))
 	if Args.board_test:
 		add_child(BoardCheck.new(self))
+	if Args.pool_test:
+		add_child(PoolCheck.new(self))
 	options.world_ready()
 	print("WORLD bereit (%s)" % ("Host" if Net.is_host() else "Gast, warte auf Snapshot"))
 

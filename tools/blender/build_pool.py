@@ -212,6 +212,15 @@ def tray(p):
             q.box((dx, 0.0, 0.0365 if turn > 0 else 0.0375), (0.3, 0.042, 0.0016), "pool_tape", 0.0, rot=(0, 0, turn))
 
 
+def hooks(p):
+    """Zwei Holzhalter hinten unter der Bande: Dort liegen die Queues, PoolView.resting()."""
+    for x in (-0.42, 0.42):
+        p.box((x, 0.6, -0.545), (0.05, 0.17, 0.03), "pool_dark", 0.01)
+        for y in (0.535, 0.62):
+            p.box((x, y - 0.012, -0.595), (0.045, 0.022, 0.095), "pool_wood", 0.008)
+            p.box((x, y + 0.008, -0.638), (0.045, 0.045, 0.018), "pool_wood", 0.007)
+
+
 def chalk(p):
     for x, z, turn in ((0.33, -0.632, 0.3), (-1.13, 0.12, 0.8)):
         p.box((x, TOP + 0.0135, z), (0.027, 0.027, 0.027), "pool_chalk", 0.003, rot=(0, turn, 0))
@@ -230,6 +239,7 @@ def table():
     legs(p)
     tray(p)
     chalk(p)
+    hooks(p)
     p.build(40)
 
 
