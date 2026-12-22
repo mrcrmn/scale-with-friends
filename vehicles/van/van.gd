@@ -97,6 +97,7 @@ var wheels: Array[Wheel] = []
 ## tiefer der Boden dort liegt als das Gelände (Schlagloch). Reine Funktionen des Orts.
 var surface_provider: Callable          # func(pos: Vector3) -> int oder Belag
 var dip_provider: Callable              # func(pos: Vector3, surface) -> float
+var wet_grip: Callable                  # func(looseness) -> Faktor auf den Grip bei Regen (WeatherView)
 var seats := SeatModel.new(SEATS.size())
 ## Lokaler Blob auf dem Fahrersitz (nur dann liest der Van Tastatur und Pad)
 var local_driver: Blob
@@ -359,7 +360,10 @@ func _read_ground(w: Wheel) -> void:
 		w.grip = s.grip
 		w.roll = s.roll
 		w.bump = s.bump
-	w.soft = lerpf(1.0, 1.0 - tune.loose_softness, looseness(w.grip))
+	var loose := looseness(w.grip)
+	w.soft = lerpf(1.0, 1.0 - tune.loose_softness, loose)
+	if wet_grip.is_valid():
+		w.grip *= wet_grip.call(loose)
 
 
 ## Wie lose ein Belag ist: 0 Asphalt, 1 Sand. Darauf baut der Reifen seinen Grip weicher auf.

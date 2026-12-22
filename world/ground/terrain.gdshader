@@ -5,6 +5,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx, skip_vertex_transform;
 
 #include "res://world/ground/ground.gdshaderinc"
+#include "res://world/weather/wet.gdshaderinc"
 
 #define MAX_REGIONS 1024
 #define DECODE_HOLE(control) bool(control >>2u & 0x1u)
@@ -156,10 +157,13 @@ void vertex() {
 
 void fragment() {
 	vec2 p = v_vertex.xz;
-	Look o = natural(p, sample_noise(p));
-	float near = clamp(0.03 / length(fwidth(p)), 0.0, 1.0);
+	Noise n = sample_noise(p);
+	Look o = natural(p, n);
+	float px = length(fwidth(p));
+	float near = clamp(0.03 / px, 0.0, 1.0);
+	float wet = soak(o.albedo, o.rough, o.lean, v_vertex, n.wide.r * 0.75 + n.near.a * 0.25, smoothstep(0.88, 0.95, o.rough), normalize(v_normal).y, px);
 	ALBEDO = o.albedo;
 	ROUGHNESS = o.rough;
-	SPECULAR = shine(o.rough);
+	SPECULAR = max(shine(o.rough) * step(wet, 0.0), wet);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(normalize(v_normal) + vec3(o.lean.x, 0.0, o.lean.y) * near), 0.0)).xyz);
 }

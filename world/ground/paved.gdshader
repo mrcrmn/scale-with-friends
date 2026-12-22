@@ -8,6 +8,7 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
 #include "res://world/ground/ground.gdshaderinc"
+#include "res://world/weather/wet.gdshaderinc"
 
 const int KINDS = 16;
 uniform vec4 s_color[KINDS];                        // Farbe, Rauheit
@@ -198,10 +199,14 @@ void fragment() {
 		o.lean = mix(o.lean, lean, cover);
 	}
 
-	ALBEDO = o.albedo;
-	ROUGHNESS = clamp(o.rough, 0.3, 1.0);
-	SPECULAR = shine(o.rough);
 	vec3 up = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	float gloss = clamp(o.rough, 0.3, 1.0);
+	// In den Radspuren sammelt sich das Wasser zuerst
+	float rut = v_lane > 0.0 ? 0.13 * exp(-pow((abs(abs(UV.x) - v_lane) - 0.76) / 0.34, 2.0)) : 0.0;
+	float wet = soak(o.albedo, gloss, o.lean, v_world, n.wide.r * 0.75 + n.near.a * 0.25 + rut, max(1.0 - built, pattern == 3 ? 0.55 : 0.0), up.y, px);
+	ALBEDO = o.albedo;
+	ROUGHNESS = gloss;
+	SPECULAR = max(shine(o.rough) * step(wet, 0.0), wet);
 	up = normalize(up + vec3(o.lean.x, 0.0, o.lean.y) * near);
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
 }

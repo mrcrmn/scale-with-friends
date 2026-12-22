@@ -387,9 +387,11 @@ def bodywork():
     h.build()
 
     w = VanPart("Windscreen", PANELS, (0, 3.35, -1.05)).skin(skin["Windscreen"])
-    for x in (-0.50, 0.12):                                                    # Scheibenwischer
-        car.wiper(w, (x, 1.135, -1.565), (x + 0.42, 1.245, -1.465))
     w.build()
+    for name, x in (("WiperL", -0.50), ("WiperR", 0.12)):                      # Scheibenwischer, Ursprung in der Achse
+        w = VanPart(name, PANELS, (0, 3.35, -1.05), (x, 1.135, -1.565))
+        car.wiper(w, (x, 1.135, -1.565), (x + 0.42, 1.245, -1.465))
+        w.build()
 
     f = VanPart("Front", PANELS, (0, 2.95, -1.05))
     f.box((0, 0.72, -2.355), (0.86, 0.20, 0.05), "ink", 0.022, warped=True, cuts=8)
