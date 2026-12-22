@@ -49,6 +49,7 @@ void fragment() {
 	float outline = 0.0;
 	float crease = 0.0;
 	float turns[4];
+	float bends[4];
 	float quiet = is_sky ? 0.0 : step(0.97, nh.a);
 	float nearest = here;
 	for (int ring = 0; ring < 2; ring++) {
@@ -62,8 +63,14 @@ void fragment() {
 			float w = 1.0 / close;                                 // Entfernung des näheren Gegenstands
 			float bend = (d1 + d2 - 2.0 * here) * w * w;           // Knick in Metern
 			float need = 0.05 + w * 0.012;
-			float reach = ring == 1 ? 1.0 - smoothstep(9.0, 32.0, w) : 1.0;
-			outline += smoothstep(need, need * 2.2, bend) * reach * (1.0 - smoothstep(60.0, 170.0, w));
+			if (ring == 0) {
+				bends[k] = bend;
+			} else {
+				// Die Kantenglättung mittelt die Tiefe: Halb bedeckte Bildpunkte zeigen nur den halben
+				// Sprung. Ist die Kante weiter außen sicher, reicht innen weniger, sonst wird sie gestrichelt.
+				outline += smoothstep(need * 0.35, need * 0.9, bends[k]) * smoothstep(need, need * 2.2, max(bends[k], bend));
+				outline += smoothstep(need, need * 2.2, bend) * (1.0 - smoothstep(9.0, 32.0, w));
+			}
 			vec4 n1 = texture(normal_tex, SCREEN_UV + o);
 			vec4 n2 = texture(normal_tex, SCREEN_UV - o);
 			float turn = 1.0 - dot(normalize(n1.xyz * 2.0 - 1.0), normalize(n2.xyz * 2.0 - 1.0));
@@ -78,7 +85,7 @@ void fragment() {
 		}
 	}
 	float w = 1.0 / nearest;
-	outline = clamp(outline / 3.0, 0.0, 1.0);
+	outline = clamp(outline / 3.0, 0.0, 1.0) * (1.0 - smoothstep(60.0, 170.0, w));
 	// Fugen in flach gesehenen Böden wären nur noch gestrichelt zu sehen: dort lieber keine Linie
 	float facing = abs(dot(normalize(nh.xyz * 2.0 - 1.0), normalize(view_dir)));
 	crease = clamp(crease / 2.5, 0.0, 1.0) * (1.0 - smoothstep(12.0, 45.0, w)) * smoothstep(0.08, 0.34, facing) * 0.75;
