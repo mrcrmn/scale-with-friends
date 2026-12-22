@@ -11,6 +11,8 @@ const AREA := &"area"
 const GARAGE := Vector2(1.0, 8.0)
 
 var list: Array[Dictionary] = []
+## Zustand eines Ortes für Karte und Navi: id → {name, note, tone}. Setzt, wer den Ort betreibt.
+var look := {}
 
 
 func _init(layout: ValleyLayout, town: TownPlan) -> void:
@@ -25,6 +27,10 @@ func _init(layout: ValleyLayout, town: TownPlan) -> void:
 	_add(&"old_town", "Old Town", town.of_kind(&"fountain")[0].pos, PIN, "waypoint", true)
 	_add(&"lighthouse", "Lighthouse", town.of_kind(&"lighthouse")[0].pos, PIN, "waypoint", false)
 	_add(&"dam", "Memory Leak Dam", ((ValleyLayout.DAM.from as Vector2) + ValleyLayout.DAM.to) * 0.5, PIN, "waypoint", true)
+	if RenewablesPlan.fits(town):
+		var power := RenewablesPlan.new(town)
+		_add(&"solar", "Sunk Cost Solar", Vector2(power.gate().x, power.gate().z), PIN, "weather-sun", false)
+		_add(&"wind", "Hot Air Ridge", power.sign_at, PIN, "weather-wind", false)
 	var areas := {
 		&"wohngebiet": "Residential", &"gewerbegebiet": "Business Park", &"industrie": "Industrial Park",
 		&"hafen": "Harbor", &"wueste": "Desert",

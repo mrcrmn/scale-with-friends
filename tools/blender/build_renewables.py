@@ -427,17 +427,35 @@ def sign():
 
 # --- Fensterwischer für die Hand --------------------------------------------------------------------
 
+MOP_MID = 0.18
+
+
 def mop():
-    """Stiel entlang +Y, Kopf oben, wischt nach −Z. „Slide“ (dünnes Rohr mit Kopf) fährt nach oben aus."""
-    p = Model("mop")
+    """Stiel entlang +Y, Kopf oben, wischt nach −Z. „Slide“ (dünnes Rohr mit Kopf) fährt nach oben aus.
+    Um MOP_MID nach unten geschoben: So liegt der Ursprung in der Mitte (Kollision; Griff siehe MopHand)."""
+    down = Matrix.Translation(Vector((0, -MOP_MID, 0)))
+    whole = Model("mop")
+    with whole.placed(down) as p:
+        handle(p)
+    whole.build(50)
+    inner = Model("Slide", parent="mop")
+    with inner.placed(down) as p:
+        slide(p)
+    inner.build(50)
+
+
+def handle(p):
     p.turned([(-0.34, 0.0), (-0.34, 0.013), (-0.325, 0.0175), (0.28, 0.0175), (0.28, 0.0)], "ind_yellow", (0, 0, 0), "y", 16)
     p.turned([(-0.17, 0.0), (-0.17, 0.0185), (-0.155, 0.0205), (0.055, 0.0205), (0.07, 0.0185), (0.07, 0.0)], "land_rubber", (0, 0, 0), "y", 16)
     for k in range(5):
         p.torus((0, -0.13 + k * 0.04, 0), 0.0205, 0.0022, "ink", "y", 16, 5)
     p.turned([(0.262, 0.0), (0.262, 0.0225), (0.31, 0.0225), (0.318, 0.017), (0.318, 0.0)], "ind_blue", (0, 0, 0), "y", 16)
     p.torus((0, -0.352, 0), 0.016, 0.0035, "ind_zinc", "x", 12, 5)
-    p.build(50)
-    s = Model("Slide", parent="mop")
+    p.box((0, 0.29, 0.028), (0.012, 0.012, 0.016), "ind_zinc", 0.003, seg=1)                  # Flügelschraube der Klemme
+    p.box((0, 0.29, 0.038), (0.012, 0.044, 0.016), "ind_blue", 0.005)
+
+
+def slide(s):
     s.turned([(-0.28, 0.0), (-0.28, 0.0125), (0.62, 0.0125), (0.62, 0.0)], "land_galv", (0, 0, 0), "y", 12)
     s.cyl((0, 0.63, 0), 0.02, 0.05, "ind_blue", seg=12, r=0.006)
     s.box((0, 0.655, -0.012), (0.06, 0.036, 0.05), "ind_blue", 0.012)
@@ -446,7 +464,6 @@ def mop():
     for k in range(6):
         s.box((-0.155 + k * 0.062, 0.675, -0.0765), (0.036, 0.062, 0.006), "hall_water", 0.002, seg=1)
     s.box((0, 0.718, -0.052), (0.39, 0.012, 0.02), "ink", 0.003, seg=1)                       # Gummilippe
-    s.build(50)
 
 
 def closeups(stage, folder, groups, direction=(-0.55, 0.3, 0.8)):

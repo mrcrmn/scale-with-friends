@@ -1,7 +1,7 @@
 class_name Landmarks
 extends Node3D
-## Wahrzeichen und Ausstattung der Karte: Rathaus, Leuchtturm, Windräder, Felsbogen, Kühltürme,
-## Tankstelle, Solarfeld, Sprungrampe „Park & Fly“, Laternen, Bänke, Werbetafeln, abgesteckte
+## Wahrzeichen und Ausstattung der Karte: Rathaus, Leuchtturm, Windräder (Türme), Felsbogen, Kühltürme,
+## Tankstelle, Sprungrampe „Park & Fly“, Laternen, Bänke, Werbetafeln, abgesteckte
 ## Bauplätze, dazu Stausee, Teich und Wasserfall. Wo etwas steht, sagt TownPlan (Parzellen der
 ## Arten in SOLIDS) bzw. die Listen hier; die Modelle kommen aus town.glb (build_town.py).
 ## Reine Kulisse mit einfacher Kollision, auf jedem Rechner gleich, nichts wird übertragen.
@@ -20,9 +20,7 @@ const SOLIDS := {
 	&"park_fly": [&"ParkFly", []],
 }
 const SIGN_POLE := Color("8c8aa0")
-const ROTOR_SPEED := 0.55       ## rad/s
 const BEAM_SPEED := 0.7
-const STRIDE := Vector2(6.4, 6.0)     ## Raster des Solarfelds
 
 ## Werbetafeln: {pos, yaw (Blickrichtung +Z), text}. Texte über tr().
 const BILLBOARDS := [
@@ -66,7 +64,6 @@ const TELESCOPES := [Vector3(41, 259.6, 180), Vector3(56, 259.6, 180), Vector3(-
 var layout: ValleyLayout
 var town: TownPlan
 var clock: DayClock             ## Uhrzeit für Turmuhr und Leuchtfeuer (null = steht)
-var _rotors: Array[Node3D] = []
 var _beam: Node3D
 var _hands: Array[Node3D] = []       ## abwechselnd Stunden- und Minutenzeiger
 var _lamps: Array[OmniLight3D] = []  ## Licht der Parklaternen, brennt wie das der Straßenlaternen
@@ -88,8 +85,6 @@ func _ready() -> void:
 		for lot in town.lots:
 			if SOLIDS.has(lot.kind):
 				_place(lot)
-			elif lot.kind == &"solar_field":
-				_solar(lot)
 		_lanterns()
 		var benches: Array[Transform3D] = []
 		for b: Vector3 in BENCHES:
@@ -112,8 +107,6 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	for i in _rotors.size():
-		_rotors[i].rotate_object_local(Vector3.BACK, -delta * ROTOR_SPEED * (1.0 + 0.13 * (i % 3)))
 	if clock == null:
 		return
 	var lit := Street.lamps_on(clock.hours)
@@ -175,12 +168,6 @@ func _place(lot: Dictionary) -> void:
 	match lot.kind:
 		&"townhall":
 			_town_hall(mi)
-		&"turbine":
-			var rotor := _part(&"TurbineRotor")
-			rotor.position = Vector3(0, 34.2, 2.2)
-			rotor.rotation.z = _rotors.size() * 1.3
-			mi.add_child(rotor)
-			_rotors.append(rotor)
 		&"lighthouse":
 			_light(mi)
 		&"gas_station":
@@ -295,22 +282,6 @@ func _scatter(part: StringName, places: Array[Transform3D]) -> void:
 	src.free()
 
 
-func _solar(lot: Dictionary) -> void:
-	var rect := TownPlan.footprint(lot)
-	var list: Array[Transform3D] = []
-	var solids := SolidBuilder.new()
-	var z := rect.position.y + 3.0
-	while z < rect.end.y - 1.0:
-		var x := rect.position.x + 3.2
-		while x < rect.end.x - 2.0:
-			list.append(Transform3D(Basis.IDENTITY, Vector3(x, lot.height, z)))
-			x += STRIDE.x
-		solids.bumper(Vector3(rect.get_center().x, lot.height + 1.0, z), Vector3(rect.size.x - 2.0, 2.0, 1.4))
-		z += STRIDE.y
-	_scatter(&"SolarPanel", list)
-	add_child(solids.build("Solarfeld"))
-
-
 func _lanterns() -> void:
 	var list: Array[Transform3D] = []
 	for p in lantern_spots(town):
@@ -388,6 +359,7 @@ static func taken(plan: TownPlan) -> Array[Vector3]:
 		out.append(Vector3(s.pos.x, s.pos.y, 1.3))
 	for b: Dictionary in BILLBOARDS:
 		out.append(Vector3(b.pos.x, b.pos.y, 3.5))
+	out.append_array(RenewablesPlan.taken(plan))
 	return out
 
 

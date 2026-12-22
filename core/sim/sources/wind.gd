@@ -85,7 +85,7 @@ func follow_storm(dice: float) -> int:
 
 
 func public_extra() -> Dictionary:
-	return {"leased": leased.count(true), "turning": turning(), "units_max": leased.size(), "waiting": waiting(), "halted": halted}
+	return {"leased": leased.count(true), "leases": leased.duplicate(), "turning": turning(), "units_max": leased.size(), "waiting": waiting(), "halted": halted}
 
 
 func save_extra() -> Dictionary:

@@ -23,6 +23,7 @@ static func _training(os: Control, t: Dictionary) -> Control:
 	else:
 		OsUi.add(s, UiKit.para(t.empty_text, 15))
 		OsUi.add(s, UiKit.spread([UiKit.caps(Fmt.t("Checkpoints"))], [_save_modes(os, t.save_modes)]))
+	OsUi.add(s, _hours(os, t.hours))
 	OsUi.add(s, UiKit.caps(Fmt.t("Models")))
 	for m: Dictionary in t.models:
 		OsUi.add(s, _model(os, m))
@@ -78,6 +79,17 @@ static func _model(os: Control, m: Dictionary) -> Control:
 			UiKit.para("%s · %s" % [m.max_quality_text, m.cost_text], 13),
 			UiKit.label(m.lock_text, 13, UiKit.SOFT, &"bold") if not m.available else null])),
 		b]))
+
+
+## Wann trainiert wird: immer, nicht am Abend, nur mit billigem Strom
+static func _hours(os: Control, h: Dictionary) -> Control:
+	var buttons := UiKit.hbox(4)
+	for m: Dictionary in h.modes:
+		var b := UiKit.button(m.name, &"lilac" if m.active else &"secondary", "", 32,
+			func() -> void: os.run(AppCommands.set_training_hours(m.id)))
+		b.tooltip_text = m.tooltip
+		buttons.add_child(b)
+	return UiKit.vbox(4, [UiKit.spread([UiKit.caps(Fmt.t("Train"))], [buttons]), UiKit.para(h.note, 13) if h.note != "" else null])
 
 
 ## Umschalter für den Sicherungsmodus (oft, normal, selten)

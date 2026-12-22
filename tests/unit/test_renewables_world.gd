@@ -1,0 +1,111 @@
+extends GutTest
+## Solarfeld, Batterien und Windräder in der Szene: Was die Simulation sagt, steht auch da.
+
+static var town: TownPlan
+static var plan: RenewablesPlan
+var _was: GameSim
+
+
+func before_all() -> void:
+	town = TownPlan.new(ValleyLayout.new())
+	plan = RenewablesPlan.new(town)
+
+
+func before_each() -> void:
+	_was = Game.sim
+	Game.sim = GameSim.new(SimConfig.from_site(SimConfig.load_site(), 1))
+
+
+func after_each() -> void:
+	Game.sim = _was
+
+
+func _farm() -> SolarFarm:
+	var f := SolarFarm.new(plan)
+	add_child_autofree(f)
+	return f
+
+
+func test_ruin_then_building_site_then_running() -> void:
+	var f := _farm()
+	var n := RenewablesPlan.tables()
+	assert_eq(f._panels.visible_instance_count, 2 * n, "zwei alte Reihen stehen schon")
+	assert_gt(f._wrecks.visible_instance_count, 10)
+	assert_eq(f._inverters[0].visible_instance_count, 2)
+	assert_true(f._abandoned[0].visible, "Kette am Tor")
+	assert_almost_eq(f._open, 0.0, 0.001)
+	RenewablesDemo.start(Game.sim, "site")
+	f.refresh()
+	assert_false(f._abandoned[0].visible)
+	assert_between(f._panels.visible_instance_count, 4 * n + 1, 5 * n - 1, "fünfte Reihe bekommt Paneele")
+	assert_eq(f._panels.visible_instance_count + f._frames.visible_instance_count, 5 * n, "auf dem Rest stehen Gestelle")
+	assert_true(f._supplies[0].visible)
+	RenewablesDemo.start(Game.sim, "run")
+	f.refresh()
+	assert_eq(f._panels.visible_instance_count, 12 * n)
+	assert_eq(f._wrecks.visible_instance_count, 0, "Reste sind abgeräumt")
+	assert_false(f._supplies[0].visible)
+
+
+func test_wiped_table_stays_clean_until_the_host_confirms() -> void:
+	Renewables.open_field(Game.sim, 2)
+	var f := _farm()
+	assert_almost_eq(f.dust_at(0, 3), 0.9, 0.01)
+	f.show_wipe(0, 3)
+	assert_eq(f.dust_at(0, 3), 0.0)
+	f._process(SolarFarm.TRUST_S + 0.1)
+	assert_almost_eq(f.dust_at(0, 3), 0.9, 0.01, "ohne Bestätigung ist es wieder staubig")
+
+
+func test_row_collision_matches_the_panels() -> void:
+	var f := _farm()
+	for r in f.rows.size():
+		var glass := f.rows[r].glass()
+		var a := glass.affine_inverse() * (plan.table(r, 0) + Vector3(0, RenewablesPlan.PANEL_Y + 0.1, 0))
+		assert_almost_eq(a.y, 0.0, 0.01)
+		assert_true(f.rows[r].seen_from(plan.table(r, 4) + Vector3(0, 1.2, 2.4)), "von Süden sieht man das Glas")
+		assert_false(f.rows[r].seen_from(plan.table(r, 4) + Vector3(0, 1.2, -2.4)), "von Norden nur die Gestelle")
+
+
+func test_containers_follow_the_order() -> void:
+	RenewablesDemo.start(Game.sim, "site")
+	var y := BatteryYard.new(plan)
+	add_child_autofree(y)
+	assert_eq(y._boxes.map(func(b: BatteryBox) -> bool: return b.visible), [true, false, false, false])
+	assert_true(y._big.visible)
+	assert_string_contains(y._boxes[0].interaction_prompt(null), "Battery 1")
+	assert_eq(y._boxes[1].interaction_prompt(null), "")
+
+
+func test_battery_flow_tells_charging_from_supplying() -> void:
+	var b := BatterySource.new()
+	b.units = 2
+	b.output_kw = -500.0
+	assert_almost_eq(BatteryYard.flow_of(b), 0.5, 0.01)
+	b.output_kw = 1000.0
+	assert_almost_eq(BatteryYard.flow_of(b), -1.0, 0.01)
+	assert_eq(BatteryYard.flow_of(null), 0.0)
+
+
+func test_rotor_speed_follows_wind_and_brake() -> void:
+	var w := WindSource.new()
+	assert_eq(WindPark.speed_of(null, 0), 0.0)
+	assert_eq(WindPark.speed_of(w, 0), 0.0, "nicht gepachtet")
+	w.leased[0] = true
+	assert_eq(WindPark.speed_of(w, 0), 0.0, "Bremse fest")
+	w.locked[0] = false
+	w.share = 0.1
+	var slow := WindPark.speed_of(w, 0)
+	w.share = 1.0
+	assert_gt(slow, 0.0)
+	assert_gt(WindPark.speed_of(w, 0), slow * 1.5)
+	w.halted = true
+	assert_eq(WindPark.speed_of(w, 0), 0.0, "Sturm")
+
+
+func test_every_model_exists() -> void:
+	for id: StringName in [&"rn_gate", &"rn_gate_wing", &"rn_chain", &"rn_forsale", &"rn_fence", &"rn_fence_end", &"rn_wire_reel", &"rn_frame",
+			&"rn_frame_rusty", &"rn_pallet", &"rn_spool", &"rn_cone", &"rn_inverter", &"rn_container", &"rn_big_battery", &"rn_shed", &"rn_wallmop", &"rn_brake", &"rn_sign"]:
+		assert_true(ModelShelf.has(SolarFarm.FILE, id), String(id))
+	for id: StringName in [&"SolarPanel", &"TurbineRotor"]:
+		assert_true(ModelShelf.has("town.glb", id), String(id))

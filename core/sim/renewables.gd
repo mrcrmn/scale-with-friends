@@ -43,6 +43,11 @@ static func unlocked(sim: GameSim) -> bool:
 	return sim.funding.series_a_done or not sim.sources.sources.is_empty()
 
 
+## Für Laptop und Telefon, was nicht schon in stats().sources steht
+static func public(sim: GameSim) -> Dictionary:
+	return {"unlocked": unlocked(sim), "sun": snappedf(sim.sun_share(), 0.01), "wind": snappedf(sim.wind_share(), 0.01)}
+
+
 # --- Laptop --------------------------------------------------------------------------------------
 
 ## Befehl aus der App. Ergebnis wie bei GameSim: {"ok", "reason"}

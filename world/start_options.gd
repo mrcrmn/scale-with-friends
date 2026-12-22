@@ -72,6 +72,9 @@ func world_ready() -> void:
 		_turnkey(Args.turnkey)
 	if Args.grid != "" and Net.is_host():
 		GridDemo.start(Game.sim, Args.grid)
+	if Args.renewables != "" and Net.is_host():
+		RenewablesDemo.start(Game.sim, Args.renewables)
+		world.get_node("Renewables").refresh()
 	if Args.cable != "":
 		world.add_child(CableDemo.new(world, Args.cable))
 	if Args.pause:
@@ -103,6 +106,8 @@ func blob_ready(xf: Transform3D) -> void:
 		_after(0.8, func() -> void:
 			_give([&"akkuschrauber", &"antistatik_armband"])
 			world.rack_work.practice(Args.minigame, Args.minigame_bot))
+	if Args.renewables == "wipe":
+		_after(1.0, func() -> void: RenewablesDemo.wipe_along(world.get_node("Renewables")))
 	if Args.dummy:
 		_add_dummy(xf)
 	if Args.whiteboard != "":

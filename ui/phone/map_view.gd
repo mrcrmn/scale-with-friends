@@ -102,7 +102,9 @@ static func collect(w: Node) -> Array[Dictionary]:
 	var pl: Places = w.get("places")
 	if pl:
 		for p in pl.list:
-			out.append({"kind": p.kind, "pos": p.pos, "label": p.name, "icon": p.icon, "color": UiKit.PAPER})
+			var look: Dictionary = pl.look.get(p.id, {})
+			out.append({"kind": p.kind, "pos": p.pos, "label": look.get("name", p.name), "icon": p.icon, "note": look.get("note", ""),
+				"color": UiKit.PAPER if look.get("tone", &"neutral") == &"neutral" else UiKit.tone_of(look.tone)[1]})
 	var k: Node3D = w.get("van")
 	if k and is_instance_valid(k):
 		out.append({"kind": CAR, "pos": _xz(k.global_position), "label": "", "icon": "car", "color": UiKit.CORAL_BG})
@@ -160,6 +162,8 @@ static func legend(all: Array[Dictionary]) -> Array:
 				out.append(row)
 			Places.PIN:
 				row.bg = UiKit.CREAM
+				if String(m.get("note", "")) != "":
+					row.title = "%s · %s" % [m.label, m.note]
 				pins.append([at.distance_to(m.pos), row])
 	pins.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return out + pins.map(func(p: Array) -> Dictionary: return p[1])

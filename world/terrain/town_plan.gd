@@ -335,7 +335,7 @@ func _wueste() -> void:
 	_place(Z, &"diner", Vector2(782, -500), Vector2(15, 9), PI * 0.5, {"color": Color("dfe9f5"), "roof": Color("f6efe6")})
 	_place(Z, &"water_tower", Vector2(764, -522), Vector2(8, 8), 0.0, {"color": Color("c7b8ea")})
 	_place(Z, &"shack", Vector2(552, -560), Vector2(9, 6), -PI * 0.5, {"color": Color("f0e2cf"), "roof": Color("e8a598")})
-	_landmark(Z, &"solar_field", Vector2(650, -508), Vector2(130, 72))
+	_landmark(Z, &"solar_field", Vector2(657, -508), Vector2(116, 72))       # westlich davor liegt der Hof (RenewablesPlan)
 	# Felsbogen über der Mesa Road am Eingang der Schlucht
 	var mesa := layout.roads.road_index(&"mesa")
 	var at := _road_point(mesa, func(p: Vector2) -> float: return p.distance_to(Vector2(552, -292)))

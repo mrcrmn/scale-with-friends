@@ -5,7 +5,7 @@ extends RefCounted
 const DayChart := preload("res://ui/kit/day_chart.gd")
 ## Karten der späteren Strom-Etappen. Jede Datei hat wie eine App data(os, snap) und build(os, d);
 ## fehlt sie, bleibt der Platz leer.
-const CARDS: Array[String] = ["res://ui/garagos/apps/power_sale.gd"]
+const CARDS: Array[String] = ["res://ui/garagos/apps/power_renewables.gd", "res://ui/garagos/apps/power_sale.gd"]
 const RIGHT := 400
 
 
