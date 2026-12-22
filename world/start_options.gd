@@ -238,7 +238,8 @@ func _datacenter(built: float) -> void:
 	sim.ledger.cash += 20000000.0
 	sim.rent_site(Datacenter.SITE)
 	var s := sim.sites.get_site(Datacenter.SITE)
-	s.ready_h = sim.time_h + float(s.build_h) * (1.0 - built)
+	if not s.rented:   # --turbine hat es vielleicht schon fertiggestellt
+		s.ready_h = sim.time_h + float(s.build_h) * (1.0 - built)
 	if built < 1.0:
 		return
 	sim.sites.rent(Datacenter.SITE)
