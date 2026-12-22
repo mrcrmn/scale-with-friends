@@ -10,6 +10,8 @@ const VAN_START := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.12, 10.6))
 var day_night: DayNight
 var garage: Garage
 var hall: Hall
+var house: House42                 ## WG im Erdgeschoss von Nr. 42 (Betten: house.beds())
+var house_sync: HouseSync          ## Türen und Licht der WG
 ## Alle Racks der Welt: [0] Garage, danach die Racks der Halle (Index = Netz- und Spielstand-Nummer)
 var racks: Array[Rack] = []
 var street: Street
@@ -88,6 +90,10 @@ func _ready() -> void:
 	add_child(terrain)
 	garage = Garage.new()
 	add_child(garage)
+	house = House42.new()
+	add_child(house)
+	house_sync = HouseSync.new(self)
+	add_child(house_sync)
 	hall = Hall.new()
 	hall.turnkey.world = self
 	add_child(hall)

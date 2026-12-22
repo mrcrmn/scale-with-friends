@@ -98,10 +98,9 @@ func _build_shell() -> void:
 	Garage.solid(self, Vector3(DOOR_WIDTH, 0.5, WALL), Vector3(0, h - 0.25, hz + WALL * 0.5))
 	var roof := Garage.solid(self, Vector3(INNER.x + 0.8, 0.22, INNER.z + 0.9), Vector3(0, h + 0.11, 0.1), Vector3(0.015, 0, -0.01))
 	roof.name = "Dach"
-	# Wohnhaus links daneben, nicht begehbar
+	# Wohnhaus links daneben: Innenräume und Kollision baut House42
 	var house := Vector3(9.0, 5.2, 10.0)
 	var house_pos := Vector3(-hx - WALL - house.x * 0.5, house.y * 0.5, -0.6)
-	Garage.solid(self, house, house_pos)
 	var num := Shapes.label("42", 72, Palette.INK)
 	num.outline_size = 0
 	num.double_sided = false

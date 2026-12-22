@@ -12,6 +12,7 @@ const MODELS := {
 	"roof_sign.glb": [["RoofSign"], 1500],
 	"hall.glb": [["Shell", "Roof", "Panes", "Room", "Steel", "Lamps", "Fittings", "ToLet"], 25000],
 	"shop.glb": [["Shell", "Roof", "Sign", "Panes", "Display"], 25000],
+	"house42.glb": [["Shell", "Sashes", "Glass", "DoorFront", "DoorRoom", "DoorDoris", "Plug", "Hall", "Living", "Kitchen", "Bath", "Guest", "Kids", "Switches"], 160000],
 }
 ## Teile des Bausatzes, die Scenery benutzt, mit ihrem Dreiecksbudget
 const KIT := {

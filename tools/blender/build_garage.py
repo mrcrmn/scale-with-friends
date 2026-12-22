@@ -4,7 +4,8 @@ Baut in einer eigenen Szene „SWF_Garage“ und exportiert nach assets/models/g
 - Outside: Außenwände, Sockel, Torzarge, Leuchten; GarageRoof: Dach mit Stehfalzen, Rinne, Fallrohr
 - Room: Boden, Innenwände mit Täfelung, Balkendecke, Fenster; Lamps: Deckenleuchten und Lichterkette
 - Pane: Fensterscheibe (durchsichtig)
-- House, HouseRoof: Wohnhaus links daneben
+- House, HouseRoof: Wohnhaus links daneben. Haustür, Fensterflügel und Zimmer im Erdgeschoss stecken in
+  house42.glb (build_house42.py); hier sind dort nur Öffnungen mit Zarge und Fensterbank
 Dazu assets/models/roof_sign.glb: Gestell und Tafel des Firmenschilds (world/brand_sign.gd).
 
 Ursprung = Mitte des Garagenbodens, Tor nach +Z. Die Maße gehören zu world/garage.gd (INNER,
@@ -237,8 +238,8 @@ def house_front(p):
     """Vorderseite: Putz in zwei Farben; Haustür, fünf Fenster, Rundfenster im Giebel."""
     low = [(-2.6, 0.95, 1.3, 1.3), (2.4, 0.95, 1.3, 1.3)]
     up = [(-2.6, 3.45, 1.2, 1.25), (0.0, 3.45, 1.2, 1.25), (2.4, 3.45, 1.2, 1.25)]
-    wall_with(p, HW, low, up, [(-0.55, 0.55, 0.0, 2.15)])
-    put(p, at(0, 0, 0), h.panel_door, 1.1, 2.15, "paint", "trim", "window", "damper")
+    wall_with(p, HW, low, up, [(-0.7, 0.7, 0.0, 2.15)])
+    frame(p, -0.7, 0.7, 0.0, 2.15, h.casing(0.08), "trim", bottom=False)
     for x, y, w, t in low:
         put(p, at(x, y, 0.0), h.shutters, w, t, "paint", 0.1, 0.42)
         put(p, at(x, y, 0.0), h.flower_box, w)
@@ -261,11 +262,13 @@ def wall_with(p, half, low, up, doors=(), curtain="trim"):
         return [(x - w * 0.5, x + w * 0.5, y, y + t) for x, y, w, t in ws]
     facade(p, -half, half, 0.0, FLOOR2, holes(low) + list(doors), "wall", 0.11)
     facade(p, -half, half, FLOOR2, EAVE_Y + 0.05, holes(up), "cream", 0.11)
-    for x, y, w, t in [*low, *up]:
+    for x, y, w, t in up:
         put(p, at(x, y), h.window, w, t, "window", "trim", curtain=curtain)
+    for x, y, w, t in low:
+        put(p, at(x, y), window_trim, w, t)
     sheet(p, [(0.0, FLOOR2 + 0.13), (0.055, FLOOR2 + 0.075), (0.06, FLOOR2 + 0.06), (0.06, FLOOR2 - 0.03), (0.0, FLOOR2 - 0.07)],
           -half, half, "trim")
-    xs = [-half, *[v for d in doors for v in (d[0] - 0.11, d[1] + 0.11)], half]
+    xs = [-half, *[v for d in doors for v in (d[0] - 0.09, d[1] + 0.09)], half]
     for a, b in zip(xs[::2], xs[1::2]):
         # Sockel, an den Hausecken bis um die Ecke
         a, b = a - (0.055 if a == -half else 0.0), b + (0.055 if b == half else 0.0)

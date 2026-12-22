@@ -162,6 +162,23 @@ PREVIEW = {
     "board_felt": (0.40, 0.41, 0.46), "board_dust": (0.34, 0.35, 0.41), "board_smear": (0.36, 0.42, 0.62),
     "board_stain": (0.62, 0.65, 0.72), "board_wine": (0.56, 0.30, 0.34), "board_moss": (0.27, 0.46, 0.38),
     # (Ende Whiteboard)
+    # --- WG in Nr. 42 (build_house42.py)
+    "wg_plaster": (0.878, 0.812, 0.682), "wg_ochre": (0.741, 0.584, 0.376), "wg_ceiling": (0.910, 0.871, 0.796), "wg_rose": (0.663, 0.412, 0.353),
+    "wg_night": (0.212, 0.275, 0.420), "wg_sky": (0.616, 0.702, 0.722), "wg_sage": (0.369, 0.459, 0.345), "wg_trim": (0.918, 0.878, 0.792),
+    "wg_plank_a": (0.612, 0.427, 0.278), "wg_plank_b": (0.545, 0.369, 0.239), "wg_plank_c": (0.671, 0.478, 0.314), "wg_gap": (0.227, 0.157, 0.110),
+    "wg_walnut": (0.373, 0.251, 0.169), "wg_oak": (0.663, 0.482, 0.302), "wg_pine": (0.784, 0.627, 0.424), "wg_tile": (0.894, 0.875, 0.820),
+    "wg_petrol": (0.180, 0.427, 0.412), "wg_petrol2": (0.227, 0.498, 0.475), "wg_grout": (0.718, 0.690, 0.627), "wg_lino": (0.275, 0.341, 0.302),
+    "wg_cabinet": (0.243, 0.357, 0.298), "wg_brass": (0.816, 0.627, 0.271), "wg_iron": (0.200, 0.196, 0.227), "wg_steel": (0.765, 0.780, 0.812),
+    "wg_enamel": (0.929, 0.906, 0.851), "wg_sofa": (0.596, 0.259, 0.184), "wg_sofa_dark": (0.482, 0.204, 0.149), "wg_chair": (0.361, 0.439, 0.314),
+    "wg_linen": (0.906, 0.867, 0.784), "wg_quilt_a": (0.714, 0.290, 0.231), "wg_quilt_b": (0.835, 0.612, 0.259), "wg_quilt_c": (0.298, 0.427, 0.549),
+    "wg_quilt_d": (0.439, 0.545, 0.353), "wg_rug_a": (0.545, 0.227, 0.200), "wg_rug_b": (0.824, 0.655, 0.365), "wg_rug_c": (0.184, 0.294, 0.369),
+    "wg_red": (0.769, 0.224, 0.173), "wg_black": (0.149, 0.145, 0.173), "wg_white": (0.953, 0.933, 0.886), "wg_yellow": (0.890, 0.663, 0.188),
+    "wg_blue": (0.227, 0.408, 0.608), "wg_pink": (0.812, 0.490, 0.522), "wg_orange": (0.855, 0.467, 0.188), "wg_green": (0.310, 0.541, 0.290),
+    "wg_leaf": (0.373, 0.561, 0.271), "wg_leaf2": (0.541, 0.663, 0.333), "wg_soil": (0.247, 0.173, 0.133), "wg_terra": (0.710, 0.388, 0.243),
+    "wg_paper": (0.957, 0.925, 0.851), "wg_card": (0.729, 0.557, 0.376), "wg_skin": (0.914, 0.643, 0.549), "wg_water": (0.310, 0.639, 0.659),
+    "wg_screen": (0.067, 0.078, 0.114), "wg_star": (1.000, 0.890, 0.604), "wg_ember": (1.000, 0.478, 0.165), "wg_led": (0.275, 0.878, 0.498),
+    "wg_shade": (1.000, 0.902, 0.733), "wg_frost": (0.875, 0.902, 0.863), "wg_glass": (0.875, 0.933, 0.941),
+    # (Ende WG in Nr. 42)
     # --- KI-Racks (build_ai_racks.py)
     "ai_led": (0.49, 1.0, 0.69), "ai_glow_hive": (1.0, 0.72, 0.24), "ai_glow_cathedral": (0.50, 0.95, 0.45), "ai_glow_wafer": (1.0, 0.55, 0.22),
     "ai_glow_colossus": (1.0, 0.80, 0.42), "ai_glow_monolith": (0.62, 0.48, 1.0), "ai_stain_rose": (1.0, 0.36, 0.52), "ai_stain_blue": (0.30, 0.62, 1.0), "ai_stain_gold": (1.0, 0.76, 0.28),
@@ -217,7 +234,7 @@ def material(name):
     full = name if name.startswith("kit_") else "swf_" + name
     m = bpy.data.materials.get(full) or bpy.data.materials.new(full)
     col = srgb(PREVIEW[name])
-    alpha = {"glass": 0.45, "kit_fence": 0.35, "ai_porthole": 0.16}.get(name, 1.0)
+    alpha = {"glass": 0.45, "kit_fence": 0.35, "ai_porthole": 0.16, "wg_glass": 0.13}.get(name, 1.0)
     m.diffuse_color = (*col, alpha)
     m.use_nodes = True
     bsdf = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
