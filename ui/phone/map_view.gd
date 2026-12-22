@@ -2,12 +2,14 @@ class_name MapView
 extends Control
 ## Karte im Telefon: das gebackene Kartenbild von Valley County mit Orten, Mitspielern, Van,
 ## dem nächsten Ziel und angekommenen Lieferungen. Folgt dem eigenen Blob, drei Zoomstufen
-## (Mausrad oder Knöpfe). Zeichnet sich selbst und holt die Lage mehrmals pro Sekunde.
+## (Mausrad, zwei Finger spreizen oder Knöpfe). Mit zwei Fingern oder gedrückter Maus lässt sie sich
+## verschieben, danach bleibt sie dort stehen. Zeichnet sich selbst und holt die Lage mehrmals pro Sekunde.
 ##
 ## Markierung: {kind, pos (Vector2, Welt x/z), label, icon, color, dir (Blickrichtung, nur eigener Blob)}
 
 const ZOOMS := [1.0, 2.5, 6.0]   ## sichtbarer Anteil der Karte = 1 / Zoom
 const REFRESH := 0.1
+const PINCH := 1.35              ## so weit spreizen für eine Zoomstufe
 const PLAYER := &"player"
 const ME := &"me"
 const GOAL := &"goal"
@@ -15,10 +17,14 @@ const DELIVERY := &"delivery"
 const CAR := &"car"
 
 signal zoom_changed(i: int)
+signal moved(to: Vector2)        ## von Hand verschoben: neue Mitte in der Welt (x, z)
 
 var world: Node
 var zoom_i := 1
 var marks: Array[Dictionary] = []
+var look := Vector2.INF          ## von Hand gewählte Mitte (Welt x/z), INF = folgt dem eigenen Blob
+var _steps := ScrollStepper.new()
+var _spread := 1.0               ## angefangenes Spreizen
 var _tex: Texture2D
 var _t := 0.0
 var _center := Vector2.ZERO
@@ -27,6 +33,7 @@ var _center := Vector2.ZERO
 func _ready() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_default_cursor_shape = Control.CURSOR_DRAG
 	if ResourceLoader.exists(MapPainter.PATH):
 		_tex = load(MapPainter.PATH)
 	_update()
@@ -45,18 +52,47 @@ func _update() -> void:
 	for m in marks:
 		if m.kind == ME:
 			_center = m.pos
+	if look != Vector2.INF:
+		_center = look
 	queue_redraw()
 
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed:
+	var pinch := event as InputEventMagnifyGesture
+	var drag := event as InputEventMouseMotion
+	var by := WheelScroll.move_of(event)
+	if pinch:
+		_spread *= pinch.factor
+		if _spread > PINCH or _spread < 1.0 / PINCH:
+			set_zoom(zoom_i + (1 if _spread > 1.0 else -1))
+			_spread = 1.0
+	elif drag:
+		if drag.button_mask & MOUSE_BUTTON_MASK_LEFT == 0:
+			return
+		pan(-drag.relative)
+	elif event is InputEventMouseButton and by.x == 0.0:
+		# Am Mausrad zählt eine ganze Raste, sonst spränge ein Trackpad unter Windows durch alle Stufen
 		var mb := event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			set_zoom(zoom_i + 1)
-			accept_event()
-		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			set_zoom(zoom_i - 1)
-			accept_event()
+		if not mb.pressed or mb.button_index not in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			return
+		set_zoom(zoom_i + _steps.feed(1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1, mb.factor, Time.get_ticks_msec() / 1000.0))
+	elif by != Vector2.ZERO:
+		pan(by)
+	else:
+		return
+	accept_event()
+
+
+## Ausschnitt um so viele Pixel verschieben (x nach rechts, y nach unten).
+func pan(by: Vector2) -> void:
+	var at := MapPainter.to_uv(_center)
+	var to := panned(at, by, ZOOMS[zoom_i], size)
+	if to.is_equal_approx(panned(at, Vector2.ZERO, ZOOMS[zoom_i], size)):
+		return                             # am Kartenrand, oder die ganze Karte ist zu sehen
+	look = MapPainter.from_uv(to)
+	_center = look
+	moved.emit(look)
+	queue_redraw()
 
 
 func set_zoom(i: int) -> void:
@@ -76,6 +112,12 @@ static func view_rect(center_uv: Vector2, zoom: float) -> Rect2:
 	var pos := center_uv - Vector2.ONE * span * 0.5
 	pos = pos.clamp(Vector2.ZERO, Vector2.ONE * (1.0 - span))
 	return Rect2(pos, Vector2.ONE * span)
+
+
+## Neue Mitte in Bildkoordinaten, wenn man den Ausschnitt um by Pixel verschiebt; am Rand ist Schluss.
+static func panned(center_uv: Vector2, by: Vector2, zoom: float, px: Vector2) -> Vector2:
+	var view := view_rect(center_uv, zoom)
+	return view_rect(view.get_center() + by / px * view.size, zoom).get_center()
 
 
 ## Weltpunkt (x, z) → Pixel im Kartenfenster der Größe px.

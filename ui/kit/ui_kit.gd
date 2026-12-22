@@ -521,6 +521,7 @@ static func slider(value: float, min_v: float, max_v: float, step: float, color 
 	s.max_value = max_v
 	s.step = step
 	s.value = value
+	s.scrollable = false   # sonst verstellt jedes Rollen über dem Regler unbemerkt den Wert
 	s.focus_mode = Control.FOCUS_NONE
 	s.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	s.custom_minimum_size.y = 26
