@@ -42,17 +42,17 @@ func _ready() -> void:
 	c.position.y = 0.475
 	add_child(c)
 	# Pappschild auf dem Wagen
-	var card := Shapes.box(Vector3(0.44, 0.24, 0.015), Palette.CREAM, 0.03)
-	card.position = Vector3(0.0, 1.09, -0.08)
+	var card := Shapes.box(Vector3(0.66, 0.32, 0.015), Palette.CREAM, 0.03)
+	card.position = Vector3(0.0, 1.12, -0.08)
 	card.rotation.x = -0.16
 	add_child(card)
-	var text := Shapes.label(tr("VAN REPAIR\ndents out, bumpers on"), 40, Palette.INK)
-	text.outline_size = 0
-	text.double_sided = false
-	text.pixel_size = 0.00072
-	text.line_spacing = -2.0
-	text.position.z = 0.009
-	card.add_child(text)
+	for line: Array in [[tr("VAN REPAIR"), 0.0017, 0.055], [tr("dents out, bumpers on"), 0.00092, -0.07]]:
+		var text := Shapes.label(line[0], 40, Palette.INK)
+		text.outline_size = 0
+		text.double_sided = false
+		text.pixel_size = line[1]
+		text.position = Vector3(0.0, line[2], 0.009)
+		card.add_child(text)
 
 
 ## Kann hier jemand an der Stelle who den Van an der Stelle van reparieren?
