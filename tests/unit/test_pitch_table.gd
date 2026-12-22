@@ -310,3 +310,16 @@ func test_every_sketch_fits_the_board_and_the_word_list() -> void:
 		var seconds := way * BoardLog.STEP / PitchBot.SPEED + ink.pieces.size() * PitchBot.PAUSE
 		assert_lt(seconds, PitchRound.DRAW_S * 0.7, "%s dauert zu lange" % w)
 	assert_null(PitchSketches.of("Unicorn"))
+
+
+## Durchscheinender Zeichner: Augen, Brauen und Mund verschwinden stärker als der Bauch davor.
+func test_ghost_knows_the_face() -> void:
+	var model: BlobModel = add_child_autofree(BlobModel.new(Color.CORAL, &""))
+	var face := []
+	var rest := []
+	for p in model.find_children("*", "GeometryInstance3D", true, false):
+		(face if PitchGhost._belongs_to_face(p, model) else rest).append(String(p.name))
+	assert_gt(face.size(), 6, str(face))
+	assert_gt(rest.size(), 4, str(rest))
+	for word: String in ["Mouth", "Eye", "Brow", "Pupil"]:
+		assert_false(rest.any(func(n: String) -> bool: return n.contains(word)), str(rest))

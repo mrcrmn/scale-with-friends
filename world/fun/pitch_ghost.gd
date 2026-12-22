@@ -4,11 +4,13 @@ extends Node
 ## steht, wird er durchscheinend, nur auf dem eigenen Bildschirm.
 
 const FAINT := 0.72                ## so durchsichtig wird er
+const FACE_FAINT := 0.94           ## sein Gesicht liegt hinter dem Bauch und läge sonst über dem Bild
 const RATE := 5.0                  ## 1/s
 const MARGIN := 700.0              ## Rasterpunkte (35 cm): etwa ein halber Blob neben dem Rand
 
 var table: PitchTable
 var _parts: Array[GeometryInstance3D] = []
+var _face := {}                    ## Teile davon, die zum Gesicht gehören
 var _of: Blob
 var _amount := 0.0
 
@@ -32,6 +34,10 @@ func _process(delta: float) -> void:
 		return
 	if _amount == 0.0:
 		_parts.assign(blob.visual.find_children("*", "GeometryInstance3D", true, false))
+		_face.clear()
+		for p in _parts:
+			if _belongs_to_face(p, blob.visual):
+				_face[p] = true
 	_fade(move_toward(_amount, goal, RATE * FAINT * delta))
 
 
@@ -58,4 +64,13 @@ func _fade(amount: float) -> void:
 	_amount = amount
 	for p in _parts:
 		if is_instance_valid(p):
-			p.transparency = amount
+			p.transparency = amount * (FACE_FAINT / FAINT if _face.has(p) else 1.0)
+
+
+static func _belongs_to_face(part: Node, top: Node) -> bool:
+	while part != null and part != top:
+		for word: String in ["Eye", "Pupil", "Lid", "Brow", "Mouth"]:
+			if String(part.name).begins_with(word):
+				return true
+		part = part.get_parent()
+	return false

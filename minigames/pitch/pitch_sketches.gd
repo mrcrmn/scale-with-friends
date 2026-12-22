@@ -1,6 +1,7 @@
 class_name PitchSketches
 ## Was der Bot malen kann: zu einem Dutzend Begriffen eine Skizze aus Strichen, in der Reihenfolge, in
-## der man sie auch von Hand malen würde (erst die Form, dann der Witz). Maße in Rasterpunkten.
+## der man sie auch von Hand malen würde (erst die Form, dann der Witz). Ohne Buchstaben und Zahlen,
+## die sind auch für die Mitspieler tabu. Maße in Rasterpunkten.
 
 const K := BoardScript.BLACK
 const B := BoardScript.BLUE
@@ -148,7 +149,8 @@ static func _ship(s: BoardScript) -> void:
 	for i in 3:
 		var y := 260.0 + 170.0 * i
 		_go(s, o, [-1000, y, -800, y - 90, -600, y, -400, y - 90, -200, y, 0, y - 90, 200, y, 400, y - 90, 600, y, 800, y - 90, 1000, y], B, true)
-	s.write("SOS", o + Vector2(620, -640), 200, R)
+	_go(s, o, [640, -480, 700, -600, 800, -480, 900, -600, 960, -480], R)
+	s.circle(o + Vector2(800, -640), 60, R)
 
 
 static func _trophy(s: BoardScript) -> void:
@@ -170,7 +172,8 @@ static func _hockey(s: BoardScript) -> void:
 	s.arrow(MID + Vector2(-900, 640), MID + Vector2(960, 640), K, 90)
 	_go(s, MID, [-840, 540, -300, 520, 60, 470, 260, 330, 420, 0, 560, -380, 660, -700], R, true)
 	_go(s, MID, [540, -600, 662, -710, 730, -560], R)
-	s.write("$", MID + Vector2(-1120, -640), 210, G)
+	s.circle(MID + Vector2(-1090, -540), 90, G)
+	s.circle(MID + Vector2(-1090, -540), 52, G)
 	s.circle(MID + Vector2(-420, 590), 60, K, 0.4)
 	_go(s, MID, [-760, -300, -640, -420, -480, -300, -340, -440], G, true)
 
@@ -199,7 +202,7 @@ static func _alarm(s: BoardScript) -> void:
 		_go(s, MID, [330 * side, 420, 440 * side, 620], K)
 		_go(s, MID, [690 * side, -640, 780 * side, -540, 800 * side, -400], R, true)
 		_go(s, MID, [780 * side, -740, 890 * side, -600, 920 * side, -410], R, true)
-	s.write("RING!", MID + Vector2(700, 330), 170, R)
+	_go(s, MID, [-60, 170, 0, 210, 60, 165], K, true)
 
 
 static func _iceberg(s: BoardScript) -> void:
