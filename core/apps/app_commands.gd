@@ -26,11 +26,12 @@ const ACCEPT_LEAD := &"accept_lead"
 const DECLINE_LEAD := &"decline_lead"
 const PLAY_SLOTS := &"play_slots"
 const TURNKEY := &"turnkey"
+const TURBINE := &"turbine"
 
 const ALL: Array[StringName] = [ORDER, RETURN_ORDER, START_TRAINING, RELEASE_MODEL, SET_PRICES,
 	SET_FREE_TIER, SET_ALLOCATION, HIRE, ACCEPT_OFFER, DECLINE_OFFER, SET_RESEARCH,
 	SET_SAVE_MODE, EVALUATE_MODEL, RENT_SITE, ORDER_HOOKUP, SPONSOR_PARTY, SET_BRAND, ACCEPT_LEAD, DECLINE_LEAD, PLAY_SLOTS,
-	TURNKEY]
+	TURNKEY, TURBINE]
 
 const MAX_QTY := 10
 
@@ -42,6 +43,11 @@ static func order(item_id: StringName, qty := 1) -> Dictionary:
 ## Handgriff an einem Komplett-Rack in der Halle (TurnkeyFloor.ACTIONS)
 static func turnkey(spot: int, what: StringName) -> Dictionary:
 	return {"cmd": TURNKEY, "spot": spot, "what": what}
+
+
+## Gasturbine mieten, kaufen, zurückgeben, ein- und ausschalten (TurbineFleet.ACTIONS); id leer beim Bestellen
+static func turbine(what: StringName, id: StringName = &"") -> Dictionary:
+	return {"cmd": TURBINE, "what": what, "id": id}
 
 
 static func return_order(order_id: int) -> Dictionary:
@@ -194,6 +200,10 @@ static func sanitize(raw: Variant) -> Dictionary:
 			if not _is_num(d.get("spot")) or not _is_id(d.get("what")) or not TurnkeyFloor.ACTIONS.has(StringName(d.what)):
 				return {}
 			return turnkey(int(_finite(d.spot)), StringName(d.what))
+		TURBINE:
+			if not _is_id(d.get("what")) or not TurbineFleet.ACTIONS.has(StringName(d.what)):
+				return {}
+			return turbine(StringName(d.what), StringName(d.id) if _is_id(d.get("id")) else &"")
 		SET_BRAND:
 			if not _is_num(d.get("primary")) or not _is_num(d.get("secondary")):
 				return {}
@@ -262,6 +272,8 @@ static func apply(sim: GameSim, raw: Variant) -> Dictionary:
 			return sim.play_slots(c.machine, c.bet)
 		TURNKEY:
 			return sim.turnkey_action(c.spot, c.what)
+		TURBINE:
+			return TurbineFleet.command(sim, c.what, c.id)
 		SET_BRAND:
 			return sim.set_brand(c.company, c.family, c.primary, c.secondary)
 	return {"ok": false, "reason": "Unknown command"}
