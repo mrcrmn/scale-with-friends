@@ -245,11 +245,6 @@ func look_down(on: bool) -> void:
 		_top_up = Vector3(0, 0, -1.0 if _at_table().z >= 0.0 else 1.0)
 
 
-## Zielt der eigene Spieler gerade von oben? Dann sind nur seine Arme zu sehen.
-func from_above() -> bool:
-	return is_on() and _look == Look.TOP
-
-
 ## Stärke, mit der es jetzt losginge: läuft hoch und wieder zurück.
 func power_now() -> float:
 	if loading < 0.0:

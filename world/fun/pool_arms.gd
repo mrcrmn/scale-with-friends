@@ -9,7 +9,7 @@ const CUE_R := 0.0178                     ## Dicke des Queues an der Wicklung
 const PALM := 0.0225                      ## Hautdicke unter der Handmitte (Handmaß, m)
 const BRIDGE_SIDE := 0.055                ## Brückenhand liegt so weit links (Handmaß, m)
 const LEAN := 0.26                        ## Vorbeugen über den Tisch (rad)
-const OPEN_BACK := 0.26                   ## von oben, ohne Körper im Bild: Schultern so weit weg vom Tisch (m)
+const OPEN_BACK := 0.42                   ## eigener Körper ausgeblendet: Schultern so weit weg vom Tisch (m), aus dem Bild
 const OPEN_UP := 0.1                      ## und mindestens so hoch über der Bande (m)
 
 static var _grip: GripSolver.Result       ## Queue in der rechten Hand, einmal gerechnet
@@ -66,7 +66,7 @@ func _process(delta: float) -> void:
 	var side := maxi(view.sync.game.side_of(who), 0)
 	var visual := visual_of(who)
 	if visual and visual.model and not visual.ragdoll:
-		var open := who == view.sync.me() and view.player.from_above()
+		var open := who == view.sync.me() and view.player.is_on()
 		pose(visual, view.global_transform * view.cues[side].transform, view.to_global(view.white()), view.lifted(side),
 				view.global_position.y + PoolView.RAIL + OPEN_UP if open else -INF)
 
@@ -80,7 +80,8 @@ func visual_of(who: int) -> BlobVisual:
 
 
 ## Beide Hände an den Queue (cue in der Welt, Spitze im Ursprung; ball: die Weiße), k = 0 hängend … 1 gegriffen.
-## over: Der Körper ist ausgeblendet, die Schultern bleiben über dieser Höhe, sonst schauten sie aus den Taschen.
+## over: Der eigene Körper ist ausgeblendet. Die Schultern bleiben über dieser Höhe und weiter hinten, sonst
+## schauten sie aus den Taschen oder endeten frei in der Luft.
 static func pose(visual: BlobVisual, cue: Transform3D, ball: Vector3, k: float, over := -INF) -> void:
 	if k <= 0.0:
 		return
