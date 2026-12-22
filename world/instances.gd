@@ -76,6 +76,8 @@ static func batch(piece: StringName, items: Array, origin: Vector3, mat: Materia
 		xf.origin -= origin
 		mm.set_instance_transform(i, xf)
 		mm.set_instance_color(i, _in_game(piece, items[i].color))
+		if items[i].has("mark"):
+			BreakMark.instance(items[i].mark, mm, i, xf, Transform3D(Basis(), origin), mat)
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "%s_%d_%d" % [piece, int(origin.x), int(origin.z)]
 	mmi.multimesh = mm
@@ -97,9 +99,10 @@ static func merged(items: Array, origin: Vector3, mat: Material) -> MeshInstance
 		if painted[key]:
 			var xf := place(it)
 			xf.origin -= origin
-			st.append_from(painted[key], 0, xf)
+			BreakMark.append(st, painted[key], 0, xf, it.mark if it.has("mark") else BreakMark.kit(it.piece, place(it)))
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
+	BreakMark.seal(st, mi.mesh, Transform3D(Basis(), origin), mat)
 	mi.material_override = mat
 	mi.position = origin
 	return mi

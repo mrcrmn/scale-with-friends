@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="BreakKind" format=3]
+
+[ext_resource type="Script" path="res://world/breakage/break_kind.gd" id="kind"]
+
+[resource]
+script = ExtResource("kind")
+id = &"leicht"
+mode = 2
+min_speed = 1.50
+loss = 0.12
+bits = 1
+weight = 2.0
+effect = &"plastic"
+sound = "break_plastic"
+models = Dictionary[String, PackedStringArray]({
+"city_decor.glb": PackedStringArray("kegel", "scooter", "wahlplakat_a", "wahlplakat_b", "wahlplakat_c"),
+"country_decor.glb": PackedStringArray("test_cone"),
+"garage_decor.glb": PackedStringArray("mug"),
+"homes_decor.glb": PackedStringArray("ball", "no_hum_sign", "stake_sign", "tricycle", "watering_can", "cooler", "mower_dock"),
+"industry_decor.glb": PackedStringArray("cone", "placard", "warn_lamp"),
+"logistics.glb": PackedStringArray("sackkarre"),
+"outdoor_decor.glb": PackedStringArray("beach_ball", "cordon", "stake_sign", "toadstool", "lifebuoy", "sandcastle", "router", "camp_chair"),
+"shops_decor.glb": PackedStringArray("a_board", "chalk_board", "queue_belt", "queue_post", "queue_sign", "cafe_chair", "camp_chair"),
+"street.glb": PackedStringArray("delineator"),
+"tools.glb": PackedStringArray("kabeltrommel", "feuerloescher"),
+"variants.glb": PackedStringArray("delineator_lean", "delineator_moss", "delineator_sticker"),
+"variants_props.glb": PackedStringArray("cone_bent", "cone_fallen", "cone_tall")
+})

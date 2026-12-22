@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BreakKind" format=3]
+
+[ext_resource type="Script" path="res://world/breakage/break_kind.gd" id="kind"]
+
+[resource]
+script = ExtResource("kind")
+id = &"laterne"
+mode = 1
+min_speed = 4.00
+loss = 2.60
+bits = 1
+weight = 10.0
+lean = 48.0
+effect = &"pole"
+sound = "bend_metal"
+models = Dictionary[String, PackedStringArray]({
+"city_decor.glb": PackedStringArray("ampel", "ampel_licht", "fahnenmast"),
+"shops_decor.glb": PackedStringArray("flag_pole", "light_post"),
+"signals.glb": PackedStringArray("mast", "arm_long", "arm_short", "pole", "head", "head_low", "walk_head", "button", "lens_left", "lens_round", "lens_small", "lens_stop", "lens_walk"),
+"street.glb": PackedStringArray("lamp"),
+"town.glb": PackedStringArray("Lantern"),
+"variants.glb": PackedStringArray("lamp_basket", "lamp_modern", "lamp_note", "lamp_old", "lamp_work")
+})

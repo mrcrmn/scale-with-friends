@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="BreakKind" format=3]
+
+[ext_resource type="Script" path="res://world/breakage/break_kind.gd" id="kind"]
+
+[resource]
+script = ExtResource("kind")
+id = &"blech"
+mode = 2
+min_speed = 3.50
+loss = 0.90
+bits = 2
+weight = 12.0
+effect = &"metal"
+sound = "break_metal"
+models = Dictionary[String, PackedStringArray]({
+"backs.glb": PackedStringArray("ash_stand", "slot_gutted", "slot_tilted"),
+"city_decor.glb": PackedStringArray("ladesaeule", "lastenrad", "parkuhr", "rad", "rad_rest", "verteiler", "verteiler_offen"),
+"country_decor.glb": PackedStringArray("cemetery_fence", "cloud_station", "drone_crashed", "fiber_box", "milk_cans", "speed_camera", "vending"),
+"homes_decor.glb": PackedStringArray("grill", "moped", "rocket", "sat_dish", "trampoline", "weather_station", "wheelbarrow"),
+"industry_decor.glb": PackedStringArray("drum", "gas_rack", "mesh_box", "mesh_box_scrap", "site_fence", "site_fence_tarp", "tool_trolley"),
+"logistics.glb": PackedStringArray("hubwagen"),
+"shops_decor.glb": PackedStringArray("cargo_bike", "cart", "gas_pump", "ice_cart", "news_box", "vending_cables", "vending_drinks", "vending_snacks"),
+"signals.glb": PackedStringArray("cabinet"),
+"stories.glb": PackedStringArray("smoker"),
+"street.glb": PackedStringArray("mailbox", "litter"),
+"town.glb": PackedStringArray("Telescope"),
+"variants.glb": PackedStringArray("litter_full", "litter_post", "litter_square", "mailbox_dented", "mailbox_house", "mailbox_tower"),
+"variants_props.glb": PackedStringArray("drum_dent", "drum_open", "drum_tap", "mesh_box_parcels")
+})

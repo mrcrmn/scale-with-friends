@@ -220,6 +220,11 @@ func write() -> Dictionary:
 					_t("The signs near %s are gone. Someone even waved.") % site_name, false)
 			return _good(PhoneFeed.NEWS, _paper() + _t("Neighbors \"cautiously calmer\""),
 				_t("Things settle down a little around %s. The signs stay, for now.") % site_name, false)
+		&"street_wreck":
+			feed.message("Valley Roadworks", _t("Town hall"), t,
+				_t("Dear citizens: street furniture is not a collectible. We have run out of traffic cones to cordon off the traffic cones."))
+			return _info(PhoneFeed.NEWS, _paper() + _t("White van \"redesigns\" roadside"),
+				_t("%d items flattened today. The town asks all drivers to try the road. It is the grey bit.") % _int("count"), false)
 		&"street_party":
 			if bool(e.get("main", true)):
 				feed.message(PhoneFeed.NEIGHBOR, _t("Neighbor"), t, _t("Lovely party! The bouncy castle was a nice touch. The humming is still there, though."))

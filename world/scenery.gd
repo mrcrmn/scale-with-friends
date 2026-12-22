@@ -428,6 +428,7 @@ func _commit() -> void:
 		for i in batch.xf.size():
 			mm.set_instance_transform(i, batch.xf[i])
 			mm.set_instance_color(i, Palette.natural(batch.color[i]))
+			BreakMark.instance(BreakMark.kit(batch.piece, batch.xf[i]), mm, i, batch.xf[i], Transform3D())
 			if mm.use_custom_data:
 				mm.set_instance_custom_data(i, batch.custom[i])
 		var mmi := MultiMeshInstance3D.new()

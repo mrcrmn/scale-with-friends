@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BreakKind" format=3]
+
+[ext_resource type="Script" path="res://world/breakage/break_kind.gd" id="kind"]
+
+[resource]
+script = ExtResource("kind")
+id = &"stein"
+mode = 2
+min_speed = 5.50
+loss = 1.60
+bits = 3
+weight = 22.0
+effect = &"stone"
+sound = "break_stone"
+models = Dictionary[String, PackedStringArray]({
+"country_decor.glb": PackedStringArray("km_stone"),
+"homes_decor.glb": PackedStringArray("stone_lantern"),
+"outdoor_decor.glb": PackedStringArray("gnome"),
+"street.glb": PackedStringArray("planter"),
+"variants.glb": PackedStringArray("bench_stone", "mailbox_brick", "planter_dry", "planter_round"),
+"variants_props.glb": PackedStringArray("barrier_block", "lantern_low", "lantern_moss")
+})

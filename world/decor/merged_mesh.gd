@@ -14,16 +14,18 @@ static func build(items: Array, origin: Vector3) -> ArrayMesh:
 	var tools := {}              ## Material → SurfaceTool
 	var home := Transform3D(Basis(), -origin)
 	for it: Dictionary in items:
+		var mark := BreakMark.of(it, it.get("look_file", it.file), it.get("look", it.model), it.xf)
 		for part: Dictionary in _parts(it.get("look_file", it.file), it.get("look", it.model), it.tint):
 			if not tools.has(part.material):
 				var st := SurfaceTool.new()
 				st.begin(Mesh.PRIMITIVE_TRIANGLES)
 				tools[part.material] = st
-			(tools[part.material] as SurfaceTool).append_from(part.mesh, 0, home * it.xf * part.xf)
+			BreakMark.append(tools[part.material], part.mesh, 0, home * it.xf * part.xf, mark)
 	var mesh := ArrayMesh.new()
 	for mat: Material in tools:
 		(tools[mat] as SurfaceTool).commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
+		BreakMark.seal(tools[mat], mesh, home.affine_inverse(), mat)
 	return mesh
 
 

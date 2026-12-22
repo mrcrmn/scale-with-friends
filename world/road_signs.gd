@@ -29,6 +29,7 @@ var town: TownPlan
 var plan: SignPlan
 var _items := {}                   ## Kachel → Teile für MergedMesh
 var _bodies := {}                  ## Kachel → StaticBody3D
+var _mark: BreakPiece              ## Pfosten samt Schildern fallen zusammen um (null = hält)
 
 
 func _init(valley: ValleyLayout, town_plan: TownPlan, signs: SignPlan = null) -> void:
@@ -82,6 +83,7 @@ func _post(p: SignPlan.Post) -> void:
 	var foot := Vector3(p.pos.x, layout.height(p.pos.x, p.pos.y), p.pos.y)
 	var y := maxf(_road_y(p), foot.y) + BELOW
 	var xf := facing(foot, p.dir, TOWARDS_ROAD)
+	_mark = BreakMark.piece(FILE, &"post", xf)
 	if p.text != "":
 		_put(&"sign_sub", xf, Vector3(0, y + SUB - foot.y, 0.035))
 		_text(xf.translated_local(Vector3(0, y + SUB - foot.y, 0.062)), p.text, 46, Palette.INK, 0.5)
@@ -106,6 +108,7 @@ func _board(p: SignPlan.Post) -> void:
 	var mid := p.pos + Vector2(-p.dir.y, p.dir.x) * (half.x - 0.5)      # wächst vom Fahrbahnrand weg
 	var foot := Vector3(mid.x, layout.height(mid.x, mid.y), mid.y)
 	var xf := facing(foot, p.dir, TOWARDS_ROAD)
+	_mark = BreakMark.piece(FILE, StringName("board_%s" % kind), xf)
 	var y: float = maxf(_road_y(p), foot.y) + float(BOARD_BELOW[kind]) + half.y - foot.y
 	_put(StringName("board_%s" % kind), xf, Vector3(0, y, 0.06))
 	for sgn: float in [-1.0, 1.0]:
@@ -173,18 +176,21 @@ func _ring(n: JunctionPlan.Crossing) -> void:
 	var at := Vector3(n.pos.x, n.height + RoadBuilder.LIFT - 0.02, n.pos.y)
 	var turn := n.arms[0].dir
 	var xf := Transform3D(Basis(Vector3.UP, atan2(turn.x, turn.y)), at)
+	_mark = null
 	_add(&"ring_island", xf)
 	_add(&"ring_cloud", xf)
 	_mesh_solid(&"ring_island", xf)
 	_solid(xf.translated_local(Vector3(0, 0.75, 0)), 1.25, 1.5)
 	for a in n.arms:
 		var arm := Transform3D(Basis(Vector3.UP, atan2(a.dir.x, a.dir.y)), at)
+		_mark = null
 		_add(&"ring_splitter", arm)
 		_mesh_solid(&"ring_splitter", arm)
 		# „Rechts vorbei“ für den, der auf den Kreisel zufährt
 		var tip := town.junctions.place(a, 18.4, 0.0)
 		var foot := Vector3(tip.x, at.y + 0.13, tip.y)
 		var sign := facing(foot, -a.dir)
+		_mark = BreakMark.piece(FILE, &"bollard", sign)
 		_add(&"bollard", sign)
 		_put(&"sign_keep_right", sign, Vector3(0, 1.0, 0.035))
 		_add(&"post", sign.scaled_local(Vector3(1.0, 1.25, 1.0)))
@@ -201,7 +207,7 @@ func _add(model: StringName, xf: Transform3D) -> void:
 	var key := _tile(xf.origin)
 	if not _items.has(key):
 		_items[key] = []
-	_items[key].append({"file": FILE, "model": model, "xf": xf, "tint": Color.WHITE})
+	_items[key].append({"file": FILE, "model": model, "xf": xf, "tint": Color.WHITE, "mark": _mark})
 
 
 static func _tile(p: Vector3) -> Vector2i:

@@ -22,7 +22,7 @@ func _process(_delta: float) -> void:
 	var van: Van = world.van
 	if Args.jump:
 		_run_up(van)
-	elif van and not van.auto_input.is_empty():
+	elif van and not van.auto_input.is_empty() and Args.ram == &"":
 		var fwd := -van.global_transform.basis.z
 		var right := Vector3(-fwd.z, 0.0, fwd.x)
 		van.auto_input = RoadPilot.controls(world.valley.roads, van.global_position - right * 1.75, Vector2(fwd.x, fwd.z).normalized(), van.speed, Args.drive)
@@ -82,7 +82,9 @@ func blob_ready(xf: Transform3D) -> void:
 		_after(0.4, func() -> void:
 			var at := JumpCourse.START
 			world.van.place(Transform3D(Basis(), Vector3(at.x, world.valley.height(at.x, at.y) + 0.5, at.y))))
-	if (Args.seat >= 0 or Args.jump) and world.van:
+	if Args.ram != &"":
+		add_child(BreakRam.new(world, Args.ram))
+	if (Args.seat >= 0 or Args.jump or Args.ram != &"") and world.van:
 		_after(0.5, _take_seat)
 	if Args.tools:
 		_after(0.5, _give.bind(TOOLS))

@@ -7,6 +7,7 @@ extends RefCounted
 
 static var _models := {}         ## "Datei/Modell/Farbe" → ArrayMesh
 
+var home := Transform3D()        ## Lage der fertigen Netze in der Welt
 var _solid: SurfaceTool
 var _other := {}                 ## Material → SurfaceTool
 
@@ -14,16 +15,17 @@ var _other := {}                 ## Material → SurfaceTool
 ## Ein Modell dazulegen. color färbt Flächen mit dem Material „tint“.
 func add(file: String, name: StringName, xf: Transform3D, color := Color.WHITE) -> void:
 	var mesh := model(file, name, color)
+	var mark := BreakMark.piece(file, name, home * xf)
 	for i in mesh.get_surface_count():
 		var mat := mesh.surface_get_material(i)
 		if mat == Kit.material("tint"):
 			if _solid == null:
 				_solid = _tool()
-			_solid.append_from(mesh, i, xf)
+			BreakMark.append(_solid, mesh, i, xf, mark)
 		else:
 			if not _other.has(mat):
 				_other[mat] = _tool()
-			(_other[mat] as SurfaceTool).append_from(mesh, i, xf)
+			BreakMark.append(_other[mat], mesh, i, xf, mark)
 
 
 ## Alles Matte als ein Netz mit einer Fläche; null, wenn nichts dabei ist.
@@ -32,6 +34,7 @@ func matte() -> ArrayMesh:
 		return null
 	var out := _solid.commit()
 	out.surface_set_material(0, Kit.material("tint"))
+	BreakMark.seal(_solid, out, home, Kit.material("tint"))
 	return out
 
 
@@ -43,6 +46,7 @@ func bright() -> ArrayMesh:
 	for mat: Material in _other:
 		(_other[mat] as SurfaceTool).commit(out)
 		out.surface_set_material(out.get_surface_count() - 1, mat)
+		BreakMark.seal(_other[mat], out, home, mat)
 	return out
 
 

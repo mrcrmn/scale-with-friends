@@ -66,6 +66,7 @@ var probe: GroundProbe
 var posts: Signposts             ## Ziele der Wegweiser (null = nur die Straßenziele "to")
 var junctions: JunctionPlan      ## Form der Kreuzungen, Breiten und Markierungen
 var _rises := {}                 ## [Straße, Seite] → (Bogenlänge, Höhe des Rands über der Mitte) je Querschnitt
+var _mark: BreakPiece                 ## Mast, zu dem die nächsten Teile gehören (Umfahren)
 var _parts: Array[Dictionary] = []   ## Schildteile, am Ende je Kachel in MultiMeshes
 
 
@@ -845,12 +846,13 @@ func _link_sign(j: Dictionary, ji: int) -> void:
 ## Wegweiser hängen.
 func _post(pos: Vector2, lift := 0.0) -> Vector3:
 	var foot := Vector3(pos.x, layout.height(pos.x, pos.y), pos.y)
+	_mark = BreakMark.kit(&"sign_post", Transform3D(Basis(), foot))
 	_part(&"sign_post", Transform3D(Basis.from_scale(Vector3(1, (POLE + lift) / POLE, 1)), foot))
 	return foot
 
 
 func _part(piece: StringName, xf: Transform3D, color := Color.WHITE) -> void:
-	_parts.append({"piece": piece, "xf": xf, "color": color})
+	_parts.append({"piece": piece, "xf": xf, "color": color, "mark": _mark})
 
 
 ## Lage eines Schilds in Höhe y am Mast, +X zeigt entlang der Straße.

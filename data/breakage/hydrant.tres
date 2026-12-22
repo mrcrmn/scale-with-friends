@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BreakKind" format=3]
+
+[ext_resource type="Script" path="res://world/breakage/break_kind.gd" id="kind"]
+
+[resource]
+script = ExtResource("kind")
+id = &"hydrant"
+mode = 2
+min_speed = 4.50
+loss = 1.20
+bits = 1
+weight = 25.0
+effect = &"hydrant"
+sound = "break_metal"
+models = Dictionary[String, PackedStringArray]({
+"street.glb": PackedStringArray("hydrant"),
+"variants.glb": PackedStringArray("hydrant_face", "hydrant_low")
+})

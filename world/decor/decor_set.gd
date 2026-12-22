@@ -25,7 +25,7 @@ func put(model: StringName, xf: Transform3D, solid := Vector3.ZERO, color := Col
 	var tile: Dictionary = _batches[key]
 	if not tile.has(model):
 		tile[model] = []
-	tile[model].append({"xf": xf, "color": Palette.natural(color) if color != Color.WHITE else color})
+	tile[model].append({"xf": xf, "color": Palette.natural(color) if color != Color.WHITE else color, "mark": BreakMark.piece(file, model, xf)})
 	if solid != Vector3.ZERO:
 		block(xf * Transform3D(Basis(), Vector3.UP * solid.y * 0.5), solid)
 
@@ -75,6 +75,7 @@ func _draw_batch(part: Dictionary, list: Array, center: Vector3) -> void:
 		xf.origin -= center
 		mm.set_instance_transform(i, xf)
 		mm.set_instance_color(i, list[i].color)
+		BreakMark.instance(list[i].get("mark"), mm, i, xf, Transform3D(Basis(), center), null, part.get("shadow", false))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.position = center

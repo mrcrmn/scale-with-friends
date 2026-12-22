@@ -30,6 +30,7 @@ var rack_work: RackWork
 var options: StartOptions
 var boards: BoardSync              ## Whiteboards in Garage und Halle
 var fun: FunSync                   ## Bar und Spiele: Bestellungen zum Host
+var wreck: BreakSync               ## Umfahren: was am Straßenrand kaputt ist
 var jump: JumpCourse               ## Park & Fly Open: Weitsprung mit dem Van
 var cords: RackCords               ## Stromkabel der Racks
 var deliveries := Deliveries.new()
@@ -93,6 +94,8 @@ func _ready() -> void:
 	add_child(boards)
 	fun = FunSync.new(self)
 	add_child(fun)
+	wreck = BreakSync.new(self)
+	add_child(wreck)
 	add_child(PropRescue.new(self))
 	racks.append(garage.rack)
 	racks.append_array(hall.racks)
