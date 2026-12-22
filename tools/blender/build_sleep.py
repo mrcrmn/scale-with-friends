@@ -262,14 +262,22 @@ def blanket():
     p.build(60)
 
 
+def off_head(v, gap=0.014):
+    """Punkt vom Scheitel aus nach außen schieben, bis er über der Haut liegt (Innenseite der Falte)."""
+    c = Vector((0, 0.95, 0))
+    while c.y < v.y < MID + HALF + gap and math.hypot(v.x, v.z) < body_r(v.y) + gap and (v - c).length < 0.6:
+        v = c + (v - c) * 1.01
+    return v
+
+
 def nightcap():
     """Zipfelmütze: sitzt auf dem Scheitel, der Zipfel fällt zur Seite aufs Kissen."""
     p = Model("schlafmuetze")
     ring = []
     y0, seg = 1.030, 32
     # Mütze folgt dem Kopf und läuft in den Zipfel aus
-    line = [Vector((0, y0, 0)), Vector((0, 1.10, 0)), Vector((0.004, 1.17, 0.002)), Vector((0.020, 1.235, 0.010)), Vector((0.062, 1.295, 0.030)),
-            Vector((0.130, 1.330, 0.060)), Vector((0.210, 1.325, 0.095)), Vector((0.285, 1.280, 0.130)), Vector((0.335, 1.210, 0.160))]
+    line = [Vector((0, y0, 0)), Vector((0, 1.10, 0)), Vector((0.004, 1.17, 0.002)), Vector((0.020, 1.235, 0.010)), Vector((0.058, 1.310, 0.028)),
+            Vector((0.130, 1.362, 0.060)), Vector((0.214, 1.362, 0.095)), Vector((0.292, 1.312, 0.130)), Vector((0.345, 1.232, 0.160))]
     radii = [body_r(y0) + 0.016, body_r(1.10) + 0.020, body_r(1.17) + 0.028, 0.176, 0.128, 0.092, 0.066, 0.045, 0.026]
     path, rr = [], []
     for k in range(len(line) - 1):                                             # weich nachziehen
@@ -286,7 +294,7 @@ def nightcap():
         u = d.cross(Vector(Z)).normalized()
         w = u.cross(d).normalized()
         pleat = 1 + 0.03 * math.sin(k * 1.3) * min(1.0, k / 12)
-        ring.append([q + (u * math.cos(TAU * i / seg) + w * math.sin(TAU * i / seg)) * rr[k] * pleat for i in range(seg)])
+        ring.append([off_head(q + (u * math.cos(TAU * i / seg) + w * math.sin(TAU * i / seg)) * rr[k] * pleat) for i in range(seg)])
     for k in range(len(ring) - 1):
         bm = bmesh.new()
         a, b = ([bm.verts.new(v) for v in r] for r in (ring[k], ring[k + 1]))

@@ -32,8 +32,8 @@ func _ready() -> void:
 	if not (_report.training as Dictionary).is_empty():
 		v.add_child(_training(_report.training))
 	v.add_child(UiKit.hbox(10, [
-		_sum("money", UiKit.MINT_BG, tr("Income"), Fmt.money_signed(_report.income)),
-		_sum("power", UiKit.CORAL_BG, tr("Costs"), Fmt.money_signed(-float(_report.costs))),
+		_sum("money", UiKit.MINT_BG, tr("Income"), signed(_report.income)),
+		_sum("power", UiKit.CORAL_BG, tr("Costs"), signed(-float(_report.costs))),
 		_sum("app-bank", UiKit.SKY_BG, tr("In the bank"), Fmt.money(_report.cash))]))
 	v.add_child(UiKit.rule())
 	var news: Dictionary = _report.news
@@ -56,6 +56,11 @@ static func alarm_text(alarm: Dictionary) -> Array[String]:
 	if alarm.blackout:
 		return [Fmt.t("Grid outage"), Fmt.t("Reset the main breaker at the breaker box.")]
 	return [Fmt.t("A breaker tripped"), Fmt.t("Everything on it is off. Reset it at the breaker box.")]
+
+
+## Betrag mit Vorzeichen, aber kein „+€0“
+static func signed(amount: float) -> String:
+	return Fmt.money(0.0) if absf(amount) < 0.5 else Fmt.money_signed(amount)
 
 
 func _training(run: Dictionary) -> Control:

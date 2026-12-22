@@ -22,6 +22,7 @@ var _hidden_hud := false
 var _through := false              ## schaut gerade durch das Fenster
 var _opening := 0.0                ## 1 Augen zu … 0 offen, nach dem Aufwachen
 var _flash := 0.0
+var _report := {}                 ## wartet, bis die Augen offen sind
 
 
 func _init(s: SleepSync) -> void:
@@ -69,16 +70,28 @@ func open_eyes() -> void:
 
 
 func show_card(report: Dictionary) -> void:
-	if card and is_instance_valid(card):
-		return
-	card = MorningCard.new(sleep, report)
-	get_parent().get_parent().add_child(card)
-	card.open()
+	_report = report
 	if report.reason == SleepReport.ALARM:
 		_flash = SleepView.RING
 
 
+## Die Karte kommt, sobald die Augen halb offen sind, ersetzt die vom Vortag und geht mit dem Aufstehen.
+func _keep_card() -> void:
+	var lying := sleep.in_bed(sleep.me())
+	if is_instance_valid(card) and (not lying or not _report.is_empty()):
+		card.close()
+		card = null
+	if _report.is_empty() or (lying and _opening > 0.4):
+		return
+	if lying:
+		card = MorningCard.new(sleep, _report)
+		get_parent().get_parent().add_child(card)
+		card.open()
+	_report = {}
+
+
 func _process(delta: float) -> void:
+	_keep_card()
 	var lapse := sleep.lapse
 	_flash = maxf(_flash - delta, 0.0)
 	var lids := 0.0
@@ -131,10 +144,9 @@ func _look_through(on: bool) -> void:
 	if on == _through:
 		return
 	_through = on
+	sleep.view.gaze(on)
 	var blob: Blob = sleep.world.local_blob
-	if on:
-		sleep.view.camera.current = true
-	elif blob and blob.camera:
+	if not on and blob and blob.camera:
 		blob.camera.current = true
 
 

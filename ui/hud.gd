@@ -123,7 +123,9 @@ func _draw_hud() -> void:
 
 	if not in_game and not on_map:
 		_draw_waypoint(c, font, size)
-		_draw_keys(c, _draw_goal(c, size))
+		var below := _draw_goal(c, size)
+		if not lying:
+			_draw_keys(c, below)
 		_draw_hotbar(c, font, size)
 		_draw_status(c, font, size)
 		_draw_gas(c, font, size)

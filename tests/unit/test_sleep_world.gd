@@ -113,3 +113,31 @@ func _gap(a: Rect2, b: Rect2) -> float:
 	var dx := maxf(maxf(a.position.x - b.end.x, b.position.x - a.end.x), 0.0)
 	var dz := maxf(maxf(a.position.y - b.end.y, b.position.y - a.end.y), 0.0)
 	return Vector2(dx, dz).length()
+
+
+func test_betraege_auf_der_karte() -> void:
+	assert_eq(MorningCard.signed(0.0), Fmt.money(0.0), "kein +€0")
+	assert_eq(MorningCard.signed(-0.2), Fmt.money(0.0))
+	assert_eq(MorningCard.signed(-12.0), Fmt.money_signed(-12.0))
+
+
+## Beim Hinausschauen gehen die Lampen aus und danach genau so wieder an.
+func test_fensterblick_laesst_das_licht_wie_es_war() -> void:
+	var room := Node3D.new()
+	var lamp := OmniLight3D.new()
+	lamp.light_energy = 1.3
+	room.add_child(lamp)
+	var walls := RoomLight.add(room, Vector3.ONE, Vector3.ZERO)
+	add_child_autofree(room)
+	var view := SleepView.new(room)
+	add_child_autofree(view)
+	view.gaze(true)
+	view.show_time(23.5)
+	assert_lt(lamp.light_energy, 0.1, "nachts dunkel")
+	assert_ne(walls.ambient_color, RoomLight.COLOR)
+	view.gaze(false)
+	assert_almost_eq(lamp.light_energy, 1.3, 0.0001)
+	assert_eq(walls.ambient_color, RoomLight.COLOR)
+	assert_almost_eq(walls.ambient_color_energy, 0.3, 0.0001)
+	assert_gt(SleepView.outside_light(6.9).a, SleepView.outside_light(1.0).a, "morgens heller als nachts")
+	assert_gt(SleepView.outside_light(1.0).b, SleepView.outside_light(1.0).r, "nachts blau")
