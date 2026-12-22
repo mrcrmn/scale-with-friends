@@ -4,7 +4,7 @@ extends GutTest
 ## nicht sofort bezahlbar, aber auch keine Durststrecke, und es darf niemanden in die Pleite treiben.
 
 const Bot := preload("res://tests/unit/sim/plant_bot.gd")
-const HOURS := 560.0
+const HOURS := 530.0
 
 
 func test_ziel_nach_dem_rechenzentrum() -> void:
