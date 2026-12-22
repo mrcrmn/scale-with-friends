@@ -18,6 +18,9 @@ var _from := Transform3D()
 var _t := 0.0
 var _going := false
 var _seen := ""
+var _slowest := 0.0
+var _since := 0.0
+var _frames := 0
 
 
 func _init(w: Node, model: StringName) -> void:
@@ -96,8 +99,18 @@ func _watch() -> void:
 	cam.make_current()
 
 
-## Was gerade kaputt ist, sobald sich daran etwas ändert.
-func _process(_delta: float) -> void:
+## Was gerade kaputt ist, sobald sich daran etwas ändert; im Fenster dazu je halbe Sekunde Zeichenaufrufe
+## und das längste Bild, damit ein Ruckler beim Aufprall auffällt.
+func _process(delta: float) -> void:
+	if not Args.is_headless() and _going:
+		_slowest = maxf(_slowest, delta)
+		_frames += 1
+		_since += delta
+		if _since >= 0.5:
+			print("RAM Bild t=%.1f: %d Zeichenaufrufe, im Mittel %.1f ms, längstes %.1f ms" % [_t, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), _since / _frames * 1000.0, _slowest * 1000.0])
+			_since = 0.0
+			_frames = 0
+			_slowest = 0.0
 	if Engine.get_process_frames() % 15 != 0:
 		return
 	var out := PackedStringArray()

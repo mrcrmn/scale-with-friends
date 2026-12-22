@@ -5,7 +5,7 @@ extends RefCounted
 
 const GLINT: Array[Color] = [Color("e6f6ff"), Color("bfe3f5"), Color("ffffff")]
 const SPRAY: Array[Color] = [Color("bfe6f7"), Color("e4f6fc"), Color("8fcdea")]
-const JET := 5.0                 ## s, so lange sprudelt ein Hydrant
+const JET := 4.5                 ## s, so lange sprudelt ein Hydrant
 const HUSH := 0.35              ## s zwischen zwei Wörtern: Ein ganzer Zaun ruft nur einmal
 const WORDS := {&"wood": ["CRACK!", "SPLINTER!"], &"metal": ["CLANG!", "CLONK!"], &"plastic": ["POP!", "BOINK!"],
 	&"leaves": ["RUSTLE!", "FWOOSH!"], &"stone": ["CRUNCH!", "THUD!"], &"glass": ["CRASH!", "SMASH!"], &"cloth": ["FLAP!", "FLOOF!"],
@@ -69,9 +69,12 @@ static func _sparks(stage: FxStage, at: Vector3, dir: Vector3, k: float, ground:
 
 ## Fontäne aus dem Rohr, die langsam versiegt.
 static func _jet(stage: FxStage, foot: Vector3) -> void:
-	for i in 5:
-		stage.burst(FxParticles.Form.PUFF, 16 - i * 2, foot + Vector3.UP * 0.2, {"colors": SPRAY, "dir": Vector3.UP, "spread": 0.13, "speed": Vector2(7.0, 10.0) * (1.0 - i * 0.14),
-			"gravity": 9.8, "life": Vector2(1.1, 1.7), "size": Vector2(0.14, 0.32), "ground": foot.y, "delay": i * JET / 5.0, "over": JET / 5.0})
-	stage.burst(FxParticles.Form.DOT, 40, foot + Vector3.UP * 0.2, {"colors": SPRAY, "dir": Vector3.UP, "spread": 0.2, "speed": Vector2(5.0, 9.0), "gravity": 9.8,
-		"life": Vector2(0.9, 1.6), "size": Vector2(0.03, 0.07), "ground": foot.y, "over": JET * 0.8})
+	const PARTS := 6
+	for i in PARTS:
+		var push := 1.0 - 0.55 * i / PARTS
+		var when := {"delay": i * JET / PARTS, "over": JET / PARTS, "ground": foot.y, "colors": SPRAY, "dir": Vector3.UP}
+		stage.burst(FxParticles.Form.PUFF, 17 - i, foot + Vector3.UP * 0.25, when.merged({"spread": 0.09, "speed": Vector2(9.0, 13.0) * push,
+			"gravity": 3.0, "life": Vector2(0.8, 1.2), "size": Vector2(0.22, 0.48)}))
+		stage.burst(FxParticles.Form.DOT, 18 - i * 2, foot + Vector3.UP * 0.25, when.merged({"spread": 0.2, "speed": Vector2(6.0, 9.5) * push, "gravity": 9.8,
+			"life": Vector2(1.2, 1.9), "size": Vector2(0.05, 0.1)}))
 	Sfx.play("hydrant_spray", foot, -3.0)
