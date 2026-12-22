@@ -183,3 +183,11 @@ func _first_training(style: StringName) -> Vector2:
 		if bot.sim.training != null and from < 0.0:
 			from = bot.sim.time_h
 	return Vector2(from, bot.sim.time_h) + Vector2.ONE * morning
+
+
+## „number 38“ im Text muss die Hausnummer auf der Karte sein.
+func test_hausnummern_in_den_texten_stimmen() -> void:
+	var f := FavorBook.new().find(&"grumbel_peace")
+	var home: Household = StoryPlan.of(_town).homes[TalkSync.nearest_home(_town, f.target)]
+	assert_string_contains(f.task, "No. %d" % home.number)
+	assert_string_contains(" ".join(f.ask), "number %d" % home.number)
