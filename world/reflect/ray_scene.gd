@@ -182,6 +182,7 @@ func _look_around(scenario: RID, center: Vector3, reach: float) -> void:
 		if not is_instance_valid(e.node) or (e.stamp != _search and not e.lively) or e.mesh.stale:
 			_remove(id)
 			continue
+		e.mesh.used = _search
 		if not e.lively and not e.node.global_transform.is_equal_approx(e.xf):
 			e.lively = true
 		_set_visible(e, _seen(e.node, center))

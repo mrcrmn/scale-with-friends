@@ -53,9 +53,10 @@ vec3 ambient(vec3 at, vec3 n) {
 	for (int i = 0; i < 4; i++) {
 		vec4 mid = light.room[i][0];
 		if (mid.w > 0.0) {
-			vec3 inside = light.room[i][1].xyz - abs(at - mid.xyz);
-			float in_room = clamp(min(inside.x, min(inside.y, inside.z)) / 0.4 + 1.0, 0.0, 1.0);
-			c = mix(c, light.room[i][2].rgb, in_room);
+			// wie bei ReflectionProbe: zum Rand hin mischt sich das Licht des Himmels dazu
+			vec3 inside = clamp((light.room[i][1].xyz - abs(at - mid.xyz)) / max(light.room[i][1].w, 0.01), 0.0, 1.0);
+			float in_room = inside.x * inside.y * inside.z;
+			c = mix(c, light.room[i][2].rgb, in_room * in_room);
 		}
 	}
 	return c;
@@ -96,7 +97,8 @@ vec3 lit(vec3 at, vec3 way, Hit h) {
 			continue;
 		}
 		to /= far;
-		float facing = spread(dot(n, to), soft);
+		float angle = dot(n, to);
+		float facing = spread(angle, soft);
 		if (facing <= 0.0) {
 			continue;
 		}
@@ -111,7 +113,7 @@ vec3 lit(vec3 at, vec3 way, Hit h) {
 			power *= 1.0 - pow(rim, light.lamp[i][3].y);
 		}
 		if (light.lamp[i][3].x > 0.5 && power * facing > 0.004) {
-			power *= open_way(off, to, far - 0.05);
+			power *= open_way(off, to, far - 0.05) * smoothstep(-0.02, 0.22 * step(0.01, soft), angle);
 		}
 		sum += light.lamp[i][1].rgb * power * facing;
 	}

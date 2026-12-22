@@ -38,13 +38,16 @@ void fragment() {
 	slope *= calm;
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(-slope.x, 1.0, -slope.y, 0.0)).xyz);
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float mirror = 0.05 + 0.95 * pow(1.0 - facing, 4.0);
+	// Echtes Wasser gäbe von oben nur 2 % zurück; im Spiel darf man sich ruhig darin erkennen
+	float mirror = 0.2 + 0.8 * pow(1.0 - facing, 3.0);
 	vec3 seen = texture(view_tex, vec2(0.5) + (at * 0.5 + slope * 1.6) * vec2(-1.0, 1.0)).rgb;
 	// Grund des Beckens: zur Mitte tiefer und satter, helle Lichtkringel
 	float deep = 1.0 - smoothstep(0.2, 1.0, length(at));
 	vec3 ground = water.rgb * mix(1.05, 0.72, deep);
-	float ring = 1.0 - abs(noise(p * 7.0 + slope * 9.0 + TIME * 0.12) * 2.0 - 1.0);
-	ground *= 1.0 + 0.22 * smoothstep(0.86, 1.0, ring);
+	const mat2 TURN = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+	vec2 q = TURN * p * 5.0 + slope * 8.0;
+	float ring = noise(q + TIME * 0.13) + noise(TURN * q * 1.3 - TIME * 0.1);
+	ground *= 1.0 + 0.2 * smoothstep(0.88, 1.0, 1.0 - abs(ring - 1.0) * 1.6);
 	ALBEDO = ground * (1.0 - mirror * view_strength);
 	EMISSION = seen * mirror * view_strength;
 	ROUGHNESS = 0.06;

@@ -156,3 +156,18 @@ func test_pool_lies_flat_and_faces_up() -> void:
 	assert_almost_eq(at.origin.y, 1.0 + PoolWater.LEVEL, 0.001)
 	assert_gt(at.basis.determinant(), 0.0, "nicht gespiegelt")
 	assert_almost_eq(pool.surface.size.x, PoolWater.RADIUS * 2.0, 0.001)
+
+
+func test_wall_in_between_saves_the_picture() -> void:
+	var root := Node3D.new()
+	add_child_autofree(root)
+	var s := MirrorSurface.new(Vector2(0.5, 1.2), ShaderMaterial.new())
+	s.position = Vector3(500, 1, 0)
+	root.add_child(s)
+	Garage.solid(root, Vector3(6, 6, 0.2), Vector3(500, 1, 3))
+	await wait_physics_frames(3)
+	assert_true(s.behind_wall(Vector3(500, 1, 6)))
+	s._check_at = -1000
+	assert_false(s.behind_wall(Vector3(500, 1, 2)), "davor ist nichts im Weg")
+	s._check_at = -1000
+	assert_false(s.behind_wall(Vector3(510, 1, 6)), "an der Wand vorbei")

@@ -211,7 +211,7 @@ func _read_lights(env: Environment, center: Vector3) -> void:
 		var mid := box.get_center()
 		var half := box.size * 0.5
 		var a := p.ambient_color.srgb_to_linear() * p.ambient_color_energy
-		out.append_array([mid.x, mid.y, mid.z, 1.0, half.x, half.y, half.z, 0.0, a.r, a.g, a.b, 0.0])
+		out.append_array([mid.x, mid.y, mid.z, 1.0, half.x, half.y, half.z, p.blend_distance, a.r, a.g, a.b, 0.0])
 	for i in number:
 		var l := lamps[i]
 		var at := l.global_position
@@ -223,4 +223,6 @@ func _read_lights(env: Environment, center: Vector3) -> void:
 				hue.r, hue.g, hue.b, omni.omni_attenuation if omni else spot.spot_attenuation,
 				aim.x, aim.y, aim.z, -2.0 if omni else cos(deg_to_rad(spot.spot_angle)),
 				1.0 if l.shadow_enabled else 0.0, spot.spot_angle_attenuation if spot else 1.0, 0.0, 0.0])
+	if Args.reflect_lab != "" and Engine.get_process_frames() % 400 == 0:
+		print("REFLECT Licht ", out.slice(0, 16), " Lampen ", lamps.map(func(l: Light3D) -> String: return "%s %s E%.2f" % [l.get_path(), l.global_position, l.light_energy]))
 	kit.rd.buffer_update(_light, 0, out.size() * 4, out.to_byte_array())
