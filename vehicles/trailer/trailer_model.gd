@@ -65,7 +65,7 @@ func _init(t: Trailer, n: int) -> void:
 	name = "Model"
 	_take(&"trailer")
 	for i in Trailer.WHEELS.size():
-		var w := _take(&"trailer_wheel")
+		var w := _take(&"trailer_tire")
 		w.position = Trailer.WHEELS[i]
 		_wheels.append(w)
 	_fan = _take(&"trailer_fan")
@@ -93,7 +93,7 @@ func _init(t: Trailer, n: int) -> void:
 
 func _take(id: StringName) -> MeshInstance3D:
 	var mi := ModelShelf.take(FILE, id)
-	mi.visibility_range_end = SEE * 2.0 if id == &"trailer" or id == &"trailer_wheel" else 60.0
+	mi.visibility_range_end = SEE * 2.0 if id == &"trailer" or id == &"trailer_tire" else 60.0
 	add_child(mi)
 	return mi
 

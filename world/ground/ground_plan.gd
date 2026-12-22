@@ -47,6 +47,7 @@ func _init(plan: TownPlan) -> void:
 	for lot in plan.lots:
 		if YARDS.has(lot.kind):
 			yards.append(TownPlan.footprint(lot).grow(YARDS[lot.kind]))
+	yards.append(TurbinePlan.YARD)
 	for e: Array in ValleyLayout.PAVED:
 		if e[1] != ValleyLayout.GRAVEL:
 			yards.append((e[0] as Rect2).grow(YARD_RIM))

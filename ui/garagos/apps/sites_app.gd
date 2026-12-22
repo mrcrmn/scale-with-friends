@@ -4,13 +4,20 @@ extends RefCounted
 ## Das Rechenzentrum wird erst gebaut und bekommt später stärkere Netzanschlüsse.
 
 
-static func data(_os: Control, snap: Dictionary) -> Dictionary:
-	return AppViews.sites(snap)
+const Turbines := preload("res://ui/garagos/apps/power_turbines.gd")
+
+
+static func data(os: Control, snap: Dictionary) -> Dictionary:
+	var d := AppViews.sites(snap)
+	# Die Turbinen gehören in die App „Power“; hier stehen sie nur, solange es die nicht gibt
+	d.turbines = {} if ResourceLoader.exists("res://ui/garagos/apps/power_app.gd") else Turbines.data(os, snap)
+	return d
 
 
 static func build(os: Control, d: Dictionary) -> Control:
 	return UiKit.vbox(18, [
 		OsUi.grid(2, 18, d.rows.map(func(s: Dictionary) -> Control: return _site(os, s))),
+		Turbines.build(os, d.turbines) if not d.turbines.is_empty() else null,
 		UiKit.callout("car", Fmt.t("Moving day"), d.move_text, &"info"),
 		UiKit.callout("compute", Fmt.t("Fiber link"), d.pool_text, &"lilac")])
 

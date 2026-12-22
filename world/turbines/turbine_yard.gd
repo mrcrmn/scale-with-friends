@@ -127,8 +127,8 @@ func _stuff() -> void:
 	_put(&"mike_chair", -404.8, -12.6, 2.5, 60.0)
 	var crate := _put(&"trailer_drum", -398.9, -14.6, 0.8, 60.0)
 	crate.position.y += 0.28
-	_put(&"trailer_wheel", -399.6, -30.9, 0.4, 60.0).position.y += 0.32
-	var flat := _put(&"trailer_wheel", -398.7, -15.9, 0.0, 60.0)
+	_put(&"trailer_tire", -399.6, -30.9, 0.4, 60.0).position.y += 0.32
+	var flat := _put(&"trailer_tire", -398.7, -15.9, 0.0, 60.0)
 	flat.rotation = Vector3(0, 0, PI * 0.5)
 	flat.position.y += 0.1
 	for z: float in [-28.9, -24.6, -20.2]:
@@ -145,7 +145,7 @@ func _bays() -> void:
 			[&"trailer_flap", Transform3D(Basis(), TrailerModel.STACK + Vector3(0, 0, 0.21))], [&"trailer_drum", Transform3D(Basis(), TrailerModel.DRUM)],
 			[&"trailer_coil", Transform3D(Basis(), TrailerModel.DRUM)], [&"trailer_jockey", Transform3D(Basis(), TrailerModel.JOCKEY)]]
 		for i in Trailer.WHEELS.size():
-			bits.append([&"trailer_wheel", Transform3D(Basis(Vector3.UP, 0.0 if Trailer.WHEELS[i].x > 0.0 else PI), Trailer.WHEELS[i])])
+			bits.append([&"trailer_tire", Transform3D(Basis(Vector3.UP, 0.0 if Trailer.WHEELS[i].x > 0.0 else PI), Trailer.WHEELS[i])])
 		for e: Array in bits:
 			var mi := ModelShelf.take(TrailerModel.FILE, e[0])
 			mi.transform = e[1]
@@ -165,7 +165,7 @@ func _bays() -> void:
 		_solid(Trailer.BOX.size, Transform3D(Basis(), Trailer.BOX.get_center()), body)
 		_solid(Vector3(0.5, 0.16, 1.1), Transform3D(Basis(), Vector3(0, 0.46, -2.1)), body)
 		body.add_child(TurbineSpot.new(Vector3(2.1, 1.9, 3.9), Vector3(0, 1.3, 0.24),
-			func(blob: Blob) -> String: return "" if blob.vehicle else tr("For rent in the Property app"), func(_b: Blob) -> void: Sfx.play("ui_deny", null, -6.0)))
+			func(blob: Blob) -> String: return "" if blob.vehicle else tr("For rent on your laptop"), func(_b: Blob) -> void: Sfx.play("ui_deny", null, -6.0)))
 		_idle.append(t)
 		_idle_body.append(body)
 

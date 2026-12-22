@@ -702,7 +702,10 @@ func rescue_spot(net: RoadNetwork, cargo: Array[RID]) -> Transform3D:
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = shape
 	q.collision_mask = 1 | 2 | 4 | 8
-	q.exclude = cargo + [get_rid()] + ([towing.get_rid()] if towing else []) as Array[RID]
+	var own: Array[RID] = cargo + ([get_rid()] as Array[RID])
+	if towing:
+		own.append(towing.get_rid())
+	q.exclude = own
 	var space := get_world_3d().direct_space_state
 	return VanRescue.spot(net, global_transform, func(xf: Transform3D) -> bool:
 		q.transform = xf * Transform3D(Basis(), Vector3(0, 1.25, 0))

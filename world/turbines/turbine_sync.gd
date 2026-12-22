@@ -27,6 +27,7 @@ var _point_t := 0.0
 var _note_t := 0.0
 var _calm := 0.0
 var _started := false
+var _ball: MeshInstance3D
 
 
 func _init(w: Node) -> void:
@@ -94,6 +95,8 @@ func line_at(key: StringName) -> TurbineLine:
 func _refresh() -> void:
 	if Game.sim == null:
 		return
+	if _ball == null and world.van:
+		_ball = _fit_ball(world.van)
 	var fleet := TurbineFleet.all(Game.sim.sources)
 	var seen := {}
 	var lamps: Array[StringName] = [&"off", &"off", &"off", &"off"]
@@ -112,6 +115,16 @@ func _refresh() -> void:
 	station.show_parts(not fleet.is_empty(), not fleet.is_empty() and world.get(&"datacenter") == null)
 	station.show_lamps(lamps)
 	yard.show_bays(units)
+
+
+## Kugelkopf am Rahmen des Vans; in der Explosionsansicht wandert er mit dem Rahmen
+func _fit_ball(van: Van) -> MeshInstance3D:
+	var frame := van.model.part(&"Frame") if van.model else null
+	var ball := ModelShelf.take(TrailerModel.FILE, &"van_ball")
+	var at := Transform3D(Basis.IDENTITY, Vector3(0, 0, Trailer.BALL.z))
+	ball.transform = van.model.rest(&"Frame").affine_inverse() * at if frame else at
+	(frame if frame else van as Node3D).add_child(ball)
+	return ball
 
 
 func _bring(t: TurbineSource) -> void:
@@ -242,15 +255,16 @@ func _host_grab(peer: int, key: StringName) -> void:
 		var u: TurbineUnit = units[key]
 		if u.trailer.is_towed() or was == CordState.LOOSE and not TurbinePlan.in_reach(u.trailer.global_position):
 			return
+	var at := line.plug_position()                # gleich gilt es als gehalten, liegt aber noch nicht aus
 	if not line.state.grab(peer):
 		return
 	if was == CordState.PLUGGED and units.has(key):
 		var live: bool = (units[key] as TurbineUnit).source().is_running()
 		TurbineFleet.plug(Game.sim, key, -1)
 		if live:
-			world.sync.fx_all(&"sound", line.plug_position(), ["zap", -2.0, 0.8])
+			world.sync.fx_all(&"sound", at, ["zap", -2.0, 0.8])
 		Game.send_state()
-	world.sync.fx_all(&"sound", line.plug_position(), ["clack" if was == CordState.PLUGGED else "pop", -6.0, 1.0])
+	world.sync.fx_all(&"sound", at, ["clack" if was == CordState.PLUGGED else "pop", -6.0, 1.0])
 	_spread(line, peer)
 
 
@@ -560,6 +574,35 @@ func _take_points(key: StringName, data: PackedByteArray) -> void:
 	if not pts.is_empty():
 		line.paid = CableRope.length_of(pts)
 		line.cable.follow(pts)
+
+
+# --- Karte ---------------------------------------------------------------------------------------------------
+
+## Marken für Karte und Navi: die am Rechenzentrum zusammen als eine, jede andere einzeln. Am Haken fährt
+## sie mit dem Van mit und braucht keine.
+func map_marks() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var home: Array[TurbineUnit] = []
+	for u: TurbineUnit in units.values():
+		if u.trailer.is_towed():
+			continue
+		if TurbinePlan.pad_at(u.trailer.global_position) >= 0:
+			home.append(u)
+		else:
+			out.append(_mark(u, Fmt.t("Turbine %d") % u.number, u.model.lamp))
+	if not home.is_empty():
+		var worst := &"off"
+		for l: StringName in [&"on", &"low", &"dry"]:
+			if home.any(func(u: TurbineUnit) -> bool: return u.model.lamp == l):
+				worst = l
+		out.append(_mark(home[0], Fmt.t("%d turbines") % home.size() if home.size() > 1 else Fmt.t("Turbine %d") % home[0].number, worst))
+	return out
+
+
+func _mark(u: TurbineUnit, label: String, lamp: StringName) -> Dictionary:
+	var p := u.trailer.global_position
+	var color: Color = {&"on": UiKit.MINT, &"low": UiKit.BUTTER, &"dry": UiKit.ALARM}.get(lamp, UiKit.SAND)
+	return {"kind": Places.PIN, "pos": Vector2(p.x, p.z), "label": label, "icon": "fan", "color": color}
 
 
 # --- Beitritt ------------------------------------------------------------------------------------------------

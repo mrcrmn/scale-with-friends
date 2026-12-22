@@ -27,6 +27,7 @@ const RESERVED: Array[Rect2] = [
 	Rect2(HALL.x - 11.0, HALL.z - 7.0, 22.0, 22.0),
 	Rect2(SHOP.x - 10.0, SHOP.z - 0.5, 20.0, 14.5),
 	Rect2(CASINO.x - 15.0, CASINO.z - 6.5, 22.0, 17.0),
+	Rect2(-415.0, -35.0, 18.0, 26.0),   # Verleih „Megawatt Mike“, siehe TurbinePlan.YARD
 ]
 ## Sprungschneise „Park & Fly“: Anlauf, Rampe und Landebahn. Hier steht auch kein Baum und keine Laterne.
 const JUMP := Rect2(62.0, 60.0, 16.0, 101.0)

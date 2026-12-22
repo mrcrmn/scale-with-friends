@@ -107,6 +107,28 @@ func test_moving_the_van_brings_the_trailer() -> void:
 	assert_gt(b.trailer.global_basis.y.y, 0.97)
 
 
+## Zurückstellen (van_rescue.gd): Der Platz muss auch für den Anhänger reichen, und er kommt mit.
+func test_rescue_needs_room_for_the_trailer_too() -> void:
+	await b.hitched()
+	var spot := Transform3D(Basis(), Vector3(80, 0.05, 0))
+	assert_true(b.trailer.fits_behind(spot), "freier Platz")
+	var wall := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	col.shape = BoxShape3D.new()
+	(col.shape as BoxShape3D).size = Vector3(4, 3, 1)
+	wall.add_child(col)
+	b.add_child(wall)
+	wall.global_position = Vector3(80, 1.5, 7.0)            # hinter dem Van, wo der Anhänger stünde
+	await b.hold(0.2)
+	assert_false(b.trailer.fits_behind(spot), "der Van passt, der Anhänger nicht")
+	var net := ValleyLayout.new().roads
+	b.van.place(Transform3D(Basis(Vector3.BACK, PI), Vector3(net.roads[0].line[0].x + 6.0, 3.0, net.roads[0].line[0].y)))
+	var at := b.van.rescue_spot(net, [] as Array[RID])
+	b.van.place(at)
+	assert_lt(b.trailer.global_position.distance_to(at * (Trailer.BALL - Trailer.HITCH)), 0.6, "steht gleich wieder dahinter")
+	assert_gt(b.trailer.global_basis.y.y, 0.97, "und nicht auf dem Kopf")
+
+
 func test_hitch_and_leave_standing() -> void:
 	await b.hitched()
 	var power := b.van.gearbox.peak_torque

@@ -213,7 +213,7 @@ def trailer():
     rear(p)
     p.build()
 
-    p = Model("trailer_wheel")                                                             # Ursprung in der Nabe, Achse X, außen +X
+    p = Model("trailer_tire")                                                             # Ursprung in der Nabe, Achse X, außen +X
     p.turned([(-0.09, 0.20), (-0.10, 0.27), (-0.075, 0.312), (0.0, 0.32), (0.075, 0.312), (0.10, 0.27), (0.09, 0.20)], "tire", (0, 0, 0), "x", 28)
     p.turned([(-0.085, 0.0), (-0.085, 0.205), (0.075, 0.205), (0.060, 0.17), (0.030, 0.15), (0.030, 0.0)], "rim", (0, 0, 0), "x", 24)
     p.turned([(0.02, 0.0), (0.02, 0.060), (0.080, 0.052), (0.095, 0.0)], "ind_orange", (0, 0, 0), "x", 14)
@@ -489,7 +489,7 @@ if __name__ == "__main__":
     result = stage.finish()
     if folder:
         lib.tint_material()
-        lib.closeups(stage, folder, {"links": ["trailer"], "teile": ["trailer_wheel", "trailer_fan", "trailer_flap", "trailer_drum", "trailer_coil", "trailer_jockey", "trailer_chock", "trailer_beacon", "van_ball"],
+        lib.closeups(stage, folder, {"links": ["trailer"], "teile": ["trailer_tire", "trailer_fan", "trailer_flap", "trailer_drum", "trailer_coil", "trailer_jockey", "trailer_chock", "trailer_beacon", "van_ball"],
                                      "stecker": ["mega_plug", "fuel_nozzle"], "tank": ["fuel_tank", "fuel_drum", "fuel_coil"]}, (-0.8, 0.35, -0.6))
         lib.closeups(stage, folder, {"rechts": ["trailer"], "kasten": ["feed_box", "feed_lamp"], "mike": ["mike_wagon", "mike_chair"], "schild": ["mike_sign"], "schrott": ["mike_scrap", "mike_fence"], "tankvorn": ["fuel_tank"]},
                      (0.75, 0.35, 0.8))

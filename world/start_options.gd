@@ -70,7 +70,9 @@ func world_ready() -> void:
 		_after(1.5, _train)
 	if Args.turnkey != "" and Net.is_host():
 		_turnkey(Args.turnkey)
-	if Args.turbine != "" and Net.is_host():
+	if Args.turbine in TurbineCheck.MODES:
+		world.add_child(TurbineCheck.new(world))
+	elif Args.turbine != "" and Net.is_host():
 		TurbineDemo.set_up(world, Args.turbine)
 	if Args.cable != "":
 		world.add_child(CableDemo.new(world, Args.cable))
