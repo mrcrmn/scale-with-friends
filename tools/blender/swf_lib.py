@@ -172,6 +172,9 @@ PREVIEW = {
     "ai_fiber_a": (1.0, 0.80, 0.16), "ai_fiber_b": (1.0, 0.47, 0.16), "ai_fiber_c": (0.96, 0.33, 0.56), "ai_fiber_d": (0.18, 0.72, 0.80), "ai_fiber_e": (0.50, 0.42, 0.90),
     "ai_hose_gold": (0.86, 0.64, 0.24), "ai_hose_pale": (0.90, 0.86, 0.76), "ai_hose_cold": (0.22, 0.45, 0.78), "ai_hose_warm": (0.80, 0.24, 0.20),
     # (Ende KI-Racks)
+    # --- Rechenzentrum
+    "dc_brand": (0.95, 0.42, 0.24), "dc_brand2": (0.16, 0.42, 0.46), "dc_glow": (1.0, 0.78, 0.42), "dc_screen": (0.09, 0.10, 0.14),
+    # (Ende Rechenzentrum)
     "tint": (0.624, 0.831, 0.659), "leaf": (0.447, 0.741, 0.424), "birch": (0.94, 0.92, 0.89),
     "pollen": (0.965, 0.82, 0.42), "blossom": (1.0, 0.706, 0.635),
     "red": (0.89, 0.49, 0.44), "pole": (0.549, 0.541, 0.627),
@@ -198,7 +201,7 @@ PREVIEW = {
 }
 MATS = list(PREVIEW)
 GLOWING = ("light", "rear", "led", "window", "lamp", "sign",
-           "ai_led", "ai_glow_hive", "ai_glow_cathedral", "ai_glow_wafer", "ai_glow_colossus", "ai_glow_monolith", "ai_stain_rose", "ai_stain_blue", "ai_stain_gold")
+           "ai_led", "ai_glow_hive", "ai_glow_cathedral", "ai_glow_wafer", "ai_glow_colossus", "ai_glow_monolith", "ai_stain_rose", "ai_stain_blue", "ai_stain_gold", "dc_glow")
 
 # Godot (x, y, z) -> Blender (x, -z, y)
 G2B = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))

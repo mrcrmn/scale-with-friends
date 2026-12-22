@@ -400,6 +400,12 @@ static func material(blender_name: String) -> StandardMaterial3D:
 		"ai_hose_cold": m = _shiny(Color("3f82d6"), 0.0, 0.3)
 		"ai_hose_warm": m = _shiny(Color("e04a3f"), 0.0, 0.3)
 		# (Ende KI-Racks)
+		# --- Rechenzentrum: eigene Materialien, world/datacenter.gd färbt sie in den Firmenfarben um
+		"dc_brand": m = Palette.mat(Color("f2703c")).duplicate()
+		"dc_brand2": m = Palette.mat(Color("2b7479")).duplicate()
+		"dc_glow": m = Palette.mat(Color("ffc46a"), 0.9).duplicate()
+		"dc_screen": m = Palette.mat(Color("191c26"), 0.2).duplicate()
+		# (Ende Rechenzentrum)
 		"birch": m = Palette.mat(Color("efeae2"))
 		"leaf":
 			m = Palette.mat(Color("88b87a")).duplicate()
