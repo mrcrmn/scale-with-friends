@@ -153,6 +153,14 @@ func offset(key: StringName) -> float:
 	return s
 
 
+## Beginn und Ende des ersten laufenden Ereignisses mit dieser Wirkung (Vector2.ZERO = keines).
+func window(key: StringName) -> Vector2:
+	for e in active:
+		if (defs.get(e.id, {}).get("effects", {}) as Dictionary).has(key):
+			return Vector2(e.start_h, e.end_h)
+	return Vector2.ZERO
+
+
 func has(key: StringName) -> bool:
 	return offset(key) > 0.0 if key not in FACTORS else not is_equal_approx(factor(key), 1.0)
 

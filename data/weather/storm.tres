@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeatherData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/weather_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"storm"
+display_name = "Thunderstorm"
+icon = "weather-storm"
+quips = PackedStringArray("The sky is overclocking. Please don't lick the outlets.", "Free electricity, terrible delivery method.", "Lamps may flicker. Racks are fine. Probably. No, really.")
+clouds = 1.0
+veil = 1.0
+haze = 0.4
+sun = 0.1
+wind = 0.9
+rain = 1.0
+storm = 1.0
+temp = -4.0
+fade_h = 0.8

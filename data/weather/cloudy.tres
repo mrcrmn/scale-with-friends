@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeatherData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/weather_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cloudy"
+display_name = "Partly cloudy"
+icon = "weather-cloud-sun"
+quips = PackedStringArray("Some clouds, none of them ours.", "The cloud is just someone else's sky.", "Clouds with a chance of more clouds.")
+clouds = 0.62
+veil = 0.18
+haze = 0.05
+sun = 0.7
+wind = 0.35
+rain = 0.0
+storm = 0.0
+temp = 0.0
+fade_h = 1.2

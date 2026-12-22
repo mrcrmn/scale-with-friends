@@ -25,6 +25,15 @@ const EVENTS := ["res://data/events/heat_wave.tres", "res://data/events/blackout
 	"res://data/events/regulation.tres", "res://data/events/press_outage.tres",
 	"res://data/events/investor_visit.tres", "res://data/events/conference.tres",
 	"res://data/events/poaching.tres"]
+## Wetterlagen und Tagesabläufe
+const WEATHER := ["res://data/weather/clear.tres", "res://data/weather/cloudy.tres",
+	"res://data/weather/windy.tres", "res://data/weather/overcast.tres",
+	"res://data/weather/drizzle.tres", "res://data/weather/rain.tres",
+	"res://data/weather/storm.tres", "res://data/weather/fog.tres", "res://data/weather/heat.tres"]
+const WEATHER_DAYS := ["res://data/weather/days/sunny.tres", "res://data/weather/days/fair.tres",
+	"res://data/weather/days/misty.tres", "res://data/weather/days/breezy.tres",
+	"res://data/weather/days/grey.tres", "res://data/weather/days/rainy.tres",
+	"res://data/weather/days/wet_night.tres", "res://data/weather/days/thunder.tres"]
 
 
 static func load_site(path := GARAGE) -> SiteData:
@@ -63,6 +72,7 @@ static func from_site(site: SiteData, seed := 1, tech_path := TECH, extra: Array
 		"backup_power": site.backup_power, "events": events(),
 		"catalog": catalog, "hardware": hardware, "models": models, "candidates": candidates,
 		"rivals": rivals(), "sites": sites, "benchmarks": benchmarks(),
+		"weather": weather(),
 	}
 
 
@@ -114,6 +124,22 @@ static func event_dict(e: EventData) -> Dictionary:
 		"weight": e.weight, "duration_min_h": e.duration_h.x, "duration_max_h": maxf(e.duration_h.x, e.duration_h.y),
 		"cooldown_h": e.cooldown_h, "once": e.once,
 		"requires": Array(e.requires).map(func(x: String) -> StringName: return StringName(x)), "effects": _effects(e.effects),
+	}
+
+
+static func weather(paths: Array = WEATHER, day_paths: Array = WEATHER_DAYS) -> Dictionary:
+	return {
+		"states": _load_all(paths).map(weather_dict),
+		"days": _load_all(day_paths).map(func(d: WeatherDayData) -> Dictionary: return {"id": d.id,
+			"weight": d.weight, "friendly": d.friendly, "states": d.states, "hours": d.hours}),
+	}
+
+
+static func weather_dict(w: WeatherData) -> Dictionary:
+	return {
+		"id": w.id, "name": w.display_name, "icon": w.icon, "quips": Array(w.quips), "fade_h": w.fade_h,
+		"clouds": w.clouds, "veil": w.veil, "haze": w.haze, "sun": w.sun, "wind": w.wind,
+		"rain": w.rain, "storm": w.storm, "temp": w.temp,
 	}
 
 

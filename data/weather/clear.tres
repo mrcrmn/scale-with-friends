@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeatherData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/weather_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"clear"
+display_name = "Sunny"
+icon = "weather-sun"
+quips = PackedStringArray("Zero clouds. The solar people are insufferable today.", "Perfect weather to sit in a garage with a loud server.", "Bright and dry. Touch grass, then come back and deploy.")
+clouds = 0.42
+veil = 0.0
+haze = 0.0
+sun = 1.0
+wind = 0.18
+rain = 0.0
+storm = 0.0
+temp = 1.0
+fade_h = 1.2

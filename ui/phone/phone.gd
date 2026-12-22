@@ -54,7 +54,7 @@ func _process(delta: float) -> void:
 	_refresh(false)
 
 
-## Wechselt den Bildschirm (home, bank, deliveries, status, messages, news, map, thread).
+## Wechselt den Bildschirm (home, bank, deliveries, status, messages, news, map, weather, thread).
 func open(id: StringName, contact := "") -> void:
 	if id != screen or contact != thread:
 		Sfx.play("ui_tab", null, -12.0)
@@ -146,6 +146,8 @@ func _refresh(force: bool) -> void:
 			_build_news(data)
 		&"thread":
 			_build_thread(data)
+		&"weather":
+			_show(WeatherScreen.build(data, back))
 		_:
 			_build_home(data)
 	_scroll.set_deferred("scroll_vertical", keep)
@@ -162,6 +164,8 @@ func _data(snap: Dictionary) -> Dictionary:
 			return AppViews.status(snap)
 		&"messages":
 			return {"threads": Game.feed.thread_list(st) if Game.feed else []}
+		&"weather":
+			return ForecastView.build(Game.sim)
 		&"map":
 			return {"zoom": map_zoom, "legend": MapView.legend(MapView.collect(world))}
 		&"news":
@@ -180,7 +184,7 @@ func _data(snap: Dictionary) -> Dictionary:
 	var notes: Array = Game.feed.view(st).slice(0, MAX_NOTES) if Game.feed else []
 	return {"home": AppViews.home(snap), "next": GoalSteps.next(snap), "unread": unread, "notes": notes,
 		"near_text": MapView.nearest_place(MapView.collect(world)),
-		"share_text": AppViews.market(snap).share_text}
+		"share_text": AppViews.market(snap).share_text, "weather": ForecastView.now(Game.sim)}
 
 
 ## Hängt Elemente untereinander an den Bildschirm an (null wird übersprungen).
@@ -225,6 +229,7 @@ func _build_home(d: Dictionary) -> void:
 	var n: Dictionary = d.next
 	_show([
 		UiKit.vbox(0, [_centered(UiKit.title(h.time_text, 56)), _centered(UiKit.label(h.day_text, 16, UiKit.SOFT, &"bold"))]),
+		OsUi.clickable(WeatherScreen.strip(d.weather), open.bind(&"weather")),
 		grid,
 		UiKit.callout("goal", n.title, n.body, &"lilac"),
 		UiKit.caps(Fmt.t("Notifications")),
