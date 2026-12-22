@@ -26,11 +26,13 @@ const ACCEPT_LEAD := &"accept_lead"
 const DECLINE_LEAD := &"decline_lead"
 const PLAY_SLOTS := &"play_slots"
 const TURNKEY := &"turnkey"
+const RENEWABLES := &"renewables"
+const SET_TRAINING_HOURS := &"set_training_hours"
 
 const ALL: Array[StringName] = [ORDER, RETURN_ORDER, START_TRAINING, RELEASE_MODEL, SET_PRICES,
 	SET_FREE_TIER, SET_ALLOCATION, HIRE, ACCEPT_OFFER, DECLINE_OFFER, SET_RESEARCH,
 	SET_SAVE_MODE, EVALUATE_MODEL, RENT_SITE, ORDER_HOOKUP, SPONSOR_PARTY, SET_BRAND, ACCEPT_LEAD, DECLINE_LEAD, PLAY_SLOTS,
-	TURNKEY]
+	TURNKEY, RENEWABLES, SET_TRAINING_HOURS]
 
 const MAX_QTY := 10
 
@@ -42,6 +44,16 @@ static func order(item_id: StringName, qty := 1) -> Dictionary:
 ## Handgriff an einem Komplett-Rack in der Halle (TurnkeyFloor.ACTIONS)
 static func turnkey(spot: int, what: StringName) -> Dictionary:
 	return {"cmd": TURNKEY, "spot": spot, "what": what}
+
+
+## Sonne, Wind und Batterien (Renewables.ACTIONS); n = Anzahl, Nummer des Windrads oder Schalter
+static func renewables(what: StringName, n := 0) -> Dictionary:
+	return {"cmd": RENEWABLES, "what": what, "n": n}
+
+
+## Wann trainiert wird (TrainingHours.MODES)
+static func set_training_hours(mode: StringName) -> Dictionary:
+	return {"cmd": SET_TRAINING_HOURS, "mode": mode}
 
 
 static func return_order(order_id: int) -> Dictionary:
@@ -194,6 +206,14 @@ static func sanitize(raw: Variant) -> Dictionary:
 			if not _is_num(d.get("spot")) or not _is_id(d.get("what")) or not TurnkeyFloor.ACTIONS.has(StringName(d.what)):
 				return {}
 			return turnkey(int(_finite(d.spot)), StringName(d.what))
+		RENEWABLES:
+			if not _is_num(d.get("n")) or not _is_id(d.get("what")) or not Renewables.ACTIONS.has(StringName(d.what)):
+				return {}
+			return renewables(StringName(d.what), int(_finite(d.n)))
+		SET_TRAINING_HOURS:
+			if not _is_id(d.get("mode")) or not TrainingHours.MODES.has(StringName(d.mode)):
+				return {}
+			return set_training_hours(StringName(d.mode))
 		SET_BRAND:
 			if not _is_num(d.get("primary")) or not _is_num(d.get("secondary")):
 				return {}
@@ -262,6 +282,11 @@ static func apply(sim: GameSim, raw: Variant) -> Dictionary:
 			return sim.play_slots(c.machine, c.bet)
 		TURNKEY:
 			return sim.turnkey_action(c.spot, c.what)
+		RENEWABLES:
+			return Renewables.command(sim, c.what, c.n)
+		SET_TRAINING_HOURS:
+			sim.training_hours.mode = c.mode
+			return {"ok": true}
 		SET_BRAND:
 			return sim.set_brand(c.company, c.family, c.primary, c.secondary)
 	return {"ok": false, "reason": "Unknown command"}
