@@ -24,6 +24,7 @@ func _init(layout: ValleyLayout, town: TownPlan) -> void:
 		_add(&"diner", "Mesa Diner", lot.pos, PIN, "waypoint", true)
 	_add(&"old_town", "Old Town", town.of_kind(&"fountain")[0].pos, PIN, "waypoint", true)
 	_add(&"lighthouse", "Lighthouse", town.of_kind(&"lighthouse")[0].pos, PIN, "waypoint", false)
+	_add(&"power_station", "Valley Atomic", Vector2(TownPlan.POWER_STATION.x + 30.0, TownPlan.POWER_STATION.z + 22.0), PIN, "power", false)
 	_add(&"dam", "Memory Leak Dam", ((ValleyLayout.DAM.from as Vector2) + ValleyLayout.DAM.to) * 0.5, PIN, "waypoint", true)
 	var areas := {
 		&"wohngebiet": "Residential", &"gewerbegebiet": "Business Park", &"industrie": "Industrial Park",

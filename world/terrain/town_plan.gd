@@ -22,14 +22,19 @@ const CASINO := Vector3(-41.0, 0.0, 211.5)
 
 ## Altes Atomkraftwerk hinter dem Umspannwerk (PowerStation.position, Tor nach +X zum Foundry Loop)
 const POWER_STATION := Vector3(-430.0, 0.0, -600.0)
+## Sein Gelände ohne die Parzellen der beiden Kühltürme und ohne den ersten Strommast im Südosten
+const STATION_GROUNDS: Array[Rect2] = [
+	Rect2(-480.0, -612.9, 94.0, 46.9), Rect2(-480.0, -566.0, 83.0, 10.0), Rect2(-450.9, -640.0, 7.8, 27.1), Rect2(-416.9, -636.0, 18.0, 23.1),
+]
 
 ## Flächen, die nicht bebaut werden (x, z, Breite, Tiefe): Garage mit Nachbarhaus und Hecke,
-## Hof der Gewerbehalle, Händler mit Parkplatz, Casino mit Vorplatz und Parkplatz.
+## Hof der Gewerbehalle, Händler mit Parkplatz, Casino mit Vorplatz und Parkplatz, Gelände des Kraftwerks.
 const RESERVED: Array[Rect2] = [
 	Rect2(-14.0, -8.0, 30.0, 22.0),
 	Rect2(HALL.x - 11.0, HALL.z - 7.0, 22.0, 22.0),
 	Rect2(SHOP.x - 10.0, SHOP.z - 0.5, 20.0, 14.5),
 	Rect2(CASINO.x - 15.0, CASINO.z - 6.5, 22.0, 17.0),
+	STATION_GROUNDS[0], STATION_GROUNDS[1], STATION_GROUNDS[2], STATION_GROUNDS[3],
 ]
 ## Sprungschneise „Park & Fly“: Anlauf, Rampe und Landebahn. Hier steht auch kein Baum und keine Laterne.
 const JUMP := Rect2(62.0, 60.0, 16.0, 101.0)
@@ -301,8 +306,8 @@ func _industrie() -> void:
 	_place(Z, &"smokestack", Vector2(-632, -548), Vector2(5, 5), 0.0)
 	# Umspannwerk neben dem Bauplatz fürs Rechenzentrum, dahinter Kühltürme
 	_place(Z, &"substation", Vector2(-505, -600), Vector2(48, 39), 0.0)
-	for x: float in [-452.0, -414.0]:
-		_landmark(Z, &"cooling_tower", Vector2(x, -604), Vector2(26, 26))
+	for x: float in [-464.0, -430.0]:              # gebaut von PowerStation (PowerStationPlan.TOWERS)
+		_landmark(Z, &"cooling_tower", Vector2(x, -626), Vector2(26, 26))
 	_place(Z, &"warehouse", Vector2(-450, -446), Vector2(36, 21), 0.0, _hall_look())
 	# Strommasten vom Umspannwerk Richtung Gewerbegebiet
 	var a := Vector2(-392, -560)

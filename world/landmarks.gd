@@ -1,6 +1,6 @@
 class_name Landmarks
 extends Node3D
-## Wahrzeichen und Ausstattung der Karte: Rathaus, Leuchtturm, Windräder, Felsbogen, Kühltürme,
+## Wahrzeichen und Ausstattung der Karte: Rathaus, Leuchtturm, Windräder, Felsbogen,
 ## Tankstelle, Solarfeld, Sprungrampe „Park & Fly“, Laternen, Bänke, Werbetafeln, abgesteckte
 ## Bauplätze, dazu Stausee, Teich und Wasserfall. Wo etwas steht, sagt TownPlan (Parzellen der
 ## Arten in SOLIDS) bzw. die Listen hier; die Modelle kommen aus town.glb (build_town.py).
@@ -14,7 +14,6 @@ const SOLIDS := {
 	&"pavilion": [&"Pavilion", [[Vector3(0, 0.18, 0), Vector3(7, 0.36, 7)]]],
 	&"lighthouse": [&"Lighthouse", [[Vector3(0, 9, 0), Vector3(4.8, 18, 4.8)], [Vector3(0, 0.55, 0), Vector3(7.4, 1.1, 7.4)]]],
 	&"turbine": [&"TurbineTower", [[Vector3(0, 8, 0), Vector3(2.6, 16, 2.6)]]],
-	&"cooling_tower": [&"CoolingTower", [[Vector3(0, 12, 0), Vector3(17, 24, 17)]]],
 	&"gas_station": [&"GasStation", [[Vector3(0, 1.9, -6.6), Vector3(12, 3.8, 5.4)], [Vector3(-4, 1.1, 4), Vector3(1.5, 2.2, 6.2)], [Vector3(4, 1.1, 4), Vector3(1.5, 2.2, 6.2)], [Vector3(-6.8, 3.4, 8.6), Vector3(0.5, 6.8, 0.5)]]],
 	&"arch": [&"RockArch", [[Vector3(-13, 4, 0), Vector3(7.6, 10, 8)], [Vector3(13, 4, 0), Vector3(7.6, 10, 8)], [Vector3(0, 11.8, 0), Vector3(18, 4, 6)]]],
 	&"park_fly": [&"ParkFly", []],
