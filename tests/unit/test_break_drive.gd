@@ -78,11 +78,18 @@ func test_zaun_bricht_und_der_van_faehrt_weiter() -> void:
 	for h: Array in _hits:
 		assert_lt((h[1] as Vector3).z, -0.9, "Richtung des Van")
 		assert_between(h[2], 0.05, 1.0)
-	# Bruchstücke stören niemanden
+
+
+func test_bruchstuecke_stoeren_niemanden() -> void:
+	await _start([_item(&"fence", AT)])
+	# Ohne Bild fliegen sonst keine; noch nicht zerlegt heißt: ein paar Bilder später
+	_wreck.debris.burst(_wreck.index.pieces[0], Vector3(0, 0, -10), AT)
+	await wait_process_frames(40)
 	var flying := _wreck.debris.find_children("*", "RigidBody3D", true, false)
-	assert_between(flying.size(), gone.size(), gone.size() * 3, "ein bis drei Bruchstücke je Feld")
-	for b in flying:
-		assert_eq((b as RigidBody3D).collision_layer, 0)
+	assert_between(flying.size(), 1, 3)
+	for b: RigidBody3D in flying:
+		assert_eq(b.collision_layer, 0, "Van, Verkehr und Paketbote bemerken sie nicht")
+		assert_true(b.position.is_finite())
 
 
 func test_langsam_ist_der_zaun_ein_hindernis() -> void:

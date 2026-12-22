@@ -83,6 +83,48 @@ func test_schilder_haengen_an_ihrem_pfosten() -> void:
 		assert_lt(p.low_box().size.x, 0.4, "unten nur der Pfosten")
 
 
+func test_der_van_trifft_jedes_stueck_das_am_boden_steht() -> void:
+	# Ein Pfosten hat nur ganz unten und ganz oben Ecken: Die Höhe dazwischen muss trotzdem zählen
+	var missed := {}
+	for p in index.pieces:
+		if p.host or p.box.end.y < 0.25 or p.box.position.y > 0.4:
+			continue
+		var at := p.frame * p.low_box().get_center()
+		var van := Transform3D(Basis(), Vector3(at.x, p.foot().y, at.z + BreakSync.HALF.z + 0.05))
+		if not BreakHit.touches(van, BreakSync.HALF, Vector3(0, 0, -10), 1.0 / 120.0, p):
+			missed[p.id] = p.low_box()
+	assert_eq(missed, {})
+
+
+func test_vom_getroffenen_stueck_bleibt_kein_hindernis() -> void:
+	await wait_physics_frames(3)
+	var space := root.get_world_3d().direct_space_state
+	var solids := BreakSolids.new()
+	var left := {}
+	var hits := 0
+	for p in index.pieces:
+		if p.host == null:
+			hits += solids.take(p, space)
+	assert_gt(hits, 500, "die meisten hatten eine Kollision")
+	await wait_physics_frames(3)
+	for p in index.pieces:
+		var low := p.low_box()
+		if p.host or low.end.y < 0.5:
+			continue
+		# Kern des Stücks über dem Boden
+		var probe := BoxShape3D.new()
+		var from := maxf(low.position.y, 0.35)
+		probe.size = Vector3(maxf(low.size.x * 0.8, 0.05), maxf(low.end.y - from, 0.05), maxf(low.size.z * 0.8, 0.05))
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = probe
+		q.transform = p.frame * Transform3D(Basis(), Vector3(low.get_center().x, (from + low.end.y) * 0.5, low.get_center().z))
+		q.collision_mask = 1
+		for hit in space.intersect_shape(q, 4):
+			var col: Node = hit.collider.shape_owner_get_owner(hit.collider.shape_find_owner(hit.shape))
+			left["%s %s" % [p.id, p.foot().snappedf(0.1)]] = "%s %s %s" % [root.get_path_to(hit.collider), (col as CollisionShape3D).shape.get("size"), (col as CollisionShape3D).global_position.snappedf(0.1)]
+	assert_eq(left, {})
+
+
 func test_ampel_nimmt_lampen_mit() -> void:
 	var masts := index.pieces.filter(func(p: BreakPiece) -> bool: return p.id == &"mast")
 	assert_gt(masts.size(), 0)

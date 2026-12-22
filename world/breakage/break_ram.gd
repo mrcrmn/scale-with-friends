@@ -25,6 +25,7 @@ var _seen := ""
 var _slowest := 0.0
 var _since := 0.0
 var _frames := 0
+var _speed := 0.0
 
 
 func _init(w: Node, model: StringName) -> void:
@@ -131,6 +132,21 @@ func _process(delta: float) -> void:
 		print("RAM Stand ", now)
 
 
+## Was den Van hart aufhält, beim Namen nennen: Das hätte brechen sollen, oder es hält zu Recht.
+func _tell_stop(van: Van) -> void:
+	var speed := van.linear_velocity.length()
+	if _going and _speed - speed > 3.0:
+		var q := PhysicsShapeQueryParameters3D.new()
+		var box := BoxShape3D.new()
+		box.size = BreakSync.HALF * 2.0 + Vector3(0.6, 0.0, 0.6)
+		q.shape = box
+		q.transform = van.global_transform.translated_local(Vector3.UP * 1.1)
+		q.exclude = [van.get_rid()]
+		for hit in world.get_world_3d().direct_space_state.intersect_shape(q, 8):
+			print("RAM hält auf (%.1f auf %.1f): %s, Form %d" % [_speed, speed, world.get_path_to(hit.collider), hit.shape])
+	_speed = speed
+
+
 func _physics_process(dt: float) -> void:
 	var van: Van = world.van
 	if what == WATCH or not van or not van.simulating or world.local_blob == null or world.local_blob.vehicle != van:
@@ -146,6 +162,7 @@ func _physics_process(dt: float) -> void:
 			_watch()
 		print("RAM Ziel %s (%s) bei %s" % [target.id, target.kind.id, target.foot().snappedf(0.1)])
 	_t += dt
+	_tell_stop(van)
 	if _t > EACH and not _more.is_empty():
 		what = StringName(_more[0])
 		_more = _more.slice(1)

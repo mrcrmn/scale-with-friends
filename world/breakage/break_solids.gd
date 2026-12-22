@@ -72,11 +72,13 @@ static func share(shape: Shape3D, to_piece: Transform3D, box: AABB, top: float) 
 	var x := from.basis.x.abs() * box.size.x * 0.5 + from.basis.z.abs() * box.size.z * 0.5
 	var along := Vector3.AXIS_X if size.x >= size.z else Vector3.AXIS_Z
 	var across := Vector3.AXIS_Z if along == Vector3.AXIS_X else Vector3.AXIS_X
-	if absf(here[across]) > size[across] * 0.5 + 0.1:
-		return NONE
 	if size[along] <= x[along] * 2.5 + 0.3:
-		return ALL if absf(here[along]) <= size[along] * 0.5 + 0.1 else NONE
-	if size[across] > SLIM:
+		# Ein Teil des Stücks (Pfosten der Wäscheleine) oder das ganze: Eine Mitte liegt im anderen
+		var inside := true
+		for axis: int in [along, across]:
+			inside = inside and absf(here[axis]) <= maxf(size[axis] * 0.5, x[axis]) + 0.1
+		return ALL if inside else NONE
+	if size[across] > SLIM or absf(here[across]) > size[across] * 0.5 + 0.1:
 		return NONE
 	return Vector2(here[along] - x[along], here[along] + x[along])
 

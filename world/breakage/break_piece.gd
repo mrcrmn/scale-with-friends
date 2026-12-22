@@ -78,14 +78,33 @@ func low_box() -> AABB:
 		var to := from * b.home * b.xf
 		if (to * _bounds(b.source)).position.y > LOW:
 			continue
-		for v: Vector3 in to * (b.source[Mesh.ARRAY_VERTEX] as PackedVector3Array):
-			if v.y > LOW:
-				continue
+		for v in _below(to * (b.source[Mesh.ARRAY_VERTEX] as PackedVector3Array), b.source[Mesh.ARRAY_INDEX]):
 			_low = AABB(v, Vector3.ZERO) if first else _low.expand(v)
 			first = false
 	if first:
 		_low = box
 	return _low
+
+
+## Alle Ecken bis LOW und die Stellen, an denen eine Kante diese Höhe kreuzt: Ein Schilderpfosten hat nur ganz
+## unten und ganz oben Ecken.
+static func _below(points: PackedVector3Array, index: Variant) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var across := false
+	for v in points:
+		if v.y <= LOW:
+			out.append(v)
+		else:
+			across = true
+	if out.is_empty() or not across:
+		return out
+	var order: PackedInt32Array = index if index is PackedInt32Array and not (index as PackedInt32Array).is_empty() else PackedInt32Array(range(points.size()))
+	for i in order.size():
+		var a := points[order[i]]
+		var b := points[order[i - 2 if i % 3 == 2 else i + 1]]
+		if (a.y > LOW) != (b.y > LOW):
+			out.append(a.lerp(b, (LOW - a.y) / (b.y - a.y)))
+	return out
 
 
 static func _bounds(source: Array) -> AABB:

@@ -9,6 +9,7 @@ const LIFE := 14.0               ## s bis zum Schrumpfen
 const SHRINK := 0.6
 const HITS := 1 | 8              ## prallen gegen Welt und Fahrzeuge
 const CACHE := 96
+const SMALL := 0.45              ## m: kleinere Teile werfen keinen Schatten, das spart Zeichenaufrufe
 
 var _bodies: Array[Dictionary] = []      ## {"body", "t"}
 var _ready_parts := {}           ## Schlüssel → Array[{"mesh", "box", "shape"}]
@@ -102,6 +103,8 @@ func burst(p: BreakPiece, velocity: Vector3, nose: Vector3) -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = part.mesh
 		mi.visibility_range_end = 160.0
+		if box.get_longest_axis_size() < SMALL:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		body.add_child(mi)
 		body.transform = p.frame * Transform3D(Basis(), box.get_center() + Vector3.UP * 0.04)
 		# Leichtes fliegt weiter als der Van, seitlich weg von seiner Mitte

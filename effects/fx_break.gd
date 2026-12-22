@@ -67,24 +67,56 @@ static func _sparks(stage: FxStage, at: Vector3, dir: Vector3, k: float, ground:
 	stage.flash(at, Color("ffc27a"), 2.0 + k * 2.0, 5.0, 0.18)
 
 
-## Fontäne aus dem Rohr, die langsam versiegt. In kleinen Stößen nach und nach: Vorab gestreute Teilchen
-## würde der Staub der Räder aus dem Vorrat verdrängen.
+## Fontäne aus dem Rohr, die langsam versiegt: eine wabernde Wassersäule, oben fällt sie auseinander. Die
+## Teilchen kommen in kleinen Stößen; vorab gestreute würde der Staub der Räder aus dem Vorrat verdrängen.
 static func _jet(stage: FxStage, foot: Vector3) -> void:
 	const BEAT := 0.1
+	const HIGH := 2.7
+	var column := _column()
+	stage.add_child(column)
+	column.global_position = foot
+	column.scale = Vector3(1.6, 0.1, 1.6)
 	var parts := int(JET / BEAT)
-	var tween := stage.create_tween()
+	var tween := column.create_tween()
 	for i in parts:
-		tween.tween_callback(_squirt.bind(stage, foot, 1.0 - 0.6 * i / parts, BEAT))
-		tween.tween_interval(BEAT)
+		var push := 1.0 - 0.65 * i / parts
+		var wide := randf_range(0.85, 1.2)
+		tween.tween_callback(_squirt.bind(stage, foot, HIGH * push, BEAT))
+		tween.tween_property(column, "scale", Vector3(wide, HIGH * push * randf_range(0.92, 1.08), wide), BEAT)
+	tween.tween_property(column, "scale", Vector3(0.5, 0.02, 0.5), 0.35)
+	tween.tween_callback(column.queue_free)
 	Sfx.play("hydrant_spray", foot, -3.0)
 
 
-static func _squirt(stage: FxStage, foot: Vector3, push: float, time: float) -> void:
-	var from := foot + Vector3.UP * 0.2
+## Wassersäule, 1 m hoch ab dem Fuß.
+static func _column() -> Node3D:
+	var pipe := CylinderMesh.new()
+	pipe.bottom_radius = 0.09
+	pipe.top_radius = 0.2
+	pipe.height = 1.0
+	pipe.radial_segments = 14
+	pipe.rings = 1
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(Palette.natural(SPRAY[0]), 0.72)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.roughness = 0.12
+	pipe.material = mat
+	var mi := MeshInstance3D.new()
+	mi.mesh = pipe
+	mi.position.y = 0.5
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 120.0
+	var foot := Node3D.new()
+	foot.add_child(mi)
+	return foot
+
+
+static func _squirt(stage: FxStage, foot: Vector3, high: float, time: float) -> void:
+	var top := foot + Vector3.UP * high * 0.92
 	var same := {"over": time, "ground": foot.y, "colors": SPRAY, "dir": Vector3.UP}
-	stage.burst(FxParticles.Form.PUFF, 4, from, same.merged({"spread": 0.07, "speed": Vector2(9.0, 14.0) * push,
-		"gravity": 4.0, "life": Vector2(0.8, 1.2), "size": Vector2(0.3, 0.6)}))
-	stage.burst(FxParticles.Form.CARD, 3, from, same.merged({"spread": 0.16, "speed": Vector2(6.5, 9.0) * push, "gravity": 9.8,
-		"life": Vector2(1.3, 1.9), "size": Vector2(0.04, 0.08)}))
-	stage.burst(FxParticles.Form.DOT, 4, from, same.merged({"spread": 0.2, "speed": Vector2(6.0, 9.0) * push, "gravity": 9.8,
-		"life": Vector2(1.2, 1.8), "size": Vector2(0.05, 0.1)}))
+	stage.burst(FxParticles.Form.PUFF, 4, top, same.merged({"spread": 0.55, "box": Vector3(0.12, 0.1, 0.12), "speed": Vector2(1.5, 4.0),
+		"gravity": 7.0, "life": Vector2(0.5, 0.9), "size": Vector2(0.3, 0.6)}))
+	stage.burst(FxParticles.Form.PUFF, 1, foot + Vector3.UP * 0.1, same.merged({"spread": 0.9, "speed": Vector2(0.8, 2.0),
+		"life": Vector2(0.4, 0.8), "size": Vector2(0.3, 0.5)}))
+	stage.burst(FxParticles.Form.DOT, 7, top, same.merged({"spread": 0.45, "speed": Vector2(2.0, 5.0), "gravity": 9.8,
+		"life": Vector2(1.0, 1.6), "size": Vector2(0.05, 0.11)}))

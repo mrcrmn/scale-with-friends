@@ -87,6 +87,18 @@ func test_eigener_kasten_faellt_ganz_weg_wand_und_boden_bleiben() -> void:
 	assert_eq(BreakSolids.share(block, Transform3D(Basis(), Vector3(0, 0.6, 0)), low, 1.2), BreakSolids.NONE, "großer Klotz")
 
 
+func test_pfosten_am_rand_und_baenke_gehoeren_dazu() -> void:
+	var line := AABB(Vector3(-1.78, 0, -0.1), Vector3(3.56, 1.3, 0.2))
+	var post := BoxShape3D.new()
+	post.size = Vector3(0.12, 1.8, 0.12)
+	for side: float in [-1.72, 1.72]:
+		assert_eq(BreakSolids.share(post, Transform3D(Basis(), Vector3(side, 0.9, 0)), line, 1.9), BreakSolids.ALL, "Wäscheleine")
+	assert_eq(BreakSolids.share(post, Transform3D(Basis(), Vector3(2.1, 0.9, 0)), line, 1.9), BreakSolids.NONE, "der Pfosten daneben nicht")
+	var bench := BoxShape3D.new()
+	bench.size = Vector3(1.8, 0.44, 0.26)
+	assert_eq(BreakSolids.share(bench, Transform3D(Basis(), Vector3(0, 0.22, 0.62)), AABB(Vector3(-0.9, 0, -0.75), Vector3(1.8, 0.74, 1.5)), 0.74), BreakSolids.ALL, "Picknicktisch")
+
+
 func test_kollision_weg_und_wieder_da() -> void:
 	var body := StaticBody3D.new()
 	add_child_autofree(body)
