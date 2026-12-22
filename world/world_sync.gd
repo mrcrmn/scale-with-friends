@@ -496,6 +496,7 @@ func _req_take(uid: int) -> void:
 		return
 	var p: Prop = world.prop(uid)
 	if p:
+		world.claim_delivery(p)
 		world.remove_prop(p)
 	else:
 		# Jemand war schneller

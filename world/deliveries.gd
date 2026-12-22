@@ -5,6 +5,11 @@ extends RefCounted
 
 ## Zustand eines beim Transport beschädigten Pakets
 const DAMAGED_CONDITION := 0.35
+## Raster der Abstellplätze um den Punkt vor der Tür (Meter) und Luft zwischen zwei Paketen
+const SPOT_STEP := 0.2
+const SPOT_GAP := 0.08
+const COLUMNS := 10
+const ROWS := 9
 
 ## Kisten-uid → Bestell-id, bis jemand die Kiste anfasst
 var pending := {}
@@ -47,3 +52,25 @@ func claim(crate_uid: int) -> int:
 	var id: int = pending[crate_uid]
 	pending.erase(crate_uid)
 	return id
+
+
+## Freier Platz für ein Paket: Versatz (x, z) zum Abstellpunkt. Nie auf etwas, das dort schon liegt:
+## Eine schwere Kiste drückt kleine Teile sonst durch die hauchdünne Geländefläche.
+## size = Grundfläche, taken = belegte Flächen relativ zum Abstellpunkt. INF = alles voll.
+static func free_spot(size: Vector2, taken: Array[Rect2]) -> Vector2:
+	var best := Vector2.INF
+	for iz in ROWS:
+		for ix in range(-COLUMNS, COLUMNS + 1):
+			var at := Vector2(ix, iz) * SPOT_STEP
+			if at.length_squared() >= best.length_squared():
+				continue
+			var area := Rect2(at - size * 0.5, size).grow(SPOT_GAP)
+			if not taken.any(func(r: Rect2) -> bool: return r.intersects(area)):
+				best = at
+	return best
+
+
+## Grundfläche eines gedrehten Quaders, xf relativ zum Abstellpunkt
+static func footprint(xf: Transform3D, size: Vector3) -> Rect2:
+	var box := xf * AABB(size * -0.5, size)
+	return Rect2(box.position.x, box.position.z, box.size.x, box.size.z)

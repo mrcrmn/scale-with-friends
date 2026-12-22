@@ -266,3 +266,19 @@ func test_blinking_leaves_the_materials_as_they_were() -> void:
 	decor.life._step(1.5)
 	decor.free()
 	assert_eq(ModelLib.material(&"land_beacon").emission_energy_multiplier, before)
+
+
+## Die Körper der Tiere standen im ersten Tick im Ursprung: Beim Laden flog die Ware aus der Garage.
+func test_nothing_in_the_garage_is_pushed_when_the_animals_appear() -> void:
+	var crate := RigidBody3D.new()
+	crate.gravity_scale = 0.0
+	var col := CollisionShape3D.new()
+	col.shape = BoxShape3D.new()
+	crate.add_child(col)
+	crate.collision_mask = 0xffff
+	crate.position = Vector3(0.6, 0.4, 0.4)
+	add_child_autofree(crate)
+	var life := CountryLife.new(plan)
+	add_child_autofree(life)
+	await wait_physics_frames(5)
+	assert_almost_eq(crate.position, Vector3(0.6, 0.4, 0.4), Vector3.ONE * 0.01)

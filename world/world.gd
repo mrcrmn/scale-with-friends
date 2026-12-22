@@ -92,6 +92,7 @@ func _ready() -> void:
 	add_child(boards)
 	fun = FunSync.new(self)
 	add_child(fun)
+	add_child(PropRescue.new(self))
 	racks.append(garage.rack)
 	racks.append_array(hall.racks)
 	rack_work = RackWork.new(self)
@@ -456,6 +457,7 @@ func remove_prop(p: Prop) -> void:
 ## Kleiner Gegenstand wandert ins Inventar (der Blob hat ihn schon eingesteckt).
 func take_prop(p: Prop) -> void:
 	if Net.is_host():
+		claim_delivery(p)
 		remove_prop(p)
 	else:
 		var uid := p.uid()
@@ -640,31 +642,66 @@ func _on_sim_event(e: Dictionary) -> void:
 func _deliver(order: Dictionary) -> void:
 	var parcel := Deliveries.parcel_for(order)
 	var pickup: bool = order.get("kind", &"paket") == &"abholung"
-	var door := garage.global_transform * Vector3(1.2, 0.35, 5.6)
-	if StringName(order.get("site", &"")) == Hall.SITE:
-		door = hall.global_transform * Hall.PARCEL_SPOT
+	var place := _parcel_place(StringName(order.get("site", &"")))
 	for i in clampi(int(order.get("qty", 1)), 1, 4):
 		var item := make_item(parcel.id)
 		if item == null:
 			return
 		item.condition = parcel.condition
-		var lift := Vector3.UP * maxf(0.0, item.data.size.y * 0.5 + 0.03 - 0.35)   # hohe Kartons stünden sonst im Boden
 		var xf: Transform3D
 		if pickup:
 			xf = shop.pickup_transform(_pickups)
 			_pickups += 1
 		else:
-			var step := Vector3(-maxf(0.7, item.data.size.x + 0.12), maxf(0.4, item.data.size.y + 0.02), 0)   # große Kisten brauchen mehr Platz
-			xf = Transform3D(Basis(Vector3.UP, randf_range(-0.4, 0.4)), door + lift + step * i)
+			xf = free_place(place, item.data.size)
 		var p := spawn_prop(item, xf)
 		if p:
 			deliveries.remember(p.uid(), int(order.get("id", -1)))
 			p.carriers_changed.connect(claim_delivery.bind(p))
 	if not pickup:
-		sync.fx_all(&"courier", door)
+		sync.fx_all(&"courier", place.origin)
 
 
-## Paket angefasst oder geöffnet: Bestellung gilt als erhalten.
+## Abstellpunkt des Kuriers am Boden: vor dem Garagentor bzw. neben dem Hallentor.
+func _parcel_place(site: StringName) -> Transform3D:
+	if site == Hall.SITE:
+		return hall.global_transform * Transform3D(Basis(), Hall.PARCEL_SPOT * Vector3(1, 0, 1))
+	return garage.global_transform * Transform3D(Basis(), Garage.PARCEL_SPOT)
+
+
+## Freie Stelle am Abstellpunkt für einen Gegenstand dieser Größe, leicht verdreht abgestellt.
+func free_place(place: Transform3D, size: Vector3) -> Transform3D:
+	var turned := Transform3D(Basis(Vector3.UP, randf_range(-0.4, 0.4)), Vector3.UP * (size.y * 0.5 + 0.03))
+	var spot := Deliveries.free_spot(Deliveries.footprint(turned, size).size, _taken_near(place))
+	if spot == Vector2.INF:
+		# Alles voll: obendrauf statt hinein
+		var top := 0.0
+		for p: Prop in all_props():
+			var at := place.affine_inverse() * p.global_position
+			if Vector2(at.x, at.z).length() < size.length() and absf(at.y) < 4.0:
+				top = maxf(top, at.y + p.data.size.length() * 0.5)
+		spot = Vector2.ZERO
+		turned.origin.y += top
+	turned.origin += Vector3(spot.x, 0.0, spot.y)
+	return place * turned
+
+
+## Was um diesen Punkt schon steht: Gegenstände, Blobs und der Van, als Flächen relativ dazu.
+func _taken_near(place: Transform3D) -> Array[Rect2]:
+	var inv := place.affine_inverse()
+	var out: Array[Rect2] = []
+	for p: Prop in all_props():
+		if p.global_position.distance_squared_to(place.origin) < 36.0:
+			out.append(Deliveries.footprint(inv * p.global_transform, p.data.size))
+	for b: Node3D in get_tree().get_nodes_in_group("blobs"):
+		if b.global_position.distance_squared_to(place.origin) < 36.0:
+			out.append(Deliveries.footprint(inv * Transform3D(Basis(), b.global_position), Vector3.ONE * Blob.RADIUS * 2.0))
+	if van and van.global_position.distance_squared_to(place.origin) < 100.0:
+		out.append(Deliveries.footprint(inv * van.global_transform, Vector3(VanBody.WIDTH, 2.0, VanBody.LENGTH)))
+	return out
+
+
+## Paket angefasst, eingesteckt oder geöffnet: Bestellung gilt als erhalten.
 func claim_delivery(p: Prop) -> void:
 	if not is_instance_valid(p):
 		return

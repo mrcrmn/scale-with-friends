@@ -159,6 +159,9 @@ func apply_world(w: Dictionary) -> void:
 		if p:
 			world.deliveries.remember(uid, int(pending[uid]))
 			p.carriers_changed.connect(world.claim_delivery.bind(p))
+		elif Game.sim:
+			# Ältere Spielstände: Eingestecktes Werkzeug galt weiter als „vor der Tür“
+			Game.sim.collect_order(int(pending[uid]))
 	if car.has("xf"):
 		world.van.place(move.van_place())
 	world.van.apply_panels(car.panels)

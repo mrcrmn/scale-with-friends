@@ -109,7 +109,7 @@ func _add_mover(m: Dictionary) -> void:
 		mover.wheel = wheel
 	elif kind == &"rover":
 		mover.merge({"track": m.track, "period": m.period, "stops": m.stops})
-		mover.body = _body(Vector3(0.6, 0.75, 0.9))
+		mover.body = _body(Vector3(0.6, 0.75, 0.9), rover_at(m.track, seconds() / float(m.period), m.stops))
 	_movers.append(mover)
 
 
@@ -141,14 +141,17 @@ func _add_herd(h: Dictionary) -> void:
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		add_child(mmi)
 		herd[part[0]] = mm
-	for i in count:
-		herd.bodies.append(_body(beast.box * float(h.animals[i].size)))
+	for a: Dictionary in h.animals:
+		herd.bodies.append(_body(beast.box * float(a.size), (beast_at(h.kind, a, seconds()).xf as Transform3D).orthonormalized()))
 	_herds.append(herd)
 
 
-func _body(size: Vector3) -> AnimatableBody3D:
+## at muss schon beim Einhängen stimmen: Sonst steht der Körper im ersten Tick im Ursprung, also in
+## der Garage, und schleudert beim Laden alles weg, was dort liegt.
+func _body(size: Vector3, at: Transform3D) -> AnimatableBody3D:
 	var body := AnimatableBody3D.new()
 	body.sync_to_physics = false
+	body.transform = at
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = size

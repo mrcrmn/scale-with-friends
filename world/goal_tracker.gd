@@ -246,4 +246,4 @@ func _site_point(site: StringName) -> Vector3:
 			return h.global_transform * Hall.PARCEL_SPOT + Vector3.UP * 0.9 if h else Vector3.INF
 		_:
 			var g: Garage = world.garage
-			return g.global_transform * Vector3(1.2, 1.2, 5.6) if g else Vector3.INF
+			return g.global_transform * (Garage.PARCEL_SPOT + Vector3.UP * 1.2) if g else Vector3.INF
