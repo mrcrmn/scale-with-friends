@@ -112,7 +112,7 @@ func _on_leave(quit: bool) -> void:
 func _on_session_failed(reason: String) -> void:
 	push_warning("Sitzung: " + reason)
 	print("NET Fehler: ", reason)
-	if Args.smoke or Args.autotest:
+	if Args.smoke or Args.autotest or Args.archery_test:
 		get_tree().quit(1)
 		return
 	if world:

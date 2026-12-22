@@ -4,7 +4,8 @@ extends Node
 ## sie wissen. Der Host hat schon vor dem Beitritt geübt (die Pfeile kleben beim Gast), der Gast schickt
 ## auch Verbotenes und geht am Ende mitten in der Revanche. Exit-Code 0/1.
 
-const TIMEOUT := 100.0
+const TIMEOUT := 60.0              ## s ohne jeden Fortschritt
+const ALONE := 200.0               ## s, die der Host auf den Gast wartet (auf einem vollen Rechner lädt der lange)
 const HASTE := 3.0                 ## so viel schneller läuft die Zeit im Test
 const PORTION := 0.8               ## s, die ein Netzpaket höchstens braucht
 
@@ -12,6 +13,7 @@ var world: Node
 var sync: ArcherySync
 var bot: ArcheryBot
 var _t := 0.0
+var _was := []                     ## Stand, an dem man Fortschritt erkennt
 var _over := false
 var _stage := 0                    ## so weit ist die Gegenseite
 var _report := {}
@@ -35,7 +37,11 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	_t += dt / HASTE
-	if _t > TIMEOUT and not _over:
+	var now := [_stage, Net.players.size(), sync.play.state.round_no, sync.play.state.turn, sync.play.arrows]
+	if now != _was:
+		_was = now
+		_t = 0.0
+	if _t > (TIMEOUT if Net.players.size() > 1 else ALONE) and not _over:
 		_finish(false, "Zeitüberschreitung (Stufe %d, Runde %d)" % [_stage, sync.play.state.round_no])
 	if _shoots and bot:
 		bot.aim_and_shoot()
