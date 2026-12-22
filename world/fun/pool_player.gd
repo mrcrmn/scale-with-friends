@@ -17,11 +17,12 @@ const SWAY := 0.0062                      ## rad, die eine nüchterne Hand schwa
 const SWAY_POWER := 0.035                 ## Anteil der Stärke
 const AIM_FOV := 58.0
 const WATCH_FOV := 56.0
-const TOP_FOV := 42.0
+const TOP_HALF := Vector2(1.26, 0.76)     ## so viel vom Tisch muss von oben ins Bild
 const FLY_OUT := 0.4
 const AFTER := 0.7                        ## s nach dem Stoß, bis die Kamera zurückgeht
 const OVER_S := 3.2                       ## so lange bleibt man nach der Partie am Tisch
 const WALK := 0.55                        ## Anteil des Gehtempos um den Tisch
+const ROOM := 1.7                         ## so weit bleibt man beim Zuschauen von dem weg, der stößt (m)
 
 var view: PoolView
 var blob: Blob                            ## null = nicht am Tisch
@@ -327,17 +328,29 @@ func _physics_process(_delta: float) -> void:
 	if view.shooter() == view.sync.me():
 		goal = PoolView.stand(view.sync.game.table.pos[PoolTable.WHITE], angle)
 		face = Vector2.from_angle(angle)
-	elif view.holder() == 0 and here.length() > 0.1:
-		# Zuschauen: auf den Laufweg, damit die anderen vorbeikommen
-		var half := PoolView.OUT + Vector2.ONE * PoolView.RING
-		if absf(here.x) > half.x + 0.3 or absf(here.y) > half.y + 0.3:
-			goal = PoolView.round_corner(here.clamp(-half, half))
+	elif view.holder() != view.sync.me() and here.length() > 0.1:
+		goal = _room_for_others(here)
 	var way := PoolView.walk(here, goal) - here
 	var wish := Vector3(way.x, 0.0, way.y) if here.distance_to(goal) > 0.08 else Vector3.ZERO
 	blob.bot_wish = view.global_basis.orthonormalized() * wish.limit_length(0.5) / 0.5 * WALK
 	var look := view.global_basis.orthonormalized() * Vector3(face.x, 0.0, face.y)
 	blob.look_yaw = lerp_angle(blob.look_yaw, atan2(-look.x, -look.z), 0.12)
 	blob.look_pitch = lerpf(blob.look_pitch, -0.45, 0.1)
+
+
+## Platz beim Zuschauen: auf dem Laufweg, und wer gerade stößt, bekommt Raum und steht nicht im Bild.
+func _room_for_others(here: Vector2) -> Vector2:
+	var half := PoolView.OUT + Vector2.ONE * PoolView.RING
+	var visual := view.arms.visual_of(view.holder()) if view.holder() != 0 else null
+	if visual:
+		var there := view.to_local(visual.global_position)
+		var at := Vector2(there.x, there.z)
+		if here.distance_to(at) < ROOM:
+			var a := (at / half).angle()
+			return PoolView.on_ring(a + 1.25 * (1.0 if angle_difference(a, (here / half).angle()) >= 0.0 else -1.0))
+	if absf(here.x) > half.x + 0.3 or absf(here.y) > half.y + 0.3:
+		return PoolView.round_corner(here.clamp(-half, half))
+	return here
 
 
 # --- Bild ---------------------------------------------------------------------------------------
@@ -355,7 +368,7 @@ func _move_camera(delta: float) -> void:
 		_snap = 0.0
 	_snap = minf(_snap + delta / 0.7, 1.0)
 	var goal := camera_goal(want)
-	var fov: float = [WATCH_FOV, AIM_FOV, TOP_FOV][want]
+	var fov: float = [WATCH_FOV, AIM_FOV, top_fov()][want]
 	var k := 1.0 - exp(-delta * lerpf(5.0, 26.0 if want == Look.AIM else 9.0, _snap * _snap))
 	var to := view.global_transform * goal
 	var q := _cam.global_basis.get_rotation_quaternion().slerp(to.basis.get_rotation_quaternion(), k)
@@ -369,17 +382,27 @@ func camera_goal(what: Look) -> Transform3D:
 	var white := view.white()
 	match what:
 		Look.TOP:
-			return Transform3D(Basis(), Vector3(0.0, 2.95, 0.0)).looking_at(Vector3(0.0, 0.0, 0.0), _top_up)
+			return Transform3D(Basis(), Vector3(0.0, view.top_height(), 0.0)).looking_at(Vector3(0.0, 0.0, 0.0), _top_up)
 		Look.AIM:
 			var d := PoolView.way(angle_now() if my_turn() else view.aim_angle())
 			var roll := blob.tipsy.roll() * FxSettings.amount(&"sway")
-			var xf := Transform3D(Basis(), white - d * 0.7 + Vector3.UP * 0.4).looking_at(white + d * 0.42 + Vector3.UP * 0.02)
+			# Steht der Queue steil (Bande oder Kugel dahinter), schaut man von weiter oben darüber
+			var steep := maxf(view.rise() - 0.11, 0.0)
+			var from := white - d * (0.7 - minf(steep * 0.4, 0.2)) + Vector3.UP * (0.4 + minf(steep * 1.7, 0.75))
+			var xf := Transform3D(Basis(), from).looking_at(white + d * maxf(0.42 - steep * 0.5, 0.12) + Vector3.UP * 0.02)
 			return xf.rotated_local(Vector3.FORWARD, roll)
 	var at := _at_table()
 	var out := Vector2(at.x, at.z)
 	out = out.normalized() if out.length() > 0.1 else Vector2(0, 1)
-	var from := Vector3(at.x, 2.12, at.z) + Vector3(out.x, 0.0, out.y) * 0.12
+	var from := Vector3(at.x, 2.0, at.z) + Vector3(out.x, 0.0, out.y) * 0.12
 	return Transform3D(Basis(), from).looking_at(Vector3(0.0, PoolView.CLOTH - 0.12, 0.0).lerp(white, 0.22))
+
+
+## Bildwinkel, mit dem der ganze Tisch auch in schmalen Fenstern zu sehen ist.
+func top_fov() -> float:
+	var size := get_viewport().get_visible_rect().size
+	var half := maxf(TOP_HALF.y, TOP_HALF.x * size.y / maxf(size.x, 1.0))
+	return rad_to_deg(atan(half / (view.top_height() - PoolView.RAIL))) * 2.0
 
 
 func _show_lamp(on: bool) -> void:

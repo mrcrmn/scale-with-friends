@@ -127,9 +127,9 @@ func _build_lamp() -> void:
 ## Ohne Decke (--pool): Balken auf zwei Pfosten.
 func _build_frame(top: float) -> void:
 	var wood := Color("6f4a34")
-	add_child(Shapes.at(Shapes.box(Vector3(3.5, 0.12, 0.12), wood, 0.02), Vector3(0, top + 0.05, 0)))
+	lamp.add_child(Shapes.at(Shapes.box(Vector3(5.1, 0.12, 0.12), wood, 0.02), Vector3(0, top + 0.05 - LAMP_Y, 0)))
 	for sx: float in [-1.0, 1.0]:
-		Shapes.static_box(self, Vector3(0.12, top + 1.0, 0.12), Vector3(sx * 1.62, (top - 1.0) * 0.5, 0), wood, 0.02)
+		Shapes.static_box(self, Vector3(0.12, top + 1.0, 0.12), Vector3(sx * 2.45, (top - 1.0) * 0.5, 0), wood, 0.02)
 
 
 # --- Plätze -------------------------------------------------------------------------------------
@@ -169,7 +169,13 @@ static func walk(from: Vector2, to: Vector2) -> Vector2:
 	var turn := angle_difference(a, (to / half).angle())
 	if absf(turn) < 0.16:
 		return to
-	var d := Vector2.from_angle(a + clampf(turn, -0.2, 0.2)) * half
+	return on_ring(a + clampf(turn, -0.2, 0.2))
+
+
+## Punkt auf dem Laufweg; a zählt auf dem Kreis, zu dem das Rechteck gestaucht ist.
+static func on_ring(a: float) -> Vector2:
+	var half := OUT + Vector2(RING, RING)
+	var d := Vector2.from_angle(a) * half
 	return round_corner(d * minf(half.x / maxf(absf(d.x), 0.001), half.y / maxf(absf(d.y), 0.001)))
 
 
@@ -365,6 +371,16 @@ func _show_cues(delta: float) -> void:
 			cues[i].transform = rest
 
 
+
+
+## Höhe der Kamera von oben: unter der Decke, falls es eine gibt.
+func top_height() -> float:
+	return minf(2.95, _ceiling - 0.15) if _ceiling > 0.0 else 2.95
+
+
+## Steigung des Queues, geglättet.
+func rise() -> float:
+	return _rise
 
 
 ## Mitte der Weißen, auf die der Queue zeigt (nach dem Stoß: wo sie lag), in Koordinaten des Tischs.

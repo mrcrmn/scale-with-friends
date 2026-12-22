@@ -53,7 +53,11 @@ def bed(p):
     p.skin([holes(slab(rect(0, 0, 2 * HX + 0.12, 2 * HZ + 0.12), "pool_cloth", X, Z, Y, TUCH - 0.05, TUCH), 0.005)])
     # Abgespielt: Hier liegt immer die Weiße, dort schlägt immer der Aufbau ein. Dazu ein Flicken
     with p.on("+y", (0, TUCH, 0)) as q:
-        q.ink(lib.rounded([(-0.62, -0.05), (-0.5, -0.07), (-0.36, -0.03), (-0.1, -0.012), (-0.1, 0.014), (-0.38, 0.035), (-0.52, 0.06), (-0.63, 0.04)], 0.03, 4), "pool_worn", 1)
+        q.ink([(-0.5 + 0.05 * math.cos(a), 0.034 * math.sin(a)) for a in (math.tau * k / 36 for k in range(36))], "pool_worn", 1)
+        for x, y, turn, far, wide in ((-0.44, 0.004, 0.02, 0.34, 0.0045), (-0.45, -0.012, -0.05, 0.22, 0.0035), (-0.46, 0.014, 0.09, 0.17, 0.003),
+                                      (0.31, 0.05, 0.5, 0.12, 0.003), (0.62, -0.09, -0.8, 0.1, 0.003), (-0.72, 0.21, 0.3, 0.13, 0.003)):
+            streak = [(far * t, wide * math.sin(math.pi * t) ** 0.6 * s) for s, ts in ((-1, range(0, 11)), (1, range(9, 0, -1))) for t in (k / 10 for k in ts)]
+            q.ink([(x + a * math.cos(turn) - b * math.sin(turn), y + a * math.sin(turn) + b * math.cos(turn)) for a, b in streak], "pool_worn", 1)
         q.ink(circle(-0.5, 0.0, 0.011, 14), "pool_ivory", 2)
         q.ink(circle(0.5, 0.0, 0.011, 14), "pool_ivory", 2)
         patch = [(0.60, -0.36), (0.73, -0.345), (0.715, -0.235), (0.585, -0.255)]
@@ -69,19 +73,13 @@ def bed(p):
 
 
 def cushions(p):
-    """Sechs Gummis, Backen an den Taschen wie in der Rechnung."""
-    polys = []
-    side = Vector((-0.17, 1.0)).normalized()
-    corner = Vector((0.78, 0.62)).normalized()
-    a, b = Vector((SIDE_CUT, HZ)), Vector((HX - CORNER_CUT, HZ))
-    polys.append([tuple(a), tuple(b), tuple(b + corner * (BACK / corner.y)), tuple(a + side * (BACK / side.y))])
-    c = Vector((HX, HZ - CORNER_CUT))
-    turn = Vector((0.62, 0.78)).normalized()
-    polys.append([tuple(c), (HX, -c.y), (HX + BACK, -c.y - turn.y * BACK / turn.x), tuple(c + turn * (BACK / turn.x))])
+    """Sechs Gummis. Die Backen folgen der Rechnung, enden hinten aber vor dem Taschenkreis, sonst blieben Splitter."""
+    long = [(SIDE_CUT, HZ), (HX - CORNER_CUT, HZ), (HX - CORNER_CUT + 0.036, HZ + BACK), (SIDE_CUT + 0.001, HZ + BACK)]
+    end, back = HZ - CORNER_CUT, HZ - CORNER_CUT + 0.036
     for sx in (-1, 1):
         for sz in (-1, 1):
-            nose(p, [(sx * x, sz * z) for x, z in polys[0]], (0, -sz))
-        nose(p, [(sx * x, z) for x, z in polys[1]], (-sx, 0))
+            nose(p, [(sx * x, sz * z) for x, z in long], (0, -sz))
+        nose(p, [(sx * HX, end), (sx * HX, -end), (sx * (HX + BACK), -back), (sx * (HX + BACK), back)], (-sx, 0))
 
 
 def nose(p, poly, inward):

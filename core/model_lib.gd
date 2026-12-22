@@ -16,7 +16,7 @@ const SURFACES := {
 	"rack_dark": &"metal", "bezel": &"metal", "ind_zinc": &"metal",
 	"card": &"card", "hall_felt": &"fabric", "seat": &"fabric", "casino_velvet": &"fabric",
 	"roof": &"tiles", "sheet": &"tiles",
-	"pool_cloth": &"fabric", "pool_patch": &"fabric",
+	"pool_patch": &"fabric",
 }
 
 static var _mats := {}
@@ -362,8 +362,8 @@ static func material(blender_name: String) -> StandardMaterial3D:
 		"board_moss": m = Palette.mat(Color("527d68"))
 		# (Ende Whiteboard)
 		# --- Billard
-		"pool_cloth": m = Palette.mat(Color("2f7463"))
-		"pool_worn": m = Palette.mat(Color("4a8773"))
+		"pool_cloth": m = surface(Palette.mat(Color("25634f")), &"fabric", false, 0.055)
+		"pool_worn": m = Palette.mat(Color("35705c"))
 		"pool_patch": m = Palette.mat(Color("2b5a70"))
 		"pool_wood": m = _shiny(Color("744630"), 0.0, 0.42)
 		"pool_side": m = _shiny(Color("8f3f3a"), 0.0, 0.5)
