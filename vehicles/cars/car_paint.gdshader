@@ -6,6 +6,8 @@ shader_type spatial;
 // (Meter, -Z vorn), ihre Kanten sind deshalb aus jeder Entfernung sauber.
 render_mode diffuse_lambert_wrap, specular_schlick_ggx;
 
+#include "res://vehicles/damage/dents.gdshaderinc"
+
 const int PAINT = 0;
 const int PAINT2 = 1;
 const int RIM_SLOT = 2;
@@ -147,6 +149,8 @@ void vertex() {
 	facing = NORMAL;
 	if (zone >= EXTRA && ((int(style.z + 0.5) >> (zone - EXTRA)) & 1) == 0) {
 		VERTEX = vec3(0.0, 0.6, 0.0);       // Zubehör ausblenden: Fläche schrumpft zu einem Punkt
+	} else if (hit_count > 0) {
+		VERTEX += dent_push(pos);
 	}
 }
 
@@ -203,6 +207,20 @@ void fragment() {
 	} else if (slot == BEACON) {            // die Leuchten einer Seite drehen gegen die der anderen
 		float turn = max(0.0, cos(TIME * 7.5 + (pos.x < 0.0 ? 0.0 : PI) + pos.z));
 		glow = col * (0.10 + 3.4 * step(1.5, lamps.x) * turn * turn * turn);
+	}
+	if (hit_count > 0) {                    // Unfallschäden (dents.gdshaderinc)
+		vec3 tilted;
+		vec4 hurt = dent_look(pos, normalize(facing), tilted);
+		if (hurt.w > 0.0) {
+			NORMAL = normalize((VIEW_MATRIX * vec4(MODEL_NORMAL_MATRIX * tilted, 0.0)).xyz);
+			float painted = slot <= ACCENT ? 1.0 : 0.0;
+			col *= 1.0 - 0.22 * hurt.w;
+			col = mix(col, vec3(0.30, 0.27, 0.27), hurt.y * painted * 0.85);
+			col = mix(col, mix(col * 1.25 + 0.08, vec3(0.42, 0.41, 0.42), painted), hurt.x * mix(0.35, 0.8, painted));
+			col = mix(col, vec3(0.46, 0.46, 0.49), hurt.z * painted);
+			gloss = mix(gloss, 0.6, hurt.z * painted);
+			glow *= 1.0 - smoothstep(0.30, 0.50, hurt.w);           // zerschlagene Leuchte
+		}
 	}
 	// Spritzer: unten dicht, nach oben fleckig. Räder zählen als ganz unten; weiter oben, wo nie etwas
 	// hinkommt, wird gar nicht erst gerechnet.

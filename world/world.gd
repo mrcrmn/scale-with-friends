@@ -35,6 +35,7 @@ var cords: RackCords               ## Stromkabel der Racks
 var deliveries := Deliveries.new()
 var traffic: Traffic               ## Autos auf den Straßen
 var courier: CourierService        ## Paketbote mit Postvan
+var damage: DamageSync             ## Schäden an Van und Verkehrsautos
 var valley := ValleyLayout.new()   ## Karte von Valley County (Höhen, Bodenarten)
 var town: TownPlan                 ## Händler, Halle und Kulisse je Zone
 var places: Places                 ## benannte Orte (Karte, Wegweiser)
@@ -94,6 +95,8 @@ func _ready() -> void:
 	fun = FunSync.new(self)
 	add_child(fun)
 	add_child(PropRescue.new(self))
+	damage = DamageSync.new(self)
+	add_child(damage)
 	racks.append(garage.rack)
 	racks.append_array(hall.racks)
 	rack_work = RackWork.new(self)
@@ -133,6 +136,7 @@ func _ready() -> void:
 		scenery.lamps = lamps
 	add_child(scenery)
 	add_child(Landmarks.new(valley, town, day_night.clock))
+	RepairPoint.set_up(self)
 	var nature := NaturePlan.new(valley, town)
 	add_child(Nature.new(nature, ground))
 	if not Args.is_headless():

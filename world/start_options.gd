@@ -49,6 +49,8 @@ func world_ready() -> void:
 		_after(0.3, _set_panels)
 	if Args.explode > 0.0:
 		world.van.model.explosion = Args.explode
+	if Args.damage > 0.0 and Net.is_host():
+		world.damage.demo_van(minf(Args.damage, 1.0))
 	if Args.cars != "":
 		world.add_child(CarLineup.new(Args.cars, world.valley.height))
 	if Args.laptop != "":

@@ -696,6 +696,14 @@ func order_drink(id: StringName) -> Dictionary:
 	return BarTab.order(id, ledger, time_h)
 
 
+## Van reparieren (DamageSync): nur mit Geld, das da ist.
+func pay_repair(price: int) -> Dictionary:
+	if ledger.cash < price:
+		return _fail("Not enough cash to fix the van")
+	ledger.book(-float(price), &"van", "Van repair", time_h)
+	return {"ok": true}
+
+
 ## Nur Host, echte Sekunden: laufende Drehungen zu Ende bringen.
 func step_slots(seconds: float) -> void:
 	for r in slots.step(seconds, ledger, time_h):

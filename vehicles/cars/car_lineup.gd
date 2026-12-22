@@ -42,18 +42,27 @@ func _row(row: Array, z: float, height: Callable) -> float:
 	var x := -span * 0.5
 	for e: Vector2i in row:
 		var w := _pitch(CarLooks.car(e.x))
-		var m := CarModel.new(CarLooks.car(e.x), CarLooks.look(e.x, e.y))
+		var m: Node3D = CarModel.new(CarLooks.car(e.x), CarLooks.look(e.x, e.y)) if Args.damage <= 0.0 else _wreck(e)
 		m.position = Vector3(x + w * 0.5 - GAP * 0.5, 0.0, -z)
 		var at := position + basis * m.position
 		m.position.y = float(height.call(at.x, at.z)) + RoadBuilder.LIFT
 		m.rotation.y = TURN
-		m.explosion = Args.explode
-		if Args.open == "all":
-			for p: StringName in m.hinged():
-				m.open_part(p, 1.0)
+		if m is CarModel:
+			m.explosion = Args.explode
+			if Args.open == "all":
+				for p: StringName in m.hinged():
+					m.open_part(p, 1.0)
 		add_child(m)
 		x += w
 	return span
+
+
+## --damage: das Auto, wie es im Verkehr fährt, mit Unfallschäden.
+static func _wreck(e: Vector2i) -> Node3D:
+	var v := TrafficVisual.new(TrafficCar.new(e.x, e.y))
+	v.place_wheels()
+	v.show_damage(DamageSync.demo_car(v.car.data, Args.damage, e.x * 31 + e.y))
+	return v
 
 
 static func _pitch(car: CarData) -> float:

@@ -14,7 +14,7 @@ const VALUES := {
 	"--lobby": "steam_lobby", "--screenshot": "screenshot_path", "--shot-at": "shot_at", "--time": "start_hour",
 	"--seat": "seat", "--trunk": "trunk", "--open": "open", "--perf": "perf", "--drive": "drive", "--bail": "bail",
 	"--minigame": "minigame", "--minigame-bot": "minigame_bot", "--scroll": "scroll", "--train": "train", "--turnkey": "turnkey", "--event": "event", "--hat": "hat",
-	"--music": "music", "--cable": "cable", "--drunk": "drunk",
+	"--music": "music", "--cable": "cable", "--drunk": "drunk", "--damage": "damage",
 }
 
 var host := false
@@ -49,6 +49,7 @@ var drive := 0.0           ## --drive t: Van fährt mit Gas t (0–1) von selbst
 var perf := 0.0            ## --perf s: s Sekunden Frame-Zeiten messen, Zusammenfassung ausgeben, beenden
 var trunk := ""            ## --trunk open|closed: Heckklappe des Vans beim Start (Host/offline)
 var open := ""             ## --open trunk,slide,hood|all: Klappen des Vans beim Start öffnen (Host/offline)
+var damage := 0.0          ## --damage <0–1>: Van und Verkehrsautos so stark verbeult (Host/offline), mit --cars auch die Aufstellung
 var explode := 0.0         ## --explode <0–1>: Van in der Explosionsansicht zeigen
 var jump := false          ## --jump: Van am Anfang der Sprungschanze, man sitzt am Steuer (Host/offline); mit --drive springt er von selbst
 var navi := false          ## --navi: mit --seat die Kamera ans Navi heranholen (wie Tab)

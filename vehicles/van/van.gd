@@ -132,6 +132,7 @@ var steer_input: float:                 # Lenkrad, −1 links bis 1 rechts
 	get: return steering.input
 	set(value): steering.input = value
 var cargo := CargoLoad.new()            # was hinten drin liegt
+var damage: VanDamage                   # Beulen, Kratzer, lose Teile; Treffer melden mit damage.hit()
 var feel := VanFeel.new()               # was man im Van spürt (Kamera, Figur, Klappern)
 var _marks := SkidMarks.new()
 var _figure := DashFigure.new()
@@ -208,6 +209,8 @@ func _ready() -> void:
 	add_child(_marks)
 	_mount(_figure, Transform3D(Basis(), DashFigure.SPOT))
 	_mount(nav, Transform3D(Basis.from_euler(DashNav.TILT), DashNav.SPOT))
+	damage = VanDamage.new(self)
+	add_child(damage)
 	_figure.listen(feel)
 	feel.bumped.connect(_rattle)
 	feel.landed.connect(func(strength: float) -> void: _rattle(strength + 0.3))
