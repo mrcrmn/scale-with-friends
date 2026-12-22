@@ -47,6 +47,9 @@ var rng := RandomNumberGenerator.new()
 var base_quality := 0.0
 var base_sub := 0.0
 var base_api := 0.0
+## Das eigene Lab aus Sicht der Konkurrenz (watch), Qualität 0 = noch kein Modell
+var player_quality := 0.0
+var mercy := 0.0
 
 
 ## configs: Dictionaries aus SimConfig.rival_dict (bzw. der Test-Fixture).
@@ -176,9 +179,22 @@ static func _turn(r: Dictionary, counter: String, variants: int) -> int:
 	return r[counter]
 
 
+## Setzt, wie gut das eigene Live-Modell ist und wie stark der Welpenschutz gerade wirkt.
+func watch(quality: float, strength: float) -> void:
+	player_quality = quality
+	mercy = strength
+
+
+## Qualitätssprung eines Releases: üblicher Zuwachs mit Welpenschutz, dazu die Aufholjagd
+func _gain(r: Dictionary) -> float:
+	var usual := rng.randf_range(float(r.gain_min), float(r.gain_max))
+	return usual * RivalPace.pace(player_quality, ref_quality(), mercy) \
+		+ RivalPace.catch_up(player_quality, float(r.quality), float(r.get("chase", 0.0)))
+
+
 ## Neue Version mit dem üblichen Qualitätssprung
 func _next_version(r: Dictionary) -> void:
-	r.quality = float(r.quality) + rng.randf_range(float(r.gain_min), float(r.gain_max))
+	r.quality = float(r.quality) + _gain(r)
 	r.version = int(r.version) + 1
 
 
@@ -221,7 +237,7 @@ func _step_cheap(r: Dictionary, now: float, out: Array[Dictionary]) -> void:
 		return
 	r.next_h = now + maxf(float(r.release_every_h) + _jitter(r), 1.0)
 	var target := frontier(r.id) + rng.randf_range(float(r.get("catch_up_min", 0.0)), float(r.get("catch_up_max", 0.0)))
-	r.quality = maxf(float(r.quality) + rng.randf_range(float(r.gain_min), float(r.gain_max)), target)
+	r.quality = maxf(float(r.quality) + _gain(r), target)
 	r.version = int(r.version) + 1
 	_cut_prices(r)
 	r.brand = minf(1.0, float(r.brand) + float(r.get("brand_gain", 0.0)))

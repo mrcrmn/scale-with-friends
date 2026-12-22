@@ -36,8 +36,9 @@ const SITES := [
 	{"id": &"hall", "kind": Kind.YARD, "at": Vector2(TownPlan.HALL.x, TownPlan.HALL.z + 6.25), "front": Vector2(0, 1), "half": 9.75, "flare": 0.0, "surface": &"asphalt_patched", "age": 0.75},
 	{"id": &"shop", "kind": Kind.YARD, "at": Vector2(TownPlan.SHOP.x, TownPlan.SHOP.z + 4.1), "front": Vector2(0, -1), "half": 9.0, "flare": 0.0, "surface": &"pavers", "age": 0.35},
 ]
-## Trittsteine von der Einfahrt zur Haustür von Nr. 42
-const FRONT_WALK := [Vector2(-2.2, 7.75), Vector2(-4.4, 7.65), Vector2(-6.2, 7.25), Vector2(-7.6, 6.4), Vector2(-8.2, 5.25)]
+## Trittsteine von der Einfahrt zur Haustür von Nr. 42. Sie beginnen genau am Rand der Einfahrt und
+## im rechten Winkel dazu: Beide Beläge liegen gleich hoch, jede Überlappung würde flimmern.
+const FRONT_WALK := [Vector2(-2.35, 7.7), Vector2(-3.4, 7.7), Vector2(-4.4, 7.62), Vector2(-6.2, 7.25), Vector2(-7.6, 6.4), Vector2(-8.2, 5.25)]
 
 ## Belag der Auffahrten vor Wohnhäusern: [Belag, zwei Spuren, Gewicht]
 const HOUSE_DRIVES := [[&"concrete", false, 26], [&"pavers", false, 20], [&"brick", false, 14], [&"gravel", false, 16],

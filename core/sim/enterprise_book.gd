@@ -15,6 +15,8 @@ const NEED_CE := Vector2(5.0, 16.0)
 const GROWTH := 0.08
 ## Preis je CE und Monat; strengeres SLA zahlt mehr
 const PRICE_PER_CE := Vector2(380.0, 520.0)
+## Mengenrabatt: Aufträge über NEED_CE.y drücken den Preis je CE mit diesem Exponenten
+const VOLUME_DISCOUNT := 0.3
 const SLAS: Array[float] = [0.95, 0.98, 0.99]
 const SLA_PRICE: Array[float] = [1.0, 1.15, 1.3]
 ## Mindestqualität: Grundwert plus je unterschriebenem Vertrag, mit etwas Streuung
@@ -174,7 +176,8 @@ func make_lead(now: float, sales_skill := 0.0) -> Dictionary:
 	var tier := _rng.randi_range(0, SLAS.size() - 1)
 	var size := (1.0 + GROWTH * signed) * (1.0 + SALES_SIZE * maxf(sales_skill, 0.0))
 	var ce := roundf(_rng.randf_range(NEED_CE.x, NEED_CE.y) * size)
-	var price := snappedf(ce * _rng.randf_range(PRICE_PER_CE.x, PRICE_PER_CE.y) * SLA_PRICE[tier], 50.0)
+	var volume := pow(maxf(ce / NEED_CE.y, 1.0), -VOLUME_DISCOUNT)
+	var price := snappedf(ce * volume * _rng.randf_range(PRICE_PER_CE.x, PRICE_PER_CE.y) * SLA_PRICE[tier], 50.0)
 	var min_q := roundf(clampf(MIN_Q_BASE + MIN_Q_STEP * signed + _rng.randf_range(-MIN_Q_SPREAD, MIN_Q_SPREAD), 0.0, MIN_Q_CAP))
 	var l := {"id": _next_id, "company": _company(), "ce": ce, "price": price, "sla": SLAS[tier],
 		"min_q": min_q, "expires": now + LEAD_TTL_H}

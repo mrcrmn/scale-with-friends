@@ -753,7 +753,7 @@ def laptop():
     p.build(SOFT)
     # Deckel im eigenen System: y = 0 am Scharnier, Bildfläche bei z = 0 (0,36 × 0,225 m, Mitte y = 0,13)
     p = lib.Part("Lid")
-    plate(p, rect(-w * 0.5, w * 0.5, 0.004, 0.25), -0.0125, -0.0005, "silver", 0.014, bevel=0.003, seg=4)
+    plate(p, rect(-w * 0.5, w * 0.5, 0.004, 0.25), -0.0125, -0.0018, "silver", 0.014, bevel=0.003, seg=4)
     # Rahmen ums Bild: innen knapp außerhalb der Bildfläche
     hw, y0, y1 = 0.1803, 0.0172, 0.2428
     frame(p, -hw, hw, y0, y1, [(0.0, -0.0006), (0.0, 0.0012), (0.0062, 0.0012), (0.0072, 0.0)], "ink")

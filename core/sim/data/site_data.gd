@@ -21,6 +21,9 @@ extends Resource
 @export var candidates: Array[CandidateData] = []
 ## Racks am Standort (Anzeige; die Szene baut sie)
 @export var racks := 1
+## Stromschiene für schlüsselfertige Racks (TurnkeyFloor): Zahl der Abgänge und Belastbarkeit je Abgang
+@export var feeds := 0
+@export var feed_kw := 0.0
 ## Miete je Geschäftsmonat (= Spieltag) und Kaution beim Einzug; 0 = gehört schon dir
 @export var rent_month := 0.0
 @export var deposit := 0.0

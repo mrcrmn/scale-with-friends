@@ -87,6 +87,14 @@ func test_compute_ohne_gpu() -> void:
 	assert_eq(c.training.models[1].lock_text, "Release v0 first")
 
 
+func test_compute_zeigt_die_zugeteilte_leistung() -> void:
+	# Ohne veröffentlichtes Modell nutzt die Inferenz nichts; der Regler zeigt trotzdem, was ihr gehört
+	var snap := {"stats": {"ce": 200.0, "ce_nominal": 200.0, "gpus": 4, "ce_inference": 0.0},
+		"alloc": {&"inference": 0.5, &"training": 0.25, &"research": 0.25, &"mining": 0.0}}
+	var texts: Array = AppViews.compute(snap).rows.map(func(r: Dictionary) -> String: return r.ce_text)
+	assert_eq(texts, ["100 CE", "50 CE", "50 CE", "0 CE"])
+
+
 func test_compute_training() -> void:
 	var s := _running_sim()
 	s.set_allocation(0.0, 1.0, 0.0)

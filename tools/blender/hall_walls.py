@@ -297,7 +297,7 @@ def logo_panel():
     with model("LogoPanel") as p:
         soft(p, (0, 0, 0.045), (5.92, 1.18, 0.03), "ink", 0.0)
         for x, y, w, h in ((0, 0.6, 5.96, 0.025), (0, -0.6, 5.96, 0.025), (-2.97, 0, 0.025, 1.18), (2.97, 0, 0.025, 1.18)):
-            soft(p, (x, y, 0.045), (w, h, 0.03), "hall_lamp", 0.0)
+            soft(p, (x, y, 0.049), (w, h, 0.03), "hall_lamp", 0.0)          # steht vor dem Träger, nicht bündig
         n = 29
         for i in range(n):
             x = -2.9 + 5.8 * (i + 0.5) / n

@@ -212,17 +212,18 @@ def sandbox():
 def chalk():
     """Kreidebilder für die Einfahrt: Hüpfkästchen in Binärzählung, Sonne, Blob. 2,2 × 4,4 flach."""
     p = Model("chalk")
+    LAYER = {"white": 0.0, "home_pink": 0.0016, "home_sky": 0.0032, "home_sun": 0.0048}   # gekreuzte Striche liegen nicht in einer Ebene
     with p.on("+y", (0, 0.004, 0)) as q:
         def box(x, y, w, h, m="white", t=0.035):
-            q.quads([(x, y + h / 2, w + t, t), (x, y - h / 2, w + t, t), (x - w / 2, y, t, h - t), (x + w / 2, y, t, h - t)], m, 0.0)
+            q.quads([(x, y + h / 2, w + t, t), (x, y - h / 2, w + t, t), (x - w / 2, y, t, h - t), (x + w / 2, y, t, h - t)], m, LAYER[m])
 
         def bits(x, y, code, m, s=0.26):
             for i, ch in enumerate(code):
                 cx = x + (i - (len(code) - 1) / 2) * s * 0.72
                 if ch == "1":
-                    q.quads([(cx, y, 0.04, s)], m, 0.0)
+                    q.quads([(cx, y, 0.04, s)], m, LAYER[m] + 0.0008)
                 else:
-                    q.quads([(cx, y + s / 2, s * 0.5, 0.036), (cx, y - s / 2, s * 0.5, 0.036), (cx - s * 0.25, y, 0.036, s), (cx + s * 0.25, y, 0.036, s)], m, 0.0)
+                    q.quads([(cx, y + s / 2, s * 0.5, 0.036), (cx, y - s / 2, s * 0.5, 0.036), (cx - s * 0.25, y, 0.036, s), (cx + s * 0.25, y, 0.036, s)], m, LAYER[m] + 0.0008)
 
         cells = [(0, -1.75, 1, "1"), (0, -1.15, 1, "10"), (-0.31, -0.55, 1, "11"), (0.31, -0.55, 1, "100"), (0, 0.05, 1, "101"), (-0.31, 0.65, 1, "110"), (0.31, 0.65, 1, "111")]
         for i, (x, y, _, code) in enumerate(cells):

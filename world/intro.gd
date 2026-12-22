@@ -1,12 +1,17 @@
 class_name Intro
 extends Node
 ## Vorfahrt-Intro bei einem neuen Spiel: Der Van biegt von der Main Street in die Einfahrt,
-## das Tor geht auf, man steigt vor der leeren Garage aus. Drei Kameraeinstellungen,
+## das Tor geht auf, der eigene Blob steigt vor der leeren Garage aus. Drei Kameraeinstellungen,
 ## Kinobalken und ein Untertitel; jede Taste überspringt es.
 ## Der Van folgt dabei einem festen Weg (Van.script_to), damit er sicher ankommt.
+##
+## Der Van bewegt sich im Physiktakt, gezeichnet wird er geglättet dazwischen. Die Kamera rechnet
+## deshalb mit der gezeichneten Lage und Zeit und wird selbst nicht noch einmal geglättet: Sonst
+## zittert der Van im Bild um mehrere Zentimeter.
 
 const DRIVE := 11.0        ## Sekunden Fahrt bis zum Halt
-const HOLD := 1.4          ## danach kurz stehen, dann aussteigen
+const OUT_AT := 0.7        ## so lange nach dem Halt steigt der Blob aus
+const HOLD := 2.6          ## so lange nach dem Halt übernimmt der Spieler
 const DOOR_AT := 6.6       ## Tor geht auf
 const SHOTS := [4.2, 7.6]  ## Schnitte: Totale → mitfahren → aus der Garage
 const LANE := Street.Z + 1.8           ## rechte Spur Richtung Osten
@@ -24,7 +29,9 @@ var _bars: Array[ColorRect] = []
 var _title: Label
 var _sub: Label
 var _skip: Label
+var _side_y := INF         ## Höhe der mitfahrenden Kamera, läuft dem Boden weich nach
 var _seated := false
+var _out := false
 var _door := false
 var _done := false
 var _ray := PhysicsRayQueryParameters3D.new()
@@ -47,6 +54,7 @@ func _init(game_world: Node) -> void:
 	world = game_world
 	name = "Intro"
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	process_priority = 100   # nach dem Blob, der seinen Körper sonst für die eigene Kamera versteckt
 
 
 func _ready() -> void:
@@ -66,6 +74,7 @@ func _ready() -> void:
 	k.set_panel(Van.Flap.TRUNK, false, true)
 	_cam = Camera3D.new()
 	_cam.fov = 55.0
+	_cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	world.add_child(_cam)
 	_cam.make_current()
 	_build_ui()
@@ -119,32 +128,56 @@ func _physics_process(delta: float) -> void:
 	if not _door and _t >= DOOR_AT:
 		_door = true
 		world.sync.request_door(true)
+	if not _out and _t >= DRIVE + OUT_AT:
+		_out = true
+		world.sync.request_seat(-1)
 	if _t >= DRIVE + HOLD:
 		_finish()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _done or _cam == null:
 		return
-	_update_camera()
+	_show_blob()
+	_update_camera(delta)
 	_update_ui()
 
 
+## Zeit des gezeichneten Bildes: Es liegt zwischen dem vorigen und dem letzten Physiktakt.
+static func shown_time(t: float, fraction: float, tick: float) -> float:
+	return maxf(t - (1.0 - clampf(fraction, 0.0, 1.0)) * tick, 0.0)
+
+
+## Der eigene Blob sieht sich sonst nie von außen: Im Van wie mit der Außenkamera, danach von Hand.
+func _show_blob() -> void:
+	var b: Blob = world.local_blob
+	if b == null:
+		return
+	if b.vehicle:
+		b._outside_cam = true
+	elif _out:
+		b.visual.set_first_person(false)
+		b.viewmodel.visible = false
+
+
 ## Drei Einstellungen: Totale von schräg oben, seitlich mitfahren, aus der Garage hinaus.
-func _update_camera() -> void:
-	var k: Van = world.van
-	var car := k.global_position + Vector3.UP * 1.0
-	if _t < SHOTS[0]:
-		var u := _t / SHOTS[0]
+func _update_camera(delta: float) -> void:
+	var t := shown_time(_t, Engine.get_physics_interpolation_fraction(), get_physics_process_delta_time())
+	var seen: Transform3D = (world.van as Van).get_global_transform_interpolated()
+	var car := seen.origin + Vector3.UP * 1.0
+	if t < SHOTS[0]:
+		var u := t / SHOTS[0]
 		_cam.global_position = Vector3(-21.0, lerpf(8.6, 8.0, u), Street.Z - 9.0)
 		_cam.look_at(car.lerp(Vector3(-20.0, 0.0, Street.Z), 0.35), Vector3.UP)
-	elif _t < SHOTS[1]:
-		var side := k.global_transform * Vector3(-4.2, 1.1, -3.2)
-		side.y = maxf(side.y, _ground(side) + 0.8)
+	elif t < SHOTS[1]:
+		var side := seen * Vector3(-4.2, 1.1, -3.2)
+		var high := maxf(side.y, _ground(side) + 0.8)
+		_side_y = high if _side_y == INF else lerpf(_side_y, high, 1.0 - exp(-6.0 * delta))
+		side.y = _side_y
 		_cam.global_position = side
 		_cam.look_at(car + Vector3.UP * 0.1, Vector3.UP)
 	else:
-		var u := clampf((_t - SHOTS[1]) / 4.0, 0.0, 1.0)
+		var u := smoothstep(0.0, 1.0, (t - SHOTS[1]) / 4.0)
 		_cam.global_position = Vector3(-0.9, 1.45, lerpf(-1.6, -0.6, u))
 		_cam.look_at(Vector3(0.2, 1.1, 11.0), Vector3.UP)
 
@@ -219,7 +252,8 @@ func _finish() -> void:
 	var k: Van = world.van
 	k.script_to(_pose(_len), Vector3.ZERO, 0.0, 0.0)
 	k.set_scripted(false)
-	world.sync.request_seat(-1)
+	if not _out:
+		world.sync.request_seat(-1)
 	var b: Blob = world.local_blob
 	if b and b.camera:
 		b.camera.make_current()

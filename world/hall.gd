@@ -25,6 +25,7 @@ const FILE := "hall.glb"
 const BOARD := Transform3D(Basis(), Vector3(-5.05, 0.012 + Whiteboard.ROLL_Y, 2.55))
 
 var racks: Array[Rack] = []
+var turnkey := TurnkeyRow.new()     ## Stellplätze für fertige Racks entlang der Gasse
 var door: GarageDoor
 var breaker: BreakerBox
 ## Steckdosenleisten wie in der Garage: {"pos" (lokal), "circuit", "site", "led", "on"}
@@ -52,6 +53,7 @@ func _ready() -> void:
 		r.position = Vector3(RACK_X[i], 0.0, -INNER.z * 0.5 + Rack.DEPTH * 0.5 + 0.4)
 		add_child(r)
 		racks.append(r)
+	add_child(turnkey)
 	_set_rented(_is_rented(), true)
 
 
@@ -113,7 +115,7 @@ func _build_inside() -> void:
 	breaker = BreakerBox.new()
 	breaker.site = SITE
 	var g: PowerGrid = Game.sim.sites.grid_of(SITE) if Game.sim and Game.sim.sites.has_site(SITE) else null
-	breaker.circuits = g.circuits.size() if g else 6
+	breaker.circuits = g.sockets() if g else 6   # die Abgänge der Stromschiene haben keinen eigenen Hebel
 	breaker.position = Vector3(hx - 0.06, 1.5, hz - 1.6)
 	breaker.rotation.y = PI * 0.5
 	add_child(breaker)

@@ -49,5 +49,5 @@ func _draw_segments(inner: Rect2, rad: int) -> void:
 			sb.corner_radius_bottom_right = rad
 		draw_style_box(sb, Rect2(Vector2(x, inner.position.y), Vector2(w, inner.size.y)))
 		x += w
-		if i < segments.size() - 1:
+		if i < segments.size() - 1 and x < inner.end.x - 1.0:
 			draw_line(Vector2(x, inner.position.y), Vector2(x, inner.end.y), UiKit.INK, 2.0)

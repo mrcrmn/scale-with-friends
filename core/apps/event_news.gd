@@ -28,6 +28,12 @@ func _init(target: PhoneFeed, event: Dictionary) -> void:
 	t = float(e.get("t", 0.0))
 
 
+## Welcher Kreis geflogen ist; die Fertig-Racks der Halle hängen an eigenen Abgängen der Stromschiene.
+static func breaker_name(event: Dictionary) -> String:
+	var outlet := int(event.get("outlet", -1))
+	return Fmt.t("Busbar outlet %d") % (outlet + 1) if outlet >= 0 else Fmt.t("Circuit %d") % (int(event.get("circuit", 0)) + 1)
+
+
 ## Die Meldung; leer, wenn das Ereignis keine wert ist.
 func write() -> Dictionary:
 	match e.get("type", &""):
@@ -35,7 +41,7 @@ func write() -> Dictionary:
 			if _flag("blackout"):
 				return {}  # die Meldung blackout fasst alle Standorte zusammen
 			var c := int(e.get("circuit", -1))
-			var what := _t("Main breaker") if c < 0 else _t("Circuit %d") % (c + 1)
+			var what := _t("Main breaker") if c < 0 else breaker_name(e)
 			if _away():
 				return _alert(PhoneFeed.STATUS, _t("Breaker tripped: %s") % _t(_str("site_name")),
 					_t("%s is out. Reset it at the fuse box there.") % what)
@@ -60,6 +66,12 @@ func write() -> Dictionary:
 			return _good(PhoneFeed.STATUS, _t("Temperature back to normal"), _t("GPUs run at full speed again."), false)
 		&"gpu_failed":
 			return _alert(PhoneFeed.STATUS, _t("GPU failure"), _t("A GPU stopped working. Swap it out in the rack."))
+		&"tray_failed":
+			return _alert(PhoneFeed.STATUS, _t("Tray failure"), _t("The %s on spot %d lost a tray. Swap it at the rack.") % [_str("name"), _int("spot") + 1])
+		&"turnkey_placed":
+			return _good(PhoneFeed.DELIVERIES, _t("Rack delivered"), _t("The %s stands on spot %d in the hall. Unpack it and power it up.") % [_str("name"), _int("spot") + 1])
+		&"turnkey_blocked":
+			return _warn(PhoneFeed.DELIVERIES, _t("Freight crew is waiting"), _t("They cannot unload the %s. Clear a floor spot in the hall.") % _str("name"))
 		&"overdrawn":
 			return _warn(PhoneFeed.BANK, _t("Account overdrawn"), _t("You are running on credit now. Interest applies."))
 		&"order_placed":
@@ -73,6 +85,8 @@ func write() -> Dictionary:
 			return _warn(PhoneFeed.DELIVERIES, _t("Delivery delayed"), _t("%s is running late.") % _order_title(o))
 		&"order_arrived":
 			var o: Dictionary = e.get("order", {})
+			if o.get("kind", &"paket") == TurnkeyFloor.KIND:
+				return {}   # meldet sich, sobald das Rack auf seinem Platz steht
 			if o.get("kind", &"paket") == &"abholung":
 				return _good(PhoneFeed.DELIVERIES, _t("Ready for pickup"),
 					_t("%s is waiting at %s. Take the car.") % [_order_title(o), o.get("shop", "")])
@@ -88,8 +102,22 @@ func write() -> Dictionary:
 				body += " " + _t("Ready to release.")
 			return _note(PhoneFeed.COMPUTE, _t("Training at %d%%") % p, body, PhoneFeed.GOOD if p >= 50 else PhoneFeed.INFO, p >= 50)
 		&"training_done":
-			return _good(PhoneFeed.COMPUTE, _t("Training finished"),
-				_t("Final quality %d. Release it from the Compute app.") % _int("quality"))
+			var body := _t("Final quality %d. Release it from the Compute app.") % _int("quality")
+			var result: Dictionary = e.get("result", {})
+			if not result.is_empty():
+				body = "%s %s" % [BenchView.verdict(result).text, body]
+			return _good(PhoneFeed.COMPUTE, _t("Training finished"), body)
+		&"bench_won":
+			var names := ", ".join(PackedStringArray(e.get("names", [])))
+			return _good(PhoneFeed.PRICING, _t("#1 on %s") % names,
+				_t("%s tops the leaderboard. %s more customers, and they accept %s higher prices.")
+				% [_str("model"), _percent("demand"), _percent("premium")])
+		&"bench_lost":
+			var names := ", ".join(PackedStringArray(e.get("names", [])))
+			var rest := _int("leads")
+			return _warn(PhoneFeed.PRICING, _t("Lost #1 on %s") % names,
+				_t("%s took it with %s.") % [_str("by"), _str("model")] + " " + (_t("You still lead %d.") % rest if rest > 0
+				else _t("The bonus is gone until you lead a benchmark again.")))
 		&"model_released":
 			var first := _flag("first")
 			var mname := _str("name")
@@ -141,6 +169,12 @@ func write() -> Dictionary:
 		&"series_a_offer":
 			return _offer(_t("Ten paying companies in a garage-born startup? We're in. %s offers %s for %s of the company. Terms:"),
 				_t("Series A offer: %s"))
+		&"bridge_offer":
+			return _offer(_t("Your mother mentioned the electricity bill. %s offers %s for %s of the company. Conditions:"),
+				_t("Bridge money offer: %s"))
+		&"bridge_closed":
+			return _good(PhoneFeed.BANK, _t("Bridge money arrived"),
+				_t("%s landed in your account. Spend it on something that earns money.") % _money("amount"))
 		&"series_a_closed":
 			return _good(PhoneFeed.BANK, _t("Series A closed"),
 				_t("%s landed in your account. Time to think about a real data centre.") % _money("amount"))
@@ -207,6 +241,13 @@ func write() -> Dictionary:
 			return _alert(PhoneFeed.BANK, _t("Outage in the press"),
 				_t("Customer credits: %s. About %d users left after the article.") % [_money("credits"),
 				_int("users")])
+		&"coin_jump":
+			var price := "€%.2f" % float(e.get("price", 0.0))
+			if float(e.get("change", 0.0)) > 0.0:
+				return _good(PhoneFeed.BANK, _t("Blobcoin jumps to %s") % price,
+					_t("Idle GPUs? This would be the moment to mine."), false)
+			return _info(PhoneFeed.BANK, _t("Blobcoin drops to %s") % price,
+				_t("Check whether mining still pays for its power."), false)
 		&"staff_poached":
 			var rival := _str("rival")
 			return _alert(PhoneFeed.TEAM, _t("%s left the team") % _str("name"),

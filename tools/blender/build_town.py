@@ -71,7 +71,7 @@ def townhall():
     p = lib.Part("TownHall")
     p.box((0, 0.4, 0), (27, 0.8, 17), "concrete", 0.08)
     for k in range(4):                                                         # Freitreppe
-        p.box((0, 0.1 + k * 0.2, 9.8 - k * 0.42), (11.4 - k * 0.3, 0.2, 2.4), "trim", 0.03, seg=1)
+        p.box((0, 0.108 + k * 0.2, 9.8 - k * 0.42), (11.4 - k * 0.3, 0.2, 2.4), "trim", 0.03, seg=1)   # oberste Stufe knapp über dem Sockel, nicht bündig
     p.box((0, 5.3, 0), (24, 9.2, 13.6), "townstone", 0.12)
     p.box((0, 5.2, 0), (24.4, 0.36, 14.0), "trim", 0.06)
     p.box((0, 9.9, 0), (25.0, 0.6, 14.6), "trim", 0.1)

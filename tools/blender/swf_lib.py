@@ -162,6 +162,16 @@ PREVIEW = {
     "board_felt": (0.40, 0.41, 0.46), "board_dust": (0.34, 0.35, 0.41), "board_smear": (0.36, 0.42, 0.62),
     "board_stain": (0.62, 0.65, 0.72), "board_wine": (0.56, 0.30, 0.34), "board_moss": (0.27, 0.46, 0.38),
     # (Ende Whiteboard)
+    # --- KI-Racks (build_ai_racks.py)
+    "ai_led": (0.49, 1.0, 0.69), "ai_glow_hive": (1.0, 0.72, 0.24), "ai_glow_cathedral": (0.50, 0.95, 0.45), "ai_glow_wafer": (1.0, 0.55, 0.22),
+    "ai_glow_colossus": (1.0, 0.80, 0.42), "ai_stain_rose": (1.0, 0.36, 0.52), "ai_stain_blue": (0.30, 0.62, 1.0), "ai_stain_gold": (1.0, 0.76, 0.28),
+    "ai_honey": (0.86, 0.58, 0.12), "ai_wax": (0.86, 0.72, 0.42), "ai_drip": (0.76, 0.40, 0.05), "ai_black": (0.13, 0.13, 0.16), "ai_gold": (0.80, 0.60, 0.26),
+    "ai_champagne": (0.74, 0.63, 0.43), "ai_copper": (0.74, 0.42, 0.26), "ai_verdigris": (0.32, 0.62, 0.52), "ai_stone": (0.76, 0.72, 0.65), "ai_stone_dark": (0.52, 0.49, 0.46),
+    "ai_tomato": (0.74, 0.20, 0.15), "ai_enamel": (0.88, 0.85, 0.79), "ai_crust": (0.78, 0.53, 0.27), "ai_silicon": (0.36, 0.37, 0.47), "ai_die_a": (0.55, 0.48, 0.76),
+    "ai_die_b": (0.36, 0.60, 0.76), "ai_die_c": (0.40, 0.68, 0.56), "ai_die_d": (0.82, 0.60, 0.42), "ai_porthole": (0.82, 0.93, 1.0), "ai_screen": (0.09, 0.10, 0.14),
+    "ai_fiber_a": (1.0, 0.80, 0.16), "ai_fiber_b": (1.0, 0.47, 0.16), "ai_fiber_c": (0.96, 0.33, 0.56), "ai_fiber_d": (0.18, 0.72, 0.80), "ai_fiber_e": (0.50, 0.42, 0.90),
+    "ai_hose_gold": (0.86, 0.64, 0.24), "ai_hose_pale": (0.90, 0.86, 0.76), "ai_hose_cold": (0.22, 0.45, 0.78), "ai_hose_warm": (0.80, 0.24, 0.20),
+    # (Ende KI-Racks)
     "tint": (0.624, 0.831, 0.659), "leaf": (0.447, 0.741, 0.424), "birch": (0.94, 0.92, 0.89),
     "pollen": (0.965, 0.82, 0.42), "blossom": (1.0, 0.706, 0.635),
     "red": (0.89, 0.49, 0.44), "pole": (0.549, 0.541, 0.627),
@@ -187,7 +197,8 @@ PREVIEW = {
     "hat": (1.0, 0.42, 0.42), "hat_dark": (0.88, 0.35, 0.35), "hat_accent": (0.984, 0.973, 0.949),
 }
 MATS = list(PREVIEW)
-GLOWING = ("light", "rear", "led", "window", "lamp", "sign")
+GLOWING = ("light", "rear", "led", "window", "lamp", "sign",
+           "ai_led", "ai_glow_hive", "ai_glow_cathedral", "ai_glow_wafer", "ai_glow_colossus", "ai_stain_rose", "ai_stain_blue", "ai_stain_gold")
 
 # Godot (x, y, z) -> Blender (x, -z, y)
 G2B = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
@@ -206,7 +217,7 @@ def material(name):
     full = name if name.startswith("kit_") else "swf_" + name
     m = bpy.data.materials.get(full) or bpy.data.materials.new(full)
     col = srgb(PREVIEW[name])
-    alpha = {"glass": 0.45, "kit_fence": 0.35}.get(name, 1.0)
+    alpha = {"glass": 0.45, "kit_fence": 0.35, "ai_porthole": 0.16}.get(name, 1.0)
     m.diffuse_color = (*col, alpha)
     m.use_nodes = True
     bsdf = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)

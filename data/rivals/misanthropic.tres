@@ -23,6 +23,15 @@ release_every_h = 90.0
 release_jitter_h = 10.0
 gain_min = 4.0
 gain_max = 8.0
+chase = 0.35
 announce_every_h = 30.0
 drama_chance = 0.35
 drama_delay_h = 30.0
+bench_focus = {
+&"truthfulish": 0.22,
+&"swe_wrench": 0.13,
+&"junkyard": 0.05,
+&"gsm_ate": -0.05,
+&"hella_swagger": -0.25,
+&"pelican": -0.38
+}

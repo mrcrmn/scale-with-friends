@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="HardwareData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/hardware_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"airack_colossus"
+display_name = "Verdia Colossus 72"
+description = "Seventy-two cards that believe they are one. Arrives with its own plumbing and its own opinion."
+category = 2
+color = Color(0.46, 0.72, 0.2, 1)
+weight_kg = 1650.0
+size = Vector3(1.4, 2.4, 1.2)
+icon = "turnkey-rack"
+hardware_kind = &"turnkey"
+gpu_slots = 18
+price = 1150000
+base_failure_rate = 0.004
+compute_ce = 1800.0
+idle_kw = 3.5
+max_kw = 31.0
+heat_share = 0.15

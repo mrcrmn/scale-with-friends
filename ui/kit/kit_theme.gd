@@ -72,16 +72,8 @@ static func _line_edit(t: Theme) -> void:
 	t.set_font_size("font_size", "LineEdit", 18)
 
 
-## Runder Griff für Schieberegler
-static func _knob(size: int, color: Color) -> ImageTexture:
-	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
-	var r := (size - 1) / 2.0
-	for y in size:
-		for x in size:
-			var d := Vector2(x - r, y - r).length()
-			var col := Color(0, 0, 0, 0)
-			if d <= r:
-				col = UiKit.INK if d > r - 2.2 else color
-				col.a = clampf(r - d + 0.5, 0.0, 1.0)
-			img.set_pixel(x, y, col)
-	return ImageTexture.create_from_image(img)
+## Runder Griff für Schieberegler, als SVG wie die Icons in jeder Pixeldichte scharf
+static func _knob(size: int, color: Color) -> DPITexture:
+	return DPITexture.create_from_string(
+		'<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d"><circle cx="%.1f" cy="%.1f" r="%.1f" fill="#%s" stroke="#%s" stroke-width="2.2"/></svg>'
+		% [size, size, size * 0.5, size * 0.5, size * 0.5 - 1.5, color.to_html(false), UiKit.INK.to_html(false)])

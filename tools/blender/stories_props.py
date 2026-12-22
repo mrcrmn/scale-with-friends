@@ -295,7 +295,7 @@ def surfboards():
     """Drei Surfbretter an der Wand, 412 km vom nächsten Meer."""
     p = Model("surfboards")
     for x, h, lean, a, stripe in ((-0.55, 2.35, -0.05, "home_sun", "home_red"), (0.0, 2.1, 0.02, "home_water", "white"), (0.52, 1.75, 0.07, "home_pink", "home_beet")):
-        with p.placed(at(x, 0.02, 0.36, 0, -0.13, lean)) as q:
+        with p.placed(at(x, 0.02, 0.36 if x else 0.43, 0, -0.13, lean)) as q:     # das mittlere lehnt vor den beiden anderen
             outline = []
             for k in range(24):
                 t = math.tau * k / 24

@@ -40,7 +40,9 @@ func place(offer: Dictionary, qty: int, now: float, rng: RandomNumberGenerator, 
 		"delay_h": 0.0, "delay_told": false, "damaged": false, "wrong": false,
 	}
 	_next_id += 1
-	if safe_left > 0:
+	if rng == null:
+		pass   # ohne Zufall geht nichts schief
+	elif safe_left > 0:
 		safe_left -= 1
 	else:
 		if rng.randf() < DELAY_CHANCE:
@@ -102,6 +104,15 @@ func send_back(id: int, now: float, offer: Dictionary) -> Dictionary:
 
 func open_orders() -> Array:
 	return orders.filter(func(o: Dictionary) -> bool: return o.status == UNTERWEGS or o.status == ANGEKOMMEN)
+
+
+## Bestellte Stücke einer Warenart, die noch nicht da sind bzw. noch keinen Platz haben.
+func pending(kind: StringName) -> int:
+	var n := 0
+	for o: Dictionary in open_orders():
+		if o.kind == kind:
+			n += int(o.qty) - int(o.get("placed", 0))
+	return n
 
 
 func to_dict() -> Dictionary:

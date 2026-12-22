@@ -2,7 +2,7 @@ class_name ComputePool
 extends RefCounted
 ## Eingebaute Server und GPUs als Rechenpool in CE (Compute-Einheiten pro Spielstunde).
 ## Abzüge: Einbauqualität, Beschädigung, Hitze (Drosselung) und fehlender Strom.
-## Allokation per Schieberegler auf Inferenz, Training und Forschung.
+## Allokation per Schieberegler auf Inferenz, Training, Forschung und Mining.
 
 ## Ausfallrate eines soliden Servers (RackLord R2). Andere Gehäuse verschleißen ihre GPUs im
 ## Verhältnis dazu schneller oder langsamer (servers[uid].wear)
@@ -16,7 +16,7 @@ var servers := {}
 ## uid → {"uid", "server", "ce", "idle_kw", "max_kw", "quality", "damaged", "failed", "failure_rate"}
 var gpus := {}
 ## Anteile, Summe 1
-var alloc := {&"inference": 0.5, &"training": 0.5, &"research": 0.0}
+var alloc := {&"inference": 0.5, &"training": 0.5, &"research": 0.0, &"mining": 0.0}
 ## Auslastung 0–1 aller GPUs (aus dem letzten Schritt, bestimmt den Stromverbrauch)
 var utilization := 0.0
 
@@ -75,15 +75,28 @@ func remove_gpu(uid: int) -> void:
 
 
 ## Setzt die Anteile; sie werden auf Summe 1 gebracht.
-func set_allocation(inference: float, training: float, research: float) -> void:
+func set_allocation(inference: float, training: float, research: float, mining := 0.0) -> void:
 	var a := maxf(inference, 0.0)
 	var t := maxf(training, 0.0)
 	var r := maxf(research, 0.0)
-	var sum := a + t + r
+	var m := maxf(mining, 0.0)
+	var sum := a + t + r + m
 	if sum <= 0.0:
 		a = 1.0
 		sum = 1.0
-	alloc = {&"inference": a / sum, &"training": t / sum, &"research": r / sum}
+	alloc = {&"inference": a / sum, &"training": t / sum, &"research": r / sum, &"mining": m / sum}
+
+
+## Zusätzlicher Strombedarf (kW) je CE unter Last: was eine arbeitende gegenüber einer ruhenden Karte mehr zieht.
+func load_kw_per_ce() -> float:
+	var kw := 0.0
+	var ce := 0.0
+	for g: Dictionary in gpus.values():
+		var own := gpu_ce(g, 1.0)
+		if own > 0.0:
+			ce += own
+			kw += float(g.max_kw) - float(g.idle_kw)
+	return kw / ce if ce > 0.0 else 0.0
 
 
 ## Leistungsfaktor aus der Einbauqualität (0–100) und Beschädigung.
@@ -114,17 +127,20 @@ func site_ce(site: StringName, throttle := 1.0) -> float:
 	return sum
 
 
-## GPUs (funktionierend) und Server je Standort, für Anzeigen.
+## GPUs (funktionierend) und Server je Standort, für Anzeigen; Komplett-Racks zählen extra.
 func site_counts(site: StringName) -> Dictionary:
 	var n_srv := 0
 	var n_gpu := 0
+	var n_racks := 0
 	for s: Dictionary in servers.values():
-		if _at(s, site):
+		if TurnkeyFloor.owns(int(s.uid)):
+			n_racks += 1 if _at(s, site) else 0
+		elif _at(s, site):
 			n_srv += 1
 	for g: Dictionary in gpus.values():
-		if not g.failed and gpu_site(g) == site:
+		if not g.failed and gpu_site(g) == site and not TurnkeyFloor.owns(int(g.uid)):
 			n_gpu += 1
-	return {"servers": n_srv, "gpus": n_gpu}
+	return {"servers": n_srv, "gpus": n_gpu, "turnkey": n_racks}
 
 
 ## Rechenleistung ohne Abzüge für Hitze und Strom (was möglich wäre).
@@ -139,7 +155,7 @@ func nominal_ce() -> float:
 func working_gpus() -> int:
 	var n := 0
 	for g: Dictionary in gpus.values():
-		if not g.failed:
+		if not g.failed and not TurnkeyFloor.owns(int(g.uid)):
 			n += 1
 	return n
 
@@ -179,6 +195,15 @@ func it_kw(site := &"") -> float:
 	return sum
 
 
+## Wärme, die in der Halle bleibt (kW): Racks mit Wasserkühlung geben nur ihren heat_share an die Luft ab.
+func heat_kw(site := &"") -> float:
+	var sum := 0.0
+	for s: Dictionary in servers.values():
+		if s.powered and s.circuit >= 0 and _at(s, site):
+			sum += _plus_server_kw(0.0, s) * float(s.get("heat_share", 1.0))
+	return sum
+
+
 ## Würfelt Ausfälle aus. Die Ausfallrate pro Tag steigt mit schlechtem Einbau und Hitze.
 func roll_failures(dt_h: float, heat_factor: float, rng: RandomNumberGenerator, site := &"") -> Array[int]:
 	var failed: Array[int] = []
@@ -214,6 +239,7 @@ func load_dict(d: Dictionary) -> void:
 		gpus[int(g.uid)].uid = int(g.uid)
 		gpus[int(g.uid)].server = int(g.server)
 	var a: Dictionary = d.get("alloc", {})
-	set_allocation(float(a.get("inference", 1.0)), float(a.get("training", 0.0)), float(a.get("research", 0.0)))
+	set_allocation(float(a.get("inference", 1.0)), float(a.get("training", 0.0)), float(a.get("research", 0.0)),
+		float(a.get("mining", 0.0)))
 	# Auslastung bestimmt den Strombedarf des nächsten Schritts, also mitnehmen
 	utilization = float(d.get("utilization", 0.0))

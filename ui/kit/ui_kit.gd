@@ -52,6 +52,7 @@ const BUTTON_COLORS: Array[String] = ["font_color", "font_hover_color", "font_pr
 	"font_hover_pressed_color"]
 
 const ICON_DIR := "res://assets/ui/icons/%s.svg"
+const ICON_PX := 24             ## Kantenlänge, in der die Icons gezeichnet sind
 
 # Gezeichnete Bausteine
 const Bar := preload("res://ui/kit/bar.gd")
@@ -201,7 +202,7 @@ static func para(text: String, size := 15, color := SOFT, kind := &"body") -> La
 
 static func icon(name: String, size := 24, tint := Color.WHITE) -> TextureRect:
 	var r := TextureRect.new()
-	r.texture = icon_tex(name)
+	r.texture = icon_tex(name, size)
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	r.custom_minimum_size = Vector2(size, size)
@@ -210,12 +211,18 @@ static func icon(name: String, size := 24, tint := Color.WHITE) -> TextureRect:
 	return r
 
 
-static func icon_tex(name: String) -> Texture2D:
-	if _icons.has(name):
-		return _icons[name]
+## Icon in der Größe, in der es gezeichnet wird. Die SVGs sind als DPITexture importiert: Godot
+## rastert sie passend zur echten Pixeldichte. Eine andere Zeichengröße als size würde das fertige
+## Bild strecken und unscharf machen.
+static func icon_tex(name: String, size := ICON_PX) -> Texture2D:
+	var key := "%s@%d" % [name, size]
+	if _icons.has(key):
+		return _icons[key]
 	var path := ICON_DIR % name
-	var tex: Texture2D = load(path) if ResourceLoader.exists(path) else null
-	_icons[name] = tex
+	var tex: DPITexture = load(path) if ResourceLoader.exists(path) else null
+	if tex and size != ICON_PX:
+		tex = DPITexture.create_from_string(tex.get_source(), float(size) / ICON_PX)
+	_icons[key] = tex
 	return tex
 
 
@@ -237,9 +244,10 @@ static func button(text: String, kind := &"secondary", icon_name := "", min_h :=
 	for c: String in BUTTON_COLORS:
 		b.add_theme_color_override(c, colors[1])
 	if icon_name != "":
-		b.icon = icon_tex(icon_name)
+		var px := 18 if small else 22
+		b.icon = icon_tex(icon_name, px)
 		b.expand_icon = false
-		b.add_theme_constant_override("icon_max_width", 18 if small else 22)
+		b.add_theme_constant_override("icon_max_width", px)
 	juice(b, &"ui_cash" if kind == &"ok" else &"ui_click")
 	if on_press.is_valid():
 		b.pressed.connect(on_press)
@@ -334,6 +342,7 @@ static func dashed(pad := 14) -> PanelContainer:
 	var s := StyleBoxEmpty.new()
 	s.set_content_margin_all(pad)
 	var d := DashedFrame.new()
+	d.pad = pad
 	d.set_anchors_preset(Control.PRESET_FULL_RECT)
 	d.show_behind_parent = true
 	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -497,7 +506,7 @@ static func rule(color := SAND) -> ColorRect:
 
 
 static func scroll(child: Control) -> ScrollContainer:
-	var s := ScrollContainer.new()
+	var s := WheelScroll.new()
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL

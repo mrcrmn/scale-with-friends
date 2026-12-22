@@ -35,9 +35,9 @@ static func _site(os: Control, s: Dictionary) -> Control:
 				UiKit.tag(s.gpus_text, &"cream", "gpu"), UiKit.tag(s.door_text, &"cream")]),
 			_neighbors(os, s)])
 	elif s.can_rent:
-		parts.append(UiKit.gate(UiKit.button(Fmt.t("Rent it"), &"ok", "check", 44,
+		parts.append(os.mark(&"rent", UiKit.gate(UiKit.button(Fmt.t("Rent it"), &"ok", "check", 44,
 			func() -> void: os.run(AppCommands.rent_site(s.id), Fmt.t("%s rented! Keys are in the door.") % s.name)),
-			s.affordable, Fmt.t("You can't cover the deposit")))
+			s.affordable, Fmt.t("You can't cover the deposit"))))
 	return OsUi.sheet(parts)
 
 

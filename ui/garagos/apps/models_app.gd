@@ -1,14 +1,15 @@
 extends RefCounted
-## Models & Pricing: Training mit Checkpoints und Release, Markt, Preise mit Live-Marge.
+## Models & Pricing: Training mit Checkpoints und Release, Benchmarks, Markt, Preise mit Live-Marge.
 
 
 static func data(_os: Control, snap: Dictionary) -> Dictionary:
-	return {"training": AppViews.training(snap), "pricing": AppViews.pricing(snap), "market": AppViews.market(snap)}
+	return {"training": AppViews.training(snap), "pricing": AppViews.pricing(snap), "market": AppViews.market(snap),
+		"bench": BenchView.build(snap)}
 
 
 static func build(os: Control, d: Dictionary) -> Control:
 	return UiKit.hbox(18, [
-		OsUi.column(0, 18, [_training(os, d.training), _market(d.market)]),
+		OsUi.column(0, 18, [_training(os, d.training), _benchmarks(d.bench), _market(d.market)]),
 		OsUi.column(420, 18, [_pricing(os, d.pricing, d.market)])])
 
 
@@ -55,6 +56,7 @@ static func _active_run(os: Control, s: PanelContainer, t: Dictionary) -> void:
 		var b := UiKit.button(Fmt.t("Release"), &"ok", "model-released", 44, func() -> void:
 			os.run(AppCommands.release_model(), Fmt.t("Model released. Users incoming.")))
 		b.tooltip_text = t.release_warning
+		os.mark(&"release", b)
 		OsUi.add(s, UiKit.callout("model-released", Fmt.t("Ready to ship"), t.best_text, &"ok", b))
 	elif t.release_hint != "":
 		OsUi.add(s, UiKit.callout("checkpoint", "", t.release_hint, &"neutral"))
@@ -66,6 +68,8 @@ static func _model(os: Control, m: Dictionary) -> Control:
 		"continue" if m.available else "lock", 36,
 		func() -> void: os.run(AppCommands.start_training(m.id), Fmt.t("Training started: %s") % m.name))
 	b.disabled = not m.can_start
+	if m.can_start and not os.has_mark(&"train"):
+		os.mark(&"train", b)   # das erste Modell, das sich trainieren lässt
 	b.tooltip_text = m.tooltip
 	return UiKit.put(UiKit.card(UiKit.CREAM, 14, 2, 10), UiKit.hbox(12, [
 		UiKit.icon_tile("app-models", UiKit.LILAC_BG, 36, 10),
@@ -99,6 +103,33 @@ static func _evaluation(os: Control, t: Dictionary) -> Control:
 	var look := ["status-ok", &"ok"] if t.evaluated else (["compute", &"info"] if t.evaluating else ["status-warn", &"warn"])
 	var c := UiKit.callout(look[0], Fmt.t("Evaluation"), t.eval_text, look[1], action)
 	return UiKit.vbox(6, [c, UiKit.bar(float(t.eval_fraction), UiKit.SKY, 10)]) if t.evaluating else c
+
+
+# --- Benchmarks ------------------------------------------------------------------------
+
+const BENCH_W := [0, 150, 58, 52]
+
+## Je Benchmark: eigene Punkte, Rang und der stärkste Konkurrent als Marke im Balken
+static func _benchmarks(b: Dictionary) -> Control:
+	var s := OsUi.section("crown", Fmt.t("Benchmarks"), UiKit.tag(b.leads_text, &"ok" if b.leads > 0 else &"neutral"))
+	OsUi.add(s, UiKit.callout("crown" if b.leads > 0 else "status-info", "", b.bonus_text, &"ok" if b.leads > 0 else &"neutral"))
+	if b.next_text != "":
+		OsUi.add(s, UiKit.para(b.next_text, 13, UiKit.SOFT, &"bold"))
+	for r: Dictionary in b.rows:
+		# Solange nichts live ist, zeigt der Balken blass das Modell aus dem Training
+		var bar := UiKit.row_bar(float(r.score if b.live else r.next) / 100.0,
+			(UiKit.BUTTER if r.lead else UiKit.LILAC) if b.live else UiKit.LILAC_BG, 12)
+		bar.marks = [float(r.best) / 100.0]
+		var score := UiKit.vbox(0, [OsUi.right(UiKit.mono(r.score_text, 14)),
+			OsUi.right(UiKit.label(r.next_text, 12, UiKit.GREEN if r.next_lead else UiKit.SOFT, &"bold")) if r.next_text != "" else null])
+		var line := OsUi.row([
+			UiKit.vbox(0, [UiKit.label(r.name, 15, UiKit.INK, &"bold"), UiKit.para(r.desc, 12)]),
+			UiKit.vbox(2, [bar, UiKit.label(r.best_text, 12, UiKit.SOFT)]), score,
+			UiKit.vbox(0, [UiKit.hbox(3, [UiKit.icon("crown", 16) if r.lead else null, UiKit.mono(r.rank_text, 14)])])],
+			BENCH_W, UiKit.BUTTER_BG if r.lead else Color(0, 0, 0, 0))
+		line.tooltip_text = r.tooltip
+		OsUi.add(s, line)
+	return s
 
 
 # --- Markt ---------------------------------------------------------------------------
@@ -150,6 +181,8 @@ static func _pricing(os: Control, p: Dictionary, m: Dictionary) -> Control:
 			[UiKit.mono(p.service_text, 15)]),
 		UiKit.bar(float(p.service), UiKit.traffic(p.service, 0.95, 0.7), 12),
 		UiKit.para(p.load_text, 13)])
+	if p.premium_text != "":
+		OsUi.add(s, UiKit.callout("crown", "", p.premium_text, &"ok"))
 	if p.note != "":
 		OsUi.add(s, UiKit.callout(UiKit.level_icon(p.level), "", p.note, UiKit.level_tone(p.level)))
 	return s

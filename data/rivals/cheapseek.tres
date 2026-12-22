@@ -22,5 +22,15 @@ release_every_h = 140.0
 release_jitter_h = 30.0
 gain_min = 4.0
 gain_max = 8.0
+chase = 0.25
 catch_up_min = -3.0
 catch_up_max = 1.0
+bench_focus = {
+&"gsm_ate": 0.3,
+&"junkyard": 0.32,
+&"swe_wrench": 0.05,
+&"truthfulish": -0.2,
+&"mmlol": -0.05,
+&"hella_swagger": -0.1,
+&"pelican": -0.35
+}

@@ -60,7 +60,7 @@ func _refresh() -> void:
 		var b: Button = _hat_buttons[id]
 		var open_hat := Wardrobe.unlocked(id, _flags)
 		var h := Wardrobe.find(id)
-		b.icon = null if open_hat else UiKit.icon_tex("lock")
+		b.icon = null if open_hat else UiKit.icon_tex("lock", 18)
 		b.modulate.a = 1.0 if open_hat else 0.55
 		b.tooltip_text = "" if open_hat or h == null else tr(h.hint)
 		for st: String in UiKit.BUTTON_STATES:

@@ -103,7 +103,7 @@ def laptop():
         p.quads_xz([(0, 0.07, 0.1, 0.06)], "engine", 0.0174)
         with p.placed(at(0, 0.016, -0.115, 0, -0.32)) as q:
             soft(q, (0, 0.112, 0), (0.34, 0.224, 0.01), "steel", 0.004)
-            quad_print(q, 0, 0.114, 0.318, 0.198, 0.0053, "hall_screen")
+            quad_print(q, 0, 0.114, 0.318, 0.198, 0.0062, "hall_screen")
             with q.placed(at(0, 0.115, -0.0052, math.pi)) as b:
                 b.ink(circle(0, 0.0, 0.022, 14), "white")
                 b.ink(circle(-0.075, -0.05, 0.02, 12), "hall_ochre")

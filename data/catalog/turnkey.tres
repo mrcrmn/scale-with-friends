@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="CatalogData" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/catalog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/sim/data/catalog_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://data/hardware/airack_hive.tres" id="3_hive"]
+[ext_resource type="Resource" path="res://data/hardware/airack_cathedral.tres" id="4_cathedral"]
+[ext_resource type="Resource" path="res://data/hardware/airack_wafer.tres" id="5_wafer"]
+[ext_resource type="Resource" path="res://data/hardware/airack_colossus.tres" id="6_colossus"]
+
+[sub_resource type="Resource" id="e_hive"]
+script = ExtResource("2_entry")
+item = ExtResource("3_hive")
+shop = "Rackhaus Wholesale (heavy freight)"
+hours = 10.0
+stock = 2
+site = &"hall"
+unlock = &"seed"
+
+[sub_resource type="Resource" id="e_cathedral"]
+script = ExtResource("2_entry")
+item = ExtResource("4_cathedral")
+shop = "Verdia Direct (white glove)"
+hours = 14.0
+stock = 2
+site = &"hall"
+unlock = &"seed"
+
+[sub_resource type="Resource" id="e_wafer"]
+script = ExtResource("2_entry")
+item = ExtResource("5_wafer")
+shop = "Cerebrum (hand delivered, still hot)"
+hours = 18.0
+stock = 2
+site = &"hall"
+unlock = &"series_a"
+
+[sub_resource type="Resource" id="e_colossus"]
+script = ExtResource("2_entry")
+item = ExtResource("6_colossus")
+shop = "Verdia Direct (crane included)"
+hours = 24.0
+stock = 2
+site = &"hall"
+unlock = &"series_a"
+
+[resource]
+script = ExtResource("1")
+entries = Array[ExtResource("2_entry")]([SubResource("e_hive"), SubResource("e_cathedral"), SubResource("e_wafer"), SubResource("e_colossus")])

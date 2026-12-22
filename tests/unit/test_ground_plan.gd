@@ -42,6 +42,24 @@ func test_feste_orte_und_haustueren_sind_angebunden() -> void:
 	assert_gt(drives, roomy / 3, "viele Häuser haben eine Auffahrt")
 
 
+## Weg zur Haustür von Nr. 42 und Einfahrt liegen gleich hoch: Jede Überlappung flimmert, jede Lücke zeigt Gras.
+func test_trittsteine_schliessen_buendig_an_die_einfahrt_an() -> void:
+	var walk := plan.ways.of_id(&"garage_walk")
+	var drive := plan.ways.of_id(&"garage")
+	assert_false(walk.is_empty() or drive.is_empty(), "Weg und Einfahrt gibt es")
+	if walk.is_empty() or drive.is_empty():
+		return
+	var edge := -float(drive.half)
+	for u: float in [-1.0, 0.0, 1.0]:
+		var p := plan.ways.point(walk, 0.0, u * float(walk.half))
+		assert_almost_eq(p.x, edge, 0.01, "beginnt genau am Betonrand")
+	var t := 0.1
+	while t < float(walk.length):
+		for u: float in [-1.0, 1.0]:
+			assert_lt(plan.ways.point(walk, t, u * float(walk.half)).x, edge, "läuft nicht auf den Beton")
+		t += 0.1
+
+
 func test_freitreppen_haben_unten_und_oben_einen_weg() -> void:
 	for f: Vector2 in RoadStructures.STEPS:
 		for z: float in [f.x, f.y]:

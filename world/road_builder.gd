@@ -10,7 +10,8 @@ extends Node3D
 ## gebacken. Reine Optik: Gefahren und gelaufen wird auf dem Terrain3D-Boden.
 
 const LIFT := WayPlan.ROAD_LIFT    ## Fahrbahn über dem Gelände
-const MARK_LIFT := LIFT + 0.007
+const MARK_LIFT := LIFT + 0.01
+const SINK := 0.008                ## so tief taucht das Ende einer Nebenstraße unter den Asphalt der Einmündung
 const BEND := 0.08                 ## so viel Richtung (rad) ändert sich höchstens von Querschnitt zu Querschnitt
 const SAMPLE := 2.0                ## Abstand der Querschnitte
 const LINES_FROM := 5.0            ## schmalere Straßen haben keine Mittellinie
@@ -194,11 +195,17 @@ func _carriageway(g: GroundMesh, ri: int, span: Vector2, mouths: Array[Dictionar
 					_raise(ri, s, signf(o), _seam_y(ri, s, Vector2(p.x, p.z)) - p.y)
 				elif o != 0.0:
 					_raise(ri, s, signf(o), 0.0)
-				pts.append(_cross(ri, s, o, LIFT))
+				pts.append(_cross(ri, s, o, LIFT - _sink(s, span)))
 				uv.append(Vector2(o, s))
 				edge.append(Vector2(2.0 if o == 0.0 else _open(ri, signf(o), s, span, mouths), GroundMesh.FAR))
 			g.row(pts, _repeat(_road_normal(ri, s), 3), uv, edge, _left(ri, s))
 	return rows
+
+
+## Am Ende einer Straße überlappt ihr Streifen den Asphalt der Einmündung. Lägen beide gleich hoch,
+## flimmerten sie.
+static func _sink(s: float, span: Vector2) -> float:
+	return SINK * (1.0 - smoothstep(CORNER * 0.5, CORNER, minf(s - span.x, span.y - s)))
 
 
 ## Merkt sich, wie viel höher der Rand an diesem Querschnitt liegt als die Mitte (Einmündungen am Hang).

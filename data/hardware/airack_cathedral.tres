@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="HardwareData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/hardware_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"airack_cathedral"
+display_name = "Verdia Cathedral 36"
+description = "Thirty-six cards, stained glass and a cooling loop that sounds like a choir. Kneeling is optional."
+category = 2
+color = Color(0.46, 0.72, 0.2, 1)
+weight_kg = 980.0
+size = Vector3(1.0, 2.5, 1.1)
+icon = "turnkey-rack"
+hardware_kind = &"turnkey"
+gpu_slots = 18
+price = 340000
+base_failure_rate = 0.004
+compute_ce = 560.0
+idle_kw = 1.2
+max_kw = 11.0
+heat_share = 0.35

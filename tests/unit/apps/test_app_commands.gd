@@ -37,6 +37,14 @@ func test_unendlich_wird_entschaerft() -> void:
 	assert_eq(c.research, 0.0)
 
 
+func test_mining_anteil() -> void:
+	var s := _sim()
+	assert_true(AppCommands.apply(s, AppCommands.set_allocation(0.5, 0.0, 0.0, 0.5)).ok)
+	assert_almost_eq(float(s.pool.alloc[&"mining"]), 0.5, 0.001)
+	assert_eq(AppCommands.sanitize({"cmd": "set_allocation", "inference": 1.0, "training": 0.0, "research": 0.0, "mining": NAN}).mining, 0.0)
+	assert_true(AppCommands.sanitize({"cmd": "set_allocation", "inference": 1.0, "training": 0.0, "research": 0.0, "mining": "all"}).is_empty())
+
+
 func test_allokation_und_preise() -> void:
 	var s := _sim()
 	assert_true(AppCommands.apply(s, AppCommands.set_allocation(0.5, 0.5, 0.0)).ok)

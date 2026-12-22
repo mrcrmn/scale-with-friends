@@ -31,6 +31,12 @@ const FLAW_CHANCE := 0.3
 const FLAW_SAFETY := 0.75
 const FLAW_MIN := 0.06
 const FLAW_MAX := 0.15
+## Buchungstext und Ereignis je abgeschlossener Runde
+const CLOSED := {
+	&"seed": ["Seed round", &"seed_closed"],
+	&"series_a": ["Series A", &"series_a_closed"],
+	&"bridge": ["Bridge money", &"bridge_closed"],
+}
 
 var clock := DayClock.new(9.0, 20.0)
 var time_h := 0.0
@@ -43,6 +49,8 @@ var sites := SiteRoster.new()
 var grid := PowerGrid.new()
 var cooling := Cooling.new()
 var pool := ComputePool.new()
+## Schlüsselfertige Racks auf den Stellplätzen der Halle
+var floor_racks := TurnkeyFloor.new()
 var market := InferenceMarket.new()
 var rivals := RivalMarket.new()
 ## Zufalls- und Story-Ereignisse (Hitzewelle, Netzausfall …)
@@ -79,6 +87,11 @@ var ce_total := 0.0
 var ce_inference := 0.0
 var ce_training := 0.0
 var ce_research := 0.0
+var ce_mining := 0.0
+## Leistung, die gerade niemand abnimmt (weder Nutzer noch Training)
+var ce_idle := 0.0
+var coin: CoinMarket
+var bench := BenchSuite.new()
 
 var _events: Array[Dictionary] = []
 var _last_day := 1
@@ -95,6 +108,7 @@ var setup := {}
 
 func _init(config: Dictionary = {}) -> void:
 	rng.seed = int(config.get("seed", 1))
+	coin = CoinMarket.new(int(config.get("seed", 1)))
 	clock = DayClock.new(float(config.get("start_hour", 9.0)), 20.0)
 	ledger = Ledger.new(float(config.get("cash", 12000.0)), float(config.get("credit", 8000.0)))
 	var main := config.duplicate()
@@ -115,6 +129,8 @@ func _init(config: Dictionary = {}) -> void:
 	_base_tier = int(config.get("site_tier", 1))
 	site_tier = _base_tier
 	rivals = RivalMarket.new(config.get("rivals", []), int(config.get("seed", 1)))
+	bench = BenchSuite.new(config.get("benchmarks", []), rivals.rivals.map(func(r: Dictionary) -> StringName: return r.id),
+		int(config.get("seed", 1)))
 	events = WorldEvents.new(config.get("events", []), int(config.get("seed", 1)))
 	events.enabled = bool(config.get("events_enabled", true))
 	clients = EnterpriseBook.new(int(config.get("seed", 1)))
@@ -151,9 +167,12 @@ func _substep(dt: float) -> void:
 	_step_climate(dt)
 	_step_failures(dt)
 	_emit_all(orders.step(time_h))
+	_step_turnkey()
 	_step_money(dt)
 	_check_unlocks()
-	var offer := funding.check(stats(), time_h)
+	var offer := funding.watch_cash(ledger.available(), dt)
+	if offer.is_empty():
+		offer = funding.check(stats(), time_h)
 	if not offer.is_empty():
 		_emit(offer)
 
@@ -165,7 +184,7 @@ func _step_power(dt: float) -> void:
 	for s: Dictionary in sites.rented():
 		var g: PowerGrid = s.grid
 		for c: int in g.evaluate(_demand_by_circuit(s.id), dt):
-			_emit({"type": &"breaker_tripped", "circuit": c, "site": s.id, "site_name": s.name})
+			_emit({"type": &"breaker_tripped", "circuit": c, "site": s.id, "site_name": s.name, "outlet": c - g.sockets()})
 			any_tripped = true
 		pool.update_power(g, s.id)
 		var running: Array = []
@@ -189,6 +208,7 @@ func _step_compute(dt: float) -> void:
 	var inf := ce_total * float(pool.alloc[&"inference"])
 	var trn := ce_total * float(pool.alloc[&"training"])
 	ce_research = ce_total * float(pool.alloc[&"research"])
+	ce_mining = ce_total * float(pool.alloc[&"mining"])
 	if not training_on:
 		inf += trn
 		trn = 0.0
@@ -202,12 +222,23 @@ func _step_compute(dt: float) -> void:
 	var used_inf := _step_market(dt, inf)
 	if training_on and inf > used_inf:
 		trn += inf - used_inf   # freie Inferenz-Leistung fließt ins Training
+	ce_idle = 0.0 if training_on else maxf(inf - used_inf, 0.0)
 	ce_inference = used_inf + ent_used if market.released else 0.0
 	ce_training = trn
 	if training_on:
 		_step_training(dt)
+	_step_mining(dt)
 	# Auslastung bestimmt den Stromverbrauch des nächsten Schritts
-	pool.utilization = clampf((used_inf + trn + ce_research) / ce_total, 0.0, 1.0) if ce_total > 0.0 else 0.0
+	pool.utilization = clampf((used_inf + trn + ce_research + ce_mining) / ce_total, 0.0, 1.0) if ce_total > 0.0 else 0.0
+
+
+## Blobcoins schürfen: Der Ertrag wird sofort verkauft.
+func _step_mining(dt: float) -> void:
+	var evs := coin.step(dt)
+	if pool.working_gpus() > 0:
+		_emit_all(evs)   # Ohne Karten interessiert der Kurs niemanden
+	if ce_mining > 0.0:
+		ledger.book(coin.income_per_hour(ce_mining) * dt * ECON_SCALE, &"mining", "Blobcoin mining", time_h)
 
 
 ## Firmenkunden bedienen; gibt die verbrauchte Leistung zurück.
@@ -230,9 +261,26 @@ func _step_market(dt: float, ce: float) -> float:
 
 
 func _step_training(dt: float) -> void:
-	var evs := training.step(ce_training * staff.training_multiplier(), dt)
-	if evs.any(func(e: Dictionary) -> bool: return e.type == &"checkpoint" or e.type == &"training_done"):
-		_roll_flaw()
+	_train_with(ce_training * staff.training_multiplier(), dt)
+
+
+## Rechnet den laufenden Lauf sofort bis zu diesem Anteil durch (Startoption --train).
+func rush_training(share: float) -> void:
+	if training == null or training.is_done():
+		return
+	var left := training.budget_ce_h * clampf(share, 0.0, 1.0) - training.progress_ce_h
+	if left > 0.0:
+		_train_with(left / (1.0 - training.overhead()) * 1.0001, 1.0)
+
+
+func _train_with(ce: float, dt: float) -> void:
+	var evs := training.step(ce, dt, staff.research_skill())
+	for e: Dictionary in evs:
+		if e.type == &"checkpoint" or e.type == &"training_done":
+			_roll_flaw()
+			e.quality = float(e.quality) + release_bonus()
+			if e.type == &"training_done":
+				e.result = training_result()
 	_emit_all(evs)
 
 
@@ -250,7 +298,7 @@ func _step_climate(dt: float) -> void:
 	for s: Dictionary in sites.rented():
 		var cool: Cooling = s.cooling
 		var was_critical := cool.critical
-		var heat := (pool.it_kw(s.id) + cool.fan_heat_kw()) * maxf(0.2, 1.0 + modifier(&"heat"))
+		var heat := (pool.heat_kw(s.id) + cool.fan_heat_kw()) * maxf(0.2, 1.0 + modifier(&"heat"))
 		cool.step(dt, heat, outside)
 		if cool.critical != was_critical:
 			_emit({"type": &"overheat" if cool.critical else &"cooled_down", "temp": cool.temp, "site": s.id, "site_name": s.name})
@@ -267,7 +315,11 @@ func _step_failures(dt: float) -> void:
 		var hot := 1.0 + maxf(0.0, (s.cooling as Cooling).temp - HOT_FAILURE_FROM) / 5.0
 		failed.append_array(pool.roll_failures(dt, hot, rng, s.id))
 	for uid: int in failed:
-		_emit({"type": &"gpu_failed", "uid": uid})
+		if TurnkeyFloor.owns(uid):
+			var spot := TurnkeyFloor.spot_of(uid)
+			_emit({"type": &"tray_failed", "spot": spot, "name": floor_racks.at(spot).get("name", "")})
+		else:
+			_emit({"type": &"gpu_failed", "uid": uid})
 	if not failed.is_empty():
 		_rollback(&"gpu")
 
@@ -335,6 +387,7 @@ func _new_day() -> void:
 ## Konkurrenten vorrücken; Releases kaufen knappe GPUs auf, Überraschungs-Releases
 ## kosten Kunden. Danach gelten die neuen Vergleichswerte im Markt.
 func _step_rivals() -> void:
+	rivals.watch(market.quality if market.released else 0.0, RivalPace.mercy(funding.seed_done, funding.series_a_done))
 	var evs := rivals.step(time_h)
 	if evs.is_empty():
 		return
@@ -344,6 +397,8 @@ func _step_rivals() -> void:
 		_emit(e)
 		if e.type == &"rival_released":
 			_gpu_buyout(e)
+			bench.reroll_rival(e.rival)
+			_sync_leads(e)
 	_sync_refs()
 
 
@@ -351,6 +406,67 @@ func _sync_refs() -> void:
 	market.ref_quality = rivals.ref_quality()
 	market.ref_sub_price = rivals.ref_sub_price()
 	market.ref_api_price = rivals.ref_api_price()
+
+
+## Prüft, bei welchen Benchmarks das eigene Modell jetzt führt, und gibt den Bonus dafür weiter.
+## cause ist das Release, das die Ränge verschoben hat; ohne Ursache (Laden) gibt es keine Meldung.
+func _sync_leads(cause := {}) -> void:
+	var change := bench.update_leads(bench_board())
+	var count := bench.leads.size()
+	market.crown_demand = 1.0 + BenchSuite.crown_demand(count)
+	market.crown_premium = BenchSuite.crown_premium(count)
+	if cause.is_empty():
+		return
+	if not (change.won as Array).is_empty():
+		_emit({"type": &"bench_won", "names": change.won, "leads": count, "model": market.model_name,
+			"demand": BenchSuite.crown_demand(count), "premium": BenchSuite.crown_premium(count)})
+	if not (change.lost as Array).is_empty():
+		_emit({"type": &"bench_lost", "names": change.lost, "leads": count, "by": String(cause.get("name", "")),
+			"model": String(cause.get("model", ""))})
+
+
+## Ranglisten aller Benchmarks mit dem veröffentlichten eigenen Modell (siehe BenchSuite.board).
+func bench_board() -> Array:
+	if not market.released:
+		return bench.board(rivals.rivals)
+	return bench.board(rivals.rivals, {"name": brand.company, "model": market.model_name, "quality": market.quality,
+		"edge": bench.live_edge})
+
+
+## Stärken des Modells, das gerade trainiert: erforschte Knoten, Spezialisten und das Glück des Laufs.
+func _training_edge() -> Dictionary:
+	var nodes := {}
+	for id: StringName in tech.done:
+		var branch: StringName = tech.nodes.get(id, {}).get("branch", &"")
+		nodes[branch] = int(nodes.get(branch, 0)) + 1
+	return BenchSuite.edges(bench.focus(nodes, staff.specialists()), training.bench_luck)
+
+
+## Wie gut der beste Checkpoint geworden ist, zusammengesetzt aus Plan, Glück, Forschung und Team,
+## und wie er in den Benchmarks abschneidet. Leer ohne Checkpoint. Ein versteckter Ausreißer steckt
+## nicht darin: Die Werte sind selbst gemessen, die Wahrheit zeigt erst die Evaluation.
+func training_result() -> Dictionary:
+	if training == null or training.reached <= 0:
+		return {}
+	var known_flaw := training.flaw if training.evaluated else 0.0
+	var raw := training.best_quality()
+	var team := staff.quality_bonus()
+	var research := modifier(&"quality")
+	var q := raw - known_flaw + team + research
+	var plan := training.planned_quality()
+	return {"name": brand.model_title(training.display_name), "done": training.is_done(),
+		"quality": q, "plan": plan, "luck": raw - plan, "team": team, "research": research, "flaw": known_flaw,
+		"span": training.luck_range(), "evaluated": training.evaluated,
+		"live_quality": market.quality if market.released else 0.0,
+		"board": bench.board(rivals.rivals, {"name": brand.company, "model": brand.model_title(training.display_name),
+			"quality": q, "edge": _training_edge()})}
+
+
+## Benchmarks für Snapshot und Apps
+func bench_public() -> Dictionary:
+	var count := bench.leads.size()
+	return {"board": bench_board(), "leads": count, "demand": BenchSuite.crown_demand(count),
+		"premium": BenchSuite.crown_premium(count)}
 
 
 ## Ein Konkurrenz-Release leert knappe GPU-Bestände (Anteil gpu_buyout, bis zum nächsten Tag).
@@ -504,12 +620,67 @@ func order(item_id: StringName, qty := 1) -> Dictionary:
 	if offer.is_empty():
 		return _fail("Not for sale")
 	qty = maxi(qty, 1)
+	var turnkey := StringName(offer.get("kind", &"")) == TurnkeyFloor.KIND
+	if turnkey and floor_racks.free_spots(orders.pending(TurnkeyFloor.KIND)) < qty:
+		return _fail("No free floor spot in the hall. Trade in an old rack first")
 	var total := float(offer.price) * qty
 	if not ledger.spend(total, &"einkauf", "%d× %s" % [qty, offer.name], time_h):
 		return _fail("Not enough money")
-	var o := orders.place(offer, qty, time_h, rng, events.factor(&"delivery"))
+	# Die Schwerlast-Spedition kommt pünktlich und verwechselt nichts
+	var o := orders.place(offer, qty, time_h, null if turnkey else rng, 1.0 if turnkey else events.factor(&"delivery"))
 	_emit({"type": &"order_placed", "order": o})
 	return {"ok": true, "order": o}
+
+
+## Stellt angekommene Komplett-Racks auf freie Plätze. Steht der Van im Weg, wartet die Spedition.
+func _step_turnkey() -> void:
+	for o: Dictionary in orders.orders:
+		if o.kind != TurnkeyFloor.KIND or o.status != OrderBook.ANGEKOMMEN:
+			continue
+		var offer_name := String(o.name)
+		while int(o.get("placed", 0)) < int(o.qty):
+			var spot := floor_racks.place(o.item_id, offer_name, float(o.total) / maxi(int(o.qty), 1))
+			if spot < 0:
+				if not bool(o.get("waiting", false)):
+					o.waiting = true
+					_emit({"type": &"turnkey_blocked", "name": offer_name})
+				break
+			o.placed = int(o.get("placed", 0)) + 1
+			_emit({"type": &"turnkey_placed", "spot": spot, "name": offer_name, "item": o.item_id})
+		if int(o.get("placed", 0)) >= int(o.qty):
+			orders.mark_received(o.id)
+
+
+## Handgriffe am Komplett-Rack: auspacken, einschalten, Einschübe tauschen, in Zahlung geben.
+func turnkey_action(spot: int, what: StringName) -> Dictionary:
+	var rack := floor_racks.at(spot)
+	if rack.is_empty():
+		return _fail("Nothing on this spot")
+	var title := String(rack.name)
+	match what:
+		TurnkeyFloor.UNPACK:
+			if not floor_racks.unpack(spot):
+				return _fail("Already unpacked")
+		TurnkeyFloor.POWER:
+			var g := sites.grid_of(TurnkeyFloor.SITE)
+			if g == null or spot >= g.feeds:
+				return _fail("No busbar here")
+			if not floor_racks.power_up(spot, hardware.get(rack.item, {}), pool, g.sockets() + spot):
+				return _fail("Unpack it first" if rack.state == TurnkeyFloor.CRATE else "Already running")
+		TurnkeyFloor.SERVICE:
+			var dead := floor_racks.dead_trays(spot, pool)
+			if dead == 0:
+				return _fail("All trays are fine")
+			if not ledger.spend(floor_racks.service_cost(spot, pool), &"einkauf", "%d× tray, %s" % [dead, title], time_h):
+				return _fail("Not enough money")
+			floor_racks.service(spot, pool)
+		TurnkeyFloor.TRADE_IN:
+			ledger.book(floor_racks.trade_in_value(spot), &"einkauf", "Trade-in, %s" % title, time_h)
+			floor_racks.clear(spot, pool)
+		_:
+			return _fail("Unknown command")
+	_emit({"type": &"turnkey_changed", "spot": spot, "what": what, "name": title})
+	return {"ok": true}
 
 
 ## Casino: ein Automat dreht. Den Gewinn bucht step_slots, wenn die Walzen stehen.
@@ -556,6 +727,7 @@ func add_server(uid: int, item_id: StringName, circuit := -1, site := &"") -> Di
 	pool.add_server(uid, float(spec.get("idle_kw", 0.25)), circuit, site)
 	pool.servers[uid].slots = int(spec.get("gpu_slots", 4))
 	pool.servers[uid].wear = ComputePool.wear_of(spec)
+	pool.servers[uid].heat_share = float(spec.get("heat_share", 1.0))
 	return {"ok": true}
 
 
@@ -732,10 +904,10 @@ func sites_public() -> Array:
 		out.append({"id": id, "name": s.name, "tier": int(s.tier), "rented": bool(s.rented),
 			"available": SiteRoster.is_unlocked(s, flags), "unlock": s.unlock,
 			"rent_month": float(s.rent_month), "deposit": float(s.deposit), "racks": int(s.racks),
-			"circuits": g.circuits.size(), "circuit_kw": g.circuit_kw, "site_kw": g.site_kw,
+			"circuits": g.sockets(), "circuit_kw": g.circuit_kw, "site_kw": g.site_kw,
 			"power_kw": g.total_kw, "tripped": tripped, "main_tripped": g.main_tripped,
 			"temp": c.temp, "throttle": c.throttle_factor(), "critical": c.critical, "door_open": c.door_open,
-			"ce": float(s.ce), "gpus": int(n.gpus), "servers": int(n.servers),
+			"ce": float(s.ce), "gpus": int(n.gpus), "servers": int(n.servers), "turnkey": int(n.turnkey),
 			"neighbors": fp.stage, "acceptance": fp.acceptance(), "noise": fp.noise, "goodwill": fp.goodwill,
 			"party_cost": float(s.party_cost), "party_in_h": maxf(0.0, fp.party_ready_h - time_h)})
 	return out
@@ -760,7 +932,7 @@ func start_training(model_id: StringName) -> Dictionary:
 		return _fail("Not unlocked yet")
 	training = TrainingRun.new({"id": model_id, "name": v.name, "budget_ce_h": v.budget_ce_h,
 		"max_quality": v.target_quality, "base_quality": v.base_quality, "major": v.major, "minor": v.minor,
-		"save_mode": save_mode})
+		"save_mode": save_mode, "fortune": bench.roll_fortune(), "bench_luck": bench.roll_luck()})
 	training.running = true
 	_emit({"type": &"training_started", "model": model_id, "name": v.name})
 	return {"ok": true}
@@ -776,14 +948,20 @@ func release_model() -> Dictionary:
 	if regulation_blocks():
 		return _fail("New regulation: evaluate first")
 	var raw := training.best_quality()
-	if market.released and raw + release_bonus() <= market.quality + 0.01:
+	if training.shipped >= training.reached:
+		return _fail("This checkpoint is already live")
+	var known := training.flaw if training.evaluated else 0.0
+	if market.released and raw - known + release_bonus() <= market.quality + 0.01:
 		return _fail("The live model is already this good")
+	training.shipped = training.reached
 	var flaw := training.flaw
 	var scandal := flaw > 0.0 and not training.evaluated
 	var q := raw - flaw + release_bonus()
 	var first := not market.released
 	var new_major := not lineup.has(training.major)
 	var title := brand.model_title(training.display_name)
+	if not market.released or q >= market.quality:
+		bench.live_edge = _training_edge()
 	market.release(title, q, new_major)
 	lineup[training.major] = {"minor": training.minor, "quality": raw - flaw}
 	_emit({"type": &"model_released", "model": training.model_id, "name": title,
@@ -791,6 +969,7 @@ func release_model() -> Dictionary:
 	if scandal:
 		market.scandal()
 		_emit({"type": &"release_scandal", "name": title, "flaw": flaw})
+	_sync_leads({"name": brand.company, "model": title})
 	return {"ok": true, "quality": q, "scandal": scandal}
 
 
@@ -866,8 +1045,8 @@ func set_free_tier(on: bool) -> Dictionary:
 	return {"ok": true}
 
 
-func set_allocation(inference: float, train: float, research: float) -> Dictionary:
-	pool.set_allocation(inference, train, research)
+func set_allocation(inference: float, train: float, research: float, mining := 0.0) -> Dictionary:
+	pool.set_allocation(inference, train, research, mining)
 	return {"ok": true}
 
 
@@ -897,9 +1076,9 @@ func accept_offer() -> Dictionary:
 	var amount := funding.accept()
 	if amount <= 0.0:
 		return _fail("No offer")
-	var a := round_id == &"series_a"
-	ledger.book(amount, &"finanzierung", "Series A" if a else "Seed round", time_h)
-	_emit({"type": &"series_a_closed" if a else &"seed_closed", "amount": amount})
+	var closed: Array = CLOSED[round_id]
+	ledger.book(amount, &"finanzierung", closed[0], time_h)
+	_emit({"type": closed[1], "amount": amount})
 	_check_unlocks()
 	return {"ok": true, "amount": amount, "round": round_id}
 
@@ -949,7 +1128,13 @@ func stats() -> Dictionary:
 		"training": training.public_dict() if training != null else {},
 		"training_eta_h": training.eta_hours(ce_training * staff.training_multiplier()) if training != null else INF,
 		"ce": ce_total, "ce_nominal": pool.nominal_ce(), "ce_inference": ce_inference,
-		"ce_training": ce_training, "ce_research": ce_research, "gpus": pool.working_gpus(),
+		"ce_training": ce_training, "ce_research": ce_research, "ce_mining": ce_mining, "ce_idle": ce_idle,
+		"coin": {"price": coin.price(), "trend": coin.trend(), "history": coin.history.duplicate(),
+			"income_h": coin.income_per_hour(ce_mining) * ECON_SCALE,
+			# Was eine zusätzliche CE gerade einbrächte und was ihr Strom kostet
+			"earn_ce": (coin.income_per_hour(ce_mining + 1.0) - coin.income_per_hour(ce_mining)) * ECON_SCALE,
+			"power_ce": pool.load_kw_per_ce() * power_price() * ECON_SCALE},
+		"gpus": pool.working_gpus(),
 		"temp": cooling.temp, "outside": cooling.outside, "throttle": cooling.throttle_factor(),
 		"critical": cooling.critical, "door_open": cooling.door_open,
 		"power_kw": power, "price_kwh": power_price(), "events": events.active_public(),
@@ -997,7 +1182,8 @@ func to_dict() -> Dictionary:
 		"lineup": lineup.duplicate(true), "save_mode": save_mode, "rivals": rivals.to_dict(),
 		"sites": sites.to_dict(), "events": events.to_dict(), "gone": _gone.keys(),
 		"brand": brand.to_dict(), "setup": setup.duplicate(), "clients": clients.to_dict(),
-		"slots": slots.to_dict(),
+		"slots": slots.to_dict(), "coin": coin.to_dict(), "bench": bench.to_dict(),
+		"floor_racks": floor_racks.to_dict(),
 	}
 
 
@@ -1013,12 +1199,14 @@ func load_dict(d: Dictionary) -> void:
 	sites.load_dict(d.get("sites", {}))
 	site_tier = maxi(_base_tier, sites.max_tier())
 	pool.load_dict(d.get("pool", {}))
+	floor_racks.load_dict(d.get("floor_racks", {}))
 	market.load_dict(d.get("market", {}))
 	staff.load_dict(d.get("staff", {}))
 	orders.load_dict(d.get("orders", {}))
 	funding.load_dict(d.get("funding", {}))
 	clients.load_dict(d.get("clients", {}))
 	slots.load_dict(d.get("slots", {}))
+	coin.load_dict(d.get("coin", {}))
 	brand.load_dict(d.get("brand", {}))
 	setup = (d.get("setup", {}) as Dictionary).duplicate()
 	var t: Dictionary = d.get("training", {})
@@ -1054,6 +1242,8 @@ func load_dict(d: Dictionary) -> void:
 	if not d.has("lineup") and market.released:
 		# Spielstand aus M2: das veröffentlichte Modell war ein v0
 		lineup[0] = {"minor": 0, "quality": market.quality - staff.quality_bonus()}
+	bench.load_dict(d.get("bench", {}))
+	_sync_leads()
 
 
 ## Spielstände speichern Mengen als Liste von ids.

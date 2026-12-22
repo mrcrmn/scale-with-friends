@@ -104,3 +104,50 @@ func test_ohne_rack_erst_aufbauen() -> void:
 func test_ohne_rack_und_ohne_bausatz_zum_laptop() -> void:
 	var g := GoalGuide.plan(_step(2), {"rack_built": false, "loose": {"server": 1}})
 	assert_eq(g.target, GoalGuide.LAPTOP)
+
+
+func test_einkaufsschritt_nennt_was_fehlt() -> void:
+	var step := _step(1)
+	step.body = "Still missing: box cutter."
+	assert_string_contains(GoalGuide.plan(step, {}).hint, "box cutter")
+
+
+func test_angekommene_lieferung_geht_vor_dem_laptop() -> void:
+	var w := {"arrived": {"pickup": false, "title": "Rack kit"}}
+	var g := GoalGuide.plan(_step(5, &"deliveries"), w)
+	assert_eq(g.target, GoalGuide.PARCEL)
+	assert_string_contains(g.hint, "Rack kit")
+	w.arrived = {"pickup": true, "title": "Rack kit", "shop": "Volt & Sons"}
+	assert_eq(GoalGuide.plan(_step(5, &"deliveries"), w).target, GoalGuide.PICKUP)
+
+
+func test_beim_warten_gibt_es_keinen_marker() -> void:
+	var step := _step(5, &"deliveries")
+	step.wait = true
+	step.body = "Rack kit arrives around 14:00."
+	var g := GoalGuide.plan(step, {})
+	assert_eq(g.target, GoalGuide.NONE)
+	assert_string_contains(g.hint, "14:00")
+
+
+func test_hinweis_nennt_die_taste_bis_das_werkzeug_in_der_hand_ist() -> void:
+	var w := {"loose": {"server_crate": 1}, "has_cutter": true, "cutter_slot": 2}
+	assert_string_contains(GoalGuide.plan(_step(5), w).hint, "Press 2")
+	w.cutter_ready = true
+	assert_eq(GoalGuide.plan(_step(5), w).hint, "Hold LMB on the crate.")
+
+
+func test_fehlendes_messer_nennt_die_lieferung() -> void:
+	var w := {"loose": {"server_crate": 1}, "has_cutter": false, "cutter_eta": "11:30"}
+	assert_string_contains(GoalGuide.plan(_step(5), w).hint, "11:30")
+
+
+func test_weite_wege_empfehlen_den_van() -> void:
+	var near := GoalGuide.plan(_step(1), {})
+	var before: String = near.hint
+	GoalGuide.add_travel(near, 10.0, false)
+	assert_eq(near.hint, before)
+	GoalGuide.add_travel(near, 200.0, true)
+	assert_eq(near.hint, before, "Wer schon fährt, braucht den Hinweis nicht")
+	GoalGuide.add_travel(near, 200.0, false)
+	assert_string_contains(near.hint, "van")

@@ -45,6 +45,32 @@ func test_hoher_preis_weniger_konversion() -> void:
 	assert_lt(m.conversion(), base)
 
 
+## Dauerumsatz, wenn Abo und API das Vielfache des fairen Preises kosten und genug Rechenleistung da ist
+func _settled_mrr(factor: float, free := true) -> float:
+	var m := _market()
+	m.free_tier = free
+	m.set_prices(m.fair_sub_price() * factor, m.fair_api_price() * factor)
+	_run(m, 200.0, 5000.0)
+	return m.mrr()
+
+
+func test_fairer_preis_bringt_am_meisten() -> void:
+	for free: bool in [true, false]:
+		var fair := _settled_mrr(1.0, free)
+		for f: float in [0.17, 0.5, 0.8, 1.25, 2.0, 3.0]:
+			assert_lt(_settled_mrr(f, free), fair, "Preis mal %s, Gratis-Stufe %s" % [f, free])
+
+
+func test_billiger_bringt_trotzdem_mehr_kunden() -> void:
+	var m := _market()
+	var base := m.conversion()
+	var devs := m.potential_devs()
+	m.set_prices(m.fair_sub_price() * 0.5, m.fair_api_price() * 0.5)
+	_run(m, 30.0, 1000.0)
+	assert_gt(m.conversion(), base)
+	assert_gt(m.potential_devs(), devs)
+
+
 func test_preis_wirkt_verzoegert() -> void:
 	var m := _market()
 	m.set_prices(30.0, 2.0)

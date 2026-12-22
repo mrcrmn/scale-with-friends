@@ -58,6 +58,7 @@ func _ready() -> void:
 	for i in VOICES_2D:
 		var p := AudioStreamPlayer.new()
 		p.bus = BUS_UI
+		p.process_mode = Node.PROCESS_MODE_ALWAYS   # Knöpfe klicken auch in der Pause
 		add_child(p)
 		_pool_2d.append(p)
 	FxSettings.shared().apply_volume()   # gespeicherte Lautstärken gelten schon im Hauptmenü

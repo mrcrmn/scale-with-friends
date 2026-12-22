@@ -6,14 +6,14 @@ const FLAGS := {
 	"--host": "host", "--steam": "steam", "--no-steam": "no_steam", "--offline": "offline", "--smoke": "smoke",
 	"--autotest": "autotest", "--tools": "tools", "--dummy": "dummy", "--flop": "flop", "--kit": "kit",
 	"--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
-	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test",
+	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test", "--navi": "navi", "--pause": "pause",
 }
 ## Option mit einem Wert → Variable (deren Typ bestimmt die Umwandlung)
 const VALUES := {
 	"--join": "join_ip", "--port": "port", "--name": "player_name", "--load": "load_name", "--save": "save_name",
 	"--lobby": "steam_lobby", "--screenshot": "screenshot_path", "--shot-at": "shot_at", "--time": "start_hour",
 	"--seat": "seat", "--trunk": "trunk", "--open": "open", "--perf": "perf", "--drive": "drive", "--bail": "bail",
-	"--minigame": "minigame", "--minigame-bot": "minigame_bot", "--scroll": "scroll", "--event": "event", "--hat": "hat",
+	"--minigame": "minigame", "--minigame-bot": "minigame_bot", "--scroll": "scroll", "--train": "train", "--turnkey": "turnkey", "--event": "event", "--hat": "hat",
 	"--music": "music",
 }
 
@@ -49,6 +49,10 @@ var perf := 0.0            ## --perf s: s Sekunden Frame-Zeiten messen, Zusammen
 var trunk := ""            ## --trunk open|closed: Heckklappe des Vans beim Start (Host/offline)
 var open := ""             ## --open trunk,slide,hood|all: Klappen des Vans beim Start öffnen (Host/offline)
 var explode := 0.0         ## --explode <0–1>: Van in der Explosionsansicht zeigen
+var navi := false          ## --navi: mit --seat die Kamera ans Navi heranholen (wie Tab)
+var train := -1.0           ## --train <0–1>: Training sofort bis zu diesem Anteil (HUD und Zeugnis prüfen, Host/offline)
+var turnkey := ""           ## --turnkey full|mix|crate|unpack: gemietete Halle mit fertigen Racks (Host/offline)
+var pause := false              ## Pausenmenü sofort öffnen
 var car_cam := false       ## --carcam: im Van die Außenkamera statt Cockpit
 var minigame := &""        ## --minigame server|gpu|<id einer Karte>: Minigame sofort öffnen (zum Ausprobieren)
 var laptop := ""           ## --laptop [app]: GaragOS auf der Werkbank sofort öffnen (ohne app: "1")

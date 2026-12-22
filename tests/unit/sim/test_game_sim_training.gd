@@ -177,3 +177,11 @@ func test_anzeige_verraet_ungeprueften_ausreisser_nicht() -> void:
 		s.step(0.5)
 	snap = AppSnapshot.build(s)
 	assert_almost_eq(float(snap.training.flaw), TrainingRun.FLAW_FIX, 0.001)
+
+
+func test_derselbe_checkpoint_geht_nur_einmal_live() -> void:
+	var s := _sim()
+	_to_release(s)
+	assert_true(s.release_model().ok)
+	assert_false(s.release_model().ok, "nichts Neues seit dem letzten Release")
+	assert_eq(s.training.shipped, s.training.reached)

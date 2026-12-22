@@ -49,6 +49,8 @@ extends Resource
 ## Qualitätssprung je Release
 @export var gain_min := 2.0
 @export var gain_max := 5.0
+## Anteil des Rückstands auf das eigene Modell, den ein Release zusätzlich aufholt (RivalPace)
+@export_range(0.0, 1.0) var chase := 0.0
 ## hype/edgy: Abstand der Ankündigungen und versprochener Sprung; safety: Abstand der
 ## Verweigerungs-Meldungen
 @export var announce_every_h := 0.0
@@ -60,3 +62,5 @@ extends Resource
 ## Nur cheap: Abstand zur Spitze beim Überraschungs-Release (Bereich)
 @export var catch_up_min := -3.0
 @export var catch_up_max := 1.0
+## Stärken und Schwächen je Benchmark: id → Abweichung (0.1 = tritt mit 10 % mehr Qualität an)
+@export var bench_focus: Dictionary = {}

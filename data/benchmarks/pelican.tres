@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BenchmarkData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/benchmark_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pelican"
+display_name = "PelicanBench"
+description = "Draw a pelican riding a bicycle. The big labs consider this beneath them, and it shows."
+half_score = 85.0
+branch = &"efficiency"

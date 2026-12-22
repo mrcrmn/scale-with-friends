@@ -59,6 +59,7 @@ const STEPS := [Vector2(45, 60), Vector2(103, 118), Vector2(161, 176)]
 
 var layout: ValleyLayout
 var net: RoadNetwork
+var _air: TunnelAir               ## ein Hall für alle Tunnel
 
 
 func _init(valley: ValleyLayout) -> void:
@@ -204,9 +205,10 @@ func _pier(b: SolidBuilder, ri: int, s: float, width: float, half: float, color:
 
 ## Rundpfeiler mit Querbalken.
 func _piers(b: SolidBuilder, ri: int, posts: PackedFloat32Array, half: float) -> void:
+	var beam := half - 0.08             # nicht bündig mit der Platte, sonst flimmern die Seiten
 	for s in posts:
 		var top := net.height_on(ri, s) - DECK
-		b.loft([_section(ri, s - 0.6, -half, half, top - 0.6, top + 0.02), _section(ri, s + 0.6, -half, half, top - 0.6, top + 0.02)] as Array[PackedVector3Array], CONCRETE_DARK)
+		b.loft([_section(ri, s - 0.6, -beam, beam, top - 0.6, top + 0.02), _section(ri, s + 0.6, -beam, beam, top - 0.6, top + 0.02)] as Array[PackedVector3Array], CONCRETE_DARK)
 		for side: float in [-0.55, 0.55]:
 			var foot := _at(ri, s, half * side, _ground_under(ri, s, half) - 1.5)
 			b.rod(foot, Vector3(foot.x, top - 0.5, foot.z), 0.55, CONCRETE, 10, true)
@@ -256,10 +258,10 @@ func _dam() -> void:
 	var y: float = d.crest
 	var x0: float = d.from.x
 	var x1: float = d.to.x
-	var ring := func(x: float, lean: float, top: float, extra: float) -> PackedVector3Array:
+	var ring := func(x: float, lean: float, top: float, extra: float, back := 0.0) -> PackedVector3Array:
 		var foot := layout.base_height(x, z + half + 9.0) - 2.0
 		foot = minf(foot, layout.base_height(x, z - half - 1.0) - 2.0)
-		return PackedVector3Array([Vector3(x, foot, z - half), Vector3(x, top, z - half),
+		return PackedVector3Array([Vector3(x, foot, z - half + back), Vector3(x, top, z - half + back),
 			Vector3(x, top, z + half + extra), Vector3(x, foot, z + half + extra + (top - foot) * lean)])
 	var rings: Array[PackedVector3Array] = []
 	for x in _stations(x0, x1, 4.0):
@@ -268,7 +270,7 @@ func _dam() -> void:
 	# Strebepfeiler im Tal
 	var x := x0 + 16.0
 	while x <= x1 - 15.0:
-		b.loft([ring.call(x - 0.9, 0.5, y - 1.2, 0.5), ring.call(x + 0.9, 0.5, y - 1.2, 0.5)] as Array[PackedVector3Array], CONCRETE_DARK, false)
+		b.loft([ring.call(x - 0.9, 0.5, y - 1.2, 0.5, 0.5), ring.call(x + 0.9, 0.5, y - 1.2, 0.5, 0.5)] as Array[PackedVector3Array], CONCRETE_DARK, false)
 		x += 16.0
 	# Brüstungen mit Pfosten
 	for side: float in [-1.0, 1.0]:
@@ -366,6 +368,13 @@ func _tunnel(ri: int, sp: Dictionary) -> void:
 		l.distance_fade_length = 20.0
 		node.add_child(l)
 	add_child(node)
+	var axis := PackedVector3Array()
+	for at in stops:
+		axis.append(_at(ri, at, 0.0, net.height_on(ri, at)))
+	if _air == null:
+		_air = TunnelAir.new()
+		add_child(_air)
+	_air.tubes.append(TunnelTube.new(axis, inner, TUNNEL_TOP))
 	for p: Dictionary in layout.portals():
 		_portal(p, inner)
 
@@ -410,7 +419,9 @@ func _portal(p: Dictionary, inner: float) -> void:
 		for deep: float in [-0.18, 0.3]:
 			var ga := a + Vector2(a.x, a.y - 1.6).normalized() * 0.6
 			var gc := c + Vector2(c.x, c.y - 1.6).normalized() * 0.6
-			trim.append(PackedVector3Array([at.call(a.x, y + a.y, deep), at.call(c.x, y + c.y, deep), at.call(gc.x, y + gc.y, deep), at.call(ga.x, y + ga.y, deep)]))
+			var ia := a - Vector2(a.x, a.y - 1.6).normalized() * 0.03          # ragt etwas in die Öffnung, sonst flimmert die Leibung
+			var ic := c - Vector2(c.x, c.y - 1.6).normalized() * 0.03
+			trim.append(PackedVector3Array([at.call(ia.x, y + ia.y, deep), at.call(ic.x, y + ic.y, deep), at.call(gc.x, y + gc.y, deep), at.call(ga.x, y + ga.y, deep)]))
 		b.loft(rings, STONE)
 		b.loft(trim, COPING, false)
 	var basis := Basis(right, Vector3.UP, right.cross(Vector3.UP))
@@ -462,6 +473,11 @@ func _wall_run(b: SolidBuilder, w: Dictionary, run: Array[Vector3], out: float) 
 		wall.append(PackedVector3Array([Vector3(p.x, p.y - 1.5, face), Vector3(p.x, top, face), Vector3(p.x, top, back), Vector3(p.x, p.y - 1.5, back)]))
 		cap.append(PackedVector3Array([Vector3(p.x, top - 0.16, face + out * 0.18), Vector3(p.x, top + 0.14, face + out * 0.18),
 			Vector3(p.x, top + 0.14, face - out * 0.45), Vector3(p.x, top - 0.16, face - out * 0.45)]))
+	# An den Enden steht die Abdeckung etwas über, sonst läge sie mit der Stirnseite in einer Ebene
+	var along := signf(run[run.size() - 1].x - run[0].x) * 0.05
+	for k in 4:
+		cap[0][k].x -= along
+		cap[cap.size() - 1][k].x += along
 	b.loft(wall, STONE)
 	b.loft(cap, COPING)
 	for i in run.size():
@@ -506,10 +522,13 @@ func _flight(b: SolidBuilder, z0: float, z1: float) -> void:
 	var count := roundi((y1 - y0) / 0.175)
 	var half := STEPS_WIDTH * 0.5
 	var foot := y0 - 1.0
+	# Jede Stufe ist ein eigener Block bis kurz unter die nächste; die Flanken stecken in den Wangen.
+	# Ineinander verschachtelte Blöcke hätten deckungsgleiche Seiten, und die flimmern.
 	for i in count:
 		var a := lerpf(z0, z1, float(i) / count)
+		var c := minf(lerpf(z0, z1, float(i + 1) / count) + 0.03, z1)
 		var top := lerpf(y0, y1, float(i + 1) / count)
-		b.box(Vector3(STEPS_X, (foot + top) * 0.5, (a + z1) * 0.5), Vector3(STEPS_WIDTH, top - foot, z1 - a), COPING if i % 2 == 0 else PATH, Basis.IDENTITY, false)
+		b.box(Vector3(STEPS_X, (foot + top) * 0.5, (a + c) * 0.5), Vector3(STEPS_WIDTH + 0.1, top - foot, c - a), COPING if i % 2 == 0 else PATH, Basis.IDENTITY, false)
 	var length := Vector2(z1 - z0, y1 - y0).length()
 	var tilt := Basis(Vector3.RIGHT, -atan2(y1 - y0, z1 - z0))
 	b.bumper(Vector3(STEPS_X, (y0 + y1) * 0.5, (z0 + z1) * 0.5) - tilt.y * 0.2, Vector3(STEPS_WIDTH, 0.4, length + 0.3), tilt)

@@ -17,12 +17,14 @@ var world: Node          ## null im Hauptmenü
 var _root: Control
 var _sliders := {}       ## Schlüssel → HSlider
 var _had_mouse := false
+var _had_input := true   ## vorher frei? Aus dem Pausenmenü heraus bleibt der Blob gesperrt
 
 
 func _init(game_world: Node = null) -> void:
 	world = game_world
 	layer = 60 if world == null else 8   # im Menü über allem, im Spiel über HUD und Listen
 	name = "FxPanel"
+	process_mode = Node.PROCESS_MODE_ALWAYS   # auch über dem Pausenmenü
 
 
 func _ready() -> void:
@@ -41,6 +43,7 @@ func open() -> void:
 	_had_mouse = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	var b := _blob()
 	if b:
+		_had_input = b.input_enabled
 		b.input_enabled = false
 		b.capture_mouse(false)
 	Sfx.play("ui_open", null, -6.0)
@@ -56,7 +59,7 @@ func close() -> void:
 	_sliders.clear()
 	var b := _blob()
 	if b:
-		b.input_enabled = true
+		b.input_enabled = _had_input
 		if _had_mouse:
 			b.capture_mouse(true)
 	if world == null:

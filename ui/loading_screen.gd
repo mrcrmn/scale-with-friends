@@ -112,7 +112,7 @@ func _show_tip() -> void:
 	_tip_text.text = tr(t[2])
 	_tip_count.text = "%d / %d" % [_tip + 1, TIPS.size()]
 	if _tip_icon:
-		_tip_icon.texture = UiKit.icon_tex(t[1])
+		_tip_icon.texture = UiKit.icon_tex(t[1], int(_tip_icon.custom_minimum_size.x))
 
 
 func _process(delta: float) -> void:

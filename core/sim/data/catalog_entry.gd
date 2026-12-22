@@ -27,4 +27,6 @@ func price() -> int:
 
 
 func delivery_kind() -> StringName:
+	if item and item.kind() == TurnkeyFloor.KIND:
+		return TurnkeyFloor.KIND   # bringt die Spedition direkt auf den Stellplatz
 	return &"abholung" if delivery == Delivery.ABHOLUNG else &"paket"

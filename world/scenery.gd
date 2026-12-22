@@ -15,6 +15,7 @@ const PLINTH: Array[StringName] = [&"wall", &"wall_window", &"wall_double", &"wa
 
 var plan: TownPlan
 var stories: StoryPlan          ## Bewohner, Fassaden und Fenster (world/life)
+var lamps: PorchLights          ## Lichter der Türlampen; null = keine (headless)
 var _batches := {}              ## "zone|teil" → {"piece", "xf": Array, "color": Array, "custom": Array}
 var _rng := RandomNumberGenerator.new()
 
@@ -405,6 +406,15 @@ func _collide(xf: Transform3D, size: Vector3) -> void:
 	add_child(body)
 
 
+## Lichter zu den Lampengläsern der Bauteile, geschaltet wie das Glas selbst.
+func _light_up(piece: StringName, batch: Dictionary) -> void:
+	for bulb in PorchLights.bulbs(piece):
+		for i in batch.xf.size():
+			var xf: Transform3D = batch.xf[i]
+			var times := stories.windows.cell(roundi((batch.custom[i] as Color).r), 7)
+			lamps.add(xf * bulb, xf.basis.z, bulb.z, times.x, times.y)
+
+
 func _commit() -> void:
 	for key: String in _batches:
 		var batch: Dictionary = _batches[key]
@@ -412,6 +422,8 @@ func _commit() -> void:
 		if mesh == null:
 			push_warning("Bauteil fehlt im Bausatz: %s" % batch.piece)
 			continue
+		if lamps:
+			_light_up(batch.piece, batch)
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true

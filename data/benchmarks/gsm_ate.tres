@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BenchmarkData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/benchmark_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gsm_ate"
+display_name = "GSM-Ate"
+description = "Grade school math about apples. Tim has five apples, the model has nine theories about where they went."
+half_score = 55.0
+branch = &"architecture"

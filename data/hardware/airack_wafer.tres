@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="HardwareData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/hardware_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"airack_wafer"
+display_name = "Cerebrum Big Pizza"
+description = "One chip the size of a family pizza. Nobody cut it into slices because nobody dared to."
+category = 2
+color = Color(0.93, 0.42, 0.28, 1)
+weight_kg = 760.0
+size = Vector3(0.9, 2.1, 1.1)
+icon = "turnkey-rack"
+hardware_kind = &"turnkey"
+gpu_slots = 12
+price = 560000
+base_failure_rate = 0.003
+compute_ce = 960.0
+idle_kw = 2.0
+max_kw = 10.0
+heat_share = 0.2

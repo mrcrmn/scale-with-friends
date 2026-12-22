@@ -1,10 +1,10 @@
 extends RefCounted
 ## Shop: Produktkarten nach Kategorie, Warenkorb mit Paket/Abholung, Gesamtpreis, Bestellen.
 
-const FILTERS := [[&"all", "All"], [&"setup", "Setup"], [&"gpu", "GPUs"], [&"server", "Servers"], [&"cooling", "Cooling"], [&"extra", "Extras"]]
+const FILTERS := [[&"all", "All"], [&"setup", "Setup"], [&"gpu", "GPUs"], [&"server", "Servers"], [&"turnkey", "Racks"], [&"cooling", "Cooling"], [&"extra", "Extras"]]
 
 ## Reihenfolge der Gruppen in „Alle“ (Einrichtung zuerst)
-const GROUP_ORDER := [&"setup", &"server", &"gpu", &"cooling", &"extra", &""]
+const GROUP_ORDER := [&"setup", &"server", &"gpu", &"turnkey", &"cooling", &"extra", &""]
 
 
 static func _group(kind: StringName) -> StringName:
@@ -14,7 +14,7 @@ static func _group(kind: StringName) -> StringName:
 		return &"setup"
 	if kind == &"boost":
 		return &"extra"
-	return kind if kind in [&"server", &"gpu"] else &""
+	return kind if kind in [&"server", &"gpu", &"turnkey"] else &""
 
 
 static func data(os: Control, snap: Dictionary) -> Dictionary:
@@ -24,7 +24,7 @@ static func data(os: Control, snap: Dictionary) -> Dictionary:
 	var filter: StringName = os.get_state("shop_filter", &"all")
 	var offers := AppViews.shop(snap)
 	var items: Array = []
-	var counts := {&"all": 0, &"setup": 0, &"gpu": 0, &"server": 0, &"cooling": 0, &"extra": 0}
+	var counts := {&"all": 0, &"setup": 0, &"gpu": 0, &"server": 0, &"turnkey": 0, &"cooling": 0, &"extra": 0}
 	for it: Dictionary in offers:
 		var kind: StringName = kinds.get(it.id, &"")
 		var group := _group(kind)
@@ -66,7 +66,7 @@ static func _cart_lines(snap: Dictionary, offers: Array, cart: Dictionary) -> Ar
 		var it: Dictionary = by_id[id]
 		var q := AppViews.quote(snap, id, int(cart[id]))
 		lines.append({"id": id, "name": it.name, "qty": int(cart[id]), "total": float(q.total), "total_text": q.total_text,
-			"pickup": it.pickup, "icon": it.icon, "max_qty": it.max_qty, "shop": it.shop})
+			"pickup": it.pickup, "turnkey": it.turnkey, "icon": it.icon, "max_qty": it.max_qty, "shop": it.shop})
 	return lines
 
 
@@ -74,7 +74,7 @@ static func build(os: Control, d: Dictionary) -> Control:
 	var cards: Array = d.items.map(func(it: Dictionary) -> Control: return _card(os, it))
 	return UiKit.hbox(18, [
 		OsUi.column(0, 14, [
-			OsUi.chips(FILTERS, d.counts, d.filter, func(id: StringName) -> void: os.set_state("shop_filter", id)),
+			OsUi.chips(FILTERS, d.counts, d.filter, func(id: StringName) -> void: os.set_state("shop_filter", id), os),
 			OsUi.grid(3, 14, cards),
 			OsUi.empty("app-shop", Fmt.t("Sold out. Check back tomorrow.")) if cards.is_empty() else null]),
 		OsUi.column(330, 14, [_cart(os, d)])])
@@ -93,10 +93,11 @@ static func _card(os: Control, it: Dictionary) -> Control:
 	var in_cart: int = (os.get_state("cart", {}) as Dictionary).get(it.id, 0)
 	var b := UiKit.button(Fmt.t("+ Add"), &"primary", "", 36, func() -> void: _change(os, it.id, 1, int(it.max_qty)))
 	b.disabled = int(it.max_qty) <= in_cart
-	b.tooltip_text = Fmt.t("Not enough money") if not it.affordable else ""
+	b.tooltip_text = Fmt.t("Not enough money") if not it.affordable else (Fmt.t("No free floor spot in the hall") if it.turnkey and int(it.max_qty) == 0 else "")
 	var tags: Array = Array(it.specs).map(func(sp: String) -> Control: return UiKit.tag(sp))
 	if it.grade != "":   # Rechenzentrumsware fällt durch das blaue Etikett auf
 		tags.push_front(UiKit.tag(it.grade, &"info" if it.enterprise else &"cream"))
+	os.mark(StringName("item:%s" % it.id), b)
 	return OsUi.sheet([
 		UiKit.spread([UiKit.icon_tile(it.icon, OsUi.kind_bg(it.kind), 48, 14)],
 			[UiKit.tag(it.stock_text, UiKit.level_tone(it.stock_level))], 10),
@@ -129,8 +130,8 @@ static func _cart(os: Control, d: Dictionary) -> Control:
 	OsUi.add(s, UiKit.rule())
 	OsUi.add(s, UiKit.spread([UiKit.label(Fmt.t("Total"), 17, UiKit.INK, &"bold")], [UiKit.mono(d.total_text, 22)]))
 	OsUi.add(s, UiKit.spread([UiKit.para(Fmt.t("Balance afterwards"), 14)], [UiKit.tag(d.after_text, UiKit.level_tone(d.after_level))]))
-	OsUi.add(s, UiKit.gate(UiKit.button(Fmt.t("Place order"), &"ok", "check", 44, func() -> void: _order(os, d.lines)),
-		d.can_order, Fmt.t("Not enough money, even with credit")))
+	OsUi.add(s, os.mark(&"order", UiKit.gate(UiKit.button(Fmt.t("Place order"), &"ok", "check", 44, func() -> void: _order(os, d.lines)),
+		d.can_order, Fmt.t("Not enough money, even with credit"))))
 	return s
 
 
@@ -140,7 +141,7 @@ static func _cart_line(os: Control, l: Dictionary) -> Control:
 		b.custom_minimum_size.x = 30
 		return b
 	var delivery := UiKit.tag(Fmt.t("Pickup at %s") % l.shop, &"warn", "car") if l.pickup \
-		else UiKit.tag(Fmt.t("Parcel"), &"info", "package")
+		else UiKit.tag(Fmt.t("Heavy freight") if l.turnkey else Fmt.t("Parcel"), &"info", "package")
 	return UiKit.put(UiKit.card(UiKit.CREAM, 14, 2, 10), UiKit.vbox(6, [
 		UiKit.hbox(8, [UiKit.icon(l.icon, 22), UiKit.line(l.name), UiKit.mono(l.total_text, 15)]),
 		UiKit.spread([delivery], [step.call("−", -1), UiKit.mono(str(l.qty), 15),

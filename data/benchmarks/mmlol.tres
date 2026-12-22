@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BenchmarkData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/benchmark_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mmlol"
+display_name = "MMLOL"
+description = "Massive Multitask Language Overconfidence, Lightly. 14,000 multiple choice questions, most of which were in the training data. Pure coincidence."
+half_score = 45.0
+branch = &"data"

@@ -216,7 +216,7 @@ func _draw() -> void:
 			var r := 11.0 if kind == Places.PIN else 12.0
 			draw_circle(at, r + 2.0, UiKit.INK)
 			draw_circle(at, r, m.color)
-			var icon := UiKit.icon_tex(m.icon) if String(m.icon) != "" else null
+			var icon := UiKit.icon_tex(m.icon, 16) if String(m.icon) != "" else null
 			if icon:
 				draw_texture_rect(icon, Rect2(at - Vector2(8, 8), Vector2(16, 16)), false)
 			if kind == Places.PIN and zoom >= 5.0:   # weiter draußen liegen die Namen übereinander

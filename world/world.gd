@@ -22,6 +22,7 @@ var local_blob: Blob
 var sync: WorldSync
 var hud: Hud
 var phone: PhoneOverlay
+var bench_card: BenchCard    ## Zeugnis eines fertig trainierten Modells
 var devices: GarageDevices
 var goals: GoalTracker
 var saver: WorldSaver
@@ -37,6 +38,10 @@ var terrain: Terrain3D
 var ground: GroundPlan             ## Straßen, Auffahrten und Wege: Belag und Zustand
 var _clip_target := Node3D.new()   ## folgt der aktiven Kamera; Terrain3D braucht es auch ohne Kamera
 var _next_uid := 1
+## Pausenmenü: Sitzung verlassen (quit = Spiel ganz beenden)
+signal leave_requested(quit: bool)
+
+var lamps: PorchLights   ## Außenlampen, headless null
 var _pickups := 0
 var _setup_t := 0.0                ## bis zur nächsten Meldung an die Simulation (report_setup)
 
@@ -78,6 +83,7 @@ func _ready() -> void:
 	garage = Garage.new()
 	add_child(garage)
 	hall = Hall.new()
+	hall.turnkey.world = self
 	add_child(hall)
 	boards = BoardSync.new(self)
 	add_child(boards)
@@ -111,7 +117,12 @@ func _ready() -> void:
 	add_child(Signals.new(valley, town, day_night.clock))
 	add_child(RoadStructures.new(valley))
 	add_child(GroundDetail.new(ground, look, probe))
-	add_child(Scenery.new(town))
+	var scenery := Scenery.new(town)
+	if not Args.is_headless():
+		lamps = PorchLights.new()
+		add_child(lamps)
+		scenery.lamps = lamps
+	add_child(scenery)
 	add_child(Landmarks.new(valley, town, day_night.clock))
 	var nature := NaturePlan.new(valley, town)
 	add_child(Nature.new(nature, ground))
@@ -121,6 +132,10 @@ func _ready() -> void:
 	shop = Shop.new()
 	shop.position = TownPlan.SHOP
 	add_child(shop)
+	if lamps:
+		lamps.add_building(garage, PorchLights.GARAGE, ["Outside", "House"])
+		lamps.add_building(hall, PorchLights.HALL, ["Shell"])
+		lamps.add_building(shop, PorchLights.SHOP, ["Shell", "Sign"])
 	_build_casino()
 	var spots := DecorSpots.new(town, nature, street_plan)
 	spots.paving = look.paved
@@ -132,6 +147,7 @@ func _ready() -> void:
 	van.dip_provider = ground.dip
 	add_child(van)
 	van.global_transform = VAN_START
+	van.nav.start(self)
 	van.seats.changed.connect(_on_van_seats)
 	van.refresh_authority()
 	options = StartOptions.new(self)
@@ -187,6 +203,16 @@ func open_friends(preview := false) -> bool:
 	if not (Net.via_steam and lobby.lobby_id != 0) and not (preview and not lobby.available):
 		return false
 	var o := FriendsOverlay.new(local_blob, lobby)
+	add_child(o)
+	o.open()
+	return true
+
+
+## Esc: Pausenmenü öffnen.
+func open_pause() -> bool:
+	if local_blob == null or get_node_or_null("PauseMenu") != null:
+		return false
+	var o := PauseMenu.new(local_blob, self)
 	add_child(o)
 	o.open()
 	return true
@@ -261,8 +287,15 @@ func _spawn_local_blob(xf: Transform3D) -> void:
 		garage.laptop.closed.connect(func() -> void: hud.visible = true)
 	phone = PhoneOverlay.new(local_blob, self)
 	add_child(phone)
+	bench_card = BenchCard.new()
+	bench_card.blocked = func() -> bool:
+		return not hud.visible or phone.is_open or (hud.minigame != null and is_instance_valid(hud.minigame)) \
+			or (is_instance_valid(local_blob) and local_blob.nav_zoom.open)
+	add_child(bench_card)
 	# Zielführung: nächster Schritt als Karte, Wegmarker und Meldung beim Abschließen
 	goals = GoalTracker.new(self)
+	if garage and garage.laptop:
+		garage.laptop.os.world_goal = func() -> Dictionary: return goals.goal
 	add_child(goals)
 	goals.step_done.connect(func(title: String) -> void:
 		hud.toast(tr("Done: %s") % title, UiKit.MINT)
@@ -568,7 +601,7 @@ func _on_sim_event(e: Dictionary) -> void:
 			Sfx.play("breaker", b.breaker.global_position, 2.0, 1.0)
 			b.flicker()
 			var c := int(e.circuit)
-			var what := tr("Main breaker") if c < 0 else tr("Circuit %d") % (c + 1)
+			var what := tr("Main breaker") if c < 0 else EventNews.breaker_name(e)
 			if bool(e.get("blackout", false)):
 				hud.toast(tr("Grid outage! The main breaker is out. Reset it at the breaker box."), Palette.LED_RED)
 			elif b == hall:
@@ -580,8 +613,11 @@ func _on_sim_event(e: Dictionary) -> void:
 				hud.toast(tr("The hall is overheating. Open the hall door or add cooling."), Palette.LED_RED)
 			else:
 				hud.toast(tr("The rack is overheating. Open the door or add cooling."), Palette.LED_RED)
+		&"training_done":
+			if bench_card:
+				bench_card.add(e.get("result", {}))
 		&"order_arrived":
-			if Net.is_host():
+			if Net.is_host() and e.order.get("kind", &"") != TurnkeyFloor.KIND:   # fertige Racks stellt die Halle selbst auf
 				_deliver(e.order)
 
 

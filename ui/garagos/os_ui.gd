@@ -7,6 +7,7 @@ const HARDWARE := {
 	&"gpu": ["gpu", UiKit.LILAC_BG], &"server": ["server", UiKit.SKY_BG],
 	&"fan": ["fan", UiKit.MINT_BG], &"ac": ["air-conditioner", UiKit.MINT_BG],
 	&"boost": ["laughing-gas", UiKit.BUTTER_BG],
+	&"turnkey": ["turnkey-rack", UiKit.SKY_BG],
 }
 const OTHER_HARDWARE := ["package", UiKit.BUTTER_BG]
 
@@ -50,11 +51,14 @@ static func column(width := 0, sep := 16, children: Array = []) -> VBoxContainer
 
 
 ## Filter-Chips: filters = [[id, Text], …], counts = id → Anzahl
-static func chips(filters: Array, counts: Dictionary, current: StringName, on_pick: Callable) -> HBoxContainer:
+static func chips(filters: Array, counts: Dictionary, current: StringName, on_pick: Callable, os: Control = null) -> HBoxContainer:
 	var h := UiKit.hbox(8)
 	for f: Array in filters:
-		h.add_child(UiKit.button("%s  %d" % [Fmt.t(f[1]), int(counts.get(f[0], 0))],
-			&"night" if f[0] == current else &"secondary", "", 34, on_pick.bind(f[0])))
+		var b := UiKit.button("%s  %d" % [Fmt.t(f[1]), int(counts.get(f[0], 0))],
+			&"night" if f[0] == current else &"secondary", "", 34, on_pick.bind(f[0]))
+		h.add_child(b)
+		if os:
+			os.mark(StringName("filter:%s" % f[0]), b)
 	return h
 
 

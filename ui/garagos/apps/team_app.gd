@@ -43,6 +43,8 @@ static func _candidate(os: Control, c: Dictionary, i: int) -> Control:
 		return sq)
 	var hire := UiKit.button(Fmt.t("Hire"), &"ok", "check", 40,
 		func() -> void: os.run(AppCommands.hire(c.id), Fmt.t("%s joined the team!") % c.name))
+	if i == 0:
+		os.mark(&"hire", hire)
 	var later := UiKit.button(Fmt.t("Later"), &"secondary", "", 40,
 		func() -> void: os.set_state("team_later", os.get_state("team_later", []) + [c.id]))
 	return OsUi.sheet([

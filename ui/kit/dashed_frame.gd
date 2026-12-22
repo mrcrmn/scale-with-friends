@@ -5,9 +5,12 @@ const RADIUS := 14.0
 const DASH := 7.0
 const GAP := 5.0
 
+## Innenabstand des Kastens: Der Container legt den Rahmen in den Innenbereich, gezeichnet wird außen herum
+var pad := 0.0
+
 
 func _draw() -> void:
-	var r := Rect2(Vector2(1, 1), size - Vector2(2, 2))
+	var r := Rect2(Vector2(1, 1), size - Vector2(2, 2)).grow(pad)
 	var pts := PackedVector2Array()
 	# Abgerundetes Rechteck als Punktfolge
 	for corner in 4:

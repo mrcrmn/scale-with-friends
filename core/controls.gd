@@ -20,6 +20,7 @@ const KEYS := {
 	"slot_4": [KEY_4], "slot_5": [KEY_5], "slot_6": [KEY_6],
 	"rotate_left": [KEY_Q],
 	"rotate_right": [KEY_R],
+	"van_rescue": [KEY_R],
 }
 
 const MOUSE := {

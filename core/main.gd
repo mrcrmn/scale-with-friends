@@ -59,6 +59,7 @@ func _on_session_started() -> void:
 		return
 	world = WorldScript.new()
 	world.name = "World"
+	world.leave_requested.connect(_on_leave)
 	add_child(world)
 	if Net.via_steam:
 		_invite_hint.call_deferred()
@@ -76,6 +77,14 @@ func _invite_hint() -> void:
 func _on_steam_join(lobby_id: int) -> void:
 	if Net.via_steam and Net.steam.lobby_id == lobby_id:
 		return
+	_end_session()
+	_show_menu()
+	menu.join_lobby(lobby_id)
+
+
+## Laufende Sitzung sauber beenden: als Host vorher speichern. Das Menü entsteht danach neu, damit
+## „Continue“ den frischen Spielstand zeigt.
+func _end_session() -> void:
 	if world:
 		var saver := world.get_node_or_null("Saver")
 		if saver and Net.is_host():
@@ -84,8 +93,20 @@ func _on_steam_join(lobby_id: int) -> void:
 		world = null
 	if Net.active:
 		Net.leave()
-	_show_menu()
-	menu.join_lobby(lobby_id)
+	Game.stop()
+	if _menu_layer:
+		_menu_layer.queue_free()
+		_menu_layer = null
+		menu = null
+
+
+## Aus dem Pausenmenü: zurück ins Hauptmenü oder ganz beenden.
+func _on_leave(quit: bool) -> void:
+	_end_session()
+	if quit:
+		get_tree().quit()
+	else:
+		_show_menu()
 
 
 func _on_session_failed(reason: String) -> void:

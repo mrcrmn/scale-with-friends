@@ -135,12 +135,14 @@ var cargo := CargoLoad.new()            # was hinten drin liegt
 var feel := VanFeel.new()               # was man im Van spürt (Kamera, Figur, Klappern)
 var _marks := SkidMarks.new()
 var _figure := DashFigure.new()
+var nav := DashNav.new()                # Bildschirm mit Karte und Weg, die Welt startet ihn
 var _seen_at := Vector3.INF             # Lage im letzten Schritt (Mitspieler)
 var _seen_vel := Vector3.ZERO
 var _rattle_wait := 0.0
 var _static_load := 3300.0
 var _ray := PhysicsRayQueryParameters3D.new()
 var _grounded_count := 0
+var trouble := VanRescue.new()       ## hängt er fest?
 var _tick := 0
 var _pressure := 0.0                    # Bremsdruck 0..1
 var _rear := 0.0                        # Anteil der Kraft, der gerade nach hinten geht
@@ -201,16 +203,20 @@ func _ready() -> void:
 	add_child(_engine)
 	_engine.mix.shifted.connect(func(up: bool, strength: float) -> void: shifted.emit(up, strength))
 	add_child(_marks)
-	_figure.transform = model.rest(&"Dashboard").affine_inverse() * Transform3D(Basis(), DashFigure.SPOT)
-	if model.part(&"Dashboard"):
-		model.part(&"Dashboard").add_child(_figure)
-	else:
-		add_child(_figure)
+	_mount(_figure, Transform3D(Basis(), DashFigure.SPOT))
+	_mount(nav, Transform3D(Basis.from_euler(DashNav.TILT), DashNav.SPOT))
 	_figure.listen(feel)
 	feel.bumped.connect(_rattle)
 	feel.landed.connect(func(strength: float) -> void: _rattle(strength + 0.3))
 	seats.changed.connect(refresh_authority)
 	seats.changed.connect(_swing_doors)
+
+
+## Etwas am Armaturenbrett befestigen, xf in Van-Koordinaten.
+func _mount(thing: Node3D, xf: Transform3D) -> void:
+	var dash := model.part(&"Dashboard")
+	thing.transform = model.rest(&"Dashboard").affine_inverse() * xf if dash else xf
+	(dash if dash else self).add_child(thing)
 
 
 static func ensure_input_actions() -> void:
@@ -261,6 +267,7 @@ func _physics_process(dt: float) -> void:
 	_weigh_cargo(dt)
 	if not simulating:
 		_follow_net(dt)
+		trouble.step(dt, _net_vel.length(), global_basis.y.y, _grounded_count, 0.0, 0.0)
 		_update_feel(dt)
 		_update_sound(dt)
 		return
@@ -274,6 +281,7 @@ func _physics_process(dt: float) -> void:
 	_push(up, com, _roll_tires(dt))
 	_assist(dt, up)
 	_slam_hood(dt)
+	trouble.step(dt, linear_velocity.length(), up.y, _grounded_count, throttle, brake)
 	_update_visuals(dt)
 	_update_feel(dt)
 	_update_sound(dt)
@@ -466,8 +474,6 @@ func _read_input(dt: float) -> void:
 		b = Input.get_action_strength("car_brake")
 		s = Input.get_action_strength("car_right") - Input.get_action_strength("car_left")
 		hb = Input.get_action_strength("car_handbrake")
-		if Input.is_action_just_pressed("car_reset"):
-			reset_upright()
 		if Input.is_action_just_pressed("car_horn"):
 			honk()
 	steering.step(dt, s, speed)
@@ -609,6 +615,7 @@ func _update_feel(dt: float) -> void:
 		var w := wheels[i]
 		_marks.update(i, w.contact, w.normal, w.slide if w.grounded else 0.0, w.grip > FIRM)
 	_figure.update(dt, feel)
+	nav.update(dt, global_transform, vel.dot(-global_basis.z))
 
 
 ## Ladung klappert bei Stößen.
@@ -672,7 +679,22 @@ func reset_upright() -> void:
 	_anchor = Vector3.INF
 	for w in wheels:
 		w.omega = 0.0
+	trouble.reset()
 	reset_physics_interpolation()
+
+
+## Nächster freier Platz auf einer Straße; Ladung und Van selbst zählen nicht als Hindernis.
+func rescue_spot(net: RoadNetwork, cargo: Array[RID]) -> Transform3D:
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(2.2, 1.6, 5.2)
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.collision_mask = 1 | 2 | 4 | 8
+	q.exclude = cargo + [get_rid()] as Array[RID]
+	var space := get_world_3d().direct_space_state
+	return VanRescue.spot(net, global_transform, func(xf: Transform3D) -> bool:
+		q.transform = xf * Transform3D(Basis(), Vector3(0, 1.25, 0))
+		return space.intersect_shape(q, 1).is_empty())
 
 
 func surface_name() -> String:
@@ -980,6 +1002,9 @@ func place(xf: Transform3D) -> void:
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	_anchor = Vector3.INF
+	for w in wheels:
+		w.omega = 0.0
+	trouble.reset()
 	reset_physics_interpolation()
 
 

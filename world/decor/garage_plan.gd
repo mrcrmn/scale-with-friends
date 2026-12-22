@@ -46,8 +46,8 @@ const PIECES: Array[Dictionary] = [
 	{"model": &"carton_closed", "at": Vector3(-0.42, 0, -3.72), "yaw": 0.05, "box": Vector3(0.50, 0.72, 0.38), "until": &"series_a"},
 	{"model": &"carton_open", "at": Vector3(-0.36, 0.362, -3.60), "yaw": -0.06, "until": &"series_a"},
 	{"model": &"poster_cloud", "at": Vector3(-0.52, 1.64, -3.997), "roll": -0.025, "flat": true, "until": &"series_a"},
-	{"model": &"cat_box", "at": Vector3(0.62, 0, -3.66), "yaw": -0.10, "box": Vector3(0.60, 0.24, 0.46)},
-	{"model": &"cat", "at": Vector3(0.62, 0.092, -3.66), "yaw": -0.05, "live": true, "flat": true},
+	{"model": &"cat_box", "at": Vector3(0.62, 0.006, -3.66), "yaw": -0.10, "box": Vector3(0.60, 0.24, 0.46)},
+	{"model": &"cat", "at": Vector3(0.62, 0.098, -3.66), "yaw": -0.05, "live": true, "flat": true},
 	{"model": &"ceiling_sports", "at": Vector3(0.05, 2.78, -0.8), "flat": true},
 	# Nach dem ersten Training: Spuren langer Nächte
 	{"model": &"pizza_tower", "at": Vector3(-2.46, 0, 3.64), "yaw": 0.15, "box": Vector3(0.42, 0.38, 0.42), "from": TRAINED},

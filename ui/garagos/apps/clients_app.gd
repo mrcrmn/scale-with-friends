@@ -42,6 +42,8 @@ static func _lead(os: Control, l: Dictionary) -> Control:
 		why.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var accept := UiKit.button(Fmt.t("Sign contract"), &"ok", "check", 38,
 		func() -> void: os.run(AppCommands.accept_lead(int(l.id)), Fmt.t("Signed with %s") % l.company))
+	if l.fits and not os.has_mark(&"sign_client"):
+		os.mark(&"sign_client", accept)
 	return OsUi.sheet([
 		UiKit.hbox(12, [UiKit.icon_tile("app-clients", UiKit.SKY_BG, 44),
 			UiKit.expand(UiKit.vbox(0, [UiKit.title(l.company, 18), UiKit.caps(l.expires_text)])), price]),

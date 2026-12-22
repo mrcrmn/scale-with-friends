@@ -105,16 +105,21 @@ static func _roads(img: Image, net: RoadNetwork, mpp: float) -> void:
 				s += mpp * 0.5
 
 
-static func _buildings(img: Image, town: TownPlan, mpp: float) -> void:
+## Grundflächen aller Gebäude in Weltkoordinaten (x/z), auch für das Navi im Van.
+static func house_rects(town: TownPlan) -> Array[Rect2]:
 	var rects: Array[Rect2] = []
 	for lot in town.lots:
 		if lot.kind in TownPlan.LOOSE or lot.kind == &"solar_field":
 			continue
 		rects.append(TownPlan.footprint(lot))
 	rects.append_array(TownPlan.RESERVED)
+	return rects
+
+
+static func _buildings(img: Image, town: TownPlan, mpp: float) -> void:
 	for p in TownPlan.PLOTS:
 		_outline(img, TownPlan.plot_rect(p))
-	for r in rects:
+	for r in house_rects(town):
 		var a := to_uv(r.position) * img.get_width()
 		var b := to_uv(r.end) * img.get_width()
 		var x0 := clampi(floori(a.x), 0, img.get_width() - 1)

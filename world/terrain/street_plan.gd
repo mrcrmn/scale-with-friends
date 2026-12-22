@@ -397,7 +397,7 @@ func _street(ri: int) -> void:
 	for m in ground.wear.of_kind(RoadWear.Mark.MANHOLE):
 		if int(m.road) == ri:
 			var p := net.point_at(ri, m.s) + ground.ways.left(ri, m.s) * float(m.o)
-			items.append({"piece": &"manhole", "color": Color.WHITE, "pos": _ground(p) + Vector3(0, WayPlan.ROAD_LIFT, 0), "yaw": _rng.randf() * TAU, "scale": 1.0})
+			items.append({"piece": &"manhole", "color": Color.WHITE, "pos": _ground(p) + Vector3(0, WayPlan.ROAD_LIFT + 0.006, 0), "yaw": _rng.randf() * TAU, "scale": 1.0})
 	# Straßenbäume auf dem Grünstreifen
 	for side: float in [-1.0, 1.0]:
 		s = 5.0

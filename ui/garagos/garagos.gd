@@ -9,9 +9,11 @@ signal close_requested
 const SIZE := Vector2i(1280, 800)
 ## Neuaufbau höchstens so oft (Sekunden echt), und nur wenn sich die Anzeige geändert hat
 const REFRESH_S := 1.0
-## App-Leiste: Knopfhöhe und Abstand. 12 Apps passen so unter die Topbar (10 + 12·58 + 11·4 < 756).
+## App-Leiste: Knopfhöhe und Abstand. 12 Apps passen so unter die Topbar (10 + 12·58 + 11·4 + 4 < 756).
 const DOCK_BUTTON := 58
 const DOCK_GAP := 4
+## So weit wächst ein App-Knopf beim Überfahren
+const DOCK_HOVER := 1.06
 
 const HomeApp := preload("res://ui/garagos/apps/home_app.gd")
 const ShopApp := preload("res://ui/garagos/apps/shop_app.gd")
@@ -67,6 +69,12 @@ var _since := 0.0
 var pace := REFRESH_S          ## Sekunden zwischen zwei Auffrischungen (INF = niemand sieht hin). Ein Neuaufbau kostet rund 15 ms.
 var _scroll: ScrollContainer
 var _dirty := true
+## Führung: Ziel in der Welt (GoalGuide.plan, setzt die Welt), angemeldete Knöpfe und Anzeige
+var world_goal := Callable()
+var _marks := {}
+var _guide := {}
+var _guide_bar: MarginContainer
+var _spot: Spotlight
 
 
 func _ready() -> void:
@@ -152,6 +160,16 @@ func snapshot() -> Dictionary:
 	return Game.snapshot()
 
 
+## Meldet einen Knopf unter dem Namen an, unter dem LaptopGuide ihn hervorheben kann.
+func mark(key: StringName, c: Control) -> Control:
+	_marks[key] = c
+	return c
+
+
+func has_mark(key: StringName) -> bool:
+	return _marks.has(key)
+
+
 # --- Aufbau -------------------------------------------------------------------------
 
 func _build_frame() -> void:
@@ -170,6 +188,9 @@ func _build_frame() -> void:
 	_toast_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_toast_box.position = Vector2(SIZE) - Vector2(24, 24)
 	_toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_spot = Spotlight.new()
+	_spot.viewport_of = _scroll
+	add_child(_spot)
 	add_child(_toast_box)
 
 
@@ -192,11 +213,10 @@ func _build_topbar() -> Control:
 
 func _build_dock() -> Control:
 	# Bei vielen Apps rollt die Leiste, statt GaragOS über den Bildschirmrand zu drücken
-	var scroll := UiKit.scroll(UiKit.vbox(DOCK_GAP, apps.map(_dock_button)))
+	# Der Rand liegt im Rollbereich: Der schneidet ab, und die Knöpfe wachsen beim Überfahren
+	var scroll := UiKit.scroll(UiKit.margin(6, 10, 6, 4, UiKit.vbox(DOCK_GAP, apps.map(_dock_button))))
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	var sb := UiKit.insets(UiKit.box(UiKit.NIGHT2, 0, 0), 6, 0)
-	sb.content_margin_top = 10
-	var dock := UiKit.framed(sb, scroll)
+	var dock := UiKit.framed(UiKit.insets(UiKit.box(UiKit.NIGHT2, 0, 0), 0, 0), scroll)
 	dock.custom_minimum_size.x = 84
 	return dock
 
@@ -228,8 +248,9 @@ func _dock_button(a: Array) -> Control:
 	b.add_child(badge)
 	b.pressed.connect(open.bind(id))
 	# Ohne eigenen Klang: der Tab-Klang kommt aus open()
-	UiKit.juice(b, &"", 1.06)
+	UiKit.juice(b, &"", DOCK_HOVER)
 	_app_buttons[id] = [b, bg, l]
+	mark(StringName("dock:%s" % id), b)
 	_badges[id] = badge
 	return b
 
@@ -243,10 +264,12 @@ func _build_main() -> Control:
 	close.tooltip_text = Fmt.t("Close laptop (Esc)")
 	close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_header = UiKit.hbox(14, [_header_icon, UiKit.expand(UiKit.vbox(0, [_header_title, _header_sub])), close])
+	mark(&"close", close)
 	_body_holder = UiKit.margin(28, 24, 24, 24)
 	_scroll = UiKit.scroll(_body_holder)
+	_guide_bar = UiKit.margin(0, 0, 0, 0)
 	var main := UiKit.framed(UiKit.box(UiKit.PAPER, 0, 0, UiKit.INK, 0, 0),
-		UiKit.vbox(0, [UiKit.margin(28, 18, 28, 12, _header), UiKit.rule(), _scroll]))
+		UiKit.vbox(0, [UiKit.margin(28, 18, 28, 12, _header), UiKit.rule(), _guide_bar, _scroll]))
 	main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return main
 
@@ -284,6 +307,7 @@ func _refresh(force: bool) -> void:
 	var sig := hash([app, state, data])
 	_update_dock(snap)
 	if sig == _sig and not force:
+		_update_guide(snap)
 		return
 	_sig = sig
 	var keep := _scroll.scroll_vertical if not force else 0
@@ -297,9 +321,64 @@ func _refresh(force: bool) -> void:
 	for c in _body_holder.get_children():
 		_body_holder.remove_child(c)
 		c.queue_free()
+	for key: StringName in _marks.keys():
+		if key != &"close" and not String(key).begins_with("dock:"):
+			_marks.erase(key)   # Die Knöpfe der alten Seite gibt es nicht mehr
 	var body: Control = script.build(self, data)
 	_body_holder.add_child(body)
 	_scroll.set_deferred("scroll_vertical", keep)
+	_update_guide(snap)
+
+
+# --- Führung ------------------------------------------------------------------------
+
+## Leiste mit dem nächsten Schritt und Rahmen um den passenden Knopf.
+func _update_guide(snap: Dictionary) -> void:
+	var kinds := {}
+	for c: Dictionary in snap.get("catalog", []):
+		kinds[c.id] = StringName((c.get("spec", {}) as Dictionary).get("kind", &""))
+	var g := LaptopGuide.plan(GoalSteps.next(snap), {"app": app, "cart": get_state("cart", {}), "kinds": kinds,
+		"goal": world_goal.call() if world_goal.is_valid() else {}})
+	var found: Array[Control] = []
+	for key: StringName in g.get("marks", []):
+		if _marks.has(key):
+			found.append(_marks[key])
+	if found.is_empty() and _marks.has(g.get("fallback", &"")):
+		found.append(_marks[g.fallback])
+	_spot.targets = found
+	var key := [g, app == &"home"]
+	if hash(key) == hash(_guide.get("key")):
+		return
+	_guide = {"key": key}
+	for c in _guide_bar.get_children():
+		_guide_bar.remove_child(c)
+		c.queue_free()
+	# Auf der Startseite steht der Schritt schon groß auf der Karte
+	if not g.is_empty() and (app != &"home" or g.urgent):
+		_guide_bar.add_child(_guide_row(g))
+
+
+func _guide_row(g: Dictionary) -> Control:
+	var go: Button = null
+	if g.close:
+		go = UiKit.button(Fmt.t("Close laptop"), &"danger" if g.urgent else &"primary", "", 36, func() -> void: close_requested.emit())
+	elif g.app != &"":
+		var a := info(g.app)
+		go = UiKit.button(Fmt.t("Open %s") % Fmt.t(a[TITLE]), &"primary", a[ICON], 36, open.bind(g.app))
+	var head := Fmt.t("Urgent") if g.urgent else Fmt.t("Step %d of %d") % [g.step, g.total]
+	var hint := UiKit.para(g.hint, 14, UiKit.INK)
+	var row := UiKit.hbox(12, [UiKit.icon("status-alarm" if g.urgent else "goal", 26),
+		UiKit.expand(UiKit.vbox(0, [
+			UiKit.hbox(8, [UiKit.label(g.title, 16, UiKit.INK, &"bold"), UiKit.caps(head)]), hint])),
+		UiKit.put(UiKit.margin(0, 0, 0, 0), UiKit.bar(g.progress, UiKit.LILAC)) if g.progress >= 0.0 else null, go])
+	for c: Control in row.get_children():
+		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if g.progress >= 0.0:
+		row.get_child(2).custom_minimum_size.x = 150
+	var sb := UiKit.insets(UiKit.box(UiKit.ALARM_BG if g.urgent else UiKit.LILAC_BG, 0, 0, UiKit.INK, 0, 0), 28, 8)
+	sb.border_width_bottom = 2
+	sb.border_color = UiKit.INK
+	return UiKit.framed(sb, row)
 
 
 ## Rollt den App-Inhalt (Startoption --scroll, für Screenshots).

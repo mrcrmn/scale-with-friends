@@ -578,7 +578,7 @@ def ad_ode():
     def oval(rx, ry, y, t):
         return (c[0] + rx * math.cos(t), y + ry * math.sin(t))
 
-    a.f(rect(c[0], -0.49, 0.34, 0.14), "bezel", 1)
+    a.f(rect(c[0], -0.49, 0.34, 0.14), "bezel", 1.5)
     a.f(ellipse(c[0], -1.04, 0.86, 0.33, 28), "shop_red", 2)                      # Schwimmring, hinterer Teil
     a.f([(c[0] - 0.46, -1.10), (c[0] - 0.44, -0.54), (c[0] + 0.44, -0.54), (c[0] + 0.46, -1.10)], "steel", 3, 0.08)
     for s in (-1, 1):                                                              # Warnweste

@@ -11,6 +11,8 @@ const BUDGET := {
 
 func test_jeder_gegenstand_hat_ein_modell_im_mass() -> void:
 	for data: ItemData in ItemDB.all():
+		if data is HardwareData and data.hardware_kind == TurnkeyFloor.KIND:
+			continue   # fertige Racks trägt niemand, ihre Modelle prüft test_ai_rack_models.gd
 		assert_true(ModelShelf.has(ItemVisual.file_of(data.id), data.id), "Modell für %s" % data.id)
 		var visual: Node3D = autofree(ItemVisual.build(data))
 		assert_eq(String(visual.name), "Visual")

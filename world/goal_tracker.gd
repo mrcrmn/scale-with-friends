@@ -45,6 +45,9 @@ func refresh() -> void:
 	_last_title = String(step.get("title", ""))
 	goal = GoalGuide.plan(step, facts(snap))
 	point = _resolve(goal.get("target", GoalGuide.NONE))
+	var me: Blob = world.local_blob
+	if point != Vector3.INF and me and is_instance_valid(me):
+		GoalGuide.add_travel(goal, me.global_position.distance_to(point), me.vehicle != null)
 	deliveries.clear()
 	for a: Dictionary in GoalSteps.arrived(snap):
 		var p := _site_point(a.site)
@@ -59,7 +62,12 @@ func facts(snap: Dictionary) -> Dictionary:
 	if b and is_instance_valid(b):
 		w.has_cutter = b.inventory.has_tool(&"cutter")
 		w.carrying_server = b.carried != null and _kind(b.carried.data) == &"server"
-		w.holding_gpu = b.inventory.find_hardware(&"gpu") != null
+		var gpu := b.inventory.find_hardware(&"gpu")
+		w.holding_gpu = gpu != null
+		w.gpu_slot = b.inventory.hotbar.find(gpu) + 1 if gpu else 0
+		w.gpu_ready = gpu != null and b.inventory.selected_item() == gpu
+		w.cutter_slot = _tool_slot(b.inventory, &"cutter")
+		w.cutter_ready = w.cutter_slot == b.inventory.selected + 1
 		w.has_drill = b.inventory.has_tool(&"screwdriver")
 		w.carrying_rack_kit = b.carried != null and b.carried.data is RackKitData
 	var rack: Rack = world.garage.rack if world.garage else null
@@ -81,12 +89,46 @@ func facts(snap: Dictionary) -> Dictionary:
 		var key := _loose_key(p)
 		if key != &"":
 			w.loose[key] += 1
+	w.arrived = _arrived(snap)
+	w.cutter_eta = _tool_eta(snap, &"cutter")
+	w.drill_eta = _tool_eta(snap, &"screwdriver")
 	w.tripped = AppViews.any_tripped(snap)
 	var st: Dictionary = snap.get("stats", {})
 	w.temp = float(st.get("temp", 20.0))
 	w.door_open = world.garage.door.open if world.garage and world.garage.door else true
 	w.hall_free = _free_hall_racks().size()
 	return w
+
+
+## Hotbar-Platz des Werkzeugs ab 1; 0 = nicht in der Hotbar
+static func _tool_slot(inv: Inventory, kind: StringName) -> int:
+	for i in inv.hotbar.size():
+		var it: ItemInstance = inv.hotbar[i]
+		if it and it.data is ToolData and (it.data as ToolData).tool_kind == kind:
+			return i + 1
+	return 0
+
+
+## Wann das bestellte Werkzeug ankommt (Uhrzeit); leer = keins unterwegs
+static func _tool_eta(snap: Dictionary, kind: StringName) -> String:
+	for o: Dictionary in snap.get("orders", []):
+		if o.status != OrderBook.UNTERWEGS:
+			continue
+		var item := ItemDB.get_item(StringName(o.get("item_id", &"")))
+		if item is ToolData and (item as ToolData).tool_kind == kind:
+			return GoalSteps.eta_clock(snap, o)
+	return ""
+
+
+## Die erste angekommene Lieferung: vor der Garage geht vor Abholung beim Händler
+static func _arrived(snap: Dictionary) -> Dictionary:
+	var list := GoalSteps.arrived(snap)
+	if list.is_empty():
+		return {}
+	for a: Dictionary in list:
+		if not a.pickup:
+			return a
+	return list[0]
 
 
 func _resolve(target: StringName) -> Vector3:
@@ -105,6 +147,10 @@ func _resolve(target: StringName) -> Vector3:
 		GoalGuide.HALL:
 			var h: Hall = world.hall
 			return h.door.switch_position() + Vector3.UP * 0.25 if h and h.door else Vector3.INF
+		GoalGuide.PARCEL:
+			return _site_point(_arrived(Game.snapshot()).get("site", &"garage"))
+		GoalGuide.PICKUP:
+			return _site_point(&"shop")
 		GoalGuide.HALL_RACK:
 			return _nearest(_free_hall_racks().map(_above))
 		GoalGuide.SERVER, GoalGuide.GPU, GoalGuide.SERVER_CRATE, GoalGuide.GPU_CRATE, GoalGuide.CUTTER, \

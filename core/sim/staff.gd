@@ -82,6 +82,20 @@ func _skill(role: StringName, branch := &"") -> float:
 	return sum
 
 
+## Können des Forschungsteams, das an einem Trainingslauf mitarbeitet.
+func research_skill() -> float:
+	return _skill(&"researcher")
+
+
+## Können der Spezialisten je Forschungsast (stärkt die passenden Benchmarks).
+func specialists() -> Dictionary:
+	var out := {}
+	for m: Dictionary in members:
+		if m.role == &"researcher" and m.specialty != &"":
+			out[m.specialty] = float(out.get(m.specialty, 0.0)) + float(m.skill) * float(m.motivation)
+	return out
+
+
 ## Können im Vertrieb (mehr und größere Firmenanfragen).
 func sales_skill() -> float:
 	return _skill(&"sales")

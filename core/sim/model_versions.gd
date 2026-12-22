@@ -1,13 +1,16 @@
 class_name ModelVersions
 extends RefCounted
 ## Versionen einer Modellgeneration (v1, v1.1, v1.2 …): was als Nächstes trainiert werden kann,
-## was es kostet, wie gut es wird und was dafür noch fehlt.
+## was es kostet, wie gut es wird und was dafür noch fehlt. Ist eine Version besser geraten als
+## geplant, baut die nächste darauf auf (der Vorsprung bleibt erhalten).
 
 ## Minor-Versionen kosten diesen Anteil des Generationsbudgets und heben die Qualität
 ## nacheinander um diese Anteile, danach jeweils um MINOR_GAIN_LATE.
 const MINOR_BUDGET := 0.15
 const MINOR_GAINS: Array[float] = [0.08, 0.05, 0.03]
 const MINOR_GAIN_LATE := 0.01
+## Ab der vierten Zwischenversion wird jede weitere um diesen Faktor teurer
+const MINOR_LATE_COST := 1.35
 
 
 static func label(major: int, minor: int) -> String:
@@ -20,6 +23,11 @@ static func target_quality(max_q: float, minor: int) -> float:
 	for i in maxi(minor, 0):
 		gain += MINOR_GAINS[i] if i < MINOR_GAINS.size() else MINOR_GAIN_LATE
 	return max_q * (1.0 + gain)
+
+
+## Budget einer Zwischenversion als Anteil am Budget der Generation
+static func minor_budget(minor: int) -> float:
+	return MINOR_BUDGET * pow(MINOR_LATE_COST, maxi(minor - MINOR_GAINS.size(), 0))
 
 
 ## Die nächste Version der Generation model_id aus models, wenn lineup schon veröffentlicht ist:
@@ -36,12 +44,14 @@ static func next(model_id: StringName, models: Dictionary, lineup: Dictionary, t
 	var family := String(spec.get("name", ""))
 	var minor := 0
 	var base_q := 0.0
+	var ahead := 0.0
 	var lock := &""
 	var missing: Array = []
 	if lineup.has(major):
 		minor = int(lineup[major].minor) + 1
-		base_q = minf(float(lineup[major].quality), target_quality(max_q, minor - 1))
-		budget *= MINOR_BUDGET
+		base_q = float(lineup[major].quality)
+		ahead = maxf(0.0, base_q - target_quality(max_q, minor - 1))
+		budget *= minor_budget(minor)
 	else:
 		for id in spec.get("requires", []):
 			if not tech.is_done(StringName(id)):
@@ -57,7 +67,7 @@ static func next(model_id: StringName, models: Dictionary, lineup: Dictionary, t
 		"model": model_id, "major": major, "minor": minor, "label": label(major, minor),
 		"name": "%s %s" % [label(major, minor), family], "family": family,
 		"budget_ce_h": budget * budget_factor, "base_quality": base_q,
-		"target_quality": target_quality(max_q, minor), "available": lock == &"",
+		"target_quality": target_quality(max_q, minor) + ahead, "available": lock == &"",
 		"lock": lock, "missing": missing, "site_tier": int(spec.get("site_tier", 1)),
 		"desc": String(spec.get("desc", "")),
 	}

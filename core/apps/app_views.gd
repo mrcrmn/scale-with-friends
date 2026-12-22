@@ -99,11 +99,15 @@ static func shop(snap: Dictionary) -> Array:
 			stock_text = _t("%d left") % stock
 			stock_level = WARN if stock <= 1 else OK
 		var max_qty := mini(MAX_QTY, int(floor(avail / p)) if p > 0.0 else MAX_QTY)
+		var turnkey: bool = StringName(c.kind) == TurnkeyFloor.KIND
+		var delivery := _t("Pickup · ready in %s") if pickup else (_t("Heavy freight · %s") if turnkey else _t("Delivery · %s"))
+		if turnkey:
+			max_qty = mini(max_qty, int((snap.get("turnkey", {}) as Dictionary).get("free", 0)))
 		out.append({
 			"id": c.id, "name": c.name, "shop": c.shop, "desc": c.get("desc", ""),
 			"price": p, "price_text": Fmt.money(p),
-			"pickup": pickup,
-			"delivery_text": (_t("Pickup · ready in %s") if pickup else _t("Delivery · %s")) % Fmt.duration(hours),
+			"pickup": pickup, "turnkey": turnkey,
+			"delivery_text": delivery % Fmt.duration(hours),
 			"stock_text": stock_text, "stock_level": stock_level,
 			"specs": specs(c.get("spec", {})), "grade": grade(c), "enterprise": bool(c.get("enterprise", false)),
 			"affordable": avail >= p, "max_qty": maxi(max_qty, 0),
@@ -153,6 +157,8 @@ static func specs(spec: Dictionary) -> PackedStringArray:
 			s.append(_t("%d puffs of %d s") % [int(spec.get("puffs", 0)), roundi(float(spec.get("seconds", 0.0)))])
 			s.append(_t("%d× speed") % roundi(float(spec.get("speed", 1.0))))
 			s.append(_t("%d× strength") % roundi(float(spec.get("strength", 1.0))))
+		TurnkeyFloor.KIND:
+			return TurnkeyView.specs(spec)
 		&"rack":
 			s.append(_t("42 U"))
 			s.append(_t("Flat pack"))
@@ -205,6 +211,8 @@ static func order_row(o: Dictionary, now: float, st: Dictionary) -> Dictionary:
 				level = WARN
 		OrderBook.ANGEKOMMEN:
 			status_text = _t("Waiting at %s") % o.get("shop", "") if pickup else _t("At the front door")
+			if StringName(o.kind) == TurnkeyFloor.KIND:
+				status_text = _t("The crew waits at the hall. Move the car out of the way")
 			level = WARN
 		OrderBook.ERHALTEN:
 			status_text = _t("Received")
@@ -235,12 +243,13 @@ static func compute(snap: Dictionary) -> Dictionary:
 	var nominal := float(st.get("ce_nominal", 0.0))
 	var throttle := float(st.get("throttle", 1.0))
 	var rows: Array = []
-	for key: StringName in [&"inference", &"training", &"research"]:
+	for key: StringName in MiningView.KEYS:
 		rows.append({"key": key, "label": _t(String(key).capitalize()), "share": float(alloc.get(key, 0.0)),
-			"ce_text": _t("%s CE") % _num(float(st.get("ce_" + String(key), 0.0)))})
+			"ce_text": _t("%s CE") % _num(ce * float(alloc.get(key, 0.0)))})   # zugeteilt, wie beim Schieben des Reglers
 	var note := ""
 	var level := OK
-	if int(st.get("gpus", 0)) == 0:
+	var racks := TurnkeyView.count_text(snap)
+	if int(st.get("gpus", 0)) == 0 and racks == "":
 		note = _t("No GPUs running. Install a server and GPUs in the rack.")
 		level = WARN
 	elif throttle < 0.99:
@@ -249,9 +258,9 @@ static func compute(snap: Dictionary) -> Dictionary:
 	return {
 		"ce": ce, "ce_text": _t("%s CE") % _num(ce),
 		"nominal_text": _t("of %s CE") % _num(nominal),
-		"gpus_text": _t("%d GPUs") % int(st.get("gpus", 0)) if int(st.get("gpus", 0)) != 1 else _t("1 GPU"),
+		"gpus_text": (_t("%d GPUs") % int(st.get("gpus", 0)) if int(st.get("gpus", 0)) != 1 else _t("1 GPU")) + (" · " + racks if racks != "" else ""),
 		"rows": rows, "note": note, "level": level,
-		"training": training(snap),
+		"training": training(snap), "mining": MiningView.build(snap),
 	}
 
 
@@ -390,8 +399,9 @@ static func sites(snap: Dictionary) -> Dictionary:
 			"load_text": _t("%s of %s") % [Fmt.kw(float(s.get("power_kw", 0.0))), Fmt.kw(float(s.get("site_kw", 0.0)))],
 			"load": float(s.get("power_kw", 0.0)) / maxf(float(s.get("site_kw", 1.0)), 0.001),
 			"temp_text": Fmt.temp(temp),
-			"gpus_text": (_t("%d GPUs in 1 server") % int(s.get("gpus", 0))) if int(s.get("servers", 0)) == 1
-				else _t("%d GPUs in %d servers") % [int(s.get("gpus", 0)), int(s.get("servers", 0))],
+			"gpus_text": ((_t("%d GPUs in 1 server") % int(s.get("gpus", 0))) if int(s.get("servers", 0)) == 1
+				else _t("%d GPUs in %d servers") % [int(s.get("gpus", 0)), int(s.get("servers", 0))])
+				+ (" + " + _t("%d turnkey") % int(s.turnkey) if int(s.get("turnkey", 0)) > 0 else ""),
 			"door_text": _t("Door open") if bool(s.get("door_open", false)) else _t("Door closed"),
 			"affordable": avail >= deposit,
 			"can_rent": state == &"available",
@@ -500,6 +510,8 @@ static func pricing(snap: Dictionary) -> Dictionary:
 		level = WARN
 	elif service < 0.95:
 		note = _t("Only %s of requests served. Users are leaving: add inference compute.") % Fmt.percent(service)
+		if float(st.get("ce_mining", 0.0)) > 0.0:
+			note = _t("Only %s of requests served. Users are leaving while your GPUs mine coins.") % Fmt.percent(service)
 		level = ALERT if service < 0.7 else WARN
 	return {
 		"released": released, "model_text": String(st.get("model", "")) if released else _t("No model live"),
@@ -516,6 +528,8 @@ static func pricing(snap: Dictionary) -> Dictionary:
 		"margin": margin, "margin_text": Fmt.money_signed(margin) + _t("/day"),
 		"margin_level": OK if margin >= 0.0 else ALERT,
 		"note": note, "level": level,
+		"premium_text": _t("Customers accept %s above market") % Fmt.percent(float(snap.get("bench", {}).get("premium", 0.0)))
+			if float(snap.get("bench", {}).get("premium", 0.0)) > 0.0 else "",
 	}
 
 
@@ -584,7 +598,7 @@ const CATEGORIES := {
 	&"zinsen": ["Interest", &"alarm"], &"einkauf": ["Hardware", &"info"], &"finanzierung": ["Funding", &"ok"],
 	&"start": ["Savings", &"neutral"], &"miete": ["Rent", &"warn"], &"kaution": ["Deposit", &"info"],
 	&"gutschrift": ["Credits", &"alarm"], &"gemeinde": ["Community", &"lilac"], &"firmen": ["Enterprise", &"ok"],
-	&"casino": ["Casino", &"lilac"],
+	&"casino": ["Casino", &"lilac"], &"mining": ["Mining", &"ok"],
 }
 
 
@@ -651,7 +665,8 @@ static func seed_round(snap: Dictionary) -> Dictionary:
 			"conditions": offer.conditions,
 		}
 	if not offer_view.is_empty():
-		offer_view.title = _t("Series A offer") if StringName(offer.get("round", &"seed")) == &"series_a" else _t("Seed offer")
+		var titles := {&"series_a": "Series A offer", &"bridge": "Bridge money offer"}
+		offer_view.title = _t(titles.get(StringName(offer.get("round", &"seed")), "Seed offer"))
 	var fallback := &"" if bool(st.get("series_a_done", false)) else (&"series_a" if bool(st.get("seed_done", false)) else &"seed")
 	var round_id := StringName(st.get("round", fallback))
 	var text: Array = ROUND_TEXT[round_id]

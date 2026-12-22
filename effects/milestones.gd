@@ -29,6 +29,7 @@ const EVENTS := {
 	&"series_a_closed": {"tier": Tier.HUGE, "sound": "fanfare_huge", "kicker": "SERIES A CLOSED", "color": &"BUTTER"},
 	&"seed_offer": {"tier": Tier.MEDIUM, "sound": "sparkle"},
 	&"series_a_offer": {"tier": Tier.MEDIUM, "sound": "sparkle"},
+	&"bridge_offer": {"tier": Tier.MEDIUM, "sound": "sparkle"},
 	# Rückschläge: Ton und Farbe, aber kein Fest
 	&"training_rollback": {"tier": Tier.MEDIUM, "sound": "power_down", "bad": true},
 	&"gpu_failed": {"tier": Tier.MEDIUM, "sound": "fizzle", "bad": true},

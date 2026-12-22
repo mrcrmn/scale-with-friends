@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="HardwareData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/hardware_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"airack_hive"
+display_name = "Beehive Pod 32"
+description = "Thirty-two accelerators hum in unison. Do not poke it. Do not ask about the honey."
+category = 2
+color = Color(0.949, 0.72, 0.2, 1)
+weight_kg = 420.0
+size = Vector3(0.8, 2.0, 1.1)
+icon = "turnkey-rack"
+hardware_kind = &"turnkey"
+gpu_slots = 16
+price = 135000
+base_failure_rate = 0.004
+compute_ce = 240.0
+idle_kw = 0.6
+max_kw = 5.0
+heat_share = 0.5

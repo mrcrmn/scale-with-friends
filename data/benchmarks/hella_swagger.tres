@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BenchmarkData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/benchmark_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hella_swagger"
+display_name = "HellaSwagger"
+description = "Finish the sentence with as much confidence as possible. Being right is a bonus."
+half_score = 40.0
+branch = &"data"

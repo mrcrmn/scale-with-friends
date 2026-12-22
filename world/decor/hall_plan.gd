@@ -15,7 +15,7 @@ const COUNTER := 0.914
 
 ## Gesperrte Bodenflächen (x, z, Breite, Tiefe). Hier steht nie Deko.
 const BLOCKED := {
-	&"lane": Rect2(-2.5, -2.6, 5.0, 8.6),       ## Gasse vom Tor zu den Racks, der Van passt hinein
+	&"lane": Rect2(-2.62, -2.6, 5.24, 8.6),       ## Gasse vom Tor zu den Racks, der Van passt hinein
 	&"racks": Rect2(-8.0, -6.0, 16.0, 3.4),     ## Rack-Reihe und zwei Meter davor, dazu beide Ecken
 	&"strip_left": Rect2(-8.0, 0.8, 1.3, 1.4),  ## Steckdosen an den Seitenwänden
 	&"strip_right": Rect2(6.7, 0.8, 1.3, 1.4),

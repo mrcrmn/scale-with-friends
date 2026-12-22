@@ -4,7 +4,7 @@ extends Node3D
 ## Van. Fängt der Fahrer einen Rutscher ab, freut er sich kurz. Reine Zier auf jedem Rechner.
 
 const SCALE := 0.105
-const SPOT := Vector3(0.14, 1.115, -1.27)     ## auf der Ablage, rechts neben dem Tacho (Van-Koordinaten)
+const SPOT := Vector3(0.46, 1.115, -1.27)     ## auf der Ablage, rechts neben dem Navi (Van-Koordinaten)
 const FACING := 2.55                          ## rad: schaut zum Fahrer
 const SPRING := 0.03                          ## Höhe der Feder unter ihm (m)
 const LEAN := 0.6                             ## rad höchstens

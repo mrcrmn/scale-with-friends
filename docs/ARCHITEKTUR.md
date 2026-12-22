@@ -55,6 +55,7 @@ Zusätzliche Tasten: F10 stellt Ton und Effekte ein. Am Whiteboard nimmt E an de
 - **Industrie und Kühlung** (`industry_plan.gd`, `industry_decor.gd`, `cooling_decor.gd`, `tech_decor.gd`): Höfe, Kühltürme, Notstrom.
 - **Land und Landstraße** (`country_plan.gd`, `country_decor.gd`, `country_life.gd`): Szenen in `SCENES` und `ORDER`, je Szene eine Funktion `_<id>` mit ihren Teilen und bei Bedarf `_more_<id>` für Bewegung, Licht und Boden. Neue Teile brauchen ein Maß in `SIZES` (oder `RUNS`, wenn sie dem Gelände folgen). Modelle aus `build_country_decor.py`, höchstens 8.000 Dreiecke. Die Gruppe sucht als letzte und hält Abstand zu Brücken, Tunneln, Böschungen und fremden Szenen; `test_country_decor.gd` prüft das. Ausgetretenen Boden malt `_patch(…, &"earth")` mit dem Material der Wege (`DecorSpots.paving`).
 - **Bauwerke der Karte:** `world/landmarks.gd` (Rathaus, Leuchtturm, Staudamm und Ähnliches), `world/road_structures.gd` (Brücken, Tunnel, Mauern, Treppen), Modelle aus `build_town.py`.
+- **Klang im Tunnel:** `world/terrain/tunnel_tube.gd` rechnet, wie tief ein Punkt in der Röhre steckt, `world/tunnel_air.gd` blendet danach einen Hall auf dem Bus „World“ ein und aus. Der direkte Klang bleibt unverändert; es zählt, wo die Kamera steht.
 
 ## Boden
 

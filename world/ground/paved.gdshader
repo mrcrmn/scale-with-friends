@@ -126,7 +126,8 @@ Look stones(vec2 uv, vec2 p, Noise n, float age, bool wild, out float open) {
 	o.rough = base.a;
 	float bevel = smoothstep(wild ? cell.x * 0.4 : 0.014, 0.0, edge) * fine;
 	vec2 dir = wild ? d / half_size : sign(d) * step(inside.yx, inside.xy + 0.01);
-	o.lean = dir * bevel * accent.a * (wild ? 0.4 : 0.22);
+	// Zwischen einzelnen Steinen liegt flacher Boden: Dort kippte die Neigung sonst an jeder Zellgrenze um
+	o.lean = dir * bevel * accent.a * (wild ? 0.4 * stone : 0.22);
 	return o;
 }
 

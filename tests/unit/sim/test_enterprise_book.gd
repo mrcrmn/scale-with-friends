@@ -124,3 +124,20 @@ func test_speichern_und_laden() -> void:
 	assert_eq(copy.signed, 1)
 	assert_true(copy.enabled)
 	assert_eq(copy.mrr(), b.mrr())
+
+
+## Große Aufträge zahlen je CE weniger: Sonst wächst der Umsatz im späten Spiel ohne Grenze.
+func test_grosse_auftraege_bekommen_mengenrabatt() -> void:
+	var per_ce := func(signed_before: int) -> float:
+		var b := EnterpriseBook.new(7)
+		b.signed = signed_before
+		var sum := 0.0
+		for i in 200:
+			var l := b.make_lead(0.0)
+			sum += float(l.price) / float(l.ce)
+		return sum / 200.0
+	var small: float = per_ce.call(0)
+	var big: float = per_ce.call(60)
+	gut.p("Preis je CE: erster Kunde %.0f €, nach 60 Kunden %.0f €" % [small, big])
+	assert_lt(big, small * 0.85)
+	assert_gt(big, small * 0.3, "auch große Kunden lohnen sich noch")

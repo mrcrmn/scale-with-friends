@@ -15,13 +15,15 @@ var minigame: MinigameOverlay
 ## Icon des Wegmarkers je Ziel (GoalGuide)
 const WAYPOINT_ICONS := {
 	&"laptop": "laptop", &"rack": "server", &"server": "server", &"gpu": "gpu",
-	&"server_crate": "package", &"gpu_crate": "package", &"cutter": "cutter", &"breaker": "breaker-tripped", &"door": "overheat",
+	&"server_crate": "package", &"gpu_crate": "package", &"cutter": "cutter", &"parcel": "package", &"pickup": "car", &"rack_spot": "drill", &"breaker": "breaker-tripped", &"door": "overheat",
 }
 
 var _canvas: Control
 var _toasts: Array = []   ## [{text, t, color}]
 var _goal_age := 10.0     ## Sekunden seit dem letzten Schrittwechsel (Einblendung der Zielkarte)
 var _goal_key := ""
+var _keys := StarterKeys.new()
+var _training := TrainingBar.new()
 
 
 func _init(owner_blob: Blob, game_world: Node) -> void:
@@ -66,6 +68,8 @@ func _process(delta: float) -> void:
 		if key != _goal_key:
 			_goal_key = key
 			_goal_age = 0.0
+	if visible and blob and is_instance_valid(blob) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_keys.note(_key_state(), func(a: String) -> bool: return Input.is_action_pressed(a), delta)
 	for t: Dictionary in _toasts:
 		t.t -= delta
 	_toasts = _toasts.filter(func(t: Dictionary) -> bool: return t.t > 0.0)
@@ -84,6 +88,7 @@ func _draw_hud() -> void:
 	var font := UiKit.font(&"bold")
 	var in_game := minigame != null and is_instance_valid(minigame)
 	var driving := blob.vehicle != null
+	var on_map := driving and blob.nav_zoom.open      # Kamera direkt vor dem Navi
 
 	# Fadenkreuz: kleiner Punkt, bei Ziel ein Ring
 	if not in_game and not blob.is_ragdoll() and not driving:
@@ -100,18 +105,26 @@ func _draw_hud() -> void:
 
 	# Hinweistext unter dem Fadenkreuz; im Van klein über der Hotbar, damit die Straße frei bleibt
 	if not in_game and blob.prompt != "" and not (blob.board_hand and blob.board_hand.quiet()):
-		if driving:
+		if on_map:
+			_pill(c, font, Vector2(size.x * 0.5, size.y - 24.0), blob.prompt, 15, Color(Palette.WHITE, 0.85))
+		elif driving:
 			_pill(c, font, Vector2(size.x * 0.5, size.y - SLOT - 52.0), blob.prompt, 15, Color(Palette.WHITE, 0.78))
 		else:
-			_pill(c, font, Vector2(size.x * 0.5, size.y * 0.5 + 58), blob.prompt, 20, Color(Palette.WHITE, 0.92))
+			var at := Vector2(size.x * 0.5, size.y * 0.5 + 58)
+			_pill(c, font, at, blob.prompt, 20, Color(Palette.WHITE, 0.92))
+			if is_instance_valid(blob.focus) and blob.focus.has_method("hold_progress"):
+				_hold_bar(c, at, blob.focus.hold_progress())
 
-	if not in_game:
+	if not in_game and blob.rescue_hint != "":
+		_draw_rescue(c, font, Vector2(size.x * 0.5, size.y - (64.0 if on_map else SLOT + 108.0)))
+
+	if not in_game and not on_map:
 		_draw_waypoint(c, font, size)
-		_draw_goal(c, size)
+		_draw_keys(c, _draw_goal(c, size))
 		_draw_hotbar(c, font, size)
 		_draw_status(c, font, size)
 		_draw_gas(c, font, size)
-	if driving and blob.vehicle.has_method("km_h"):
+	if driving and not on_map and blob.vehicle.has_method("km_h"):
 		_draw_speedo(c, font, size)
 
 	# Meldungen oben mittig
@@ -123,11 +136,26 @@ func _draw_hud() -> void:
 
 	# Uhrzeit oben rechts, darunter Geld, Strom und Temperatur
 	var dn = world.get("day_night") if world else null
-	if dn and dn.clock:
+	if dn and dn.clock and not on_map:
 		var txt := Fmt.t("Day %d · %s") % [dn.clock.day, dn.clock.clock_text()]
 		_icon_pill(c, font, size.x - 24.0, 34.0, "clock", txt, Color(Palette.WHITE, 0.85))
-	if not in_game:
+	if not in_game and not on_map:
 		_draw_vitals(c, font, size)
+		_training.draw(c, BenchView.hud(Game.snapshot()), get_process_delta_time())
+
+
+## Van hängt fest: Hinweis auf R, beim Halten füllt sich ein Balken darunter.
+func _draw_rescue(c: Control, font: Font, at: Vector2) -> void:
+	_pill(c, font, at, blob.rescue_hint, 17, Color(UiKit.BUTTER, 0.95))
+	_hold_bar(c, at, blob.rescue_key.progress())
+
+
+## Balken unter einem Hinweis, solange eine Taste gehalten wird.
+func _hold_bar(c: Control, at: Vector2, p: float) -> void:
+	if p > 0.0:
+		var r := Rect2(at + Vector2(-90.0, 24.0), Vector2(180.0, 10.0))
+		c.draw_style_box(UiKit.box(Color(UiKit.PAPER, 0.95), 5, 2, UiKit.INK, 0, 0), r)
+		c.draw_style_box(UiKit.box(UiKit.MINT, 5, 2, UiKit.INK, 0, 0), Rect2(r.position, Vector2(maxf(r.size.x * p, 10.0), r.size.y)))
 
 
 ## Whiteboard: E halten füllt den Ring, dann ist alles weg.
@@ -156,7 +184,7 @@ func _draw_hotbar(c: Control, font: Font, size: Vector2) -> void:
 		var bg := UiKit.BUTTER if sel else Color(UiKit.PAPER, 0.95 if it else 0.72)
 		c.draw_style_box(UiKit.box(bg, 14, 3 if sel else 2, UiKit.INK, 5 if sel else 4, 0), r)
 		if it:
-			var tex: Texture2D = UiKit.icon_tex(it.data.icon) if it.data.icon != "" else null
+			var tex: Texture2D = UiKit.icon_tex(it.data.icon, int(ICON)) if it.data.icon != "" else null
 			if tex:
 				var ir := Rect2(r.get_center() - Vector2(ICON, ICON) * 0.5, Vector2(ICON, ICON))
 				c.draw_texture_rect(tex, ir, false)
@@ -222,7 +250,7 @@ func _draw_gas(c: Control, font: Font, size: Vector2) -> void:
 	if blob.inventory.backpack_weight() > 0.0:
 		r.position.y -= SLOT + 10.0
 	c.draw_style_box(UiKit.box(UiKit.ALARM_BG if blink else Color(UiKit.PAPER, 0.95), 14, 2, UiKit.INK, 4, 0), r)
-	var icon := UiKit.icon_tex("laughing-gas")
+	var icon := UiKit.icon_tex("laughing-gas", int(ICON))
 	if icon:
 		c.draw_texture_rect(icon, Rect2(r.position + Vector2(9, 13), Vector2(ICON, ICON)), false)
 	var x0 := r.position.x + 52.0
@@ -247,10 +275,11 @@ func _draw_speedo(c: Control, font: Font, size: Vector2) -> void:
 
 
 ## Zielkarte oben links: nächster Schritt mit Titel und Hinweis (Daten aus GoalTracker).
-func _draw_goal(c: Control, size: Vector2) -> void:
+## Gibt die Unterkante der Karte zurück, damit die Tastenhilfe darunter anschließt.
+func _draw_goal(c: Control, size: Vector2) -> float:
 	var g := _goals()
 	if g == null or g.step.is_empty():
-		return
+		return 24.0
 	var goal: Dictionary = g.goal
 	var urgent := bool(goal.get("urgent", false))
 	var done := bool(g.step.get("done", false))
@@ -267,6 +296,9 @@ func _draw_goal(c: Control, size: Vector2) -> void:
 	var title_h := bold.get_multiline_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, inner, 21).y
 	var hint_h := body.get_multiline_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, inner, 15).y if hint != "" else 0.0
 	var h := 18.0 + 18.0 + 6.0 + title_h + (6.0 + hint_h if hint != "" else 0.0) + 16.0
+	var progress := -1.0 if urgent else float(g.step.get("progress", -1.0))
+	if progress >= 0.0:
+		h += 18.0
 	# Neuer Schritt: Karte rutscht kurz von links herein
 	var slide := (1.0 - clampf(_goal_age / 0.35, 0.0, 1.0))
 	var r := Rect2(Vector2(24.0 - slide * (w + 30.0), 24.0), Vector2(w, h))
@@ -277,7 +309,7 @@ func _draw_goal(c: Control, size: Vector2) -> void:
 	c.draw_style_box(UiKit.box(stripe, 4, 0, UiKit.INK, 0, 0), Rect2(r.position + Vector2(8, 10), Vector2(6, h - 20)))
 	var x := r.position.x + 24.0
 	var y := r.position.y + 18.0
-	var icon := UiKit.icon_tex("status-alarm" if urgent else "goal")
+	var icon := UiKit.icon_tex("status-alarm" if urgent else "goal", 18)
 	if icon:
 		c.draw_texture_rect(icon, Rect2(Vector2(x, y - 1.0), Vector2(18, 18)), false)
 	c.draw_string(bold, Vector2(x + 24.0, y + 13.0), head.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, inner - 24.0, 12,
@@ -287,6 +319,42 @@ func _draw_goal(c: Control, size: Vector2) -> void:
 	y += title_h
 	if hint != "":
 		c.draw_multiline_string(body, Vector2(x, y + 6.0 + 14.0), hint, HORIZONTAL_ALIGNMENT_LEFT, inner, 15, -1, UiKit.SOFT)
+	if progress >= 0.0:
+		var track := Rect2(Vector2(x, r.end.y - 24.0), Vector2(inner - 6.0, 10.0))
+		c.draw_style_box(UiKit.box(UiKit.CREAM, 5, 2, UiKit.INK, 0, 0), track)
+		var fill := Rect2(track.position, Vector2(maxf(track.size.x * clampf(progress, 0.0, 1.0), 10.0), track.size.y))
+		c.draw_style_box(UiKit.box(UiKit.LILAC, 5, 2, UiKit.INK, 0, 0), fill)
+	return r.end.y
+
+
+## Was man gerade tut, für die Tastenhilfe
+func _key_state() -> Dictionary:
+	var g := _goals()
+	var held := blob.inventory.selected_item()
+	return {"step": int(g.step.get("step", 1)) if g else 1, "in_van": blob.vehicle != null,
+		"driver": blob.vehicle != null and blob.vehicle.local_driver == blob, "focus": blob.focus != null,
+		"carrying": blob.carried != null,
+		"has_items": blob.inventory.hotbar.any(func(i: ItemInstance) -> bool: return i != null),
+		"tool_ready": held != null and held.data is ToolData}
+
+
+## Tastenhilfe unter der Zielkarte: Kappe mit Taste, daneben, was sie tut.
+func _draw_keys(c: Control, top: float) -> void:
+	var bold := UiKit.font(&"bold")
+	var body := UiKit.font(&"body")
+	var y := top + 16.0
+	for row: Dictionary in _keys.rows(_key_state()):
+		var x := 24.0
+		for k: String in row.keys:
+			var kw := maxf(bold.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 16.0, 28.0)
+			c.draw_style_box(UiKit.box(UiKit.PAPER, 7, 2, UiKit.INK, 3, 0), Rect2(Vector2(x, y), Vector2(kw, 28.0)))
+			c.draw_string(bold, Vector2(x, y + 19.0), k, HORIZONTAL_ALIGNMENT_CENTER, kw, 14, UiKit.INK)
+			x += kw + 4.0
+		var text := Fmt.t(row.text)
+		var tw := body.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		c.draw_style_box(UiKit.box(Color(UiKit.PAPER, 0.82), 9, 0, UiKit.INK, 0, 0), Rect2(Vector2(x + 2.0, y + 1.0), Vector2(tw + 16.0, 26.0)))
+		c.draw_string(body, Vector2(x + 10.0, y + 19.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiKit.INK)
+		y += 36.0
 
 
 ## Wegmarker für das Ziel des nächsten Schritts und für angekommene Lieferungen.
@@ -386,7 +454,7 @@ func _icon_pill(c: Control, font: Font, right_x: float, y: float, icon: String, 
 	var h := fs + 16.0
 	var r := Rect2(Vector2(right_x - w, y - h * 0.5), Vector2(w, h))
 	c.draw_style_box(UiKit.box(bg, int(h * 0.5), 2, Color(UiKit.INK, bg.a), 3, 0), r)
-	var tex := UiKit.icon_tex(icon)
+	var tex := UiKit.icon_tex(icon, 20)
 	if tex:
 		c.draw_texture_rect(tex, Rect2(Vector2(r.position.x + 12.0, y - 10.0), Vector2(20, 20)), false)
 	c.draw_string(font, Vector2(r.position.x + 38.0, y + fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.INK)

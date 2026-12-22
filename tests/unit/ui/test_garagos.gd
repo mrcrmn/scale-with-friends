@@ -44,3 +44,17 @@ func test_fehlgeschlagener_befehl_gibt_toast() -> void:
 	var os := _os()
 	assert_false(os.run(AppCommands.return_order(999999)))
 	assert_eq(os._toast_box.get_child_count(), 1)
+
+
+## Der Rollbereich der App-Leiste schneidet ab: Auch der gewachsene Knopf muss hineinpassen.
+func test_app_knoepfe_wachsen_ohne_abgeschnitten_zu_werden() -> void:
+	var os := _os()
+	await wait_process_frames(2)
+	for id: StringName in os._app_buttons:
+		var b: Button = os._app_buttons[id][0]
+		var clip: Node = b.get_parent()
+		while not clip is ScrollContainer:
+			clip = clip.get_parent()
+		var grown := b.size * (GaragOS.DOCK_HOVER - 1.0) / 2.0
+		var r := Rect2(b.global_position, b.size).grow_individual(grown.x, grown.y, grown.x, grown.y)
+		assert_true((clip as ScrollContainer).get_global_rect().encloses(r), "%s ragt aus der Leiste" % id)

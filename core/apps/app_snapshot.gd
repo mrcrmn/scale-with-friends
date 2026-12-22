@@ -13,6 +13,7 @@ static func build(sim: GameSim) -> Dictionary:
 		"stats": sim.stats(),
 		"brand": sim.brand.to_dict(),
 		"rivals": sim.rivals_public(),
+		"bench": sim.bench_public(),
 		"catalog": _catalog(sim),
 		"setup": sim.setup.duplicate(),
 		"orders": _newest(sim.orders.orders, MAX_ORDERS),
@@ -29,6 +30,7 @@ static func build(sim: GameSim) -> Dictionary:
 		"candidates": _copies(sim.available_candidates()),
 		"criteria": sim.round_criteria(),
 		"servers": _servers(sim),
+		"turnkey": TurnkeyView.public(sim),
 		"devices": sim.devices.values().map(func(d: Dictionary) -> Dictionary:
 			return {"uid": int(d.uid), "kind": d.kind, "name": sim.device_spec(d.item).get("name", ""), "circuit": int(d.circuit), "powered": bool(d.powered)}),
 		"tech": tech(sim),
@@ -88,11 +90,12 @@ static func _training(sim: GameSim) -> Dictionary:
 	out.checkpoints = range(TrainingRun.CHECKPOINTS.size()).map(func(i: int) -> Dictionary: return {
 		"percent": roundi(TrainingRun.CHECKPOINTS[i] * 100.0), "reached": i < t.reached,
 		"quality": t.checkpoint_quality(i) + bonus})
+	out.result = sim.training_result()
 	return out
 
 
 static func _circuits(sim: GameSim) -> Array:
-	return range(sim.grid.circuits.size()).map(func(i: int) -> Dictionary:
+	return range(sim.grid.sockets()).map(func(i: int) -> Dictionary:
 		var c: Dictionary = sim.grid.circuits[i]
 		return {"index": i, "load_kw": float(c.load_kw), "limit_kw": sim.grid.circuit_kw, "tripped": bool(c.tripped)})
 
@@ -106,7 +109,7 @@ static func _servers(sim: GameSim) -> Array:
 		var g: Dictionary = sim.pool.gpus[uid]
 		gpus_of.get_or_add(g.server, []).append({"uid": uid, "ce": float(g.ce), "quality": float(g.quality),
 			"damaged": bool(g.damaged), "failed": bool(g.failed)})
-	var suids: Array = sim.pool.servers.keys()
+	var suids: Array = sim.pool.servers.keys().filter(func(uid: int) -> bool: return not TurnkeyFloor.owns(uid))
 	suids.sort()
 	return suids.map(func(uid: int) -> Dictionary:
 		var sv: Dictionary = sim.pool.servers[uid]

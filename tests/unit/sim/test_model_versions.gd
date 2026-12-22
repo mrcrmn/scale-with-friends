@@ -45,3 +45,9 @@ func test_sperren_der_reihe_nach() -> void:
 		tech.done[id] = true
 	assert_eq(ModelVersions.next(&"v2_pro", models, done, tech, 1, 1.0).lock, &"site")
 	assert_true(ModelVersions.next(&"v2_pro", models, done, tech, 2, 1.0).available)
+
+
+func test_viele_zwischenversionen_werden_teurer() -> void:
+	assert_eq(ModelVersions.minor_budget(1), ModelVersions.MINOR_BUDGET)
+	assert_eq(ModelVersions.minor_budget(3), ModelVersions.MINOR_BUDGET, "die ersten drei bleiben günstig")
+	assert_almost_eq(ModelVersions.minor_budget(5), ModelVersions.MINOR_BUDGET * pow(ModelVersions.MINOR_LATE_COST, 2), 0.0001)

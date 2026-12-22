@@ -8,12 +8,17 @@ const TECH := "res://data/tech/tech_tree.tres"
 ## Konkurrenten (feste Liste, damit es auch im Export ohne Verzeichnis-Scan geht)
 const RIVALS := ["res://data/rivals/closedai.tres", "res://data/rivals/cheapseek.tres",
 	"res://data/rivals/misanthropic.tres", "res://data/rivals/grokk.tres"]
+## Benchmarks (Reihenfolge = Anzeige)
+const BENCHMARKS := ["res://data/benchmarks/mmlol.tres", "res://data/benchmarks/gsm_ate.tres",
+	"res://data/benchmarks/swe_wrench.tres", "res://data/benchmarks/hella_swagger.tres",
+	"res://data/benchmarks/truthfulish.tres", "res://data/benchmarks/junkyard.tres",
+	"res://data/benchmarks/last_homework.tres", "res://data/benchmarks/pelican.tres"]
 ## Weitere Standorte zum Mieten (Reihenfolge = Anzeige)
 const SITES := ["res://data/sites/hall.tres"]
 ## Weitere Angebote je Warengruppe; hängen hinter denen der Standorte
 const CATALOGS := ["res://data/catalog/gpus.tres", "res://data/catalog/servers.tres",
 	"res://data/catalog/cooling.tres", "res://data/catalog/tools.tres",
-	"res://data/catalog/extras.tres"]
+	"res://data/catalog/extras.tres", "res://data/catalog/turnkey.tres"]
 ## Zufalls- und Story-Ereignisse
 const EVENTS := ["res://data/events/heat_wave.tres", "res://data/events/blackout.tres",
 	"res://data/events/gpu_shortage.tres", "res://data/events/viral_moment.tres",
@@ -57,7 +62,7 @@ static func from_site(site: SiteData, seed := 1, tech_path := TECH, extra: Array
 		"k_walls": site.k_walls, "k_door": site.k_door, "heat_capacity": site.heat_capacity,
 		"backup_power": site.backup_power, "events": events(),
 		"catalog": catalog, "hardware": hardware, "models": models, "candidates": candidates,
-		"rivals": rivals(), "sites": sites,
+		"rivals": rivals(), "sites": sites, "benchmarks": benchmarks(),
 	}
 
 
@@ -87,6 +92,7 @@ static func site_dict(s: SiteData) -> Dictionary:
 	return {
 		"id": s.id, "name": s.display_name, "tier": s.tier, "rent_month": s.rent_month,
 		"deposit": s.deposit, "unlock": s.unlock, "racks": s.racks, "circuits": s.circuits,
+		"feeds": s.feeds, "feed_kw": s.feed_kw,
 		"circuit_kw": s.circuit_kw, "site_kw": s.site_kw, "k_walls": s.k_walls,
 		"k_door": s.k_door, "heat_capacity": s.heat_capacity, "backup_power": s.backup_power,
 		"neighbor_sensitivity": s.neighbor_sensitivity, "party_cost": s.party_cost,
@@ -122,11 +128,19 @@ static func rival_dict(r: RivalData) -> Dictionary:
 		"sub_price": r.sub_price, "api_price": r.api_price, "min_sub_price": r.min_sub_price,
 		"price_cut": r.price_cut, "brand": r.brand, "brand_gain": r.brand_gain, "first_h": r.first_h,
 		"release_every_h": r.release_every_h, "release_jitter_h": r.release_jitter_h,
-		"gain_min": r.gain_min, "gain_max": r.gain_max, "announce_every_h": r.announce_every_h,
+		"gain_min": r.gain_min, "gain_max": r.gain_max, "chase": r.chase, "announce_every_h": r.announce_every_h,
 		"promise": r.promise, "drama_chance": r.drama_chance, "drama_delay_h": r.drama_delay_h,
 		"catch_up_min": r.catch_up_min, "catch_up_max": r.catch_up_max,
-		"brand_loss": r.brand_loss, "gpu_buyout": r.gpu_buyout,
+		"brand_loss": r.brand_loss, "gpu_buyout": r.gpu_buyout, "bench_focus": r.bench_focus.duplicate(),
 	}
+
+
+static func benchmarks(paths: Array = BENCHMARKS) -> Array:
+	return _load_all(paths).map(benchmark_dict)
+
+
+static func benchmark_dict(b: BenchmarkData) -> Dictionary:
+	return {"id": b.id, "name": b.display_name, "desc": b.description, "half": b.half_score, "branch": b.branch}
 
 
 static func tech_nodes(tree: TechTreeData) -> Array:
@@ -155,6 +169,9 @@ static func hardware_spec(item: ItemData) -> Dictionary:
 		if h.hardware_kind == &"gpu":
 			return {"kind": &"gpu", "ce": h.compute_ce, "idle_kw": h.idle_kw, "max_kw": h.max_kw,
 				"failure_rate": h.base_failure_rate}
+		if h.hardware_kind == TurnkeyFloor.KIND:
+			return {"kind": h.hardware_kind, "ce": h.compute_ce, "idle_kw": h.idle_kw, "max_kw": h.max_kw, "trays": h.gpu_slots,
+				"failure_rate": h.base_failure_rate, "heat_share": h.heat_share, "weight_kg": h.weight_kg}
 		return {"kind": h.hardware_kind, "idle_kw": h.idle_kw, "gpu_slots": h.gpu_slots,
 			"failure_rate": h.base_failure_rate, "units": h.height_units, "weight_kg": h.weight_kg}
 	if item is ToolData:

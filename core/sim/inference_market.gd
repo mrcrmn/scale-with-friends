@@ -16,6 +16,13 @@ const BASE_DEVS := 40.0
 const BASE_CONVERSION := 0.07
 ## Ohne Gratis-Stufe zahlt jeder, aber viel weniger Leute probieren es aus
 const NO_FREE_REACH := 0.12
+## Wie stark der Preis zieht: über dem fairen Preis laufen Kunden schneller weg, als der Preis steigt (> 1), darunter
+## kommen mehr Kunden, aber weniger Umsatz (< 1). So lohnt sich weder Wucher noch Verramschen.
+const DEAR_SUB := 1.3
+const DEAR_API := 1.2
+const CHEAP := 0.8
+## Mehr als geschenkt geht nicht: so viel Zulauf bringt höchstens der Preis
+const FREE_PULL := 3.0
 ## Wachstum pro Spielstunde (Mundpropaganda) und Grundzulauf
 const USER_GROWTH := 0.25
 const DEV_GROWTH := 0.12
@@ -65,6 +72,10 @@ var efficiency := 1.0
 var trust := 1.0
 ## Restdauer eines Skandals in Spielstunden (senkt die Abschlussquote)
 var scandal_h := 0.0
+## Erste Plätze in Benchmarks (setzt GameSim aus BenchSuite): Faktor auf die Nachfrage und
+## Aufschlag, den Kunden auf den Marktpreis hinnehmen
+var crown_demand := 1.0
+var crown_premium := 0.0
 ## Aktuelle Vergleichswerte des Markts (setzt die GameSim aus RivalMarket)
 var ref_quality := REF_QUALITY
 ## Faktor auf das Nutzerpotenzial (viraler Moment); setzt GameSim aus den Ereignissen
@@ -112,6 +123,22 @@ func set_prices(sub: float, api: float) -> void:
 	api_price = clampf(api, 0.0, 100.0)
 
 
+## Preis, den Kunden bei uns für normal halten: Marktpreis plus Aufschlag für erste Plätze
+func fair_sub_price() -> float:
+	return ref_sub_price * (1.0 + crown_premium)
+
+
+func fair_api_price() -> float:
+	return ref_api_price * (1.0 + crown_premium)
+
+
+## Zulauf durch den Preis, 1 beim fairen Preis
+static func price_pull(fair: float, seen: float, dear: float) -> float:
+	if seen <= 0.01:
+		return FREE_PULL
+	return minf(pow(fair / seen, dear if seen > fair else CHEAP), FREE_PULL)
+
+
 func _quality_factor(power: float) -> float:
 	return pow(maxf(quality, 0.0) / maxf(ref_quality, 1.0), power)
 
@@ -121,7 +148,8 @@ func conversion() -> float:
 	if seen_sub_price <= 0.01:
 		return 0.6
 	var t := trust * (SCANDAL_TRUST if scandal_h > 0.0 else 1.0)
-	return clampf(BASE_CONVERSION * t * pow(ref_sub_price / seen_sub_price, 1.3) * _quality_factor(0.5), 0.0, 0.6)
+	var price := pow(fair_sub_price() / seen_sub_price, DEAR_SUB if seen_sub_price > fair_sub_price() else CHEAP)
+	return clampf(BASE_CONVERSION * t * price * _quality_factor(0.5), 0.0, 0.6)
 
 
 func potential_users() -> float:
@@ -129,16 +157,14 @@ func potential_users() -> float:
 		return 0.0
 	var p := BASE_USERS * _quality_factor(1.5)
 	if not free_tier:
-		var price_f := 3.0 if seen_sub_price <= 0.01 else pow(ref_sub_price / seen_sub_price, 1.3)
-		p *= NO_FREE_REACH * price_f
-	return p * demand_boost
+		p *= NO_FREE_REACH * price_pull(fair_sub_price(), seen_sub_price, DEAR_SUB)
+	return p * demand_boost * crown_demand
 
 
 func potential_devs() -> float:
 	if not released:
 		return 0.0
-	var price_f := 3.0 if seen_api_price <= 0.01 else pow(ref_api_price / seen_api_price, 1.2)
-	return BASE_DEVS * _quality_factor(2.0) * price_f * demand_boost
+	return BASE_DEVS * _quality_factor(2.0) * price_pull(fair_api_price(), seen_api_price, DEAR_API) * demand_boost * crown_demand
 
 
 ## Tokenbedarf in Mio. pro Stunde.

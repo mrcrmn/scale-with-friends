@@ -4,6 +4,8 @@ extends Node3D
 ## Mit E fährt eine eigene Kamera so dicht vor das Display, dass es das ganze Bild füllt;
 ## es gibt kein 2D-Overlay. Mausklicks werden per Strahl auf den 3D-Bildschirm umgerechnet
 ## und wie Tastatur per push_input in den SubViewport geschickt. Esc oder E fährt zurück.
+## Solange jemand davor sitzt, rendert er in echter Bildschirmauflösung (ScreenFit), sonst in
+## GaragOS.SIZE; angeordnet wird die Oberfläche immer in GaragOS.SIZE.
 
 signal opened
 signal closed
@@ -46,6 +48,8 @@ func _ready() -> void:
 	name = "Laptop"
 	viewport = SubViewport.new()
 	viewport.size = GaragOS.SIZE
+	viewport.size_2d_override = GaragOS.SIZE
+	viewport.size_2d_override_stretch = true
 	viewport.disable_3d = true
 	viewport.transparent_bg = false
 	viewport.gui_embed_subwindows = true
@@ -124,6 +128,7 @@ func open(blob: Blob, app := &"") -> void:
 	blob.input_enabled = false
 	blob.capture_mouse(false)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_sharpen()
 	if app != &"":
 		os.open(app)
 	Sfx.play("ui_open", null, -6.0)
@@ -148,6 +153,9 @@ func close() -> void:
 	closed.emit()
 	# Erst nach der Rückfahrt darf der Blob wieder laufen
 	_fly_out(b, func() -> void:
+		if user == null:
+			viewport.size = GaragOS.SIZE
+			viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 		if is_instance_valid(b) and user == null:
 			b.input_enabled = true
 			b.capture_mouse(true))
@@ -197,23 +205,27 @@ func _fly_out(blob: Blob, done: Callable) -> void:
 func _refit() -> void:
 	if _cam == null or user == null:
 		return
+	_sharpen()
 	_cam_to = _docked_transform()
 	if _docked:
 		_cam.global_transform = _cam_to
 
 
-## Kameralage, in der das Display genau das Bild füllt: Abstand aus Blickwinkel und
-## Seitenverhältnis, Blick entlang der Bildschirmnormalen.
+## Rendert GaragOS in genau so vielen Pixeln, wie das Display vor der Kamera einnimmt.
+func _sharpen() -> void:
+	viewport.size = ScreenFit.pixels(get_window().size, GaragOS.SIZE, FILL)
+
+
+## Kameralage, in der das Display das Bild füllt und jeder Bildpunkt auf einem Pixel liegt:
+## Abstand aus Blickwinkel und Auflösung, Blick entlang der Bildschirmnormalen.
 func _docked_transform() -> Transform3D:
-	var vis := get_viewport().get_visible_rect().size
-	var aspect := vis.x / maxf(vis.y, 1.0)
-	var height := maxf(SCREEN.y, SCREEN.x / aspect) / FILL
-	var dist := height * 0.5 / tan(deg_to_rad(CAM_FOV) * 0.5)
-	var center := _screen.global_position
+	var frame := get_window().size
+	var dist := ScreenFit.distance(frame, viewport.size, SCREEN.y, CAM_FOV)
 	var normal := _screen.global_basis.z.normalized()
 	var up := _screen.global_basis.y.normalized()
-	var eye := center + normal * dist
-	return Transform3D(Basis.looking_at(center - eye, up), eye)
+	var look := Basis.looking_at(-normal, up)
+	var shift := ScreenFit.nudge(frame, viewport.size) * SCREEN.y / viewport.size.y
+	return Transform3D(look, _screen.global_position + normal * dist + look.x * shift.x + look.y * shift.y)
 
 
 ## Angedockt sieht man fast nur das Display: Ohne ACES-Tonemapping und Belichtung der
@@ -225,15 +237,7 @@ func _screen_look(on: bool) -> void:
 		_cam.environment = null
 		_cam.attributes = null
 		return
-	var world_env := get_viewport().world_3d.environment if get_viewport().world_3d else null
-	var env: Environment = world_env.duplicate() if world_env else Environment.new()
-	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	env.tonemap_exposure = 1.0
-	env.glow_enabled = false
-	env.ssao_enabled = false
-	env.adjustment_enabled = false
-	_cam.environment = env
-	_cam.attributes = CameraAttributesPractical.new()
+	ScreenFit.look(_cam)
 
 
 func _run_cam(duration: float, done: Callable) -> void:

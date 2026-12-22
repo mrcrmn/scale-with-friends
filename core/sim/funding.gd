@@ -18,6 +18,14 @@ const A_MRR := 75000.0
 const A_AMOUNT := 4000000.0
 const A_MIN_VALUATION := 16000000.0
 const A_ARR_MULTIPLE := 25.0
+## Überbrückung: Wer vor der Series A längere Zeit klamm ist, bekommt je Phase bis zu BRIDGE_MAX-mal Hilfe gegen Anteile.
+## So endet ein früher Fehlkauf nicht in einer Sackgasse.
+const BRIDGE_BELOW := 500.0
+const BRIDGE_AFTER_H := 4.0
+const BRIDGE_AMOUNT := 12000.0
+const BRIDGE_AMOUNT_STARTUP := 40000.0
+const BRIDGE_EQUITY := 0.05
+const BRIDGE_MAX := 3
 ## Wer in welcher Runde anfragt und zu welchen Bedingungen
 const OFFERS := {
 	&"seed": {
@@ -39,6 +47,9 @@ var series_a_done := false
 ## Offenes Angebot: {"round", "investor", "fund", "amount", "equity", "conditions"}; leer = keins
 var offer := {}
 var _quiet_until := -1.0
+## Angenommene Überbrückungen in dieser Phase und wie lange das Geld schon knapp ist
+var bridges := 0
+var _tight_h := 0.0
 
 
 ## Kriterien für die Seed-Runde mit Fortschritt (für Zielführung und Laptop).
@@ -83,9 +94,11 @@ static func all_met(stats: Dictionary, round_id: StringName = &"seed") -> bool:
 
 
 ## Prüft, ob jetzt ein Angebot kommt. Gibt dann das Ereignis zurück, sonst {}.
+## Eine offene Überbrückung blockiert die richtige Runde nicht, sie wird ersetzt.
 func check(stats: Dictionary, now: float) -> Dictionary:
 	var r := current_round()
-	if r == &"" or not offer.is_empty() or now < _quiet_until or not all_met(stats, r):
+	var taken := not offer.is_empty() and StringName(offer.get("round", &"seed")) != &"bridge"
+	if r == &"" or taken or now < _quiet_until or not all_met(stats, r):
 		return {}
 	var o: Dictionary = OFFERS[r]
 	var valuation := maxf(o.min_valuation, float(stats.get("mrr", 0.0)) * 12.0 * float(o.arr_multiple))
@@ -96,27 +109,54 @@ func check(stats: Dictionary, now: float) -> Dictionary:
 	return {"type": o.event, "offer": offer}
 
 
+## Zählt die Stunden mit knapper Kasse und meldet dann eine Überbrückung (sonst {}).
+## available = Kasse plus Dispo.
+func watch_cash(available: float, dt_h: float) -> Dictionary:
+	if series_a_done or available >= BRIDGE_BELOW:
+		_tight_h = 0.0
+		return {}
+	_tight_h += dt_h
+	if _tight_h < BRIDGE_AFTER_H or bridges >= BRIDGE_MAX or not offer.is_empty():
+		return {}
+	_tight_h = 0.0
+	offer = {
+		"round": &"bridge", "investor": "Auntie Equity", "fund": "Friends & Family",
+		"amount": BRIDGE_AMOUNT_STARTUP if seed_done else BRIDGE_AMOUNT, "equity": BRIDGE_EQUITY,
+		"conditions": PackedStringArray(["Call more often", "Stop buying things you cannot plug in"]),
+	}
+	return {"type": &"bridge_offer", "offer": offer}
+
+
 ## Nimmt das Angebot an und gibt den Betrag zurück (0 ohne Angebot).
 func accept() -> float:
 	if offer.is_empty():
 		return 0.0
 	var amount := float(offer.amount)
 	founder_equity *= 1.0 - float(offer.equity)
-	if StringName(offer.get("round", &"seed")) == &"series_a":
-		series_a_done = true
-	else:
-		seed_done = true
+	match StringName(offer.get("round", &"seed")):
+		&"series_a":
+			series_a_done = true
+		&"bridge":
+			bridges += 1
+		_:
+			seed_done = true
+			bridges = 0
 	offer = {}
 	return amount
 
 
+## Eine abgelehnte Überbrückung verzögert nur die nächste Überbrückung, nicht Seed oder Series A.
 func decline(now: float) -> void:
+	if StringName(offer.get("round", &"seed")) == &"bridge":
+		_tight_h = -RETRY_H
+	else:
+		_quiet_until = now + RETRY_H
 	offer = {}
-	_quiet_until = now + RETRY_H
 
 
 func to_dict() -> Dictionary:
-	return {"equity": founder_equity, "seed_done": seed_done, "a_done": series_a_done, "offer": offer.duplicate(true), "quiet": _quiet_until}
+	return {"equity": founder_equity, "seed_done": seed_done, "a_done": series_a_done, "offer": offer.duplicate(true), "quiet": _quiet_until,
+		"bridges": bridges, "tight": _tight_h}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -125,3 +165,5 @@ func load_dict(d: Dictionary) -> void:
 	series_a_done = bool(d.get("a_done", false))
 	offer = (d.get("offer", {}) as Dictionary).duplicate(true)
 	_quiet_until = float(d.get("quiet", -1.0))
+	bridges = int(d.get("bridges", 0))
+	_tight_h = float(d.get("tight", 0.0))

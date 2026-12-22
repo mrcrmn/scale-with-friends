@@ -773,6 +773,53 @@ func _seats_state(list: PackedInt32Array) -> void:
 	world.van.seats.set_all(list)
 
 
+## Van auf die nächste Straße setzen: wer drin sitzt, oder jeder, solange niemand fährt.
+func request_van_rescue() -> void:
+	if _decides():
+		_host_van_rescue(me())
+	else:
+		_req_van_rescue.rpc_id(1)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _req_van_rescue() -> void:
+	if Net.is_host():
+		_host_van_rescue(multiplayer.get_remote_sender_id())
+
+
+func _host_van_rescue(peer: int) -> void:
+	var k: Van = world.van
+	if k.scripted or not (k.seats.driver() == 0 or k.seats.seat_of(peer) >= 0):
+		return
+	var cargo: Array[RID] = []
+	for p: Prop in world.all_props():
+		if k.in_cargo(p.global_position):
+			cargo.append(p.get_rid())
+	var xf := k.rescue_spot(world.valley.roads, cargo)
+	if online():
+		_van_placed.rpc(xf)
+	_van_placed(xf)
+
+
+## Van versetzen. Was im Laderaum liegt oder steht, kommt mit: jeder versetzt, was er selbst simuliert.
+@rpc("authority", "call_remote", "reliable")
+func _van_placed(xf: Transform3D) -> void:
+	var k: Van = world.van
+	var move := xf * k.global_transform.affine_inverse()
+	for p: Prop in world.all_props():
+		if p.holds.is_empty() and owns(p) and k.in_cargo(p.global_position):
+			p.global_transform = move * p.global_transform
+			p.linear_velocity = Vector3.ZERO
+			p.angular_velocity = Vector3.ZERO
+			p.reset_physics_interpolation()
+	var b: Blob = world.local_blob
+	if b and b.vehicle == null and not b.is_ragdoll() and k.in_cargo(b.global_position):
+		b.global_position = move * b.global_position
+		b.reset_physics_interpolation()
+	k.place(xf)
+	Sfx.play("set_heavy", k.global_position, -4.0)
+
+
 func _send_van(delta: float) -> void:
 	var k: Van = world.van
 	if k == null or not (k.simulating or k.scripted) or k.seats.authority() != me():

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BenchmarkData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/benchmark_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"truthfulish"
+display_name = "TruthfulishQA"
+description = "How often does the model tell the truth when a comfortable lie is available?"
+half_score = 70.0
+branch = &"safety"

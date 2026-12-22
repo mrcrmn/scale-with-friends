@@ -1,13 +1,15 @@
 extends RefCounted
-## Compute: Kennzahlen, Aufteilung Inferenz/Training/Forschung, Rack mit GPU-Kacheln, Strom und Kühlung.
+## Compute: Kennzahlen, Aufteilung Inferenz/Training/Forschung/Mining, Blobcoin-Kurs, Rack mit GPU-Kacheln, Strom und Kühlung.
 
-const COLORS := [UiKit.SKY, UiKit.LILAC, UiKit.BUTTER]
+const Sparkline := preload("res://ui/kit/sparkline.gd")
+const COLORS := [UiKit.SKY, UiKit.LILAC, UiKit.BUTTER, UiKit.CORAL]
 
 
 static func data(_os: Control, snap: Dictionary) -> Dictionary:
 	var st: Dictionary = snap.stats
 	return {
 		"compute": AppViews.compute(snap), "status": AppViews.status(snap), "rack": AppViews.rack(snap),
+		"turnkey": TurnkeyView.build(snap),
 		"cost_text": Fmt.money(float(st.get("power_kw", 0.0)) * float(st.get("price_kwh", 0.0))) + Fmt.t("/h"),
 	}
 
@@ -24,7 +26,7 @@ static func build(os: Control, d: Dictionary) -> Control:
 			_stat("money", UiKit.MINT_BG, Fmt.t("Burning"), d.cost_text, c.gpus_text)]),
 		UiKit.callout(UiKit.level_icon(c.level), "", c.note, UiKit.level_tone(c.level)) if c.note != "" else null,
 		UiKit.hbox(18, [
-			OsUi.column(0, 18, [_allocation(os, c), _rack(os, d.rack)]),
+			OsUi.column(0, 18, [_allocation(os, c), _mining(os, c.mining), _turnkey(os, d.turnkey), _rack(os, d.rack)]),
 			OsUi.column(400, 18, [_power(s, d.rack)])])])
 
 
@@ -53,12 +55,13 @@ static func _allocation(os: Control, c: Dictionary) -> Control:
 		val.custom_minimum_size.x = 140
 		sliders.append(sl)
 		values.append(val)
-		OsUi.add(s, UiKit.hbox(12, [dot, name, UiKit.expand(sl), val]))
+		OsUi.add(s, os.mark(StringName("%s_share" % r.key), UiKit.hbox(12, [dot, name, UiKit.expand(sl), val])))
 	for i in sliders.size():
 		sliders[i].value_changed.connect(func(v: float) -> void: _rebalance(i, v, sliders, values, bar, float(c.ce)))
 		OsUi.hold_while_dragging(os, sliders[i], func() -> void:
-			os.run(AppCommands.set_allocation(sliders[0].value / 100.0, sliders[1].value / 100.0, sliders[2].value / 100.0)))
-	OsUi.add(s, UiKit.para(Fmt.t("Inference serves your users. Training improves the next model. Research unlocks new ones."), 13))
+			os.run(AppCommands.set_allocation(sliders[0].value / 100.0, sliders[1].value / 100.0,
+				sliders[2].value / 100.0, sliders[3].value / 100.0)))
+	OsUi.add(s, UiKit.para(Fmt.t("Inference serves your users. Training improves the next model. Research unlocks new ones. Mining turns spare compute into cash."), 13))
 	return s
 
 
@@ -73,7 +76,7 @@ static func _segments(shares: Array) -> Array:
 	return segs
 
 
-## Hält die Summe bei 100 %: die anderen beiden Regler geben im Verhältnis nach.
+## Hält die Summe bei 100 %: die anderen Regler geben im Verhältnis nach.
 static func _rebalance(idx: int, v: float, sliders: Array[HSlider], values: Array[Label], bar: UiKit.Bar, ce: float) -> void:
 	var rest := 100.0 - v
 	var others := sliders.filter(func(sl: HSlider) -> bool: return sl != sliders[idx])
@@ -89,6 +92,30 @@ static func _rebalance(idx: int, v: float, sliders: Array[HSlider], values: Arra
 		values[j].text = _share_text(sliders[j].value, Fmt.t("%s CE") % (Fmt.count(ce * share) if ce * share >= 10.0 else "%.1f" % (ce * share)))
 	bar.segments = _segments(shares)
 	bar.queue_redraw()
+
+
+# --- Mining ----------------------------------------------------------------------------
+
+static func _mining(os: Control, m: Dictionary) -> Control:
+	var up := float(m.trend) >= 0.0
+	var s := OsUi.section("money", Fmt.t("Blobcoin mining"),
+		UiKit.pill(m.price_text, &"neutral", "", 13, true))
+	var line := Sparkline.new()
+	line.values = m.history
+	line.color = UiKit.MINT if up else UiKit.CORAL
+	OsUi.add(s, UiKit.hbox(14, [UiKit.expand(line), _figure(Fmt.t("Last 24 h"), m.trend_text), _figure(Fmt.t("Coins"), m.income_text),
+		_figure(Fmt.t("Power"), m.power_text), _figure(Fmt.t("Left over"), m.net_text)]))
+	var button: Button = null
+	if m.action != MiningView.NONE:
+		var a: Dictionary = m.alloc
+		button = UiKit.button(m.action_text, &"primary" if m.action == MiningView.GIVE_BACK else &"secondary", "", 40, func() -> void:
+			os.run(AppCommands.set_allocation(a[&"inference"], a[&"training"], a[&"research"], a[&"mining"])))
+	OsUi.add(s, UiKit.hbox(12, [UiKit.expand(UiKit.para(m.note, 14, UiKit.INK if m.level != AppViews.OK else UiKit.SOFT)), button]))
+	return s
+
+
+static func _figure(caption: String, value: String) -> Control:
+	return UiKit.vbox(2, [UiKit.caps(caption), UiKit.mono(value, 16)])
 
 
 # --- Rack ------------------------------------------------------------------------------
@@ -109,6 +136,25 @@ static func _rack(os: Control, r: Dictionary) -> Control:
 			tiles.add_child(UiKit.expand(UiKit.put(UiKit.dashed(10),
 				UiKit.button(Fmt.t("Buy GPU"), &"ghost", "gpu", 36, _go_shopping.bind(os, &"gpu")))))
 		OsUi.add(s, tiles)
+	return s
+
+
+## Komplett-Racks in der Halle: je Rack eine Zeile mit Leistung, Zustand und nächstem Handgriff.
+static func _turnkey(os: Control, r: Dictionary) -> Control:
+	if not r.show:
+		return null
+	var s := OsUi.section("turnkey-rack", Fmt.t("Hall floor"), UiKit.pill(r.ce_text, &"info", "", 13, true))
+	for it: Dictionary in r.rows:
+		OsUi.add(s, UiKit.vbox(5, [
+			UiKit.spread([UiKit.icon("turnkey-rack", 22), UiKit.label(it.name, 16, UiKit.INK, &"bold"), UiKit.tag(it.spot_text)],
+				[UiKit.mono(it.ce_text, 13), UiKit.tag(it.state_text, UiKit.level_tone(it.level))], 10),
+			UiKit.bar(float(it.ratio), UiKit.level_color(it.level), 10),
+			UiKit.para(it.hint, 13) if it.hint != "" else null]))
+	if r.rows.is_empty():
+		OsUi.add(s, UiKit.para(r.empty_text, 14))
+	OsUi.add(s, UiKit.spread([UiKit.label(r.free_text, 14, UiKit.SOFT)],
+		[UiKit.gate(UiKit.button(Fmt.t("Buy a turnkey rack"), &"secondary", "app-shop", 40, _go_shopping.bind(os, &"turnkey")),
+			r.can_buy, Fmt.t("No free floor spot in the hall"))]))
 	return s
 
 

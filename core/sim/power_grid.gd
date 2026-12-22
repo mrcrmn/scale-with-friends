@@ -2,6 +2,7 @@ class_name PowerGrid
 extends RefCounted
 ## Stromkreise der Garage mit Sicherungen und Hauptsicherung.
 ## Jeder Kreis trägt circuit_kw; wer länger darüber liegt, wirft die Sicherung.
+## Hinter den Steckdosenkreisen hängen die Abgänge der Stromschiene (feeds) für schlüsselfertige Racks.
 
 ## Standardwerte, der Standort (SiteData) kann sie überschreiben
 const CIRCUIT_KW := 3.0
@@ -20,13 +21,27 @@ var total_kw := 0.0
 ## Belastbarkeit je Kreis und Anschlussleistung des Standorts (kW)
 var circuit_kw := CIRCUIT_KW
 var site_kw := SITE_KW
+## Abgänge der Stromschiene: die letzten Einträge in circuits, je feed_kw belastbar
+var feeds := 0
+var feed_kw := 0.0
 
 
-func _init(count := 3, per_circuit_kw := CIRCUIT_KW, site_limit_kw := SITE_KW) -> void:
+func _init(count := 3, per_circuit_kw := CIRCUIT_KW, site_limit_kw := SITE_KW, feed_count := 0, per_feed_kw := 0.0) -> void:
 	circuit_kw = per_circuit_kw
 	site_kw = site_limit_kw
-	for i in count:
+	feeds = feed_count
+	feed_kw = per_feed_kw
+	for i in count + feeds:
 		circuits.append({"load_kw": 0.0, "tripped": false, "over_h": 0.0})
+
+
+## Kreise mit Steckdosen (und einem Hebel im Sicherungskasten)
+func sockets() -> int:
+	return circuits.size() - feeds
+
+
+func limit_kw(c: int) -> float:
+	return circuit_kw if c < sockets() else feed_kw
 
 
 func is_powered(c: int) -> bool:
@@ -45,9 +60,10 @@ func evaluate(demand: Dictionary, dt_h: float) -> Array[int]:
 			c.load_kw = 0.0
 			c.over_h = 0.0
 			continue
-		if want > circuit_kw:
+		var limit := limit_kw(i)
+		if want > limit:
 			c.over_h = float(c.over_h) + dt_h
-			if want > circuit_kw * INSTANT_TRIP or c.over_h >= TRIP_GRACE_H:
+			if want > limit * INSTANT_TRIP or c.over_h >= TRIP_GRACE_H:
 				c.tripped = true
 				c.load_kw = 0.0
 				c.over_h = 0.0

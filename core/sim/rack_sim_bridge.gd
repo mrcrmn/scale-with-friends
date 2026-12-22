@@ -36,11 +36,15 @@ static func sync_all(entries: Array, sim: GameSim) -> Dictionary:
 				want_gpus[int(g.uid)] = uid
 	# Was im Pool steckt, aber nicht mehr (oder woanders) im Rack, fliegt raus
 	for s_uid: int in sim.pool.servers.keys():
+		if TurnkeyFloor.owns(s_uid):
+			continue   # steht auf einem Stellplatz, nicht in einem Rack
 		var w: Dictionary = want_servers.get(s_uid, {})
 		var srv: Dictionary = sim.pool.servers[s_uid]
 		if w.is_empty() or StringName(srv.get("site", &"")) != w.site or int(srv.get("circuit", -1)) != w.circuit:
 			removed += _drop_server(sim, s_uid)
 	for g_uid: int in sim.pool.gpus.keys():
+		if TurnkeyFloor.owns(g_uid):
+			continue
 		if not want_gpus.has(g_uid) or int(sim.pool.gpus[g_uid].server) != want_gpus[g_uid]:
 			sim.remove_gpu(g_uid)
 			removed += 1

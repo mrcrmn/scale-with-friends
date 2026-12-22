@@ -9,6 +9,7 @@ signal interact_requested(target: Node)  ## E auf etwas, das kein Gegenstand ist
 
 const RADIUS := 0.4 * BlobVisual.SIZE
 const HEIGHT := 1.3 * BlobVisual.SIZE
+const RESCUE_REACH := 8.0       ## m: so nah muss man zu Fuß am Van stehen
 const EYE_HEIGHT := 1.08 * BlobVisual.SIZE   ## hoch genug, um von oben auf die Werkbank zu schauen
 const ABYSS := -30.0              ## tiefer liegt nur noch, wer durch den Boden gefallen ist
 const SEAT_EYE := 0.88 * BlobVisual.SEAT_SIZE ## Augen über dem Sitz im Van
@@ -87,7 +88,11 @@ var seat := -1
 var _seat_yaw := 0.0           ## Blick relativ zur Fahrtrichtung
 var _outside_cam := false
 var _van_cam := VanCam.new()   ## Cockpit- und Außenkamera (nur eigener Blob)
+var rescue_key := HoldPress.new(1.1)    ## R: Van aufrichten oder zurück auf die Straße
+var rescue_hint := ""                   ## Hinweis dazu fürs HUD
+var nav_zoom := NavZoom.new()  ## Tab im Van: Kamera direkt vor dem Navi (nur eigener Blob)
 var _pad_view := Vector2.ZERO  ## rechter Stick im Sitz: umschauen, losgelassen wieder nach vorn
+var _seat_fov := FOV           ## Blickfeld im Sitz, wächst mit dem Tempo
 var _view_idle := 0.0          ## s seit der letzten Mausbewegung im Sitz
 ## Bot-Steuerung (--autotest): Laufwunsch in Weltkoordinaten statt Eingaben
 var bot := false
@@ -179,7 +184,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not local:
 		return
 	if event.is_action_pressed("pause"):
-		capture_mouse(Input.mouse_mode != Input.MOUSE_MODE_CAPTURED)
+		_escape()
+		get_viewport().set_input_as_handled()
 		return
 	if not input_enabled or phone_open:
 		return
@@ -262,6 +268,8 @@ func _pad_look(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_gas(delta)
+	if local:
+		_help_van(delta)
 	if vehicle:
 		_physics_seated()
 		return
@@ -862,6 +870,13 @@ func set_vehicle(k: Van, s: int) -> void:
 	var old_seat := seat
 	if old and old.local_driver == self:
 		old.local_driver = null
+	if local:
+		nav_zoom.reset()
+		ScreenFit.unlook(camera)
+		if old and old.nav:
+			old.nav.zoom = null
+		if k and k.nav:
+			k.nav.zoom = nav_zoom
 	if k:
 		if carried:
 			let_go()
@@ -931,11 +946,26 @@ func _physics_seated() -> void:
 	global_transform = xf
 	if local:
 		look_yaw = vehicle.global_rotation.y + _seat_yaw
-		prompt = tr("E: Exit · V: Camera · H: Horn") if seat == 0 else tr("E: Exit · V: Camera")
+		if nav_zoom.open:
+			prompt = tr("Tab: Back · Wheel: Zoom")
+		else:
+			prompt = tr("E: Exit · Tab: Map · V: Camera · H: Horn") if seat == 0 else tr("E: Exit · Tab: Map · V: Camera")
 
 
 func _seated_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if event.is_action_pressed("phone"):
+		_toggle_nav()
+	elif nav_zoom.open and event is InputEventMouseMotion:
+		pass                               # der Blick bleibt auf der Karte
+	elif nav_zoom.open and event.is_action_pressed("slot_prev"):
+		if nav_zoom.wheel(1):
+			Sfx.play("ui_click", null, -14.0)
+	elif nav_zoom.open and event.is_action_pressed("slot_next"):
+		if nav_zoom.wheel(-1):
+			Sfx.play("ui_click", null, -14.0)
+	elif nav_zoom.open and event.is_action_pressed("camera"):
+		_toggle_nav()
+	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var rel: Vector2 = (event as InputEventMouseMotion).relative
 		_view_idle = 0.0
 		_seat_yaw -= rel.x * MOUSE_SENS
@@ -951,29 +981,80 @@ func _seated_input(event: InputEvent) -> void:
 			_seat_yaw = clampf(wrapf(_seat_yaw, -PI, PI), -SEAT_LOOK, SEAT_LOOK)
 
 
+## Esc: erst die Navi-Karte zurück, sonst das Pausenmenü. Hält gerade etwas anderes die Eingabe
+## (Kamerafahrt zum Laptop), gibt es nur die Maus frei.
+func _escape() -> void:
+	var w := _world()
+	if nav_zoom.open:
+		_toggle_nav()
+	elif w == null or not input_enabled or phone_open or not w.open_pause():
+		capture_mouse(Input.mouse_mode != Input.MOUSE_MODE_CAPTURED)
+
+
+## R: im Van antippen = aufrichten, halten = zurück auf die Straße. Zu Fuß geht Halten, solange der
+## Van nah ist und niemand fährt.
+func _help_van(delta: float) -> void:
+	rescue_hint = ""
+	var w := _world()
+	var k: Van = vehicle if vehicle else (w.van if w else null)
+	var near_by := vehicle != null or k != null and k.seats.driver() == 0 and not is_ragdoll() and carried == null \
+		and k.global_position.distance_to(global_position) < RESCUE_REACH
+	if k == null or k.scripted or not near_by or not input_enabled or phone_open:
+		rescue_key.cancel()
+		return
+	var down := Input.is_action_pressed("car_reset") if vehicle else Input.is_action_pressed("van_rescue")
+	match rescue_key.step(delta, down):
+		HoldPress.TAP:
+			if vehicle and seat == 0:
+				k.reset_upright()
+		HoldPress.HELD:
+			w.sync.request_van_rescue()
+	if k.trouble.stuck or rescue_key.progress() > 0.0:
+		rescue_hint = Fmt.t("Hold R: Put the van back on the road")
+
+
+## Karte heranholen oder zurück in den Sitz. Lenken und Gas geben geht dabei weiter.
+func _toggle_nav() -> void:
+	if vehicle.nav == null or vehicle.nav.view == null:
+		return
+	nav_zoom.toggle()
+	Sfx.play("ui_open" if nav_zoom.open else "ui_close", null, -8.0)
+
+
 ## Cockpit: Kopf im Sitz, schaut mit dem Van mit. Außen: Kamera läuft hinter dem Van her (VanCam).
 func _seated_camera(delta: float) -> void:
 	_tp = 0.0
-	visual.set_first_person(not _outside_cam)
+	var near := nav_zoom.step(delta)
+	var outside := _outside_cam and not nav_zoom.active()   # ans Navi geht es immer vom Sitz aus
+	visual.set_first_person(not outside)
 	viewmodel.visible = false
 	var stick := Vector2.ZERO
 	if input_enabled and not phone_open:
 		stick = Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
 	if stick.length() < 0.15:
 		stick = Vector2.ZERO
-	_pad_view = _pad_view.lerp(stick * Vector2(-2.6 if _outside_cam else -SEAT_LOOK, -0.6), 1.0 - exp(-9.0 * delta))
+	_pad_view = _pad_view.lerp(stick * Vector2(-2.6 if outside else -SEAT_LOOK, -0.6), 1.0 - exp(-9.0 * delta))
 	# Fahrer mit Außenkamera: Wer die Maus eine Weile ruhen lässt, schaut wieder nach vorn
 	_view_idle += delta
-	if _outside_cam and seat == 0 and _view_idle > VanCam.RECENTER and vehicle.km_h() > 12.0:
+	if outside and seat == 0 and _view_idle > VanCam.RECENTER and vehicle.km_h() > 12.0:
 		_seat_yaw = lerp_angle(_seat_yaw, 0.0, 1.0 - exp(-2.2 * delta))
 	var sx := vehicle.seat_transform(seat, true)
 	var yaw := _seat_yaw + _pad_view.x
 	var pitch := look_pitch + _pad_view.y
-	if _outside_cam:
+	if outside:
 		camera.global_transform = _van_cam.outside(delta, sx, vehicle.SEATS[seat].x, yaw, pitch)
 	else:
 		camera.global_transform = _van_cam.cockpit(delta, sx, SEAT_EYE, yaw, pitch)
-	camera.fov = lerpf(camera.fov, FOV + _van_cam.wide(), 1.0 - exp(-delta * 4.0))
+	_seat_fov = lerpf(_seat_fov, FOV + _van_cam.wide(), 1.0 - exp(-delta * 4.0))
+	camera.fov = _seat_fov
+	if near > 0.0:
+		camera.global_transform = NavZoom.blend(camera.global_transform, vehicle.nav.docked(), near)
+		camera.fov = lerpf(_seat_fov, NavZoom.FOV, near)
+	if (near >= 1.0) != (camera.environment != null):
+		if near >= 1.0:
+			ScreenFit.look(camera)
+		else:
+			ScreenFit.unlook(camera)
 
 
 ## Ein Van kommt angerauscht: umfallen statt im Weg stehen.

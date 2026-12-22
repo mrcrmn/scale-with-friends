@@ -32,7 +32,7 @@ func add(cfg: Dictionary, rented := false) -> Dictionary:
 		"rented": rented, "announced": rented, "ce": 0.0,
 		"backup_power": bool(cfg.get("backup_power", false)),
 		"grid": PowerGrid.new(int(cfg.get("circuits", 3)), float(cfg.get("circuit_kw", PowerGrid.CIRCUIT_KW)),
-			float(cfg.get("site_kw", PowerGrid.SITE_KW))),
+			float(cfg.get("site_kw", PowerGrid.SITE_KW)), int(cfg.get("feeds", 0)), float(cfg.get("feed_kw", 0.0))),
 		"cooling": cooling,
 		"footprint": Footprint.new(float(cfg.get("neighbor_sensitivity", 1.0))),
 		"party_cost": float(cfg.get("party_cost", 1500.0)),

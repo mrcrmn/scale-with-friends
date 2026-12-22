@@ -16,6 +16,7 @@ static func data(os: Control, snap: Dictionary) -> Dictionary:
 	if not offer.is_empty() and String(offer.investor) == sel:
 		var sd := AppViews.seed_round(snap)
 		offer_view = sd.offer.duplicate()
+		offer_view.bridge = StringName(offer.get("round", &"seed")) == &"bridge"
 		offer_view.equity_pct = Fmt.percent(float(offer.equity))
 		offer_view.valuation_text = Fmt.money_short(float(offer.amount) / maxf(float(offer.equity), 0.001))
 		offer_view.met = sd.met
@@ -72,18 +73,20 @@ static func _bubble(m: Dictionary) -> Control:
 static func _offer(os: Control, o: Dictionary) -> Control:
 	var terms: Array = []
 	for c in o.conditions:
-		terms.append(UiKit.hbox(8, [UiKit.icon("status-info", 18), UiKit.para(Fmt.t(String(c)), 14, UiKit.INK)]))
+		terms.append(UiKit.hbox(8, [UiKit.icon("status-info", 18), UiKit.expand(UiKit.para(Fmt.t(String(c)), 14, UiKit.INK))]))
 	var decline := UiKit.button(Fmt.t("Decline"), &"secondary", "close", 42,
 		func() -> void: os.run(AppCommands.decline_offer(), Fmt.t("Offer declined. Bold.")))
 	var accept := UiKit.button(Fmt.t("Accept and sign"), &"ok", "check", 42,
 		func() -> void: os.run(AppCommands.accept_offer(), Fmt.t("Signed! %s on the way.") % o.amount_text))
+	os.mark(&"sign", accept)
 	return OsUi.sheet([
 		UiKit.card_head("seed-offer", o.title, UiKit.tag(o.from, &"ok")),
 		OsUi.grid(3, 10, [
 			OsUi.figure(Fmt.t("Investment"), o.amount_text, 22, UiKit.PAPER),
 			OsUi.figure(Fmt.t("Equity"), o.equity_pct, 22, UiKit.PAPER),
 			OsUi.figure(Fmt.t("Valuation"), o.valuation_text, 22, UiKit.PAPER)]),
-		UiKit.tag(Fmt.t("Criteria met: %d / %d") % [int(o.met), int(o.total)], &"ok", "check"),
+		# Überbrückungsgeld hängt an keinen Kriterien
+		UiKit.tag(Fmt.t("Criteria met: %d / %d") % [int(o.met), int(o.total)], &"ok", "check") if not o.bridge else null,
 		UiKit.caps(Fmt.t("Terms"))] + terms + [
 		UiKit.spread([UiKit.tag(Fmt.t("Only the host can sign"), &"warn", "lock") if not o.can_sign else null],
 			[UiKit.gate(decline, o.can_sign), UiKit.gate(accept, o.can_sign)], 10)], 12, 18, UiKit.MINT_BG)

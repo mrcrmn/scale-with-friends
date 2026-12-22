@@ -48,6 +48,12 @@ func world_ready() -> void:
 		_after(0.8, func() -> void:
 			if world.garage and world.garage.mirror and world.local_blob:
 				world.garage.mirror.open_for(world.local_blob))
+	if Args.train >= 0.0 and Net.is_host():
+		_after(1.5, _train)
+	if Args.turnkey != "" and Net.is_host():
+		_turnkey(Args.turnkey)
+	if Args.pause:
+		_after(0.9, world.open_pause)
 	if Args.friends:
 		_after(0.8, world.open_friends.bind(true))
 
@@ -90,12 +96,14 @@ func _set_panels() -> void:
 				world.sync.request_panel(Van.Flap[p], true)
 
 
-## --seat mit --carcam, --drive und --bail
+## --seat mit --carcam, --navi, --drive und --bail
 func _take_seat() -> void:
 	world.sync.request_seat(Args.seat)
 	world.local_blob._outside_cam = Args.car_cam
 	if Args.drive > 0.0:
 		world.van.auto_input = {"throttle": Args.drive, "steer": 0.0}
+	if Args.navi:
+		_after(1.0, func() -> void: world.local_blob._toggle_nav())
 	if Args.bail >= 0.0:
 		_after(Args.bail, func() -> void: world.sync.request_seat(-1))
 
@@ -135,6 +143,40 @@ func _add_dummy(xf: Transform3D) -> void:
 	if Net.is_host() and not Args.gas:
 		_after(1.0, func() -> void:
 			blob.pick_up(world.spawn_prop(world.make_item(&"server_racklord_2u"), Transform3D(Basis(), blob.hold_point()))))
+
+
+## --turnkey: Halle gemietet, Racks auf den Stellplätzen. full = alle laufen, mix = jeder Zustand einmal,
+## crate = nur Kisten, unpack = eine Kiste geht nach 6 s auf und das Rack läuft an.
+func _turnkey(what: String) -> void:
+	var sim := Game.sim
+	sim.funding.seed_done = true
+	sim.ledger.cash += 5000000.0
+	sim.rent_site(TurnkeyFloor.SITE)
+	world.hall.door.set_open(true, true)
+	var models: Array[StringName] = [&"airack_hive", &"airack_cathedral", &"airack_wafer", &"airack_colossus"]
+	var last := 1 if what == "unpack" else TurnkeyFloor.SPOTS
+	for i in last:
+		var id := models[(i + i / 4) % 4] if what != "unpack" else &"airack_cathedral"
+		var data := load("res://data/hardware/%s.tres" % id) as HardwareData
+		sim.floor_racks.place(id, data.display_name, float(data.price))
+		if what == "full" or what == "mix" and i > 1:
+			sim.turnkey_action(i, TurnkeyFloor.UNPACK)
+		if what == "full" or what == "mix" and i > 2:
+			sim.turnkey_action(i, TurnkeyFloor.POWER)
+	if what == "mix":
+		for t in 2:
+			sim.pool.gpus[TurnkeyFloor.uid_of(3) + 1 + t].failed = true
+	if what == "unpack":
+		_after(6.0, func() -> void: Game.command(AppCommands.turnkey(0, TurnkeyFloor.UNPACK)))
+		_after(9.0, func() -> void: Game.command(AppCommands.turnkey(0, TurnkeyFloor.POWER)))
+
+
+## --train: Das erste Modell trainiert schon und steht bei diesem Anteil; bei 1 ist es fertig und das Zeugnis erscheint.
+func _train() -> void:
+	var sim := Game.sim
+	if sim.training == null:
+		sim.start_training(&"v0_mini")
+	sim.rush_training(Args.train)
 
 
 ## --laptop [app] und --scroll: GaragOS sofort öffnen (zum Prüfen und für Screenshots).
