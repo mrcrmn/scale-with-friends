@@ -39,7 +39,9 @@ static func lead(from: Vector3, i: int, salt: int, clock: float, tempo: float, w
 
 ## Welches Ziel er jetzt nimmt: eines, das gerade steht und noch eine Weile stehen bleibt.
 func choose(clock: float) -> int:
-	var order: Array[int] = [2, 1, 0] if rng.randf() < 0.6 else [1, 2, 0]
+	var order: Array[int] = [2, 1, 0]
+	if rng.randf() > 0.6:
+		order = [1, 2, 0]
 	if rng.randf() < 0.15:
 		return TargetWalk.BUOY
 	for i in order:

@@ -31,6 +31,7 @@ var options: StartOptions
 var boards: BoardSync              ## Whiteboards in Garage und Halle
 var fun: FunSync                   ## Bar und Spiele: Bestellungen zum Host
 var jump: JumpCourse               ## Park & Fly Open: Weitsprung mit dem Van
+var archery: ArcherySync            ## „Moving Targets“ am See: Bogenplatz
 var cords: RackCords               ## Stromkabel der Racks
 var deliveries := Deliveries.new()
 var traffic: Traffic               ## Autos auf den Straßen
@@ -161,6 +162,8 @@ func _ready() -> void:
 	van.refresh_authority()
 	jump = JumpCourse.new(self)
 	add_child(jump)
+	archery = ArcherySync.new(self)
+	add_child(archery)
 	options = StartOptions.new(self)
 	add_child(options)
 	traffic = Traffic.new(self)
@@ -199,6 +202,8 @@ func _ready() -> void:
 		add_child(AutoTest.new(self))
 	if Args.board_test:
 		add_child(BoardCheck.new(self))
+	if Args.archery_test:
+		add_child(ArcheryCheck.new(self))
 	options.world_ready()
 	print("WORLD bereit (%s)" % ("Host" if Net.is_host() else "Gast, warte auf Snapshot"))
 

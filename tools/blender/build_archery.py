@@ -470,14 +470,14 @@ def rack():
         x = -0.72 + k * 0.48
         p.rod((x, 1.50, 0.02), (x, 1.53, 0.14), 0.013, "land_rust", 8)
         p.rod((x, 1.53, 0.14), (x, 1.57, 0.16), 0.013, "land_rust", 8)
-        spots += [x, 0.965, 0.10]
+        spots.append([x, 0.965, 0.10])
     # Schild oben
     p.box((0, 1.82, 0), (1.5, 0.34, 0.045), "land_white", 0.02)
     p.box((0, 1.82, -0.012), (1.58, 0.42, 0.036), "land_plank_dark", 0.02)
     for s in (-1, 1):
         p.box((s * 0.55, 1.62, -0.015), (0.05, 0.3, 0.03), "land_plank_dark", 0.008, seg=1)
     ob = p.build(45)
-    ob["bows"] = spots
+    ob["bows"] = {"bow%d" % k: at for k, at in enumerate(spots)}
     ob["texts"] = {"rack": [0, 1.82, 0.0245, 0, 0, 1.36, 0.22]}
 
 

@@ -44,6 +44,7 @@ var hat: StringName          ## id aus data/hats/, leer = ohne Hut
 var gas: GasBoost            ## Lachgas: bläht den Blob auf
 var tipsy: Tipsy             ## Rausch: schwankt, schielt und setzt das Glas an
 var board_arm: BoardArm      ## streckt die rechte Hand beim Malen ans Whiteboard
+var bow_arm: BowArm          ## hält Bogen und Sehne (Bogenplatz)
 var model: BlobModel
 var face := BlobMood.new()
 
@@ -303,6 +304,8 @@ func _process(delta: float) -> void:
 	_hold_mask()
 	if board_arm:
 		board_arm.pose(delta)
+	if bow_arm:
+		bow_arm.pose(delta)
 	_pose_feet(amount, grounded)
 	if model.antenna:
 		var whip := _bob.step(delta, push * 1.6 + Vector3(0, 0, turn * 2.0)).clamp(-Vector3.ONE * 0.8, Vector3.ONE * 0.8)

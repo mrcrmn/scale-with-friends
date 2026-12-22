@@ -61,6 +61,7 @@ static func ensure() -> void:
 	_pad_axis("move_left", JOY_AXIS_LEFT_X, -1.0)
 	_pad_axis("move_right", JOY_AXIS_LEFT_X, 1.0)
 	_pad_axis("use", JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	_pad_axis("aim", JOY_AXIS_TRIGGER_LEFT, 1.0)
 	# Fahrzeug-Aktionen legt Van.ensure_input_actions() an
 
 

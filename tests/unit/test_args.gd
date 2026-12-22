@@ -24,12 +24,14 @@ func test_schalter() -> void:
 	var names := {"--host": "host", "--steam": "steam", "--no-steam": "no_steam", "--offline": "offline",
 		"--smoke": "smoke", "--autotest": "autotest", "--tools": "tools", "--dummy": "dummy", "--flop": "flop",
 		"--kit": "kit", "--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
-		"--boardtest": "board_test", "--jump": "jump"}
+		"--boardtest": "board_test", "--jump": "jump", "--archerytest": "archery_test"}
 	for k: String in names:
 		assert_false(_args("").get(names[k]), k)
 		assert_true(_args(k).get(names[k]), k)
 	assert_eq(_args("--intro").intro, "on")
 	assert_eq(_args("--no-intro").intro, "off")
+	assert_eq(_args("--archery").archery, "play")
+	assert_eq(_args("--archery bot --dummy").archery, "bot")
 
 
 func test_werte_mit_passendem_typ() -> void:

@@ -26,6 +26,7 @@ var _goal_key := ""
 var _keys := StarterKeys.new()
 var _training := TrainingBar.new()
 var _jump := JumpReadout.new()
+var _archery := ArcheryReadout.new()
 
 
 func _init(owner_blob: Blob, game_world: Node) -> void:
@@ -96,7 +97,9 @@ func _draw_hud() -> void:
 	if not in_game and not blob.is_ragdoll() and not driving:
 		var mid := size * 0.5
 		var hand := blob.board_hand
-		if hand and hand.aiming():
+		if blob.archer and blob.archer.holds():
+			pass                                      # Visier zeichnet ArcheryReadout
+		elif hand and hand.aiming():
 			_draw_wipe_ring(c, mid, hand.progress)   # Zielpunkt liegt auf dem Board
 		elif blob.focus:
 			c.draw_arc(mid, 9.0, 0.0, TAU, 24, Color(Palette.WHITE, 0.95), 3.0, true)
@@ -147,6 +150,8 @@ func _draw_hud() -> void:
 		_training.draw(c, BenchView.hud(Game.snapshot()), get_process_delta_time())
 		if world and world.get("jump"):
 			_jump.draw(c, world.jump.readout(), get_process_delta_time())
+		if world and world.get("archery"):
+			_archery.draw(c, world.archery.readout(), get_process_delta_time())
 
 
 ## Van hängt fest: Hinweis auf R, beim Halten füllt sich ein Balken darunter.

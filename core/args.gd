@@ -7,6 +7,7 @@ const FLAGS := {
 	"--autotest": "autotest", "--tools": "tools", "--dummy": "dummy", "--flop": "flop", "--kit": "kit",
 	"--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
 	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test", "--navi": "navi", "--pause": "pause", "--jump": "jump",
+	"--archerytest": "archery_test",
 }
 ## Option mit einem Wert → Variable (deren Typ bestimmt die Umwandlung)
 const VALUES := {
@@ -51,6 +52,8 @@ var trunk := ""            ## --trunk open|closed: Heckklappe des Vans beim Star
 var open := ""             ## --open trunk,slide,hood|all: Klappen des Vans beim Start öffnen (Host/offline)
 var explode := 0.0         ## --explode <0–1>: Van in der Explosionsansicht zeigen
 var jump := false          ## --jump: Van am Anfang der Sprungschanze, man sitzt am Steuer (Host/offline); mit --drive springt er von selbst
+var archery := ""           ## --archery [play|draw|zoom|bot|watch]: mit Bogen am Schießstand beginnen; „bot“ schießt eine Partie, „watch“ sieht dem Dummy zu
+var archery_test := false   ## --archerytest: Host und Gast schießen eine Partie und vergleichen (check.sh)
 var navi := false          ## --navi: mit --seat die Kamera ans Navi heranholen (wie Tab)
 var train := -1.0           ## --train <0–1>: Training sofort bis zu diesem Anteil (HUD und Zeugnis prüfen, Host/offline)
 var turnkey := ""           ## --turnkey full|mix|crate|unpack: gemietete Halle mit fertigen Racks (Host/offline)
@@ -110,6 +113,9 @@ func parse(a: PackedStringArray) -> void:
 				"--whiteboard":
 					takes = v != "" and not v.begins_with("--")
 					whiteboard = v if takes else "draw"
+				"--archery":
+					takes = v != "" and not v.begins_with("--")
+					archery = v if takes else "play"
 				"--no-traffic":
 					takes = false
 					traffic = 0.0

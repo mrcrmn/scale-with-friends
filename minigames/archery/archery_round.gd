@@ -13,6 +13,7 @@ const REACH := 3.4             ## m um den Stand; nur von dort zählt ein Schuss
 const EYE := Vector2(0.4, 2.4) ## so hoch darf der Bogen beim Loslassen sein
 const CLOCK_SLACK := 1.0       ## s, die die Uhr eines Gasts abweichen darf
 const KEEP := 24               ## so viele Pfeile bleiben kleben
+const ON_BODY := 120.0         ## s, die ein Pfeil an einem Mitspieler hält
 const TEMPO: Array[float] = [0.7, 0.85, 1.05, 1.3]   ## Uhr der Ziele je Runde; 0 = Üben
 
 signal landed(hit: Dictionary)        ## Pfeil ist angekommen (nur auf dem Host)
@@ -160,21 +161,28 @@ func admit(peer: int, raw: Variant) -> Dictionary:
 		"wind": wind.at(float(d.clock)), "peer": peer}
 
 
-## Treffer ausrechnen und verbuchen, sobald der Pfeil ankommt. block: was die Welt dem Pfeil in den Weg
-## stellt ({"t", "on", …}, siehe ArcheryRange.obstacle); ein Ziel dahinter bleibt heil.
-func shoot(shot: Dictionary, block := {}) -> Dictionary:
-	var hit := TargetWalk.trace(shot, salt, tempo())
+## Was dieser Schuss trifft. block: was die Welt dem Pfeil in den Weg stellt ({"t", "on", …}, siehe
+## ArcheryRange.obstacle); ein Ziel dahinter bleibt heil. „dir“ ist die Flugrichtung beim Aufprall.
+static func outcome(shot: Dictionary, block: Dictionary, match_salt: int, speed: float) -> Dictionary:
+	var hit := TargetWalk.trace(shot, match_salt, speed)
 	if not block.is_empty() and (hit.is_empty() or float(block.t) < float(hit.t)):
 		hit = block.duplicate()
 	elif not hit.is_empty():
 		hit.on = &"target"
+		hit.dir = ArrowFlight.velocity(shot, float(hit.t)).normalized()
 	else:
 		hit = {"t": ArrowFlight.MAX_TIME, "on": &"none"}
+	hit.shot = shot
+	return hit
+
+
+## Treffer ausrechnen und verbuchen, sobald der Pfeil ankommt.
+func shoot(shot: Dictionary, block := {}) -> Dictionary:
+	var hit := outcome(shot, block, salt, tempo())
 	hit.points = TargetWalk.points(hit.i, hit.ring) if hit.on == &"target" else 0
 	hit.id = _next_id
 	hit.peer = shot.peer
 	hit.counts = playing()
-	hit.shot = shot
 	hit.lands = _time + float(hit.t)
 	_next_id += 1
 	_ready_at[shot.peer] = _time + RELOAD * 0.7       # etwas Luft für das Netz
@@ -200,9 +208,15 @@ func _book(hit: Dictionary) -> void:
 func keep(hit: Dictionary) -> void:
 	if hit.on == &"none" or hit.on == &"water":
 		return
-	stuck.append({"id": hit.id, "on": hit.on, "i": hit.get("i", 0), "at": hit.at, "dir": hit.get("dir", Vector3.FORWARD)})
+	stuck.append({"id": hit.id, "on": hit.on, "i": hit.get("i", 0), "to": hit.get("to", 0),
+		"at": hit.at, "dir": hit.get("dir", Vector3.FORWARD), "born": _time})
 	if stuck.size() > KEEP:
 		stuck = stuck.slice(stuck.size() - KEEP)
+
+
+## Klebende Pfeile für einen Gast, der gerade beitritt. An Mitspielern halten sie nicht ewig.
+func still_stuck() -> Array:
+	return stuck.filter(func(s: Dictionary) -> bool: return s.on != &"blob" or _time - float(s.born) < ON_BODY)
 
 
 # --- Netz ---------------------------------------------------------------------------------------

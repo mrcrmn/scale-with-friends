@@ -10,6 +10,7 @@ const FOOT := [
 	[["Shift"], "Run", ["sprint"]],
 	[["E"], "Use, pick up, open", ["interact"]],
 	[["LMB"], "Use the tool in your hand", ["use"]],
+	[["RMB"], "Take aim with the bow", ["aim"]],
 	[["F"], "Put it down", ["drop"]],
 	[["1–6"], "Take an item in your hand", ["slot_1", "slot_6"]],
 	[["Tab"], "Phone: news and map", ["phone"]],

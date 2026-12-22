@@ -8,6 +8,6 @@ style = 0
 at = Vector3(0, -0.006, 0)
 thumb = Vector3(0, 1, 0)
 palm = Vector3(0.5, 0, 0.87)
-scale = 1.0
+scale = 0.8
 gap = 0.0
 wrist = Vector3(0, 0, 0)
