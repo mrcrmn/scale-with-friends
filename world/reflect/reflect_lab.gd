@@ -11,8 +11,8 @@ const MEASURE := 1.1
 const STATIONS := [
 	["mirror", Vector3(1.9, 0.0, -1.5), Vector3(3.45, 1.0, -1.45), 14.0],
 	["mirror_side", Vector3(2.0, 0.0, -2.75), Vector3(3.45, 0.95, -1.45), 17.5],
-	["pool", Vector3(11.6, 0.0, 12.2), Vector3(11.6, 0.2, 9.3), 11.0],
-	["pool_low_sun", Vector3(9.2, 0.0, 10.9), Vector3(11.7, 0.3, 9.2), 19.6],
+	["pool", Vector3(11.7, 0.0, 10.9), Vector3(11.6, 0.35, 9.2), 11.0],
+	["pool_low_sun", Vector3(9.4, 0.0, 9.6), Vector3(11.7, 0.35, 9.2), 19.6],
 ]
 
 var host: Reflections
@@ -52,15 +52,19 @@ func _run() -> void:
 			host.set_mode(m)
 			sums[m] = [0.0, 0.0, 0.0, 0.0, 0]
 			await _wait(1.6)
+			await _loaded()
 			_stand(blob, s[1], s[2])
 			await _wait(0.1)
 			await RenderingServer.frame_post_draw
 			var file := "%s/%s_%s_%s.png" % [folder, RenderingServer.get_current_rendering_driver_name(), s[0], ReflectChoice.IDS[m]]
 			get_viewport().get_texture().get_image().save_png(file)
+		if host.rays:
+			print("REFLECT %s: %s" % [s[0], host.rays.scene.text()])
 		for r in ROUNDS:
 			for m in modes:
 				host.set_mode(m)
 				await _wait(SETTLE)
+				await _loaded()
 				await _measure(sums[m])
 		for m in modes:
 			var a: Array = sums[m]
@@ -69,6 +73,13 @@ func _run() -> void:
 				s[0], ReflectChoice.IDS[m], a[0] / n, a[1] / n, a[2] / n, a[3] / n, a[4]])
 	print("REFLECT Speicher %.0f MB" % (RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0))
 	get_tree().quit()
+
+
+## Raytracing lädt die Umgebung nach und nach; gemessen wird erst, wenn alles da ist.
+func _loaded() -> void:
+	var until := Time.get_ticks_msec() + 8000
+	while host.mode == ReflectChoice.Mode.RAYTRACED and Time.get_ticks_msec() < until and (host.rays.scene == null or not host.rays.scene.ready()):
+		await get_tree().process_frame
 
 
 func _wait(seconds: float) -> void:

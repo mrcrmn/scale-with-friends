@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://ciqffiua6trjg"
+path="res://.godot/imported/ray_skin.glsl-5c0450c32649c6a3a76c6cc99d6f825b.res"
+
+[deps]
+
+source_file="res://world/reflect/ray_skin.glsl"
+dest_files=["res://.godot/imported/ray_skin.glsl-5c0450c32649c6a3a76c6cc99d6f825b.res"]
+
+[params]
+

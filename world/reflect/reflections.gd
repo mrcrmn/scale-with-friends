@@ -5,11 +5,12 @@ extends Node
 ## Raytracing (RayView). Nur Optik auf dem eigenen Bildschirm, nichts davon geht übers Netz.
 
 ## So viele Flächen bekommen gleichzeitig ein Bild: Die zweite Kamera zeichnet die Welt je Fläche neu
-const AT_ONCE := 1
+const AT_ONCE := {ReflectChoice.Mode.OFF: 0, ReflectChoice.Mode.SIMPLE: 1, ReflectChoice.Mode.RAYTRACED: 3}
 
 var world: Node
 var mode := ReflectChoice.Mode.OFF     ## läuft gerade (nach Prüfung des Treibers)
 var planar: PlanarView
+var rays: RayView
 var _self_shown := false
 
 
@@ -21,7 +22,7 @@ func _init(game_world: Node) -> void:
 
 func _ready() -> void:
 	set_mode(wanted())
-	if Args.reflect_lab != "":
+	if _comparing():
 		add_child(ReflectLab.new(self, Args.reflect_lab))
 
 
@@ -45,8 +46,16 @@ func set_mode(to: ReflectChoice.Mode) -> void:
 		planar = PlanarView.new()
 		add_child(planar)
 	elif mode != ReflectChoice.Mode.SIMPLE and planar:
-		planar.queue_free()
-		planar = null
+		planar.rest()
+		if not _comparing():
+			planar.queue_free()
+			planar = null
+	if mode == ReflectChoice.Mode.RAYTRACED and rays == null:
+		rays = RayView.new(world)
+		add_child(rays)
+	elif mode != ReflectChoice.Mode.RAYTRACED and rays and not _comparing():
+		rays.queue_free()
+		rays = null
 
 
 func _process(_delta: float) -> void:
@@ -63,7 +72,7 @@ func _process(_delta: float) -> void:
 		var far := MirrorView.distance(at, s.size, eye)
 		var near := far < s.reach and MirrorView.depth(at, eye) > 0.0
 		list.append({"distance": far, "reach": s.reach, "facing": near, "seen": near and s.is_visible_in_tree() and s.in_view(cam)})
-	var chosen := ReflectChoice.pick(list, AT_ONCE)
+	var chosen := ReflectChoice.pick(list, AT_ONCE[mode])
 	for i in all.size():
 		if i not in chosen:
 			all[i].hide_view()
@@ -78,8 +87,18 @@ func _process(_delta: float) -> void:
 		var s := all[i]
 		var px := ReflectChoice.pixels(s.size, list[i].distance, cam.fov, screen, s.edge)
 		s.edge = maxi(px.x, px.y)
-		planar.paint(s.plane(), s.size, eye, px, _sky())
-		s.show_view(planar.get_texture(), ReflectChoice.strength(list[i].distance, s.reach))
+		var tex: Texture2D
+		if mode == ReflectChoice.Mode.RAYTRACED:
+			tex = rays.paint(s, eye, px, _sky())
+		else:
+			planar.paint(s.plane(), s.size, eye, px, _sky())
+			tex = planar.get_texture()
+		s.show_view(tex, ReflectChoice.strength(list[i].distance, s.reach))
+
+
+## Der Vergleichslauf wechselt ständig hin und her und behält deshalb beide Verfahren.
+func _comparing() -> bool:
+	return Args.reflect_lab != ""
 
 
 func _surfaces() -> Array[MirrorSurface]:
@@ -119,8 +138,12 @@ func _me() -> BlobVisual:
 
 ## Zeit der Grafikkarte für die Spiegelbilder (ms, nur bei --reflect-lab gemessen).
 func gpu_time() -> float:
+	if mode == ReflectChoice.Mode.RAYTRACED:
+		return rays.gpu_time()
 	return RenderingServer.viewport_get_measured_render_time_gpu(planar.get_viewport_rid()) if planar and planar.busy() else 0.0
 
 
 func cpu_time() -> float:
+	if mode == ReflectChoice.Mode.RAYTRACED:
+		return rays.last_cpu
 	return RenderingServer.viewport_get_measured_render_time_cpu(planar.get_viewport_rid()) if planar and planar.busy() else 0.0

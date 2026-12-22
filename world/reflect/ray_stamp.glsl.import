@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://ctlvfliuie4ik"
+path="res://.godot/imported/ray_stamp.glsl-61cd421a0250cd454c1fee4ea25bbd53.res"
+
+[deps]
+
+source_file="res://world/reflect/ray_stamp.glsl"
+dest_files=["res://.godot/imported/ray_stamp.glsl-61cd421a0250cd454c1fee4ea25bbd53.res"]
+
+[params]
+
