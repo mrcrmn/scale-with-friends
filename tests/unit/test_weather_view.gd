@@ -284,3 +284,24 @@ func test_haftung_nur_im_freien_schlechter() -> void:
 	assert_eq(view.van_grip(0.0), 1.0, "unter Dach trocken")
 	assert_eq(view.outside, 0.0)
 	Game.sim = before
+
+
+func test_strassenlampen_spiegeln_nur_bei_naesse() -> void:
+	var before: GameSim = Game.sim
+	Game.sim = GameSim.new(SimConfig.from_site(SimConfig.load_site(), 5))
+	var world := FakeWorld.new()
+	add_child_autofree(world)
+	world.day_night = DayNight.new()
+	world.add_child(world.day_night)
+	var porch := PorchLights.new()
+	world.add_child(porch)
+	porch.add(Vector3.ZERO, Vector3.BACK, 0.1, 18.0, 6.0)
+	var lamp: OmniLight3D = porch.find_children("*", "OmniLight3D", true, false)[0]
+	var plain := lamp.light_specular
+	var view := WeatherView.new(world)
+	world.add_child(view)
+	for id: StringName in [&"rain", &"clear"]:
+		Game.sim.weather.set_hold(id, Game.sim.clock.total_hours())
+		view._read(Game.sim)
+		assert_almost_eq(lamp.light_specular, WeatherView.LAMP_GLEAM if id == &"rain" else plain, 0.001, id)
+	Game.sim = before

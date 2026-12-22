@@ -42,6 +42,7 @@ const HAZE_COLOR := Color(0.78, 0.86, 0.96)
 const HAZE_GREY := Color(0.72, 0.77, 0.83)
 const HAZE_FOG := Color(0.83, 0.86, 0.88)
 const HAZE_WARM := Color(1.0, 0.88, 0.68)
+const HAZE_DARK := Color(0.5, 0.72, 1.12)     ## nachts bläulich wie das Mondlicht, neutrales Grau wirkte braun
 
 var now := {}          ## Weather.at() für dieses Bild; leer = heiterer Tag wie ohne Wetter
 var night := 0.0       ## 0 am Tag bis 1 in der Nacht, wie zuletzt übergeben
@@ -88,9 +89,9 @@ func apply(sky: Sky3D, dark: float, noon: float) -> void:
 	env.fog_depth_begin = maxf(_three(HAZE_BEGIN, haze), HAZE_ROOM * indoors)
 	env.fog_depth_end = _three(HAZE_END, haze)
 	env.fog_depth_curve = lerpf(1.1, 0.6, haze)
-	env.fog_light_color = HAZE_COLOR.lerp(HAZE_GREY, maxf(veil, haze)).lerp(HAZE_FOG, smoothstep(0.5, 1.0, haze)).lerp(HAZE_WARM, warm)
+	env.fog_light_color = HAZE_COLOR.lerp(HAZE_GREY, maxf(veil, haze)).lerp(HAZE_FOG, smoothstep(0.5, 1.0, haze)).lerp(HAZE_WARM, warm * day) * Color.WHITE.lerp(HAZE_DARK, night * maxf(veil, haze))
 	env.fog_aerial_perspective = lerpf(lerpf(0.75, 0.25, haze), 0.3, warm)
-	env.fog_sky_affect = lerpf(haze * 0.5, 0.94, smoothstep(0.5, 1.0, haze))
+	env.fog_sky_affect = lerpf(haze * 0.5, 0.97, smoothstep(0.5, 1.0, haze))
 	env.fog_light_energy *= lerpf(1.0, lerpf(0.8, 0.8, night), maxf(veil, haze)) * lerpf(1.0, 0.8, float(now.storm) * day)
 	# Bei tiefer Sonne leuchtet der Dunst nicht mehr heller als der Himmel dahinter
 	var low := (1.0 - smoothstep(0.0, 0.4, sky.sun.global_basis.z.normalized().y)) * day

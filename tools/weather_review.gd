@@ -4,7 +4,7 @@ extends SceneTree
 ##   $GODOT --path . -s tools/weather_review.gd -- --offline --no-steam --no-intro --size 1280,720 \
 ##     --out <ordner> --shots clear:13:street,rain:13:street [--sheet <spalten>]
 ## Ein Bild heißt <lage>:<stunde>:<ort>; „storm!“ löst kurz vorher einen Blitz aus, „all“ steht für alle
-## neun Lagen. Mit --sheet landen alle Bilder als Übersicht in <ordner>/sheet.png.
+## neun Lagen. Mit --sheet landen alle Bilder zusätzlich als Übersicht in <ordner>/sheet.png.
 ## Mit --ab misst es stattdessen die Bildzeit, siehe weather_ab.gd.
 
 

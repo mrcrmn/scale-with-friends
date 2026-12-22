@@ -21,6 +21,7 @@ const SOUND_SPEED := 340.0        ## m/s
 const DIP_RANGE := 1000.0         ## bis hier zucken bei einem Einschlag die Lampen (m)
 const DIP := 0.55                 ## so weit gehen sie herunter
 const DIP_TIME := 0.7             ## s
+const LAMP_GLEAM := 1.6           ## so stark spiegeln sich Straßenlampen in nassem Boden (trocken 0,2)
 
 var world: Node
 var now := {}                     ## Weather.at() von eben
@@ -43,6 +44,8 @@ var _breeze := 0.0
 var _dip := INF
 var _roof_gap := 0.0              ## Abstand der Kamera zum Dach darüber (m)
 var _ray := PhysicsRayQueryParameters3D.new()
+var _lamps := {}                  ## Lampen im Freien → ihr Glanz ohne Nässe
+var _gleam := 0.0
 
 
 func _init(game_world: Node) -> void:
@@ -109,6 +112,20 @@ func _read(sim: GameSim) -> void:
 	world.day_night.weather.now = now
 	world.day_night.weather.indoors = 1.0 - outside
 	RenderingServer.global_shader_parameter_set(&"weather_ground", Vector4(sim.weather.wet, sim.weather.puddles, now.rain, now.veil))
+	_shine(maxf(sim.weather.wet, sim.weather.puddles))
+
+
+## Straßenlampen, Laternen und Hauslampen glänzen auf nassem Boden, trocken fast nicht.
+func _shine(damp: float) -> void:
+	if absf(damp - _gleam) < 0.05 and (damp > 0.0 or _gleam == 0.0):
+		return
+	_gleam = damp
+	if _lamps.is_empty():
+		for l: OmniLight3D in world.find_children("*", "OmniLight3D", true, false):
+			if l.get_parent() is Street or l.get_parent() is PorchLights or l.get_parent() is Landmarks:
+				_lamps[l] = l.light_specular
+	for l: OmniLight3D in _lamps:
+		l.light_specular = lerpf(_lamps[l], LAMP_GLEAM, damp)
 
 
 ## Was über der Kamera und über dem Van liegt. Am Rand eines Dachs zählt der Anteil von fünf Blicken.

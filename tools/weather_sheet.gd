@@ -96,8 +96,7 @@ func _shoot(world: Node, s: PackedStringArray) -> void:
 	var img := get_viewport().get_texture().get_image()
 	if _columns > 0:
 		_images.append(img)
-	else:
-		img.save_png(_out.path_join("%s_%s_%s.png" % [s[0].replace("!", "_blitz"), s[2], s[1]]))
+	img.save_png(_out.path_join("%s_%s_%s.png" % [s[0].replace("!", "_blitz"), s[2], s[1]]))
 	print("WETTERBILD ", ":".join(s), " Regen %.2f nass %.2f" % [float(sim.weather.at(sim.clock.total_hours()).rain), sim.weather.wet])
 
 
