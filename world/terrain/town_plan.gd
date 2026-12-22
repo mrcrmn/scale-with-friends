@@ -20,6 +20,9 @@ const HALL := Vector3(-345.0, 0.0, 1.0)
 ## Casino „The Lucky Token“ in der Altstadt neben dem Rathaus (Casino.position, Eingang nach -Z)
 const CASINO := Vector3(-41.0, 0.0, 211.5)
 
+## Bogenplatz „Moving Targets“ am Westufer: Mitte der Schießlinie, geschossen wird nach +X zum See
+const ARCHERY := Vector3(331.0, 1.0, 470.0)
+
 ## Flächen, die nicht bebaut werden (x, z, Breite, Tiefe): Garage mit Nachbarhaus und Hecke,
 ## Hof der Gewerbehalle, Händler mit Parkplatz, Casino mit Vorplatz und Parkplatz.
 const RESERVED: Array[Rect2] = [
@@ -27,12 +30,14 @@ const RESERVED: Array[Rect2] = [
 	Rect2(HALL.x - 11.0, HALL.z - 7.0, 22.0, 22.0),
 	Rect2(SHOP.x - 10.0, SHOP.z - 0.5, 20.0, 14.5),
 	Rect2(CASINO.x - 15.0, CASINO.z - 6.5, 22.0, 17.0),
+	Rect2(ARCHERY.x - 5.6, ARCHERY.z - 4.7, 6.0, 9.4),      ## Unterstand am Bogenplatz
 ]
 ## Sprungschneise „Park & Fly“: Anlauf, Rampe und Landebahn. Hier steht auch kein Baum und keine Laterne.
 const JUMP := Rect2(62.0, 60.0, 16.0, 101.0)
 ## Freie Flächen in der Stadt: Achse der Freitreppen, Marktplatz, Aussicht, Sprungschneise
 const OPEN: Array[Rect2] = [
 	Rect2(-1.0, 23.0, 6.0, 181.0), Rect2(-24.0, 204.0, 48.0, 22.0), Rect2(26.0, 244.0, 44.0, 18.0), JUMP,
+	Rect2(ARCHERY.x - 17.0, ARCHERY.z - 24.0, 52.0, 48.0),      ## Bogenplatz bis ans Wasser
 ]
 const PARK := Rect2(38.0, -72.0, 56.0, 40.0)      ## Bäume ja, Häuser nein
 
@@ -43,8 +48,6 @@ const PLOTS: Array[Dictionary] = [
 		"access": Vector2(-448, -474)},
 	{"id": &"logistics", "name": "Logistics Hub Site", "zone": &"hafen", "center": Vector2(560, 713), "size": Vector2(80, 50),
 		"access": Vector2(560, 672)},
-	{"id": &"lakeside", "name": "Lakeside Site", "zone": &"ufer", "center": Vector2(334, 470), "size": Vector2(36, 48),
-		"access": Vector2(296, 470)},
 	{"id": &"campus", "name": "Desert Campus Site", "zone": &"wueste", "center": Vector2(652, -628), "size": Vector2(150, 100),
 		"access": Vector2(650, -706)},
 	{"id": &"birch_lot", "name": "Birch Road Lot", "zone": &"wohngebiet", "center": Vector2(-38, -44), "size": Vector2(28, 24),
