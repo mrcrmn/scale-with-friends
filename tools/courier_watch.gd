@@ -183,6 +183,13 @@ func _film(c: Courier) -> void:
 		_cam.fov = 60.0
 		add_child(_cam)
 	if c == null:
+		if _done >= 0.0 and not _snaps.has("ende"):
+			_snaps.ende = true
+			var door: Vector3 = world.parcel_place(Garage.SITE).origin
+			_cam.global_position = door + Vector3(4.2, 3.4, 5.6)
+			_cam.look_at(door + Vector3(-0.6, 0.2, 0.0))
+			_cam.make_current()
+			_shoot("%s/ende.png" % shots)
 		return
 	var key := "%s_%s" % [_last if _last != "" else "gast", "geht" if c.is_walking() else "steht"]
 	var e: Dictionary = _snaps.get_or_add(key, {"n": 0, "t": _t})
