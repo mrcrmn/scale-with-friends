@@ -131,6 +131,8 @@ func wheel_frame(valve: int) -> Transform3D:
 # --- Bedienung: Anfragen ----------------------------------------------------------------
 
 func prompt(seat: int, blob: Node) -> String:
+	if not result.is_empty():
+		return ""          # die Ergebniskarte steht an derselben Stelle
 	if blob.get("carried") != null or blob.get("plug") != null:
 		return tr("Hands full")
 	var state := plant_state()

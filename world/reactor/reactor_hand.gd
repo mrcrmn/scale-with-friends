@@ -41,8 +41,8 @@ func tug() -> void:
 static func grip() -> GripSolver.Result:
 	if _grip == null:
 		var g := GripData.new()
-		g.thumb = Vector3.UP
-		g.palm = Vector3(1.0, 0.0, 0.3)
+		g.thumb = Vector3(0.0, 1.0, 0.3)          # Handgelenk etwas tiefer, so bleibt die Faust im Bild
+		g.palm = Vector3.RIGHT
 		_grip = GripSolver.solve(rim_piece(), g, HandShape.get_shape())
 	return _grip
 
