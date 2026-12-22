@@ -14,6 +14,7 @@ const PARCEL_SPOT := DatacenterPlan.PARCEL_SPOT
 const BREAKER := Vector3(-3.5, 1.5, 13.94)
 const EVERY := 0.25               ## s zwischen zwei Blicken auf den Baufortschritt
 const SEEN := 260.0               ## m: weiter weg wird beim Bauen nichts bewegt
+const JUMP := 0.1
 const DROP := 1.6                 ## m, die ein neues Teil herabschwebt
 const BLOB_ROOM := 0.5
 ## Teile, die an einem anderen hängen: Der Ausleger gehört zum Kran, der Oberwagen zum Bagger
@@ -219,7 +220,8 @@ func refresh() -> void:
 		# 1,0 gehört dem fertigen Haus: Die letzten Minuten bleibt die Baustelle, bis die Simulation es übergibt
 		p = minf(Game.sim.sites.build_progress(SITE, Game.sim.time_h), 0.9999)
 	if p != progress:
-		_apply(p, _known)
+		# Ein großer Sprung ist kein Baufortschritt, sondern der erste Zustand vom Host: Er steht sofort da
+		_apply(p, _known and absf(p - maxf(progress, 0.0)) < JUMP)
 	_known = true
 	_update_taps()
 
