@@ -35,6 +35,7 @@ var _throws := 0
 var _time := 0.0
 var _zoom := 0.0
 var _work := 0.0
+var _held := Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3.ZERO)     ## Lage des letzten Pfeils in der Hand
 var _flick := 0.0
 var _my_turn := false
 var _shown: ItemInstance
@@ -214,6 +215,18 @@ func _reach(delta: float) -> void:
 	var goal := blob.camera.global_transform.affine_inverse() * darts.corner.to_world(point())
 	# Schaft zeigt zurück zum Werfer und beim Ausholen etwas nach unten, der Unterarm kommt von rechts unten
 	var shaft := (at - goal).normalized() + Vector3.DOWN * (0.10 + 0.22 * aim.pull)
-	var held := blob.viewmodel.held_pose()
-	var basis := GripSolver.frame(shaft, FOREARM) * GripSolver.frame(held.basis.z, Vector3.BACK).transposed()
-	blob.viewmodel.work_pose = Transform3D(basis, at - basis * held.origin)
+	# Nach dem Wurf ist die Hand kurz leer: Dann bleibt sie, wie sie den letzten Pfeil hielt
+	var now := blob.viewmodel.held_pose()
+	if now != Transform3D():
+		_held = now
+	var basis := hand_turn(shaft, _held.basis.z)
+	blob.viewmodel.work_pose = Transform3D(basis, at - basis * _held.origin)
+
+
+## Drehung der Hand, in der ein Pfeil mit der Achse held (in der Hand) entlang shaft liegt und der Unterarm
+## nach FOREARM zeigt. Liegt der Pfeil in der Hand genau längs, zählt nur seine Achse.
+static func hand_turn(shaft: Vector3, held: Vector3) -> Basis:
+	var axis := held.normalized() if held.length_squared() > 0.0001 else Vector3.LEFT
+	if absf(axis.z) > 0.999:
+		return GripSolver.frame(shaft, FOREARM) * GripSolver.frame(axis, Vector3.UP).transposed()
+	return GripSolver.frame(shaft, FOREARM) * GripSolver.frame(axis, Vector3.BACK).transposed()

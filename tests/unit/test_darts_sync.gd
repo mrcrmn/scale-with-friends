@@ -160,3 +160,12 @@ func test_hinweise_passen_zur_lage() -> void:
 	c.inspect(b)
 	_run(0.05)
 	assert_false(darts.playing_here())
+
+
+func test_hand_dreht_sich_auch_leer_sauber() -> void:
+	var shaft := Vector3(0.1, -0.2, 1.0).normalized()
+	for held: Vector3 in [Vector3.LEFT, Vector3.BACK, Vector3.FORWARD, Vector3.ZERO, Vector3(-0.8, 0.1, 0.3)]:
+		var b := DartHand.hand_turn(shaft, held)
+		assert_almost_eq(b.determinant(), 1.0, 0.001, "gültige Drehung für %s" % held)
+		if held != Vector3.ZERO:
+			assert_almost_eq((b * held.normalized()).dot(shaft), 1.0, 0.001, "Pfeil zeigt entlang des Schafts")
