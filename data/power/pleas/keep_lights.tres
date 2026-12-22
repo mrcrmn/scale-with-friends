@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="PowerPleaData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/power_plea_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"keep_lights"
+title = "The lights are flickering"
+icon = "power"
+text = "It's me, Mayor Butterworth. The whole town is cooking dinner at once and the lights are doing that thing again. Could your computers think a little slower tonight and send us the difference? They have no plans, do they?"
+yes_label = "Keep the town lit"
+no_label = "Keep training"
+yes_text = "Every window on Main Street is glowing. Somebody's grandmother wants to adopt your transformer."
+no_text = "Understood. We'll eat by candlelight and call it romantic. Some of us already have."
+silent_text = "I let it ring forty times. We found the candles in the end."
+min_stage = 1
+needs_training = true
+urgent = true
+weight = 1.4
+answer_h = 4.0
+lasts_h = 6.0
+training = 0.5
+price = 1.6
+trust_yes = 0.12
+trust_no = -0.05
+trust_silent = -0.07
+mood_yes = 0.12
+mood_no = -0.1

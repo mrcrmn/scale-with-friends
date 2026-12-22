@@ -63,6 +63,7 @@ var funding := Funding.new()
 var clients := EnterpriseBook.new()
 ## Eigene Kraftwerke und Speicher (Strom, ab Etappe 3)
 var sources := SourceRoster.new()
+var power_market := PowerMarket.new()   ## Überschuss an die Stadt verkaufen (Anbindung: PowerSales)
 ## Firmenname, Modellfamilie, Logo-Farben (Etappe 7)
 var brand := Brand.new()
 var training: TrainingRun = null
@@ -140,6 +141,7 @@ func _init(config: Dictionary = {}) -> void:
 	weather = Weather.new(config.get("weather", {}), int(config.get("seed", 1)))
 	events.enabled = bool(config.get("events_enabled", true))
 	valley = ValleyGrid.new(config.get("valley", {}), int(config.get("seed", 1)))
+	power_market = PowerMarket.new(config.get("power_market", {}), int(config.get("seed", 1)))
 	clients = EnterpriseBook.new(int(config.get("seed", 1)))
 	_sync_refs()
 	_apply_tech()
@@ -169,6 +171,7 @@ func _substep(dt: float) -> void:
 		_new_day()
 	_step_power(dt)
 	_step_events()
+	PowerSales.step(self, dt)
 	ValleyLink.step(self, dt)
 	_step_compute(dt)
 	_step_team(dt)
@@ -241,6 +244,7 @@ func _step_compute(dt: float) -> void:
 	var used_inf := _step_market(dt, inf)
 	if training_on and inf > used_inf:
 		trn += inf - used_inf   # freie Inferenz-Leistung fließt ins Training
+	trn *= power_market.training_factor()   # der Stadt versprochen: Das Training läuft langsamer
 	ce_idle = 0.0 if training_on else maxf(inf - used_inf, 0.0)
 	ce_inference = used_inf + ent_used if market.released else 0.0
 	ce_training = trn
@@ -1334,7 +1338,7 @@ func to_dict() -> Dictionary:
 		"brand": brand.to_dict(), "setup": setup.duplicate(), "clients": clients.to_dict(),
 		"slots": slots.to_dict(), "coin": coin.to_dict(), "bench": bench.to_dict(),
 		"floor_racks": floor_racks.to_dict(),
-		"sources": sources.to_dict(), "valley": valley.to_dict(),
+		"sources": sources.to_dict(), "valley": valley.to_dict(), "power_market": power_market.to_dict(),
 	}
 
 
@@ -1361,6 +1365,7 @@ func load_dict(d: Dictionary) -> void:
 	coin.load_dict(d.get("coin", {}))
 	brand.load_dict(d.get("brand", {}))
 	valley.load_dict(d.get("valley", {}))
+	power_market.load_dict(d.get("power_market", {}))
 	setup = (d.get("setup", {}) as Dictionary).duplicate()
 	var t: Dictionary = d.get("training", {})
 	training = TrainingRun.from_dict(t) if not t.is_empty() else null

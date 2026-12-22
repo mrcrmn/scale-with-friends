@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="PowerPleaData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/power_plea_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lantern_festival"
+title = "A discount for the lantern festival"
+icon = "money"
+text = "Mayor Butterworth! We are planning a lantern festival and somebody ordered nine thousand electric lanterns instead of ninety. That was me. Would you give us a friendly price for a day?"
+yes_label = "Friendly price"
+no_label = "Full price"
+yes_text = "You can see the festival from the next valley. They are jealous. It is wonderful."
+no_text = "Fair enough. We lit ninety and painted the rest to look lit."
+silent_text = "We took the silence as a no and returned 8,910 lanterns. The shipping was murder."
+min_stage = 1
+weight = 1.0
+answer_h = 8.0
+lasts_h = 20.0
+training = 1.0
+price = 0.6
+trust_yes = 0.1
+trust_no = -0.03
+trust_silent = -0.04
+mood_yes = 0.18
+mood_no = -0.04

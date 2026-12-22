@@ -105,6 +105,12 @@ func upset(amount: float) -> bool:
 	return _update_stage()
 
 
+## Ein bisschen Wohlwollen obendrauf (Dank für Strom oder einen Gefallen); mehr als ein Straßenfest wird es nicht.
+func please(amount: float) -> bool:
+	goodwill = maxf(goodwill, minf(goodwill + amount, GOODWILL))
+	return _update_stage()
+
+
 func can_party(time_h: float) -> bool:
 	return time_h >= party_ready_h
 

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="PowerMarketData" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/power_market_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/sim/data/power_plea_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/power/pleas/keep_lights.tres" id="p1"]
+[ext_resource type="Resource" path="res://data/power/pleas/choir_night.tres" id="p2"]
+[ext_resource type="Resource" path="res://data/power/pleas/lantern_festival.tres" id="p3"]
+[ext_resource type="Resource" path="res://data/power/pleas/ribbon.tres" id="p4"]
+[ext_resource type="Resource" path="res://data/power/pleas/cellar_rack.tres" id="p5"]
+[ext_resource type="Resource" path="res://data/power/pleas/pool_day.tres" id="p6"]
+
+[resource]
+script = ExtResource("1")
+feed_in = 0.45
+glut = 0.55
+line = Array[Vector3]([Vector3(250, 0, 0), Vector3(800, 60000, 12), Vector3(2000, 240000, 24), Vector3(4000, 600000, 36)])
+contracts = Array[float]([200.0, 600.0, 1200.0])
+contract_premium = 1.25
+stages = Array[float]([0.05, 0.25, 0.5, 0.85])
+pleas = Array[ExtResource("2")]([ExtResource("p1"), ExtResource("p2"), ExtResource("p3"), ExtResource("p4"), ExtResource("p5"), ExtResource("p6")])

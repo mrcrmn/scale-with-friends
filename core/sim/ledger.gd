@@ -5,7 +5,7 @@ extends RefCounted
 
 ## Einnahmen und Kosten des laufenden Betriebs (zählen für Burn und Runway).
 ## Hardware und Finanzierung sind Einmalbuchungen und bleiben draußen.
-const INCOME: Array[StringName] = [&"abo", &"api", &"firmen", &"mining"]
+const INCOME: Array[StringName] = [&"abo", &"api", &"firmen", &"mining", &"stromverkauf"]
 const OPEX: Array[StringName] = [&"strom", &"gehalt", &"zinsen", &"miete"]
 ## Kleinkram, der je Spielstunde nur eine Zeile bekommt, ohne für Burn und Runway zu zählen
 const MERGED: Array[StringName] = [&"casino", &"bar"]

@@ -630,7 +630,7 @@ const CATEGORIES := {
 	&"zinsen": ["Interest", &"alarm"], &"einkauf": ["Hardware", &"info"], &"finanzierung": ["Funding", &"ok"],
 	&"start": ["Savings", &"neutral"], &"miete": ["Rent", &"warn"], &"kaution": ["Deposit", &"info"],
 	&"gutschrift": ["Credits", &"alarm"], &"gemeinde": ["Community", &"lilac"], &"firmen": ["Enterprise", &"ok"],
-	&"bau": ["Construction", &"info"],
+	&"bau": ["Construction", &"info"], &"stromverkauf": ["Power sales", &"ok"], &"stadtstrafe": ["Penalty", &"alarm"],
 	&"casino": ["Casino", &"lilac"], &"bar": ["Bar", &"lilac"], &"mining": ["Mining", &"ok"],
 }
 

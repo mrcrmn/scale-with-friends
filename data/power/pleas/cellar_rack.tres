@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="PowerPleaData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/power_plea_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cellar_rack"
+title = "Something is humming in the town hall cellar"
+icon = "server"
+text = "Strictly between us. The town hall would like its own little data center, in the cellar, behind the jam. For the archive! Not for my crossword. If you sponsored one rack, your paperwork might find the top of the pile."
+yes_label = "Sponsor the rack"
+no_label = "No jam, no rack"
+yes_text = "It hums beautifully and the jam is finally at a constant temperature. Your paperwork? Which paperwork? Signed!"
+no_text = "Pity. I shall go on solving the crossword with my own head, like an animal."
+silent_text = "No answer is also an answer, says the archive. The archive is eleven boxes and a cat."
+min_stage = 3
+once = true
+weight = 1.1
+answer_h = 12.0
+cash = -20000.0
+trust_yes = 0.2
+trust_no = -0.04
+trust_silent = -0.04
+mood_no = 0.08

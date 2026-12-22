@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="PowerPleaData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/power_plea_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"choir_night"
+title = "The choir needs heating"
+icon = "temperature"
+text = "Mayor Butterworth here. The church choir rehearses at eleven degrees and the high notes come with little clouds. If your AI took it slow until morning, they could thaw. They have promised not to sing about you."
+yes_label = "Warm the choir"
+no_label = "Science first"
+yes_text = "The choir hit a note today that has not been heard since 1987. There is a song about you after all."
+no_text = "The choir will perform a silent piece. In your honor, they say."
+silent_text = "The choir is now a ski club. I thought you should know."
+min_stage = 2
+hours = Vector2(17, 23)
+needs_training = true
+weight = 1.0
+answer_h = 5.0
+lasts_h = 8.0
+training = 0.65
+price = 1.25
+trust_yes = 0.1
+trust_no = -0.03
+trust_silent = -0.05
+mood_yes = 0.1
+mood_no = -0.04
