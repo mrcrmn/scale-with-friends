@@ -1,4 +1,4 @@
-class_name FindSpot
+class_name FavorFind
 extends Area3D
 ## Gesuchtes zu einem Gefallen: die Katze Nr. 11. Sie liegt nur da, solange jemand sie sucht, und zwar
 ## am wärmsten Ort der Straße, oben auf dem Rack in der Garage. Auf jedem Rechner nach dem Buch gestellt.

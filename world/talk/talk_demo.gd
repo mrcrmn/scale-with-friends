@@ -57,7 +57,7 @@ func _speak(who: String, keys: String) -> void:
 func _find() -> void:
 	for f: FavorData in world.talk.book.open_list():
 		if f.goal == FavorData.Goal.FIND:
-			world.local_blob.global_position = FindSpot.place(world, f.id).origin + Vector3(0.0, 0.1, 1.4)
+			world.local_blob.global_position = FavorFind.place(world, f.id).origin + Vector3(0.0, 0.1, 1.4)
 			await get_tree().create_timer(0.8).timeout
 			world.talk.found(f.id)
 			await get_tree().create_timer(0.5).timeout

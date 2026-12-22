@@ -49,7 +49,7 @@ func _ready() -> void:
 	TalkVoice.make()
 	for f in book.favors:
 		if f.goal == FavorData.Goal.FIND:
-			add_child(FindSpot.new(self, f))
+			add_child(FavorFind.new(self, f))
 
 
 func me() -> int:
@@ -458,7 +458,7 @@ func _book(d: Dictionary) -> void:
 	book_changed.emit()
 
 
-## Gesuchtes gefunden (FindSpot)
+## Gesuchtes gefunden (FavorFind)
 func found(id: StringName) -> void:
 	if decides():
 		_find(me(), id)
@@ -475,7 +475,7 @@ func _req_found(id: StringName) -> void:
 func _find(peer: int, id: StringName) -> void:
 	var f := book.find(id)
 	var blob: Blob = world.blobs.get(peer)
-	var at := FindSpot.place(world, id)
+	var at := FavorFind.place(world, id)
 	if f == null or blob == null or f.goal != FavorData.Goal.FIND or blob.global_position.distance_to(at.origin) > REACH + 1.0:
 		return
 	if book.ready(id, Net.player_name(peer), Game.sim.clock.day):

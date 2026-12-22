@@ -141,7 +141,7 @@ func _add_live(node: Node3D, piece: Dictionary, xf: Transform3D) -> void:
 			_minute = mi.find_child("Minute", true, false)
 		&"cat":
 			_cat = mi
-			_cat.add_to_group(FindSpot.PET)
+			_cat.add_to_group(FavorFind.PET)
 			_ear = mi.find_child("Ear", true, false)
 			_ear_rest = _ear.basis
 		&"lamp":
