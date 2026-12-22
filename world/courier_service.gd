@@ -6,7 +6,7 @@ extends Node
 ## sehen sie über den Verkehr. Klappt etwas nicht, steht die Ware trotzdem da: Verloren geht nie etwas.
 ## Liegt als Kind „Zustellung“ unter der Welt, damit der Node-Pfad überall gleich ist.
 
-enum Step { GATHER, CALL, DRIVE, OPEN, FETCH, BRING, DROP, BACK, CLOSE }
+enum Step { GATHER, CALL, DRIVE, OPEN, FETCH, BRING, DROP, BACK, CLOSE, LINGER }
 
 const WATCHED := 150.0         ## ist niemand so nah, wird ohne Auftritt geliefert (m)
 const GATHER_S := 1.5          ## so lange sammelt er Bestellungen, die gleichzeitig fällig werden
@@ -15,6 +15,7 @@ const DRIVE_S := 75.0          ## länger darf die Anfahrt nicht dauern
 const CHECK_S := 0.25          ## so oft schaut der Bote, ob sein Weg noch frei ist
 const STUCK_S := 8.0           ## so lange wartet er, wenn es nirgends weitergeht
 const TRIP_S := 60.0           ## länger braucht kein Gang; danach stellt er ab, wo er ist
+const LINGER_S := 60.0         ## so lange bleibt er höchstens stehen, wenn sein Van weg ist
 const CHEER_S := 1.8
 const TRIPS := 5               ## öfter geht er nicht: Bei großen Bestellungen stellt er je Gang mehr ab
 const CELLS := 220             ## Rasterzellen je Physikschritt beim Abtasten der Umgebung
@@ -39,6 +40,7 @@ class Tour:
 	var check := 0.0
 	var stuck := 0.0
 	var walks := 0                         ## Gänge zur Tür, die schon hinter ihm liegen
+	var squeeze := false                   ## Rückweg an allem vorbei, was nicht fest steht
 	var rang := false
 	var door_open := false
 	var away := false                      ## der Fahrer ist draußen
@@ -127,8 +129,9 @@ func _run(tour: Tour, delta: float) -> void:
 			_walk_on(tour, delta)
 		Step.DROP:
 			if tour.t > (CHEER_S if tour.loads.is_empty() else 0.9):
-				tour.goal = _van_door(tour)
 				_next(tour, Step.BACK)
+				_obstacles(tour)
+				_aim_home(tour)
 				_go(tour, &"")
 		Step.BACK:
 			_walk_on(tour, delta)
@@ -138,6 +141,10 @@ func _run(tour: Tour, delta: float) -> void:
 				_finish(tour)
 			elif tour.t > 0.5 and tour.door_open:
 				_door(tour, false, false)
+		Step.LINGER:
+			if tour.t > LINGER_S or _unseen(couriers[tour.site].global_position):
+				_leave(tour)
+				_finish(tour)
 
 
 func _next(tour: Tour, step: Step) -> void:
@@ -239,6 +246,17 @@ func _aim(tour: Tour) -> void:
 			return
 
 
+## Zurück zum Postvan: an die erste Tür, zu der er gerade kommt. Sonst wartet er auf die Schiebetür.
+func _aim_home(tour: Tour) -> void:
+	var pose := _car_pose(tour)
+	var from: Vector3 = couriers[tour.site].global_position
+	for door in CourierExit.doors(DOOR, tour.car.data.width, tour.car.data.span):
+		tour.goal = pose * door
+		if CourierPath.reaches(tour.path.find(from, tour.goal), tour.goal):
+			return
+	tour.goal = pose * DOOR
+
+
 ## Alles Bewegliche neu ins Raster: Van, Blobs, Gegenstände, der Postvan und wartende Autos.
 func _obstacles(tour: Tour) -> void:
 	var p := tour.path
@@ -249,6 +267,8 @@ func _obstacles(tour: Tour) -> void:
 		var xf := Transform3D(Basis.looking_at(c.fwd), c.pos)
 		xf.origin += xf.basis.z * (c.data.span.x + c.data.span.y) * 0.5
 		p.block_box(xf, Vector3(c.data.width, 2.0, c.length()), CourierPath.BODY - 0.1)
+	if tour.squeeze:
+		return
 	for b: Blob in world.blobs.values():
 		if b.vehicle == null:
 			p.block_disc(b.global_position, Blob.RADIUS * 0.8)
@@ -275,14 +295,20 @@ func _walk_on(tour: Tour, delta: float) -> void:
 	tour.check -= delta
 	if c.is_walking():
 		tour.stuck = 0.0
-		if tour.t > TRIP_S:
+		if tour.t > TRIP_S and tour.step == Step.BRING:
 			_arrive(tour)
 		elif tour.check <= 0.0:
 			tour.check = CHECK_S
+			if tour.t > TRIP_S:
+				_slip_away(tour)
+				if tour.step != Step.BACK:
+					return
 			_obstacles(tour)
 			if not tour.path.is_clear(c.global_position, c.path):
 				if tour.step == Step.BRING:
 					_aim(tour)
+				else:
+					_aim_home(tour)
 				_go(tour, c.load_id)
 		return
 	var there := PackedVector3Array([c.global_position])
@@ -291,20 +317,50 @@ func _walk_on(tour: Tour, delta: float) -> void:
 		return
 	# So nah es ging: Vielleicht macht noch jemand Platz
 	tour.stuck += delta
-	if tour.stuck > STUCK_S:
+	if tour.stuck > STUCK_S and tour.step == Step.BRING:
 		_arrive(tour)
 	elif tour.check <= 0.0:
 		tour.check = 1.0
+		if tour.stuck > STUCK_S:
+			_slip_away(tour)
+			if tour.step != Step.BACK:
+				return
 		_obstacles(tour)
 		if tour.step == Step.BRING:
 			_aim(tour)
+		else:
+			_aim_home(tour)
 		var way := tour.path.find(c.global_position, tour.goal)
 		if CourierPath.reaches(way, tour.goal):
 			_go(tour, c.load_id)
 
 
+## Er kommt nicht zum Postvan zurück. Sieht gerade niemand hin, ist er eben schon eingestiegen. Schaut
+## ihm jemand die ganze Zeit zu, drängelt er sich an Spielern und Kisten vorbei.
+func _slip_away(tour: Tour) -> void:
+	if _unseen(couriers[tour.site].global_position) or tour.t > TRIP_S * 2.0:
+		_arrive(tour)
+	elif tour.t > TRIP_S and not tour.squeeze:
+		tour.squeeze = true
+		_obstacles(tour)
+		_aim_home(tour)
+		_go(tour, &"")
+
+
+## Schaut gerade kein Spieler auf diese Stelle?
+func _unseen(at: Vector3) -> bool:
+	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
+	var eyes: Array[TrafficSpawner.Viewer] = []
+	for b: Blob in world.blobs.values():
+		if not b.has_meta("dummy"):
+			eyes.append(TrafficSpawner.Viewer.new(b.global_position, Basis(Vector3.UP, b.look_yaw) * Vector3.FORWARD))
+	return CourierExit.hidden(at, eyes, func(from: Vector3, to: Vector3) -> bool:
+		return not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1)).is_empty())
+
+
 func _arrive(tour: Tour) -> void:
 	if tour.step == Step.BACK:
+		tour.squeeze = false
 		_next(tour, Step.FETCH)            # nächster Gang, oder einsteigen, wenn nichts mehr da ist
 		return
 	var c: Courier = couriers[tour.site]
@@ -348,11 +404,15 @@ func _put(tour: Tour, piece: Dictionary, xf: Transform3D) -> void:
 	Game.send_state()
 
 
-## Zurück am Van: einsteigen.
-func _board(tour: Tour) -> void:
+func _leave(tour: Tour) -> void:
 	if Net.is_online():
 		_gone.rpc(tour.site)
 	_gone(tour.site)
+
+
+## Zurück am Van: einsteigen.
+func _board(tour: Tour) -> void:
+	_leave(tour)
 	_door(tour, true, false)
 	_next(tour, Step.CLOSE)
 
@@ -363,7 +423,8 @@ func _finish(tour: Tour) -> void:
 		send(o)                            # kam dazu, als die Tür schon zu war
 
 
-## Ohne Boten: alles, was noch aussteht, steht sofort vor der Tür.
+## Ohne Boten: alles, was noch aussteht, steht sofort vor der Tür. Ist er schon draußen, löst er sich
+## nicht vor aller Augen auf, sondern bleibt, bis niemand hinschaut.
 func _give_up(tour: Tour) -> void:
 	_unload(tour)
 	var place: Transform3D = world.parcel_place(tour.site)
@@ -372,14 +433,16 @@ func _give_up(tour: Tour) -> void:
 	if not tour.loads.is_empty():
 		world.sync.fx_all(&"sound", place.origin + Vector3.UP * 1.5, ["bell", 0.0, 1.0])
 	tour.loads.clear()
-	if couriers.has(tour.site):
-		if Net.is_online():
-			_gone.rpc(tour.site)
-		_gone(tour.site)
 	if tour.car and world.traffic.sim.cars.has(tour.car):
 		_door(tour, false, false)
 		world.traffic.sim.dismiss(tour.car)
-	_finish(tour)
+	tour.car = null
+	if couriers.has(tour.site):
+		_next(tour, Step.LINGER)
+		tour.goal = couriers[tour.site].global_position
+		_go(tour, &"")
+	else:
+		_finish(tour)
 
 
 # --- Netz -----------------------------------------------------------------------------
