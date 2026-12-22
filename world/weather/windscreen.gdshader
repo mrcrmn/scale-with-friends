@@ -11,13 +11,13 @@ uniform float clock = 0.0;
 uniform float night = 0.0;
 uniform bool wiped = false;
 uniform float wipe = -1.0;            // Stand der Wischer 0-TAU, -1 = aus
-uniform float sweep = 1.75;
+uniform float sweep = 1.45;
 uniform vec2 pivot_0 = vec2(0.0);     // Achsen auf der Scheibe (x, Höhe entlang der Scheibe)
 uniform vec2 pivot_1 = vec2(0.0);
 
 const vec3 SLOPE = vec3(0.0, 0.8072, 0.5903);
-const float REACH = 0.46;             // Länge der Wischer
-const float REST = 0.333;             // Neigung in Ruhelage (rad)
+const float REACH = 0.66;             // Länge der Wischer
+const float REST = 0.338;             // Neigung in Ruhelage (rad)
 
 varying vec3 at;
 varying vec3 face;
@@ -78,7 +78,7 @@ void fragment() {
 	float amount = wet;
 	if (wiped && wipe >= 0.0) {
 		float ago = min(since(p, pivot_0), since(p, pivot_1));
-		amount *= ago < 1.0 ? 0.03 + 0.5 * smoothstep(0.08, 1.0, ago) : 1.0;
+		amount *= ago < 1.0 ? 0.03 + 0.3 * smoothstep(0.15, 1.0, ago) : 1.0;
 	}
 	float px = length(fwidth(p));
 	vec3 a = beads(p, 38.0, amount * 0.6, 0.0);

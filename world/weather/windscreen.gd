@@ -6,7 +6,7 @@ extends Node
 
 const GLASS: Array[StringName] = [&"Windscreen", &"GlassDoorL", &"GlassDoorR", &"GlassTailgate"]
 const WIPERS: Array[StringName] = [&"WiperL", &"WiperR"]
-const SWEEP := 1.75               ## rad, von der Ruhelage bis zum Umkehrpunkt
+const SWEEP := 1.45               ## rad, von der Ruhelage bis zum Umkehrpunkt
 ## Neigung der Scheibe wie PROFILE in tools/blender/build_van.py: nach oben und nach außen
 const UP := Vector3(0, 0.8072, 0.5903)
 const OUT := Vector3(0, 0.5903, -0.8072)

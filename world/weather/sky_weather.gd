@@ -23,6 +23,7 @@ const NOON_VEIL := 1.18
 const STORM_SKY := 0.62
 const STORM_AMBIENT := 0.74
 const GROUND := Color(0.55, 0.62, 0.5)      ## wie in DayNight._style
+const GROUND_VEIL := Color(0.66, 0.7, 0.71) ## heller nicht: Er zählt auch zum Grundlicht und bleicht alles aus
 const DAY_TINT := Color(0.88, 0.93, 1.0)    ## wie in DayNight._style
 ## Farbe des verhangenen Himmels: blaugrau, nie schwarz
 const VEIL_TINT := Color(0.8, 0.87, 0.95)
@@ -71,7 +72,7 @@ func apply(sky: Sky3D, dark: float, noon: float) -> void:
 	dome.atm_wavelengths = AIR.lerp(AIR_VEIL, veil)
 	# DayNight setzt die Farben am Horizont nur, wenn sich der Sonnenstand ändert: deshalb von dort ausgehen
 	dome.atm_horizon_light_tint = DayNight.HORIZON.lerp(DayNight.HORIZON_NIGHT, night).lerp(HORIZON_VEIL, veil * day)
-	dome.ground_color = GROUND.lerp(Color.WHITE, veil)      # sonst liegt unter dem Horizont ein dunkler Strich
+	dome.ground_color = GROUND.lerp(GROUND_VEIL, veil)     # sonst liegt unter dem Horizont ein dunkler Strich
 	dome.sun_horizon_light_color = DayNight.DUSK.lerp(DayNight.NIGHT, night).lerp(DUSK_VEIL, veil * day * 0.75)
 	dome.sun_light_color = SUN_TINT.lerp(SUN_WARM, warm).lerp(SUN_VEIL, veil)
 
