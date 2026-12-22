@@ -148,12 +148,12 @@ def paint():
     mural(p, b, [([(x, y + 5.0) for x, y in q], m) for q, m in face], 0.03, 0.9)
     # Südwand der Halle: Roboter, Rakete, Herz aus Platinen
     south = flat((s.X0, s.Z1), (s.X1, s.Z1))
-    u, v = 19.9, 0.0
+    u, v = 17.4, 0.0
     robot = [([(u - 0.9, 0.5), (u + 0.9, 0.5), (u + 0.9, 1.9), (u - 0.9, 1.9)], "nk_blue"), ([(u - 0.65, 0.95), (u + 0.65, 0.95), (u + 0.65, 1.65), (u - 0.65, 1.65)], "nk_ink")]
     robot += [(circle((u - 0.3, 1.36), 0.15, 10), "nk_brand_a"), (circle((u + 0.3, 1.36), 0.15, 10), "nk_brand_a"), ([(u - 0.05, 1.9), (u + 0.05, 1.9), (u + 0.05, 2.25), (u - 0.05, 2.25)], "nk_ink"), (circle((u, 2.3), 0.13, 10), "nk_red")]
     robot += [(q, "nk_white") for q in stroke([(u - 0.4, 0.78), (u + 0.4, 0.78)], 0.1)]
     mural(p, south, robot, 0.02)
-    u = 34.6
+    u = 37.4
     rocket = [([(u - 0.45, 0.7), (u + 0.45, 0.7), (u + 0.5, 1.5), (u + 0.25, 2.1), (u, 2.45), (u - 0.25, 2.1), (u - 0.5, 1.5)], "nk_white"), (circle((u, 1.6), 0.2, 12), "nk_brand_a"), ([(u - 0.45, 0.7), (u - 0.95, 0.5), (u - 0.48, 1.25)], "nk_red"), ([(u + 0.45, 0.7), (u + 0.48, 1.25), (u + 0.95, 0.5)], "nk_red"), ([(u - 0.35, 0.7), (u - 0.2, 0.2), (u, 0.45), (u + 0.2, 0.2), (u + 0.35, 0.7)], "nk_orange")]
     mural(p, south, rocket, 0.02)
     # Reaktorhalle: Smiley über dem Becken (innen, gegenüber dem Eingang)
