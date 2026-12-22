@@ -30,14 +30,14 @@ const SETTLE_S := 0.5                 ## so lange muss das Rad in der Stellung s
 
 ## Ziel der Leistung je Stufe (0–1)
 const BANDS: Array[Vector2] = [Vector2(0.10, 0.28), Vector2(0.28, 0.45), Vector2(0.48, 0.63), Vector2(0.68, 0.81), Vector2(0.87, 0.98)]
-const PRESSURE_OK := Vector2(0.38, 0.68)
-const PRESSURE_RED := Vector2(0.20, 0.86)
+const PRESSURE_OK := Vector2(0.41, 0.66)
+const PRESSURE_RED := Vector2(0.24, 0.83)
 
 ## Ansagen je Stufe nach Zahl der Leute, wie viele zugleich, Zeit dafür, Haltezeit im grünen Bereich
-const ORDERS := [[1, 1, 1, 1, 1], [1, 2, 2, 2, 3], [2, 2, 3, 3, 4], [2, 3, 4, 4, 5]]
+const ORDERS := [[1, 1, 1, 2, 2], [1, 2, 2, 3, 3], [2, 3, 3, 4, 5], [2, 4, 5, 6, 7]]
 const AT_ONCE: Array[int] = [1, 1, 2, 3]
-const ORDER_S: Array[float] = [40.0, 26.0, 23.0, 20.0]
-const HOLD_S: Array[float] = [9.0, 10.0, 11.0, 12.0]
+const ORDER_S: Array[float] = [40.0, 26.0, 22.0, 18.0]
+const HOLD_S: Array[float] = [10.0, 11.0, 12.0, 13.0]
 const GAP_S: Array[float] = [1.5, 3.0, 2.5, 2.0]
 const CALL_S := 5.0                   ## so lange weiß nur das Pult von einer Ansage, dann kommt sie aus dem Lautsprecher
 
@@ -50,10 +50,10 @@ const WHEEL_GRIP := 6.0
 const TUG := 0.17                     ## ein Ruck am klemmenden Rad
 
 ## Risiko: Ausschlag je Sekunde bzw. einmalig
-const RISK_AMBER := 0.030
-const RISK_RED := 0.095
-const RISK_CALM := 0.014
-const RISK_MISSED := 0.20
+const RISK_AMBER := 0.045
+const RISK_RED := 0.14
+const RISK_CALM := 0.010
+const RISK_MISSED := 0.24
 const RISK_DONE := -0.04
 const RISK_SYNC := 0.12
 const WARN_AT := 0.5
@@ -88,6 +88,11 @@ var missed := 0
 var worst := 0.0                      ## höchstes Risiko bisher
 var surge := 0.0
 var reason := ""                      ## Grund der Notabschaltung (englisch, für tr())
+## Nachsicht nach verpatzten Versuchen, 0–1: dämpft, wie schnell das Risiko steigt
+var mercy := 0.0
+
+## Zählt die Versuche: Ein verspäteter Stand darf einen beendeten Versuch nicht wieder aufwecken
+var run := 0
 
 ## Wer mitmacht und wo er steht: Peer-id → Platz (-1 = unterwegs)
 var crew: Dictionary[int, int] = {}
@@ -236,6 +241,7 @@ static func _apart(a: float, b: float) -> float:
 # --- Ablauf ----------------------------------------------------------------------------
 
 func start() -> void:
+	run += 1
 	phase = Phase.RUN
 	stage = 0
 	power = 0.0
@@ -355,7 +361,7 @@ func _step_desk(dt: float) -> void:
 
 ## Unruhe der Anzeigen: wächst mit den Stufen und mit der Zahl der Leute
 func wobble() -> float:
-	return (0.012 + 0.006 * stage) * (0.7 + 0.15 * size())
+	return (0.022 + 0.011 * stage) * (0.7 + 0.15 * size())
 
 
 func _step_valves(dt: float) -> void:
@@ -432,8 +438,8 @@ func _step_surge(dt: float) -> void:
 		return
 	_surge_in -= dt
 	if _surge_in <= 0.0:
-		_surge_in = _rng.randf_range(13.0, 20.0)
-		surge += 0.24 if _rng.randf() < 0.75 else -0.22
+		_surge_in = _rng.randf_range(8.0, 14.0)
+		surge += 0.36 if _rng.randf() < 0.7 else -0.32
 		_tell(&"surge", {"why": SURGES[_rng.randi_range(0, SURGES.size() - 1)]})
 
 
@@ -457,6 +463,8 @@ func _step_risk(dt: float) -> void:
 
 
 func _add_risk(amount: float, why: String) -> void:
+	if amount > 0.0:
+		amount *= 1.0 - 0.5 * clampf(mercy, 0.0, 1.0)
 	risk = clampf(risk + amount, 0.0, 1.0)
 	worst = maxf(worst, risk)
 	var level := 2 if risk >= ALARM_AT else (1 if risk >= WARN_AT else 0)
@@ -515,7 +523,7 @@ func take_events() -> Array[Dictionary]:
 
 # --- Stand für Mitspieler --------------------------------------------------------------
 
-const HEAD := 23      ## feste Werte vor Mannschaft und Ansagen
+const HEAD := 24      ## feste Werte vor Mannschaft und Ansagen
 const PER_CREW := 2
 const PER_ORDER := 6
 
@@ -529,6 +537,7 @@ func to_state() -> PackedFloat32Array:
 		s.append(jams[v])
 	s.append(crew.size())
 	s.append(orders.size())
+	s.append(run)
 	for peer: int in crew:
 		# Peer-ids haben 31 Bit, eine float32 nur 24: in zwei Hälften schicken
 		s.append(peer >> 16)
@@ -546,6 +555,11 @@ func apply_state(s: PackedFloat32Array) -> bool:
 	var open := int(s[22])
 	if people < 0 or open < 0 or s.size() != HEAD + people * PER_CREW + open * PER_ORDER:
 		return false
+	var new_run := int(s[23])
+	var live := int(s[0]) == Phase.RUN or int(s[0]) == Phase.SYNC
+	if new_run < run or new_run == run and live and phase > Phase.SYNC:
+		return false
+	run = new_run
 	phase = clampi(int(s[0]), Phase.OFF, Phase.ABORTED) as Phase
 	stage = clampi(int(s[1]), 0, STAGES - 1)
 	power = s[2]

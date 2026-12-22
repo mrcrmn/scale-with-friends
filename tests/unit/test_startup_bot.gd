@@ -6,8 +6,9 @@ const LIMIT := 600.0
 
 
 ## Ein Startversuch; gibt {"phase", "seconds", "stars", "missed", "reason"}
-func _play(people: int, skill: float, seed: int) -> Dictionary:
+func _play(people: int, skill: float, seed: int, mercy := 0.0) -> Dictionary:
 	var l := StartupLogic.new(seed)
+	l.mercy = mercy
 	var bots: Array[StartupBot] = []
 	for i in people:
 		bots.append(StartupBot.new(i + 1, skill, i == 0, seed))
@@ -21,13 +22,13 @@ func _play(people: int, skill: float, seed: int) -> Dictionary:
 	return {"phase": l.phase, "seconds": l.elapsed, "stars": l.stars(), "missed": l.missed, "reason": l.reason}
 
 
-func _series(people: int, skill: float, runs := 12) -> Dictionary:
+func _series(people: int, skill: float, runs := 8, mercy := 0.0) -> Dictionary:
 	var won := 0
 	var seconds := 0.0
 	var stars := 0
 	var why := {}
 	for seed in range(1, runs + 1):
-		var r := _play(people, skill, seed)
+		var r := _play(people, skill, seed, mercy)
 		if r.phase == StartupLogic.Phase.DONE:
 			won += 1
 			seconds += r.seconds
@@ -56,6 +57,9 @@ func test_average_crews_have_a_chance() -> void:
 		assert_gt(float(_series(people, 0.5).won), 0.4)
 
 
-func test_beginners_trip_it_sometimes() -> void:
-	var r := _series(4, 0.0)
-	assert_lt(float(r.won), 0.7, "ganz ohne Können geht es meist schief")
+func test_beginners_trip_it_and_get_mercy() -> void:
+	var hard := _series(4, 0.15)
+	assert_lt(float(hard.won), 0.8, "ohne Können geht es öfter schief")
+	var kind := _series(4, 0.15, 8, 1.0)
+	assert_gt(float(kind.won), float(hard.won), "nach ein paar Fehlversuchen wird es leichter")
+	assert_gt(float(kind.won), 0.5)

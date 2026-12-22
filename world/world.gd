@@ -16,6 +16,7 @@ var street: Street
 var shop: Shop
 var casino: Casino
 var power_station: PowerStation    ## altes Atomkraftwerk hinter dem Umspannwerk
+var reactor: ReactorSync           ## gemeinsames Hochfahren des Atomkraftwerks
 var van: Van
 var blobs := {}          ## peer_id → Blob
 var props := {}          ## uid → Prop
@@ -153,6 +154,8 @@ func _ready() -> void:
 	if Args.power_station != "":
 		var want := Args.power_station.split(":")
 		power_station.show_state(StringName(want[0]), float(want[1]) if want.size() > 1 else 1.0)
+	reactor = ReactorSync.new(self)
+	add_child(reactor)
 	var spots := DecorSpots.new(town, nature, street_plan)
 	spots.paving = look.paved
 	add_child(Decor.new(spots, garage, hall))
@@ -207,6 +210,8 @@ func _ready() -> void:
 		add_child(AutoTest.new(self))
 	if Args.board_test:
 		add_child(BoardCheck.new(self))
+	if Args.reactor_test:
+		add_child(ReactorCheck.new(self))
 	options.world_ready()
 	print("WORLD bereit (%s)" % ("Host" if Net.is_host() else "Gast, warte auf Snapshot"))
 
@@ -390,6 +395,7 @@ func _on_player_left(id: int) -> void:
 		sync.host_player_left(id)
 		boards.host_player_left(id)
 		cords.host_player_left(id)
+		reactor.host_player_left(id)
 	_remove_blob(id)
 
 

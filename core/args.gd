@@ -6,7 +6,7 @@ const FLAGS := {
 	"--host": "host", "--steam": "steam", "--no-steam": "no_steam", "--offline": "offline", "--smoke": "smoke",
 	"--autotest": "autotest", "--tools": "tools", "--dummy": "dummy", "--flop": "flop", "--kit": "kit",
 	"--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
-	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test", "--navi": "navi", "--pause": "pause", "--jump": "jump",
+	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test", "--reactor-test": "reactor_test", "--navi": "navi", "--pause": "pause", "--jump": "jump",
 }
 ## Option mit einem Wert → Variable (deren Typ bestimmt die Umwandlung)
 const VALUES := {
@@ -15,7 +15,7 @@ const VALUES := {
 	"--seat": "seat", "--trunk": "trunk", "--open": "open", "--perf": "perf", "--drive": "drive", "--bail": "bail",
 	"--minigame": "minigame", "--minigame-bot": "minigame_bot", "--scroll": "scroll", "--train": "train", "--turnkey": "turnkey", "--event": "event", "--weather": "weather", "--hat": "hat",
 	"--music": "music", "--cable": "cable", "--drunk": "drunk",
-	"--power-station": "power_station",
+	"--power-station": "power_station", "--reactor-bot": "reactor_bot", "--reactor-crew": "reactor_crew",
 }
 
 var host := false
@@ -36,6 +36,7 @@ var gas := false          ## --gas: Lachgasflasche in der Hand, nach kurzer Zeit
 var drunk := -1           ## --drunk <0–3>: Bier in der Hand und diese Rauschstufe, nach 2 s ein Schluck
 var whiteboard := ""         ## --whiteboard [draw|full|wipe|clear|tray|hold|hall]: am Board beginnen, ein Bot malt
 var board_test := false      ## --boardtest: Host und Gast malen und wischen gleichzeitig, vergleichen, laden neu (check.sh)
+var reactor_test := false    ## --reactor-test: Host und Gast fahren als Bots den Reaktor hoch, Gast geht, Notabschaltung (tools/reactor_test.sh)
 var plain := false           ## --plain: ohne Oberflächenstruktur und Decals (Vergleich, Leistung messen)
 var dummy := false           ## Test-Blob vor die Kamera stellen (Aussehen prüfen)
 var flop := false            ## eigener Blob fällt nach kurzer Zeit als Ragdoll um (Kamera prüfen)
@@ -72,6 +73,9 @@ var cars := ""             ## --cars [typ]: alle Fahrzeugtypen (bzw. Lackierunge
 var music := &""           ## --music <stimmung>: Musik dieser Stimmung erzwingen (MusicDirector.MOODS), „off“ schaltet sie ab
 var cable := ""            ## --cable coil|plugged|hand|box|plug: Startpaket, dazu das Stromkabel des Racks vorführen (CableDemo)
 var power_station := ""      ## --power-station <zustand>[:<0–1>]: Kraftwerk in diesem Zustand zeigen, z. B. running:0.8
+var reactor := ""            ## --reactor [sale|ruin|building|idle|start|sync|running|fault]: Kraftwerk gehört der Firma und hat diesen Stand, der Blob steht dort; ohne Angabe start (hochfahren)
+var reactor_bot := -1.0      ## --reactor-bot s: der eigene Blob fährt mit Können s (0–1) von selbst mit hoch
+var reactor_crew := 0        ## --reactor-crew n: so viele zusätzliche Bots an den Ventilen (Host)
 var minigame_bot := -1.0   ## --minigame-bot s: ein Bot mit Können s (0–1) spielt es
 var spawn := Vector4(INF, 0, 0, 0)   ## --spawn x,y,z[,yaw]: Startpunkt zum Testen (yaw in Grad)
 var window_pos := Vector2i(-1, -1)
@@ -113,6 +117,9 @@ func parse(a: PackedStringArray) -> void:
 				"--whiteboard":
 					takes = v != "" and not v.begins_with("--")
 					whiteboard = v if takes else "draw"
+				"--reactor":
+					takes = v != "" and not v.begins_with("--")
+					reactor = v if takes else "start"
 				"--no-traffic":
 					takes = false
 					traffic = 0.0

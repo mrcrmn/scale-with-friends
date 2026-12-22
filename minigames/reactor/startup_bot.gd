@@ -5,7 +5,7 @@ extends RefCounted
 ## an einer StartupLogic aus (Tests und virtuelle Mannschaft auf dem Host), im Netz schickt der Aufrufer
 ## dieselben Wünsche als Eingaben.
 
-const WALK_S := 3.5                    ## Weg zwischen zwei Plätzen
+const WALK_S := 6.0                    ## Weg zwischen zwei Plätzen
 
 var skill := 0.8                       ## 0 = Anfänger bis 1 = Profi
 var peer := 1

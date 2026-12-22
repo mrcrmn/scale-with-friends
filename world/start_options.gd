@@ -70,6 +70,8 @@ func world_ready() -> void:
 		_after(1.5, _train)
 	if Args.turnkey != "" and Net.is_host():
 		_turnkey(Args.turnkey)
+	if Args.reactor != "" and Net.is_host():
+		ReactorDemo.prepare(Args.reactor)
 	if Args.cable != "":
 		world.add_child(CableDemo.new(world, Args.cable))
 	if Args.pause:
@@ -105,6 +107,8 @@ func blob_ready(xf: Transform3D) -> void:
 		_add_dummy(xf)
 	if Args.whiteboard != "":
 		_after(0.6, _at_the_board)
+	if Args.reactor != "" or Args.reactor_bot >= 0.0:
+		ReactorDemo.begin(world, Args.reactor)
 
 
 func _give(ids: Array[StringName]) -> void:

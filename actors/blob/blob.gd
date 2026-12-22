@@ -48,6 +48,8 @@ var carried: Prop
 var look_yaw := 0.0
 var look_pitch := 0.0
 var input_enabled := true
+## Hände nach vorn an Handrad oder Pult (ReactorSync setzt es bei allen, die im Kraftwerk an einem Platz stehen)
+var at_wheel := false
 ## Telefon in der Hand: langsam gehen, Maus für den Bildschirm, sonst keine Aktionen
 var phone_open := false
 ## Gehtempo mit Telefon in der Hand
@@ -892,7 +894,7 @@ func _process(delta: float) -> void:
 		visual.carry_strain = clampf(carry.load_ratio() - 0.8, 0.0, 1.0) if carry else 0.0
 		visual.look_pitch = look_pitch
 		visual.seated = vehicle != null
-		visual.driving = vehicle != null and seat == 0
+		visual.driving = vehicle != null and seat == 0 or at_wheel
 	if camera == null:
 		return
 	if vehicle:
