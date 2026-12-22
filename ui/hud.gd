@@ -26,6 +26,7 @@ var _goal_key := ""
 var _keys := StarterKeys.new()
 var _training := TrainingBar.new()
 var _jump := JumpReadout.new()
+var _darts := DartReadout.new()
 
 
 func _init(owner_blob: Blob, game_world: Node) -> void:
@@ -98,6 +99,8 @@ func _draw_hud() -> void:
 		var hand := blob.board_hand
 		if hand and hand.aiming():
 			_draw_wipe_ring(c, mid, hand.progress)   # Zielpunkt liegt auf dem Board
+		elif blob.darts and blob.darts.aiming():
+			pass                                     # der Zielpunkt schwankt auf der Scheibe
 		elif blob.focus:
 			c.draw_arc(mid, 9.0, 0.0, TAU, 24, Color(Palette.WHITE, 0.95), 3.0, true)
 			c.draw_arc(mid, 11.0, 0.0, TAU, 24, Color(Palette.INK, 0.35), 1.5, true)
@@ -106,7 +109,7 @@ func _draw_hud() -> void:
 			c.draw_circle(mid, 2.5, Color(Palette.WHITE, 0.9))
 
 	# Hinweistext unter dem Fadenkreuz; im Van klein über der Hotbar, damit die Straße frei bleibt
-	if not in_game and blob.prompt != "" and not (blob.board_hand and blob.board_hand.quiet()):
+	if not in_game and blob.prompt != "" and not (blob.board_hand and blob.board_hand.quiet()) and not (blob.darts and blob.darts.quiet()):
 		if on_map:
 			_pill(c, font, Vector2(size.x * 0.5, size.y - 24.0), blob.prompt, 15, Color(Palette.WHITE, 0.85))
 		elif driving:
@@ -147,6 +150,8 @@ func _draw_hud() -> void:
 		_training.draw(c, BenchView.hud(Game.snapshot()), get_process_delta_time())
 		if world and world.get("jump"):
 			_jump.draw(c, world.jump.readout(), get_process_delta_time())
+		if world and world.get("darts"):
+			_darts.draw(c, world.darts)
 
 
 ## Van hängt fest: Hinweis auf R, beim Halten füllt sich ein Balken darunter.

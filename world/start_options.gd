@@ -100,6 +100,8 @@ func blob_ready(xf: Transform3D) -> void:
 		_add_dummy(xf)
 	if Args.whiteboard != "":
 		_after(0.6, _at_the_board)
+	if Args.bar != "":
+		_after(0.6, _in_the_bar)
 
 
 func _give(ids: Array[StringName]) -> void:
@@ -225,6 +227,32 @@ func _open_laptop() -> void:
 	laptop.open(world.local_blob, StringName(Args.laptop) if Args.laptop != "1" else &"")
 	if Args.scroll > 0:
 		_after(0.8, func() -> void: laptop.os.scroll_to(Args.scroll))
+
+
+## --bar: in die Bar stellen; am Tresen bestellen oder einen Bot Dart spielen lassen.
+func _in_the_bar() -> void:
+	var blob: Blob = world.local_blob
+	var at := Vector4(2.2, 0.9, -1.0, 6.0)                   # x und z, dann der Punkt, auf den man schaut
+	match Args.bar:
+		"beer":
+			at = Vector4(3.85, 7.05, 3.85, 8.6)
+		"pool":
+			at = Vector4(Bar.POOL.origin.x + 1.0, 6.0, Bar.POOL.origin.x, Bar.POOL.origin.z)
+	var from: Vector3 = world.bar.to_global(Vector3(at.x, Bar.FLOOR_Y + 0.02, at.y))
+	var to: Vector3 = world.bar.to_global(Vector3(at.z, 0.0, at.w)) - from
+	blob.global_position = from
+	blob.look_yaw = atan2(-to.x, -to.z)
+	blob.look_pitch = -0.12
+	blob.reset_physics_interpolation()
+	if Args.bar == "beer":
+		_after(1.0, func() -> void: world.fun.order_drink(BarTab.MENU[0]))
+	elif Args.bar == "darts":
+		var bot := DartBot.new(world)
+		bot.skill = 0.8
+		world.add_child(bot)
+		bot.go()
+		world.darts.ask(&"join")
+		world.darts.ask(&"start")
 
 
 ## --whiteboard: ans Board stellen und je nach Wunsch malen, wischen, alles löschen oder nur schauen.

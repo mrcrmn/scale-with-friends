@@ -59,6 +59,7 @@ var prompt := ""               ## Hinweistext fürs HUD
 var visual: BlobVisual
 var board_hand: BoardHand      ## nur beim eigenen Blob: Malen am Whiteboard
 var plug: RackCord             ## nur beim eigenen Blob: Stecker in der Hand, sonst null
+var darts: DartHand            ## nur beim eigenen Blob: Pfeil in der Hand, solange er wirft
 var camera: Camera3D
 var viewmodel: Viewmodel
 
@@ -206,6 +207,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var rel: Vector2 = (event as InputEventMouseMotion).relative
 		var turn := carry.turn_factor() if carry else 1.0
 		var slow := board_hand.look_factor() if board_hand else 1.0   # ruhige Hand beim Malen
+		slow *= darts.look_factor() if darts else 1.0
 		var dx := -rel.x * MOUSE_SENS * turn * slow
 		var dy := -rel.y * MOUSE_SENS * slow
 		_look(dx, dy)
@@ -264,6 +266,8 @@ func _pad_look(delta: float) -> void:
 	v = v * v.length()   # feiner um die Mitte
 	if board_hand:
 		v *= board_hand.look_factor()
+	if darts:
+		v *= darts.look_factor()
 	var turn := carry.turn_factor() if carry else 1.0
 	_look(-v.x * PAD_LOOK * turn * delta, -v.y * PAD_LOOK * 0.7 * delta)
 
@@ -729,6 +733,8 @@ func use() -> void:
 		if viewmodel:
 			viewmodel.poke(1.0)
 		return
+	if darts and darts.takes_use():
+		return   # LMB wirft
 	var it := inventory.selected_item()
 	if it and it.data is BoostData:
 		inhale(it)
@@ -862,7 +868,14 @@ func _on_inventory_changed() -> void:
 func held_item() -> ItemInstance:
 	if not local:
 		return visual.held() if visual else null
+	if darts and darts.holds():
+		return darts.item()
 	return PlugItem.item() if plug else inventory.selected_item()
+
+
+## Rechte Hand neu zeigen, wenn sich etwas ändert, das nicht im Inventar liegt.
+func show_held() -> void:
+	_on_inventory_changed()
 
 
 ## Stecker in die Hand nehmen (null = loslassen). Entschieden hat das schon RackCords.

@@ -19,6 +19,7 @@ var hits: Array[Vector2] = []      ## Pfeile dieses Zuges, Punkte auf der Scheib
 var before := START                ## Stand am Anfang des Zuges
 var bust := false                  ## in diesem Zug überworfen
 var rest := 0.0                    ## > 0: Zug vorbei, gleich ist der Nächste dran
+var thrown := {}                   ## Peer → Pfeile in dieser Partie (nur auf dem Host, für die Bestmarke)
 
 var _idle := {}                    ## Peer → Züge hintereinander ohne Wurf
 var _since := INF                  ## s seit dem letzten Pfeil
@@ -49,10 +50,13 @@ func leave(peer: int) -> void:
 
 
 func start() -> bool:
+	if not state.can_start():
+		return false
 	# Allein drängt niemand: ohne Zeitlimit
 	state.turn_seconds = 0.0 if state.players.size() == 1 else MatchState.TURN_SECONDS
 	_clear_turn()
 	_idle.clear()
+	thrown.clear()
 	before = START
 	return state.start(START)
 
@@ -81,6 +85,7 @@ func throw(peer: int, at: Vector2) -> Dictionary:
 	hits.append(at)
 	_since = 0.0
 	_idle[peer] = 0
+	thrown[peer] = int(thrown.get(peer, 0)) + 1
 	var left := state.score(peer) - int(f.points)
 	bust = left < 0
 	f.bust = bust

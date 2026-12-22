@@ -58,3 +58,21 @@ func test_mit_einer_kiste_in_den_haenden_gibt_es_nichts() -> void:
 	bar.interact(blob)
 	assert_eq(world.fun.orders.size(), 0)
 	blob.carried = null
+
+
+## Casino und Bar haben je einen Tresen: Bedient wird am nächsten, aber nur in Reichweite.
+func test_der_host_bedient_am_naechsten_tresen() -> void:
+	add_child(world)
+	var pub := Node3D.new()
+	world.add_child(pub)
+	pub.global_position = Vector3(100, 0, 0)
+	var there := BarCounter.new(world, [Bar.COUNTER, Bar.KEEPER_ROOM])
+	pub.add_child(there)
+	world.add_child(bar)
+	var all: Array[Node] = [bar, there]
+	var at := pub.to_global(Bar.COUNTER.get_center() + Vector3(0, 0, -1.2))
+	assert_eq(BarCounter.serving(all, at, 6.0), there)
+	assert_eq(BarCounter.serving(all, bar.to_global(BarCounter.MIDDLE), 6.0), bar)
+	assert_null(BarCounter.serving(all, Vector3(50, 0, 0), 6.0))
+	world.remove_child(bar)
+	remove_child(world)

@@ -252,6 +252,8 @@ func _hiccup() -> void:
 static func held_state(it: ItemInstance) -> Array:
 	if it == null or it.data == null or not it.data.is_small():
 		return [&"", -1]
+	if it.data.id == DartItem.ID:
+		return [DartItem.ID, DartItem.code_of(it)]
 	if it.data is DrinkData:
 		return [it.data.id, (it.data as DrinkData).sips_left(it)]
 	return [it.data.id, (it.data as BoostData).puffs_left(it) if it.data is BoostData else -1]
@@ -261,6 +263,8 @@ static func held_state(it: ItemInstance) -> Array:
 static func held_item(state: Array) -> ItemInstance:
 	if state[0] == PlugItem.ID:
 		return PlugItem.item()
+	if state[0] == DartItem.ID:
+		return DartItem.of_code(int(state[1]))
 	var data := ItemDB.get_item(state[0]) if state[0] != &"" else null
 	if data == null:
 		return null
@@ -883,6 +887,7 @@ func host_send_snapshot(id: int, spawn: Transform3D) -> void:
 		"boards": world.boards.state(),
 		"cords": world.cords.snapshot(),
 		"jump": world.jump.board.to_dict(),
+		"darts": world.darts.snapshot(),
 		"courier": world.courier.snapshot(),
 		"held": held.duplicate(),
 	}
@@ -915,6 +920,7 @@ func _snapshot(data: Dictionary) -> void:
 	world.boards.apply_state(data.get("boards"))
 	world.cords.apply_snapshot(data.get("cords"))
 	world.jump.apply_board(data.get("jump"))
+	world.darts.apply_snapshot(data.get("darts"))
 	world.courier.apply_snapshot(data.get("courier"))
 	var inv: Variant = data.get("inventory", {})
 	world.on_snapshot(data.spawn, inv if inv is Dictionary else {})
