@@ -58,7 +58,7 @@ Der Branch baut auf dem Stand vom 22.12. auf, alle Unit-Tests sind dort grün. V
 
 Offen:
 
-- [ ] Vergleichsbilder mit A, B, C, D oben links in den Download-Ordner legen, danach einen Look auswählen
+- [ ] Einen Look auswählen (Vergleichsbilder A bis D liegen auf dem Mac im Download-Ordner unter `Scale with Friends Looks`)
 - [ ] Ein Testlauf mit F9, F10 und Esc blieb einmal hängen. Vermutlich lag es am Testskript bei verdecktem Fenster, belegt ist das nicht
 - [ ] Leistung in Innenräumen und unter Windows messen
 - [ ] `tools/check.sh --parallel`, dann nach `main` übernehmen
