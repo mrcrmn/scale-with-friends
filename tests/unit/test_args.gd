@@ -64,6 +64,7 @@ func test_app_ist_bei_laptop_und_telefon_optional() -> void:
 	assert_eq(_args("--phone map").phone, "map")
 	assert_eq(_args("--whiteboard").whiteboard, "draw")
 	assert_eq(_args("--whiteboard full").whiteboard, "full")
+	assert_eq([_args("--pitch").pitch, _args("--pitch draw").pitch], ["guess", "draw"])
 	assert_eq(_args("--cable box").cable, "box")
 	var a := _args("--phone --laptop --seat 0")
 	assert_eq([a.phone, a.laptop, a.seat], ["home", "1", 0], "die nächste Option ist kein App-Name")

@@ -27,6 +27,7 @@ var boards: Node                           ## BoardSync
 var feed := BoardFeed.new()
 var tray := BoardTray.new()
 var canvas: BoardCanvas
+var artist := -1                           ## wer hier malen darf: −1 = jeder, 0 = niemand (PitchTable)
 
 var _things: Array[Node3D] = []            ## je Platz das Modell auf der Ablage
 var _rest := PackedVector3Array()
@@ -148,11 +149,10 @@ func slot_at(point: Vector3) -> int:
 func interaction_prompt(blob: Blob) -> String:
 	if blob.carried or to_local(blob.global_position).z < 0.1:
 		return ""
-	var tool := BoardToolData.in_hand(blob)
 	if on_face(blob.focus_point):
-		if tool:
-			return tr("LMB: Wipe · hold E: Wipe everything") if tool.is_wipe() else tr("LMB: Draw")
-		return tr("E: Grab a marker") if _first_pen() >= 0 else ""
+		var play := _play()
+		return " · ".join([_face_prompt(blob), play.prompt(self) if play else ""].filter(func(t: String) -> bool: return t != ""))
+	var tool := BoardToolData.in_hand(blob)
 	var slot := slot_at(blob.focus_point)
 	if slot < 0:
 		return ""
@@ -164,12 +164,21 @@ func interaction_prompt(blob: Blob) -> String:
 	return (tr("E: Swap for (%s)") if tool else tr("E: Take (%s)")) % tr(_data(slot).display_name)
 
 
+func _face_prompt(blob: Blob) -> String:
+	if not free_for(boards.me() if boards else 0):
+		return ""
+	var tool := BoardToolData.in_hand(blob)
+	if tool:
+		return tr("LMB: Wipe · hold E: Wipe everything") if tool.is_wipe() else tr("LMB: Draw")
+	return tr("E: Grab a marker") if first_pen() >= 0 else ""
+
+
 func interact(blob: Blob) -> void:
 	if boards == null or interaction_prompt(blob) == "":
 		return
 	if on_face(blob.focus_point):
-		if BoardToolData.in_hand(blob) == null:
-			boards.take(self, _first_pen())
+		if free_for(boards.me()) and BoardToolData.in_hand(blob) == null:
+			boards.take(self, first_pen())
 		return                             # E mit Schwamm halten: siehe BoardHand
 	var slot := slot_at(blob.focus_point)
 	var back := _comes_back(blob, slot)
@@ -177,6 +186,21 @@ func interact(blob: Blob) -> void:
 		boards.put(self, back)
 	elif tray.is_home(slot):
 		boards.take(self, slot)
+
+
+## X: Pitch & Guess an diesem Board
+func inspect(blob: Blob) -> void:
+	var play := _play()
+	if play and blob.carried == null and on_face(blob.focus_point):
+		play.use(self)
+
+
+func _play() -> PitchTable:
+	return boards.world.get("pitch") as PitchTable if boards and boards.world else null
+
+
+func free_for(peer: int) -> bool:
+	return artist < 0 or artist == peer
 
 
 ## Was E an diesem Platz ablegt: das Werkzeug in der Hand, wenn der Platz frei oder seiner ist,
@@ -193,7 +217,7 @@ func _comes_back(blob: Blob, slot: int) -> ItemInstance:
 	return null
 
 
-func _first_pen() -> int:
+func first_pen() -> int:
 	for i: int in [1, 0, 2, 3]:
 		if tray.is_home(i):
 			return i
