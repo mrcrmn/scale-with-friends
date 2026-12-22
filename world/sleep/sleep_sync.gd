@@ -37,6 +37,8 @@ var _courier := false
 var _unsaved := false                  ## im Zeitraffer begann ein neuer Tag
 var held := false                      ## Startargument: alle liegen, aber die Nacht beginnt nicht
 var _hinted := false
+var _known := false                     ## Bettenliste schon einmal bekommen (Gast)
+var _snap := {}                         ## diese liegen ohne Hüpfer
 
 
 func _init(w: Node) -> void:
@@ -188,6 +190,9 @@ func _share_beds() -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _set_beds(now: Dictionary) -> void:
+	if not _known and not decides():
+		_snap = now.duplicate()             # Wer schon lag, als man dazukam, hüpft nicht erst hinein
+	_known = true
 	beds = now
 	stand.show_beds(beds)
 
@@ -379,7 +384,7 @@ func _place_blobs() -> void:
 				blob.sleep.rise(exit_point(blob.sleep.bed, blob))
 		else:
 			if not blob.sleep.active():
-				blob.sleep.lie(b[PLACE], b[KIND], not blob.visible)
+				blob.sleep.lie(b[PLACE], b[KIND], _snap.erase(id) or not blob.visible)
 			blob.sleep.awake = b[AWAKE]
 
 
