@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="BreakKind" format=3]
+
+[ext_resource type="Script" path="res://world/breakage/break_kind.gd" id="kind"]
+
+[resource]
+script = ExtResource("kind")
+id = &"holz"
+mode = 2
+min_speed = 3.00
+loss = 0.60
+bits = 3
+weight = 5.0
+effect = &"wood"
+sound = "break_wood"
+models = Dictionary[String, PackedStringArray]({
+"backs.glb": PackedStringArray("bale", "gpu_pallet", "gpu_pallet_tarp", "luck_crate", "pivot_board", "reel_table"),
+"city_decor.glb": PackedStringArray("aushang", "bauschild", "kabeltrommel", "sandkasten"),
+"country_decor.glb": PackedStringArray("farm_stand", "fence_end", "fence_rail", "fruit_crates", "gate", "info_board", "palisade", "pitch_board", "rest_table", "test_desk", "watch_post"),
+"hall_decor.glb": PackedStringArray("MeetChair", "OldChair"),
+"homes_decor.glb": PackedStringArray("bird_house", "doghouse", "localhost_hut", "log_pile", "picnic_table", "porch_swing", "sandbox", "string_lights", "trestle_bench", "veg_bed"),
+"industry_decor.glb": PackedStringArray("cable_drum", "pallet_lean", "pallet_stack", "wood_crate"),
+"kit.glb": PackedStringArray("table_set"),
+"outdoor_decor.glb": PackedStringArray("backdoor", "beach_chair", "beehive", "fishing", "log_bench", "notice", "old_post", "scarecrow", "trail_board", "trail_post"),
+"shops_decor.glb": PackedStringArray("bistro_table", "diner_booth", "flea_table", "high_table", "market_stall", "step_crate"),
+"stories.glb": PackedStringArray("estate_sign"),
+"street.glb": PackedStringArray("bench", "fence", "fence_post"),
+"tools.glb": PackedStringArray("europalette", "palette_server"),
+"town.glb": PackedStringArray("Bench"),
+"variants.glb": PackedStringArray("bench_log", "bench_modern", "bench_worn", "fence_board", "fence_board_b", "fence_board_post", "fence_gap", "fence_ivy", "fence_rail", "fence_rail_b", "fence_rail_post", "fence_wire", "fence_wire_b", "fence_wire_post", "planter_wood"),
+"variants_props.glb": PackedStringArray("cable_drum_empty", "cable_drum_half", "crate_open", "crate_painted", "pallet_low", "pallet_mixed", "pallet_wrapped", "veg_bed_beans", "veg_bed_new"),
+"yard.glb": PackedStringArray("chassis_bed", "data_compost", "pitch_box")
+})

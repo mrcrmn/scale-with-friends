@@ -35,6 +35,7 @@ var options: StartOptions
 var boards: BoardSync              ## Whiteboards in Garage und Halle
 var fun: FunSync                   ## Bar und Spiele: Bestellungen zum Host
 var pitch: PitchTable              ## Pitch & Guess an den Whiteboards
+var wreck: BreakSync               ## Umfahren: was am Straßenrand kaputt ist
 var jump: JumpCourse               ## Park & Fly Open: Weitsprung mit dem Van
 var finds: FindSync                ## Schatzsuche: Grabstellen, Wüsten-Rack, Schaufeln
 var cords: RackCords               ## Stromkabel der Racks
@@ -109,6 +110,8 @@ func _ready() -> void:
 	add_child(fun)
 	pitch = PitchTable.new(self)
 	add_child(pitch)
+	wreck = BreakSync.new(self)
+	add_child(wreck)
 	add_child(PropRescue.new(self))
 	racks.append(garage.rack)
 	racks.append_array(hall.racks)

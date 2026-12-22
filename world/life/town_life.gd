@@ -82,16 +82,18 @@ func _dress(pieces: Array[Dictionary], texts: Array[Dictionary], xf: Transform3D
 	var tools := {}
 	for p in pieces:
 		var meshes := HomesDecor.baked(p.model, p.color, FacadePlan.FILE)
+		var mark := BreakMark.piece(FacadePlan.FILE, p.model, xf * p.xf) if p.stage == 0 else null
 		for kind: String in meshes:
 			var key := "%d|%d|%s" % [p.stage, 2 if p.model in SMALL else 1 if p.model in FLAT else 0, kind]
 			if not tools.has(key):
 				tools[key] = SurfaceTool.new()
 				(tools[key] as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
-			(tools[key] as SurfaceTool).append_from(meshes[kind], 0, p.xf)
+			BreakMark.append(tools[key], meshes[kind], 0, p.xf, mark)
 	for key: String in tools:
 		var mi := MeshInstance3D.new()
 		mi.mesh = (tools[key] as SurfaceTool).commit()
 		mi.material_override = Kit.material("tint")
+		BreakMark.seal(tools[key], mi.mesh, xf, mi.material_override)
 		var group := key.get_slice("|", 1).to_int()
 		var lit := key.ends_with("neon") or key.ends_with("glow")
 		mi.visibility_range_end = NEAR if group == 2 else FAR

@@ -167,6 +167,7 @@ static func claim_street_plan(free_spots: DecorSpots) -> void:
 func _bake(bakes: Dictionary, it: Dictionary) -> void:
 	if not bakes.has(it.group):
 		bakes[it.group] = CityBake.new()
+		bakes[it.group].home = Transform3D(Basis(), _middle(plan.groups[it.group]))
 	var xf: Transform3D = it.xf
 	(bakes[it.group] as CityBake).add(file, it.model, Transform3D(xf.basis, xf.origin - _middle(plan.groups[it.group])), it.color)
 	if it.solid != Vector3.ZERO:

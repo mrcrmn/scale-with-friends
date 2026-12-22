@@ -48,10 +48,11 @@ func _draw_sites() -> void:
 		var key := [it.site, it.sight]
 		if not batches.has(key):
 			batches[key] = ShopsBatch.new()
+			batches[key].home = Transform3D(Basis(), plan.sites[it.site].origin)
 		var origin: Vector3 = plan.sites[it.site].origin
 		var xf: Transform3D = it.xf
 		xf.origin -= origin
-		batches[key].add(_model_parts(file, it.model), xf, Palette.natural(it.color) if it.color != Color.WHITE else Color.WHITE, not it.model in FLAT)
+		batches[key].add(_model_parts(file, it.model), xf, Palette.natural(it.color) if it.color != Color.WHITE else Color.WHITE, not it.model in FLAT, BreakMark.piece(file, it.model, it.xf))
 		if it.solid != Vector3.ZERO:
 			block(it.xf * Transform3D(Basis(), Vector3.UP * it.solid.y * 0.5), it.solid)
 	for key: Array in batches:

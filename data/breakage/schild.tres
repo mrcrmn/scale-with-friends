@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BreakKind" format=3]
+
+[ext_resource type="Script" path="res://world/breakage/break_kind.gd" id="kind"]
+
+[resource]
+script = ExtResource("kind")
+id = &"schild"
+mode = 2
+min_speed = 3.00
+loss = 0.50
+bits = 2
+weight = 5.0
+effect = &"metal"
+sound = "break_metal"
+models = Dictionary[String, PackedStringArray]({
+"city_decor.glb": PackedStringArray("absperrung", "haltestellenschild"),
+"country_decor.glb": PackedStringArray("sign_board", "sign_tin", "sign_wide"),
+"industry_decor.glb": PackedStringArray("barrier", "sign_board", "wall_sign"),
+"signals.glb": PackedStringArray("arrow", "board_directions", "board_joke", "board_line", "board_town", "board_town_end", "bollard", "post", "post_cap", "sign_bridge", "sign_crosswalk", "sign_curve_left", "sign_curve_right", "sign_curves_left", "sign_curves_right", "sign_dead_end", "sign_deer", "sign_grade_down", "sign_grade_up", "sign_gravel", "sign_keep_right", "sign_limit_30", "sign_limit_40", "sign_limit_50", "sign_limit_70", "sign_priority", "sign_right_first", "sign_roundabout", "sign_signal_ahead", "sign_stop", "sign_sub", "sign_tunnel", "sign_yield", "sign_zone_30", "sign_zone_30_end"),
+"street.glb": PackedStringArray("blade_end", "blade_mid", "finger_mid", "finger_tail", "finger_tip", "sign_clamp", "sign_joint", "sign_post", "sign_yield"),
+"variants_props.glb": PackedStringArray("barrier_tape")
+})

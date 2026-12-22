@@ -82,7 +82,7 @@ func _lamp(at: Vector3, color: Color, reach: float, energy: float) -> OmniLight3
 # --- Aufstellen -----------------------------------------------------------------------------------
 
 func _mesh(model: StringName, tint := Color.WHITE) -> ArrayMesh:
-	return MergedMesh.build([{"file": CountryPlan.DECOR, "model": model, "xf": Transform3D(), "tint": tint}], Vector3.ZERO)
+	return MergedMesh.build([{"file": CountryPlan.DECOR, "model": model, "xf": Transform3D(), "tint": tint, "mark": null}], Vector3.ZERO)
 
 
 func _node(mesh: Mesh, sight: float, shadow := true) -> MeshInstance3D:

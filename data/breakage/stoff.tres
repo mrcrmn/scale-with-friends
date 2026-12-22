@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BreakKind" format=3]
+
+[ext_resource type="Script" path="res://world/breakage/break_kind.gd" id="kind"]
+
+[resource]
+script = ExtResource("kind")
+id = &"stoff"
+mode = 2
+min_speed = 2.50
+loss = 0.30
+bits = 2
+weight = 3.0
+effect = &"cloth"
+sound = "break_cloth"
+models = Dictionary[String, PackedStringArray]({
+"homes_decor.glb": PackedStringArray("clothesline", "deck_chair", "pavilion"),
+"outdoor_decor.glb": PackedStringArray("parasol", "tent", "tent_dome"),
+"shops_decor.glb": PackedStringArray("parasol", "tent"),
+"yard.glb": PackedStringArray("team_laundry")
+})

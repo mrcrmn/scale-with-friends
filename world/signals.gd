@@ -25,6 +25,7 @@ var clock: DayClock                ## Uhr der Welt (null = Zeit kommt von show_t
 var _junctions: Array[Dictionary] = []     ## {"ji", "lamps": [{group, kind}], "colors", "mats"}
 var _items: Array = []
 var _lamps: Array[Dictionary] = []
+var _mark: BreakPiece              ## Mast samt allem, was daran hängt
 var _check := 0.0
 
 
@@ -128,6 +129,7 @@ func _build(p: SignalPlan.Program) -> void:
 ## Ausleger jenseits der Kreuzung mit den großen Signalgebern, einer je Spur.
 func _mast(p: SignalPlan.Program, i: int, xf: Transform3D, body: StaticBody3D) -> void:
 	var left := plan.group_of(p.node.id, i, true) if p.node.arms[i].has_pocket() else -1
+	_mark = BreakMark.piece(FILE, &"mast", xf)
 	_add(&"mast", xf)
 	_add(&"arm_long" if left >= 0 else &"arm_short", xf)
 	_solid(body, xf.translated_local(Vector3(0, 3.0, 0)), 0.13, 6.0)
@@ -145,6 +147,7 @@ func _head(xf: Transform3D, group: int, arrow: bool) -> void:
 ## Mast an der Haltelinie: Wiederholer in Augenhöhe, darüber das Vorfahrtszeichen, zur Seite die
 ## Fußgängerampel.
 func _pole(p: SignalPlan.Program, i: int, xf: Transform3D, body: StaticBody3D) -> void:
+	_mark = BreakMark.piece(FILE, &"pole", xf)
 	_add(&"pole", xf)
 	_solid(body, xf.translated_local(Vector3(0, 1.6, 0)), 0.08, 3.2)
 	var low := xf.translated_local(Vector3(0, LOW, 0.075))
@@ -157,6 +160,7 @@ func _pole(p: SignalPlan.Program, i: int, xf: Transform3D, body: StaticBody3D) -
 
 
 func _walk_pole(p: SignalPlan.Program, i: int, xf: Transform3D, body: StaticBody3D) -> void:
+	_mark = BreakMark.piece(FILE, &"pole", xf)
 	_add(&"pole", xf.scaled_local(Vector3(1.0, 0.82, 1.0)))
 	_solid(body, xf.translated_local(Vector3(0, 1.4, 0)), 0.08, 2.8)
 	_walk_head(p, i, xf, PI * 0.5)
@@ -175,6 +179,7 @@ func _walk_head(p: SignalPlan.Program, i: int, xf: Transform3D, turn: float) -> 
 
 
 func _cabinet(xf: Transform3D, body: StaticBody3D) -> void:
+	_mark = BreakMark.piece(FILE, &"cabinet", xf)
 	_add(&"cabinet", xf)
 	var c := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -185,11 +190,11 @@ func _cabinet(xf: Transform3D, body: StaticBody3D) -> void:
 
 
 func _add(model: StringName, xf: Transform3D) -> void:
-	_items.append({"file": FILE, "model": model, "xf": xf, "tint": Color.WHITE})
+	_items.append({"file": FILE, "model": model, "xf": xf, "tint": Color.WHITE, "mark": _mark})
 
 
 func _lamp(model: StringName, xf: Transform3D, group: int, kind: int, halo: float) -> void:
-	_lamps.append({"model": model, "xf": xf, "group": group, "kind": kind, "halo": halo})
+	_lamps.append({"model": model, "xf": xf, "group": group, "kind": kind, "halo": halo, "mark": _mark})
 
 
 func _solid(body: StaticBody3D, xf: Transform3D, radius: float, height: float) -> void:
@@ -209,6 +214,8 @@ func _light_up(ji: int, mid: Vector3) -> Dictionary:
 	var halo := SurfaceTool.new()
 	halo.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var colors := PackedColorArray()
+	var bent := []                     # je Lampe: Netz, erste Ecke, Ecken und Lage (BreakMark)
+	var corners := 0
 	for i in _lamps.size():
 		var l := _lamps[i]
 		var xf: Transform3D = l.xf
@@ -218,6 +225,15 @@ func _light_up(ji: int, mid: Vector3) -> Dictionary:
 		mi.free()
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		if l.mark:
+			var loose := PackedVector3Array()
+			for k: int in arrays[Mesh.ARRAY_INDEX]:
+				loose.append(points[k])
+			var flat := PackedVector3Array()
+			flat.resize(6)
+			bent.append([l.mark, 0, corners, loose, xf])
+			bent.append([l.mark, 1, i * 6, flat, xf])
+		corners += (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
 		for k: int in arrays[Mesh.ARRAY_INDEX]:
 			lens.set_uv(Vector2(i, 0.0))
 			lens.set_normal(xf.basis * normals[k])
@@ -232,6 +248,7 @@ func _light_up(ji: int, mid: Vector3) -> Dictionary:
 	while colors.size() < 96:
 		colors.append(Color(0, 0, 0, 0))
 	var mats: Array[ShaderMaterial] = []
+	var meshes: Array[ArrayMesh] = []
 	for e: Array in [[lens, LAMP, "Lampen"], [halo, HALO, "Schein"]]:
 		var m := ShaderMaterial.new()
 		m.shader = e[1]
@@ -240,11 +257,14 @@ func _light_up(ji: int, mid: Vector3) -> Dictionary:
 		var mi := MeshInstance3D.new()
 		mi.name = "%s_%d" % [e[2], ji]
 		mi.mesh = (e[0] as SurfaceTool).commit()
+		meshes.append(mi.mesh)
 		mi.material_override = m
 		mi.position = mid
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = LAMP_SIGHT
-		mi.custom_aabb = mi.mesh.get_aabb().grow(1.0)
+		mi.custom_aabb = mi.mesh.get_aabb().grow(6.0)      # auch wenn ein Mast sich biegt
 		add_child(mi)
+	for b: Array in bent:
+		BreakMark.points(b[0], meshes[b[1]], b[2], b[3], b[4], Transform3D(Basis(), mid))
 	assert(_lamps.size() <= 96)
 	return {"ji": ji, "lamps": _lamps, "colors": colors, "mats": mats, "night": -1.0}

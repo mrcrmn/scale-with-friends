@@ -163,18 +163,20 @@ func _draw_garden(pieces: Array[Dictionary], step: float) -> void:
 			cups.position = xf * Vector3(0.34, 2.45, 0.0)
 			_cups.append(cups)
 		var meshes := baked(p.get("look", model), p.color, p.get("look_file", GardenPlan.FILE))
+		var mark := BreakMark.piece(p.get("look_file", GardenPlan.FILE), p.get("look", model), xf)
 		xf.origin -= center
 		for kind: String in meshes:
 			var layer: String = ("far" if model in TALL else "near") if kind == "solid" else kind
 			if not tools.has(layer):
 				tools[layer] = SurfaceTool.new()
 				(tools[layer] as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
-			(tools[layer] as SurfaceTool).append_from(meshes[kind], 0, xf)
+			BreakMark.append(tools[layer], meshes[kind], 0, xf, mark)
 	for layer: String in tools:
 		var mi := MeshInstance3D.new()
 		mi.mesh = (tools[layer] as SurfaceTool).commit()
 		mi.position = center
 		_finish(mi, layer)
+		BreakMark.seal(tools[layer], mi.mesh, Transform3D(Basis(), center), mi.material_override)
 		add_child(mi)
 
 

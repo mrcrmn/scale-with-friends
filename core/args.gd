@@ -17,6 +17,7 @@ const VALUES := {
 	"--minigame": "minigame", "--minigame-bot": "minigame_bot", "--scroll": "scroll", "--train": "train", "--turnkey": "turnkey", "--event": "event", "--weather": "weather", "--hat": "hat",
 	"--music": "music", "--cable": "cable", "--drunk": "drunk", "--finds": "finds", "--grid": "grid", "--datacenter": "datacenter",
 	"--power-station": "power_station",
+	"--ram": "ram",
 }
 
 var host := false
@@ -56,6 +57,7 @@ var open := ""             ## --open trunk,slide,hood|all: Klappen des Vans beim
 var explode := 0.0         ## --explode <0–1>: Van in der Explosionsansicht zeigen
 var turbine := ""           ## --turbine yard|towed|pad|cable|fuel|run: Gasturbinen in dieser Lage (TurbineDemo, Host/offline)
 var jump := false          ## --jump: Van am Anfang der Sprungschanze, man sitzt am Steuer (Host/offline); mit --drive springt er von selbst
+var ram := &""              ## --ram <modell|art>: Van fährt mit Anlauf das nächste Stück dieser Art um (Host/offline oder Gast am Steuer)
 var navi := false          ## --navi: mit --seat die Kamera ans Navi heranholen (wie Tab)
 var train := -1.0           ## --train <0–1>: Training sofort bis zu diesem Anteil (HUD und Zeugnis prüfen, Host/offline)
 var turnkey := ""           ## --turnkey full|mix|crate|unpack: gemietete Halle mit fertigen Racks (Host/offline)

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BreakKind" format=3]
+
+[ext_resource type="Script" path="res://world/breakage/break_kind.gd" id="kind"]
+
+[resource]
+script = ExtResource("kind")
+id = &"glas"
+mode = 2
+min_speed = 4.50
+loss = 1.40
+bits = 3
+weight = 14.0
+effect = &"glass"
+sound = "break_glass"
+models = Dictionary[String, PackedStringArray]({
+"city_decor.glb": PackedStringArray("buecherzelle", "haltestelle"),
+"homes_decor.glb": PackedStringArray("greenhouse", "solar_rack"),
+"outdoor_decor.glb": PackedStringArray("solar_test"),
+"town.glb": PackedStringArray("SolarPanel")
+})

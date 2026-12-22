@@ -252,3 +252,11 @@ func test_doris_weiss_welches_viertel_dunkel_ist() -> void:
 		var text := JSON.stringify(f.to_dict())
 		assert_eq(text.contains("Harbor"), not home)
 		assert_eq(text.contains("The whole street is dark"), home)
+
+
+func test_umgefahrene_schilder_geben_eine_nachricht_der_stadt() -> void:
+	var f := PhoneFeed.new()
+	var n := f.push_events([{"type": &"street_wreck", "count": 8, "t": 30.0}])
+	assert_eq(n.size(), 1)
+	assert_string_contains(n[0].body, "8 items")
+	assert_eq(f.threads["Valley Roadworks"].messages.size(), 1)

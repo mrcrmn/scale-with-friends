@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BreakKind" format=3]
+
+[ext_resource type="Script" path="res://world/breakage/break_kind.gd" id="kind"]
+
+[resource]
+script = ExtResource("kind")
+id = &"laub"
+mode = 2
+min_speed = 3.00
+loss = 0.60
+bits = 3
+weight = 4.0
+effect = &"leaves"
+sound = "break_leaves"
+models = Dictionary[String, PackedStringArray]({
+"country_decor.glb": PackedStringArray("pumpkins", "straw_blob", "straw_rack", "vine_row"),
+"homes_decor.glb": PackedStringArray("flower_bed", "pumpkins", "sunflowers", "tomatoes"),
+"outdoor_decor.glb": PackedStringArray("hay_round"),
+"stories.glb": PackedStringArray("snowman", "topiary_balls", "topiary_swan"),
+"street.glb": PackedStringArray("hedge"),
+"variants.glb": PackedStringArray("hedge_b", "hedge_bloom", "hedge_cut", "hedge_cut_b", "hedge_thin"),
+"variants_props.glb": PackedStringArray("flower_bed_tall", "flower_bed_wild")
+})

@@ -288,6 +288,7 @@ func _scatter(part: StringName, places: Array[Transform3D]) -> void:
 	mm.instance_count = places.size()
 	for i in places.size():
 		mm.set_instance_transform(i, places[i])
+		BreakMark.instance(BreakMark.piece("town.glb", part, places[i]), mm, i, places[i], Transform3D())
 	var node := MultiMeshInstance3D.new()
 	node.name = part
 	node.multimesh = mm

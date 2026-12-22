@@ -44,7 +44,8 @@ func test_werte_mit_passendem_typ() -> void:
 		"--minigame-bot 0.9": ["minigame_bot", 0.9], "--hat crown": ["hat", "crown"],
 		"--music drive": ["music", &"drive"], "--drunk 2": ["drunk", 2], "--finds rack,dig": ["finds", "rack,dig"],
 		"--grid overload": ["grid", "overload"], "--datacenter 0.4": ["datacenter", 0.4],
-		"--power-station running:0.8": ["power_station", "running:0.8"]}
+		"--power-station running:0.8": ["power_station", "running:0.8"],
+		"--ram bin": ["ram", &"bin"]}
 	for line: String in want:
 		var got: Variant = _args(line).get(want[line][0])
 		assert_eq(got, want[line][1], line)

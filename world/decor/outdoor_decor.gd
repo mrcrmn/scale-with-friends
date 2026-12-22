@@ -83,14 +83,14 @@ func _draw_batch(part: Dictionary, list: Array, center: Vector3) -> void:
 	var bits := OutdoorMesh.split(part.mesh)
 	shadows = false
 	if bits.plain:
-		var white := list.map(func(it: Dictionary) -> Dictionary: return {"xf": it.xf, "color": Color.WHITE})
+		var white := list.map(func(it: Dictionary) -> Dictionary: return {"xf": it.xf, "color": Color.WHITE, "mark": it.get("mark")})
 		super({"mesh": bits.plain, "xf": part.xf}, white, center)
 	if bits.rest:
 		super({"mesh": bits.rest, "xf": part.xf}, list, center)
 	if part.get("shade", true):
 		var far := sight
 		sight = minf(sight, SHADE_SIGHT)
-		super({"mesh": bits.shade, "xf": part.xf}, list, center)
+		super({"mesh": bits.shade, "xf": part.xf, "shadow": true}, list, center)
 		sight = far
 		(get_child(-1) as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
