@@ -67,6 +67,26 @@ func test_row_collision_matches_the_panels() -> void:
 		assert_false(f.rows[r].seen_from(plan.table(r, 4) + Vector3(0, 1.2, -2.4)), "von Norden nur die Gestelle")
 
 
+## Wer später beitritt oder lädt, bekommt nur das Dictionary und muss dieselbe Baustelle sehen
+func test_same_site_after_loading() -> void:
+	RenewablesDemo.start(Game.sim, "site")
+	Renewables.battery(Game.sim.sources).grid_charge = false
+	var a := _farm()
+	var before := [a._panels.visible_instance_count, a._frames.visible_instance_count, a._open]
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(Game.sim.to_dict()))
+	Game.sim = GameSim.new(SimConfig.from_site(SimConfig.load_site(), 1))
+	Game.sim.load_dict(saved)
+	var b := _farm()
+	assert_eq([b._panels.visible_instance_count, b._frames.visible_instance_count, b._open], before)
+	assert_almost_eq(b.dust_at(1, 5), a.dust_at(1, 5), 0.011, "Staub kommt auf ein Prozent gerundet an")
+	assert_eq(b._open, 1.0, "das Tor steht sofort offen")
+	var w := Renewables.wind(Game.sim.sources)
+	assert_eq(w.leased, [true, true, true, false, false] as Array[bool])
+	assert_eq(w.waiting(), [2])
+	assert_eq(Renewables.battery(Game.sim.sources).units, 1)
+	assert_false(Renewables.battery(Game.sim.sources).grid_charge)
+
+
 func test_containers_follow_the_order() -> void:
 	RenewablesDemo.start(Game.sim, "site")
 	var y := BatteryYard.new(plan)

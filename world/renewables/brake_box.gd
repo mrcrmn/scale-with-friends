@@ -87,7 +87,7 @@ func interaction_prompt(_blob: Node) -> String:
 	if w == null or not w.leased[index]:
 		return tr("Hot Air Ridge, turbine %d. For lease (laptop, Power)") % (index + 1)
 	if w.locked[index]:
-		return tr("E (hold): Release the rotor brake")
+		return tr("Hold E: Release the rotor brake")
 	if w.halted:
 		return tr("Turbine %d · too much wind, even for a wind turbine") % (index + 1)
 	return tr("Turbine %d · turning, %s") % [index + 1, Fmt.kw(w.share * w.data.turbine_kw)]

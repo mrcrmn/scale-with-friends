@@ -41,7 +41,7 @@ static func solar(s: Dictionary, sun: float, cash: float) -> Dictionary:
 	var dust := float(s.dust)
 	var d := {"owned": true, "rows": rows, "rows_max": int(s.rows_max), "queue": queue,
 		"rows_text": _t("%d of %d rows") % [rows, int(s.rows_max)],
-		"output_text": _t("%s of %s") % [Fmt.kw(out), Fmt.kw(rows * data.row_kw)],
+		"output_text": PowerView.of_kw(out, rows * data.row_kw),
 		"ratio": clampf(out / maxf(rows * data.row_kw, 1.0), 0.0, 1.0),
 		"clean": snappedf(1.0 - dust, 0.01), "clean_text": _t("%s clean") % Fmt.percent(1.0 - dust),
 		"dust_text": _t("Dust costs you %s of the power. Wipers hang in the shed by the gate, or wait for a good rain.") % Fmt.percent(dust * data.dust_loss) if dust > 0.3 else "",
@@ -75,7 +75,7 @@ static func wind(s: Dictionary, breeze: float, cash: float) -> Dictionary:
 		list.append({"index": i, "name": _t("Turbine %d") % (i + 1), "mine": mine, "state_text": state[0], "tone": state[1]})
 	return {"list": list, "affordable": cash >= data.lease_deposit,
 		"ratio": clampf(float(s.get("output_kw", 0.0)) / (data.turbines * data.turbine_kw), 0.0, 1.0),
-		"output_text": _t("%s of %s") % [Fmt.kw(float(s.get("output_kw", 0.0))), Fmt.kw(leased.count(true) * data.turbine_kw)] if not s.is_empty() else "",
+		"output_text": PowerView.of_kw(float(s.get("output_kw", 0.0)), leased.count(true) * data.turbine_kw) if not s.is_empty() else "",
 		"terms_text": _t("%s once, then %s a month each, wind or no wind. Up to %s per turbine.") % [Fmt.money(data.lease_deposit), Fmt.money(data.lease_month), Fmt.kw(data.turbine_kw)],
 		"wind_text": wind_text(breeze, share),
 		"hint": _t("A leased turbine stands still until somebody releases the brake at its foot. After a storm one may be stuck again.") if not waiting.is_empty() else ""}
