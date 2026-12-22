@@ -227,3 +227,11 @@ func test_verlauf_als_anzeigedaten() -> void:
 	f.reply("Henrike", "Deal!", 49.0)
 	var c := f.conversation("Henrike", st)
 	assert_eq(c.messages, [{"text": "Deal!", "mine": true, "time_text": Fmt.stamp(49.0, st)}])
+
+
+func test_umgefahrene_schilder_geben_eine_nachricht_der_stadt() -> void:
+	var f := PhoneFeed.new()
+	var n := f.push_events([{"type": &"street_wreck", "count": 8, "t": 30.0}])
+	assert_eq(n.size(), 1)
+	assert_string_contains(n[0].body, "8 items")
+	assert_eq(f.threads["Valley Roadworks"].messages.size(), 1)
