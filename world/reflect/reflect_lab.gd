@@ -37,7 +37,7 @@ func _run() -> void:
 	await _wait(5.0)
 	print("REFLECT Treiber %s, Raytracing %s" % [RenderingServer.get_current_rendering_driver_name(), "ja" if Reflections.can_trace() else "nein"])
 	# Name, Verfahren, Sichtweite der zweiten Kamera
-	var modes: Array[Array] = [["off", ReflectChoice.Mode.OFF, 0.0], ["simple", ReflectChoice.Mode.SIMPLE, PlanarView.FAR], ["simple70", ReflectChoice.Mode.SIMPLE, 70.0]]
+	var modes: Array[Array] = [["off", ReflectChoice.Mode.OFF, 0.0], ["simple", ReflectChoice.Mode.SIMPLE, PlanarView.FAR]]
 	if Reflections.can_trace():
 		modes.append(["raytraced", ReflectChoice.Mode.RAYTRACED, 0.0])
 	host.world.hud.visible = false
