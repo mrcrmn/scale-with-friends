@@ -42,3 +42,10 @@ func test_netz_ist_vollstaendig_und_zeigt_nach_aussen() -> void:
 		var a := verts[index[i]]
 		var face := (verts[index[i + 1]] - a).cross(verts[index[i + 2]] - a)
 		assert_lt(face.dot(normals[index[i]]), 0.0)
+
+
+## Das gezogene Kabel (Cable) bekommt seine Form erst im Shader. Die rohen Ecken bleiben trotzdem klein:
+## Raytracing und Prüfungen lesen sie so, wie sie im Netz stehen.
+func test_rohes_netz_des_gezogenen_kabels_bleibt_am_anschluss() -> void:
+	var box := Cable._tube(60).get_aabb()
+	assert_lt(box.get_longest_axis_size(), Cable.THICK * 2.5)
