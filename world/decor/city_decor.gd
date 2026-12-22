@@ -125,7 +125,10 @@ func _ready() -> void:
 		var birds := Flock.new(f.pos, f.radius, f.count, CityPlan.SEED + people.size() + int(f.count), spots.layout.height)
 		add_child(PigeonFlock.new(birds, CityPlan.PIGEON))
 	for p in plan.people:
-		people.append(CityPerson.new(p.role, p.xf, people.size()))
+		var spot := TalkSpot.new(StringName("city_" + p.role), "city/%d" % people.size(), 0, TalkSpot.SIZE * CityPerson.SIZE)
+		spot.transform = p.xf
+		add_child(spot)
+		people.append(CityPerson.new(p.role, p.xf, people.size(), spot))
 
 
 ## Bäume am Straßenrand und Büsche kennt DecorSpots nicht: hier als belegt eintragen.

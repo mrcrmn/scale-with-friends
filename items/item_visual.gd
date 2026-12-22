@@ -6,7 +6,7 @@ class_name ItemVisual
 
 const FILE := "items.glb"
 ## Weitere Dateien mit Gegenständen; ein Modell heißt überall wie die id seines Gegenstands
-const FILES: Array[String] = [FILE, "gpus.glb", "servers.glb", "cooling.glb", "tools.glb", "boost.glb", "whiteboard.glb", "power.glb", "drinks.glb"]
+const FILES: Array[String] = [FILE, "gpus.glb", "servers.glb", "cooling.glb", "tools.glb", "boost.glb", "whiteboard.glb", "power.glb", "drinks.glb", "treats.glb"]
 ## Höhe der Schrift auf Kartons in m (kleiner, wenn der Name sonst nicht passt)
 const NAME_HEIGHT := 0.05
 ## Drehung des Manometerzeigers von voll auf leer (rad)

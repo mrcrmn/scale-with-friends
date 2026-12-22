@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Sorry, I am on a call. I am always on a call. The call ended in May."
+who = 0
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Hi! We are in stealth, so you never saw this house."
+who = 1
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "We put AI in a toaster. It knows when the toast is done. It just does not feel ready to say it."
+who = 0
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "Four million in funding and one slice of toast. The slice tested very well."
+who = 1
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "We are pivoting to bread."
+who = 0
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "Our runway is until Thursday. We do not say which quarter."
+who = 1
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2")
+text = "Love the outrage around your garage. You can not buy that kind of reach. We tried."
+stage = 1
+
+[resource]
+script = ExtResource("1")
+id = &"startup"
+names = PackedStringArray("Preston", "Skye")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7")])

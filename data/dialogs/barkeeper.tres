@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Evening. It is always evening in here."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "What can I not judge you for?"
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "Order at the counter. Confess wherever you like."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "The machines pay out ninety-nine percent. The other one percent bought me a boat. It is in a living room now."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "Founders drink to forget. Investors drink to remember what it was called."
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "I have heard your garage is humming day and night. In here, nobody has noticed what day it is."
+stage = 1
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2")
+kind = 2
+text = "By the way, somebody in here talked to your chatbot last night. He says it was nicer than his ex."
+need = &"released"
+
+[resource]
+script = ExtResource("1")
+id = &"barkeeper"
+names = PackedStringArray("Lou, barkeeper")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7")])
+voice = 0.76

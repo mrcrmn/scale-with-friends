@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FavorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/talk/favor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"grumbel_peace"
+title = "Mr. Grumbel's message"
+task = "Tell the band at No. 38 what Mr. Grumbel thinks of their second chord. Then report back."
+giver = &"grumbler"
+goal = 2
+target = &"band"
+ask = PackedStringArray("No.", "That was a reflex. I have a message for the band at number 38.", "Tell them their second chord is flat. It has been flat since 2017. I can live with noise. I can not live with negligence.")
+yes = "I will tell them"
+no = "Tell them yourself"
+accepted = "Good. Do not smile when you say it."
+refused = "No? See, it is contagious."
+waiting = "You have not been there yet. I would have heard it stop."
+message = PackedStringArray("The second chord is flat? ... Dude. It IS flat.", "Nobody ever told us! They only shouted from windows, and never in the right key.", "Tell Mr. Grumbel it is tuned. The first song on Sunday is for him. It is called 'No.'")
+thanks = PackedStringArray("I heard. It is still awful, but now it is awful correctly.", "Take this drill. I confiscated it from someone who used it at noon. I do not wish to hear it. Ever.")
+after = "Sunday they played 'No.' I sat by the window. Tell nobody."
+gifts = Array[StringName]([&"akkuschrauber_profi"])

@@ -15,7 +15,7 @@ extends Resource
 @export var traits: PackedStringArray = []
 ## Fachgebiet als Tech-Tree-Ast (architecture, data …): dort forscht die Person doppelt so schnell
 @export var specialty: StringName
-## Wann die Person auftaucht: released, training, seed, conference oder leer (sofort)
+## Wann die Person auftaucht: released, training, seed, conference, favor (Gefallen) oder leer (sofort)
 @export var unlock: StringName
 ## Kurzer Steckbrief für den Laptop
 @export_multiline var bio := ""

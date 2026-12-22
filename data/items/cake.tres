@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cake"
+display_name = "Bean There cake"
+description = "A whole cake with cherries. Three layers, no hidden fees."
+category = 0
+color = Color(0.45, 0.27, 0.19, 1)
+weight_kg = 1.4
+size = Vector3(0.26, 0.17, 0.26)
+price = 24
+icon = "cake"

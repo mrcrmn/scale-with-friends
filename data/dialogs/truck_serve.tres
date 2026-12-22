@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Next! Oh, you are the only one."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+text = "Everything is fusion. Yesterday I dropped two orders. Today it is on the menu."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "Kitchen is closed, the generator went to a data centre. They paid in advance."
+from = 14.0
+to = 24.0
+
+[resource]
+script = ExtResource("1")
+id = &"truck_serve"
+names = PackedStringArray("Food truck chef")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3")])
+voice = 0.84

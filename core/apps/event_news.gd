@@ -160,8 +160,21 @@ func write() -> Dictionary:
 			var hello := _t("Hey! Heard you're building an AI startup in a garage. I'd love to join. Salary: %s a month.")
 			if _flag("conference"):
 				hello = _t("Hi! We met at the Neural Nonsense Summit, the one with the tote bags. I'd love to join. Salary: %s a month.")
+			elif _flag("favor"):
+				hello = _t("Hello! Grandma says you are the nice one with the loud garage. I train neural nets. I told her it was fishing. Salary: %s a month.")
 			feed.message(name, _t("Candidate"), t, hello % _money("salary", c))
 			return _info(PhoneFeed.TEAM, _t("%s wants to join") % name, _t("Check the Team app."), true, name)
+		&"favor_tip":
+			var who: Array = e.get("people", []).map(func(p: Array) -> String: return _t("%s (No. %d)") % [_t(p[0]), p[1]])
+			feed.message(PhoneFeed.NEIGHBOR, _t("Neighbor"), t,
+				_t("Is it thinking now, dear? Then you have time. Somebody on the street could use a hand: %s. Doris") % _t(" and ").join(who))
+			return _info(PhoneFeed.MESSAGES, _t("Doris (No. 42)"), _t("The neighbors could use a hand while it trains."), true, PhoneFeed.NEIGHBOR)
+		&"favor_open":
+			return _info(PhoneFeed.FAVORS, _t(_str("title")), _t(_str("task")), false)
+		&"favor_ready":
+			return _good(PhoneFeed.FAVORS, _t(_str("title")), _t("Done. Now tell %s.") % _t(_str("name")))
+		&"favor_done":
+			return _good(PhoneFeed.FAVORS, _t("Favor done: %s") % _t(_str("title")), _reward(), false)
 		&"hired":
 			return _good(PhoneFeed.TEAM, _t("%s joined the team") % _str("name"), _t("Research gets faster."), false)
 		&"seed_offer":
@@ -312,6 +325,20 @@ func _offer(letter: String, headline: String) -> Dictionary:
 
 func _note(app: StringName, title: String, body: String, level: StringName, buzz := true, thread := "") -> Dictionary:
 	return {"t": t, "app": app, "title": title, "body": body, "level": level, "buzz": buzz, "read": false, "thread": thread}
+
+
+## Womit sich jemand für einen Gefallen bedankt hat
+func _reward() -> String:
+	var out := []
+	if _int("cash") > 0:
+		out.append(_money("cash"))
+	for id: Variant in e.get("gifts", []):
+		var it := ItemDB.get_item(StringName(id))
+		if it:
+			out.append(_t(it.display_name))
+	if _str("candidate") != "":
+		out.append(_t("a very good application"))
+	return _t("You got: %s") % ", ".join(out)
 
 
 func _info(app: StringName, title: String, body: String, buzz := true, thread := "") -> Dictionary:

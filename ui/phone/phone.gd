@@ -18,6 +18,7 @@ const APPS := [
 	[&"messages", "app-mail", "Messages", UiKit.LILAC_BG, PhoneFeed.MESSAGES],
 	[&"news", "app-news", "News", UiKit.CORAL_BG, PhoneFeed.NEWS],
 	[&"map", "app-map", "Map", UiKit.MINT_BG, &""],
+	[&"favors", "app-favors", "Favors", UiKit.BUTTER_BG, PhoneFeed.FAVORS],
 ]
 
 var screen := &"home"
@@ -144,6 +145,8 @@ func _refresh(force: bool) -> void:
 			_build_map(data)
 		&"news":
 			_build_news(data)
+		&"favors":
+			_build_favors(data)
 		&"thread":
 			_build_thread(data)
 		_:
@@ -164,6 +167,8 @@ func _data(snap: Dictionary) -> Dictionary:
 			return {"threads": Game.feed.thread_list(st) if Game.feed else []}
 		&"map":
 			return {"zoom": map_zoom, "legend": MapView.legend(MapView.collect(world))}
+		&"favors":
+			return FavorViews.phone(world)
 		&"news":
 			return {"market": AppViews.market(snap),
 				"items": Game.feed.view(st, PhoneFeed.NEWS).slice(0, MAX_NOTES) if Game.feed else []}
@@ -179,7 +184,7 @@ func _data(snap: Dictionary) -> Dictionary:
 		unread[&"messages"] = Game.feed.unread_messages()
 	var notes: Array = Game.feed.view(st).slice(0, MAX_NOTES) if Game.feed else []
 	return {"home": AppViews.home(snap), "next": GoalSteps.next(snap), "unread": unread, "notes": notes,
-		"near_text": MapView.nearest_place(MapView.collect(world)),
+		"near_text": MapView.nearest_place(MapView.collect(world)), "favors_text": FavorViews.tile(world),
 		"share_text": AppViews.market(snap).share_text}
 
 
@@ -216,7 +221,7 @@ func _build_home(d: Dictionary) -> void:
 		&"bank": h.cash_text, &"deliveries": Fmt.t("%d open") % int(h.orders),
 		&"status": h.temp_text, &"messages": "%s %s" % [h.round_short, h.seed_text],
 		&"news": Fmt.t("Share %s") % d.share_text,
-		&"map": d.near_text,
+		&"map": d.near_text, &"favors": d.favors_text,
 	}
 	var levels := {&"bank": h.bank_level, &"status": h.temp_level}
 	var grid := OsUi.grid(2, 12)
@@ -371,6 +376,24 @@ func _build_thread(d: Dictionary) -> void:
 	if bool(d.offer):
 		_show([UiKit.callout("seed-offer", Fmt.t("Term sheet attached"),
 			Fmt.t("Too big for a phone screen. Open it on the laptop to read and sign."), &"lilac")])
+
+
+## Offene Bitten der Leute mit Luftlinie, darunter die erledigten
+func _build_favors(d: Dictionary) -> void:
+	_head(&"favors")
+	if d.open.is_empty():
+		_show([UiKit.para(d.empty_text, 14)])
+	for f: Dictionary in d.open:
+		var c := UiKit.card(UiKit.MINT_BG if f.ready else UiKit.PAPER, 16)
+		c.add_child(UiKit.vbox(8, [
+			UiKit.hbox(8, [UiKit.icon("favor", 24), _wrapped(f.title, 16)]),
+			UiKit.para(f.body, 14, UiKit.INK),
+			UiKit.hbox(8, [UiKit.line(f.who_text, 13, UiKit.SOFT), UiKit.mono(f.dist_text, 13, UiKit.SOFT)])]))
+		_show([OsUi.clickable(c, open.bind(&"map"))])
+	if not d.done.is_empty():
+		_show([UiKit.caps(Fmt.t("Done"))])
+	for f: Dictionary in d.done:
+		_show([UiKit.hbox(8, [UiKit.icon("check", 18), UiKit.line(f.title, 14, UiKit.INK, &"body")])])
 
 
 ## Karte: Ausschnitt um den eigenen Blob, darunter Ziele und Orte mit Luftlinie.

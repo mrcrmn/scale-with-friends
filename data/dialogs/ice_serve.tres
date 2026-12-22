@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Ciao! One scoop or bad decisions?"
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+text = "New flavour: vanilla. The app calls it 'Off-White Experience'."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "Bring your servers over. I have the only cooling in town that people pay for happily."
+
+[resource]
+script = ExtResource("1")
+id = &"ice_serve"
+names = PackedStringArray("Gelato Gina")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3")])
+voice = 1.25

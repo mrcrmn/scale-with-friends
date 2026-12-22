@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FavorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/talk/favor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"edna_cake"
+title = "A cake for Edna"
+task = "Edna is expecting her granddaughter. Get her a whole cake from Bean There in town."
+giver = &"hedge"
+person = 1
+item = &"cake"
+source = &"cafe"
+ask = PackedStringArray("Sit down, dear. No, not there, Edgar has just trimmed that.", "My granddaughter is visiting. She does something with neural nets. I told everyone she repairs fishing gear.", "She says nobody serious hires in this valley. A cake from Bean There would improve that conversation.")
+yes = "I will bring a cake"
+no = "I am on a diet"
+accepted = "The whole cake, dear. I count the slices."
+refused = "It was not for you, dear."
+waiting = "No cake yet, dear? Bean There, in town. I would see you from here if you went."
+hand_over = "Here is your cake"
+thanks = PackedStringArray("Oh, how lovely! Penny, come and look, this one keeps promises!", "She will send you her application tonight. She is worth twice what she asks. I told her not to mention it.")
+after = "Penny called, dear. She says your servers are warmer than her flat."
+candidate = &"enkelin"

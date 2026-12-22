@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Ho ho ... hold on, one of the lights is out."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Merry ... whatever month it is."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "The lights come down next weekend. I have said so for six months and I stand by it."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "Our power bill has more digits than yours. Well. It used to."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "At night they see us from the airport. The airport has asked us about it."
+from = 18.0
+to = 6.0
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "Every time your garage starts up, the reindeer dim. The children think he is dying."
+stage = 1
+
+[resource]
+script = ExtResource("1")
+id = &"xmas"
+names = PackedStringArray("Nick Yuletide")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6")])
+voice = 0.8

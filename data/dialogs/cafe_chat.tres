@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Shh, we are talking about someone. It might be you."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+text = "She says she is an AI artist. I asked what she paints. She said: attention."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "My start-up failed last week. I am celebrating before the next one."
+
+[resource]
+script = ExtResource("1")
+id = &"cafe_chat"
+names = PackedStringArray("Café guest")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3")])
+voice = 1.06

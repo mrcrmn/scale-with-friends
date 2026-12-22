@@ -14,6 +14,7 @@ const VALUES := {
 	"--lobby": "steam_lobby", "--screenshot": "screenshot_path", "--shot-at": "shot_at", "--time": "start_hour",
 	"--seat": "seat", "--trunk": "trunk", "--open": "open", "--perf": "perf", "--drive": "drive", "--bail": "bail",
 	"--minigame": "minigame", "--minigame-bot": "minigame_bot", "--scroll": "scroll", "--train": "train", "--turnkey": "turnkey", "--event": "event", "--hat": "hat",
+	"--talk": "talk", "--favor": "favor",
 	"--music": "music", "--cable": "cable", "--drunk": "drunk",
 }
 
@@ -56,6 +57,8 @@ var train := -1.0           ## --train <0–1>: Training sofort bis zu diesem An
 var turnkey := ""           ## --turnkey full|mix|crate|unpack: gemietete Halle mit fertigen Racks (Host/offline)
 var pause := false              ## Pausenmenü sofort öffnen
 var car_cam := false       ## --carcam: im Van die Außenkamera statt Cockpit
+var talk := ""             ## --talk <dialog>[/<Person>][:<Tasten>]: vor diese Figur stellen und ansprechen, z. B. cats:ee1 (TalkDemo)
+var favor := &""           ## --favor <id>|all: Gefallen gleich angenommen, die Sachen dafür in der Tasche (Host/offline)
 var minigame := &""        ## --minigame server|gpu|<id einer Karte>: Minigame sofort öffnen (zum Ausprobieren)
 var laptop := ""           ## --laptop [app]: GaragOS auf der Werkbank sofort öffnen (ohne app: "1")
 var phone := ""            ## --phone [app]: Telefon sofort zücken (ohne app: Startseite)

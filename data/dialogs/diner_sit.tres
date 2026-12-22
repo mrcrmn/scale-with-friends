@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Pull up a stool. That one has no gum on it."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+text = "I drove a whole trailer of graphics cards through the valley once. It had more escorts than the mayor."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "They say trucks drive themselves soon. Good. Then somebody can listen to me."
+
+[resource]
+script = ExtResource("1")
+id = &"diner_sit"
+names = PackedStringArray("Trucker Sal")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3")])
+voice = 0.72

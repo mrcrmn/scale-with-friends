@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Do not open the lid. If you're looking, you ain't cooking."
+who = 0
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "He talks to it, you know. More than to me."
+who = 1
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "Low and slow. This one went on in 2021. You can't rush training, son, you know that."
+who = 0
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "I ordered pizza in 2022. We do not speak of it."
+who = 1
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "What do you run them cards at? Eighty degrees? That's a lovely temperature for a shoulder."
+who = 0
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "Folks complain about your heat. I say it's wasted heat. Ever thought about ribs?"
+who = 0
+stage = 1
+
+[resource]
+script = ExtResource("1")
+id = &"smoker"
+names = PackedStringArray("Buck Brisket", "Brenda Brisket")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6")])
+voice = 0.75

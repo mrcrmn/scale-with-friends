@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Shh. It is his move. It has been his move since April."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+text = "Computers solved this years ago. We are still at it. Nobody has told the pieces."
+
+[resource]
+script = ExtResource("1")
+id = &"city_chess"
+names = PackedStringArray("Chess player")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2")])
+voice = 0.82

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CandidateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/candidate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"enkelin"
+display_name = "Penny"
+role = &"researcher"
+skill = 4
+salary = 1400.0
+motivation = 0.95
+traits = PackedStringArray("perfectionist")
+specialty = &"architecture"
+unlock = &"favor"
+bio = "Edna Trimble's granddaughter. Does \"something with neural nets\", which is an understatement. Asks for far too little because her grandmother told her not to mention it."

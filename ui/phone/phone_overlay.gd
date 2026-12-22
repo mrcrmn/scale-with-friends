@@ -14,7 +14,7 @@ const FEED_ICONS := {
 	PhoneFeed.BANK: "app-bank", PhoneFeed.DELIVERIES: "app-deliveries", PhoneFeed.STATUS: "app-status",
 	PhoneFeed.MESSAGES: "app-mail", PhoneFeed.COMPUTE: "app-compute", PhoneFeed.PRICING: "app-models",
 	PhoneFeed.TEAM: "app-team", PhoneFeed.RESEARCH: "app-research", PhoneFeed.NEWS: "app-news",
-	PhoneFeed.CLIENTS: "app-clients", PhoneFeed.SITES: "app-realestate",
+	PhoneFeed.CLIENTS: "app-clients", PhoneFeed.SITES: "app-realestate", PhoneFeed.FAVORS: "app-favors",
 }
 
 var blob: Blob

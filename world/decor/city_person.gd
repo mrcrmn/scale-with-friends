@@ -22,11 +22,13 @@ var model: BlobModel
 var _mood: BlobMood
 var _t := 0.0
 var _extra: Array[Node3D] = []
+var _spot: TalkSpot
 
 
-func _init(what: StringName, at: Transform3D, index: int) -> void:
+func _init(what: StringName, at: Transform3D, index: int, spot: TalkSpot = null) -> void:
 	role = what
 	xf = at
+	_spot = spot
 	_t = index * 1.37
 
 
@@ -68,6 +70,10 @@ func step(delta: float, swings: Array[Node3D]) -> void:
 	_mood.step(delta, LOOKS[role].mood)
 	model.set_face(_mood)
 	var body := model.pivot
+	if _spot and role in [&"wait", &"music", &"digger"]:      # wer steht, dreht sich im Gespräch um
+		var way := angle_difference(model.rotation.y, _spot.facing(xf.basis.get_euler().y))
+		if absf(way) > 0.002:
+			model.rotation.y += way * (1.0 - exp(-6.0 * delta))
 	match role:
 		&"wait":                             # schaut die Straße hinunter: kommt er?
 			var look := sin(_t * 0.45)

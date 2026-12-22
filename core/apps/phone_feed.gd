@@ -22,6 +22,7 @@ const STATUS := &"status"
 const NEWS := &"news"
 const SITES := &"sites"
 const CLIENTS := &"clients"
+const FAVORS := &"favors"
 
 const INFO := &"info"
 const GOOD := &"good"

@@ -133,6 +133,7 @@ func _build_crowd() -> Node3D:
 		holder.basis = Basis.looking_at(door - spots[i], Vector3.UP, true)
 		var r := _resident(RESIDENT_COLORS[i % RESIDENT_COLORS.size()], texts[i])
 		holder.add_child(r)
+		holder.add_child(TalkSpot.new(&"protest", "protest/%d" % i, i))
 		_residents.append(r)
 	# Transparent hinter der Gruppe, von Einfahrt und Straße aus zu lesen
 	var banner := Node3D.new()

@@ -8,7 +8,7 @@ extends RefCounted
 const INCOME: Array[StringName] = [&"abo", &"api", &"firmen", &"mining"]
 const OPEX: Array[StringName] = [&"strom", &"gehalt", &"zinsen", &"miete"]
 ## Kleinkram, der je Spielstunde nur eine Zeile bekommt, ohne für Burn und Runway zu zählen
-const MERGED: Array[StringName] = [&"casino", &"bar"]
+const MERGED: Array[StringName] = [&"casino", &"bar", &"cafe"]
 const MAX_ENTRIES := 200
 const WINDOW_H := 24.0
 

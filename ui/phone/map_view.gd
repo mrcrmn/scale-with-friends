@@ -13,6 +13,7 @@ const ME := &"me"
 const GOAL := &"goal"
 const DELIVERY := &"delivery"
 const CAR := &"car"
+const FAVOR := &"favor"
 
 signal zoom_changed(i: int)
 
@@ -106,6 +107,7 @@ static func collect(w: Node) -> Array[Dictionary]:
 	var k: Node3D = w.get("van")
 	if k and is_instance_valid(k):
 		out.append({"kind": CAR, "pos": _xz(k.global_position), "label": "", "icon": "car", "color": UiKit.CORAL_BG})
+	out.append_array(FavorViews.marks(w))
 	var g: GoalTracker = w.get("goals")
 	if g:
 		for d: Dictionary in g.deliveries:
@@ -158,6 +160,9 @@ static func legend(all: Array[Dictionary]) -> Array:
 				row.bg = UiKit.SKY_BG
 				row.title = Fmt.t("Delivery: %s") % m.label
 				out.append(row)
+			FAVOR:
+				row.bg = UiKit.CORAL_BG
+				out.append(row)
 			Places.PIN:
 				row.bg = UiKit.CREAM
 				pins.append([at.distance_to(m.pos), row])
@@ -203,12 +208,12 @@ func _draw() -> void:
 			var at := to_screen(m.pos, view, px)
 			if Rect2(Vector2.ZERO, px).has_point(at):
 				_text(font, at, String(m.label).to_upper(), 11 if zoom < 2.0 else 13, Color(UiKit.INK, 0.6), true)
-	for kind: StringName in [Places.PIN, CAR, DELIVERY, GOAL]:
+	for kind: StringName in [Places.PIN, CAR, DELIVERY, FAVOR, GOAL]:
 		for m in marks:
 			if m.kind != kind:
 				continue
 			var at := to_screen(m.pos, view, px)
-			var pinned := kind in [DELIVERY, GOAL]
+			var pinned := kind in [DELIVERY, FAVOR, GOAL]
 			if pinned:
 				at = at.clamp(Vector2(14, 14), px - Vector2(14, 14))
 			elif not Rect2(Vector2.ZERO, px).grow(12.0).has_point(at):

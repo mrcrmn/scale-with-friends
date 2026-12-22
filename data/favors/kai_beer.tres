@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FavorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/talk/favor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"kai_beer"
+title = "Something cold for Kai"
+task = "Kai would like a cold brew. The bar in the Lucky Token casino sells the honest kind."
+giver = &"surfer"
+item = &"beer"
+source = &"casino"
+ask = PackedStringArray("Duuude. Perfect swell today. Four hundred and twelve kilometres that way.", "Dry land makes thirsty, though. The bar in the Lucky Token has this cold brew. The honest kind.", "I would go myself, but who watches the waves then?")
+yes = "One cold brew, coming up"
+no = "Have some water"
+accepted = "Legend. Do not play the machines on the way. That is how I lost the beach house."
+refused = "Fish are in there, man."
+waiting = "No brew yet? No stress. The tide is late, too."
+hand_over = "Here, still cold"
+thanks = PackedStringArray("Ahh. Tastes like a beach with worse marketing.", "Hey, your garage runs hot, right? Take my fan. It was the wind machine for practice.")
+after = "Good waves today. Tiny ones. Mostly grass."
+gifts = Array[StringName]([&"fan_frostbyte"])

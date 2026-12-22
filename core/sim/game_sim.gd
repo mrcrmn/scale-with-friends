@@ -567,10 +567,24 @@ func _is_unlocked(c: Dictionary) -> bool:
 			return training != null
 		&"seed":
 			return funding.seed_done
-		&"conference":
+		&"conference", &"favor":
 			return false
 		_:
 			return true
+
+
+## Jemand aus dem Tal empfiehlt einen Bewerber (Dank für einen Gefallen).
+func recommend(id: StringName) -> void:
+	var c := find_candidate(id)
+	if c.is_empty() or _unlocked.has(id):
+		return
+	_unlocked[id] = true
+	_emit({"type": &"candidate_available", "candidate": c, "favor": true})
+
+
+## Ereignis aus der Welt für Telefon und Meldungen.
+func report(e: Dictionary) -> void:
+	_emit(e)
 
 
 func _emit(e: Dictionary) -> void:

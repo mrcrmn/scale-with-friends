@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+[ext_resource type="Script" path="res://core/sim/data/catalog_entry.gd" id="3"]
+[ext_resource type="Resource" path="res://data/items/cake.tres" id="ware_1"]
+[ext_resource type="Resource" path="res://data/items/coffee.tres" id="ware_2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Welcome to Bean There. Have you?"
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Hi! Our coffee is hand-picked by hand."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "The cake is baked here. It contains flour, butter and no roadmap."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "Someone offered us an AI that predicts orders. It predicted coffee."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "Last cake of the day. It has seen things."
+from = 17.0
+to = 24.0
+
+[sub_resource type="Resource" id="entry_1"]
+script = ExtResource("3")
+item = ExtResource("ware_1")
+shop = "Bean There"
+
+[sub_resource type="Resource" id="entry_2"]
+script = ExtResource("3")
+item = ExtResource("ware_2")
+shop = "Bean There"
+
+[resource]
+script = ExtResource("1")
+id = &"cafe_serve"
+names = PackedStringArray("Beanca, barista")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5")])
+wares = Array[ExtResource("3")]([SubResource("entry_1"), SubResource("entry_2")])
+voice = 1.2

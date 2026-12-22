@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Speak quietly. The hedge has ears. The Trimbles do, too."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "You are not here. Neither am I."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "Your fridge told my fridge you are out of milk. You are welcome."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "I do not use passwords. I use one password, and I have forgotten it. Unhackable."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "They say models are trained on the whole internet. I left the internet in 2009. I am the test set."
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "Your garage drowns out the fridges. Who paid you? Was it the dishwashers?"
+stage = 1
+
+[resource]
+script = ExtResource("1")
+id = &"signals"
+names = PackedStringArray("A. Nonymous")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6")])
+voice = 0.95
