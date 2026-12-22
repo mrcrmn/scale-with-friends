@@ -9,6 +9,7 @@ extends RefCounted
 ## gesprochen, "holds" Callable(Bedingung) -> bool, "has" Callable(Gefallen) -> bool: hat der Spieler
 ## dabei, was gebraucht wird?, "asks" bittet diese Person um Gefallen (bei mehreren gleichen Haushalten
 ## nur der nächste zur Garage)
+## "rumor" Gerücht {"text", "args"}, das jeder weitererzählen kann; leer = keins
 
 const ACCEPT := &"accept"
 const DECLINE := &"decline"
@@ -125,6 +126,9 @@ func _small_talk(ctx: Dictionary, done: FavorData) -> void:
 		if l.kind == DialogLine.Kind.HINT and l.fits(ctx):
 			_add([l.text])
 			break
+	var rumor: Dictionary = ctx.get("rumor", {})
+	if not rumor.is_empty():
+		beats.append(say(rumor.text, [], &"", &"", rumor.args))
 	if data.wares.is_empty():
 		return
 	if beats.is_empty():

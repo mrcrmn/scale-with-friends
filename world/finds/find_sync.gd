@@ -77,6 +77,17 @@ func hint(which := 0) -> String:
 	return p.hints[posmod(which / open.size(), p.hints.size())]
 
 
+## Wie hint(), aber Satz und Ort getrennt, damit jeder Rechner beides selbst übersetzt; {} = alles gefunden.
+func rumor(which := 0) -> Dictionary:
+	var open := places().filter(func(p: Dictionary) -> bool: return p.open)
+	if open.is_empty():
+		return {}
+	var p: Dictionary = open[posmod(which, open.size())]
+	var lines := FindPlan.hints(p.id)
+	var text := lines[posmod(which / open.size(), lines.size())]
+	return {"text": text, "args": [p.place] if text.contains("%s") else []}
+
+
 func point(s: Dictionary) -> Vector3:
 	var p: Vector2 = s.pos
 	return Vector3(p.x, world.valley.height(p.x, p.y), p.y)

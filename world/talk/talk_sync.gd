@@ -275,7 +275,7 @@ func _begin(peer: int, key: String, has: Array) -> void:
 	var visit := int(_visits.get(key, 0))
 	var hours: float = world.day_night.clock.hours
 	var ctx := {"who": s.who, "hours": hours, "stage": _stage() if s.upset else 0, "visit": visit, "holds": holds,
-		"has": func(f: FavorData) -> bool: return has.has(f.item), "asks": s.lot == "" or home_of(s.dialog) == s.lot}
+		"has": func(f: FavorData) -> bool: return has.has(f.item), "asks": s.lot == "" or home_of(s.dialog) == s.lot, "rumor": rumor_for(key, visit)}
 	var talk := Conversation.new(data, ctx, book)
 	if talk.over():
 		return
@@ -287,6 +287,14 @@ func _begin(peer: int, key: String, has: Array) -> void:
 func _stage() -> int:
 	var site := Game.sim.sites.get_site(Neighbors.SITE)
 	return (site.footprint as Footprint).stage if site.has("footprint") else 0
+
+
+## Gerücht über eine Fundstelle: jeder kennt ein anderes, bei jedem zweiten Besuch erzählt er es.
+func rumor_for(key: String, visit: int) -> Dictionary:
+	var finds: FindSync = world.get("finds")
+	if finds == null or (absi(key.hash()) + visit) % 2 == 1:
+		return {}
+	return finds.rumor(absi(key.hash()) / 2 + visit / 2)
 
 
 ## Gilt eine Bedingung (DialogLine.need)? Unbekannte gelten nie.

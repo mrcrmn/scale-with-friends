@@ -240,3 +240,11 @@ func test_host_und_gast_sind_sich_wieder_einig() -> void:
 		guest.step(now)
 	assert_almost_eq(guest.at("a", now), now, 0.0001)
 	assert_almost_eq(host.at("a", now), now, 0.0001)
+
+
+func test_geruecht_haengt_sich_hinten_an() -> void:
+	var d := _dialog([_line(DialogLine.Kind.HELLO, "Ahoy"), _line(DialogLine.Kind.CHAT, "Boat.")])
+	var c := Conversation.new(d, {"who": 1, "rumor": {"text": "A red X %s.", "args": ["by the lake"]}}, FavorBook.new([_favor()]))
+	assert_eq(_texts(c), ["Ahoy", "Boat.", "A red X %s."])
+	assert_eq(TalkSync.line_of(c.beats[2]), "A red X by the lake.")
+	assert_eq(_texts(Conversation.new(d, {"who": 1, "rumor": {}}, FavorBook.new([_favor()]))), ["Ahoy", "Boat."], "alles gefunden: kein Gerücht")

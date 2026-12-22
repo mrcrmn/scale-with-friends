@@ -163,9 +163,12 @@ func test_auskunft_fuer_bewohner() -> void:
 		assert_ne(String(p.place), "")
 		assert_between((p.hints as Array).size(), 2, 4)
 	assert_eq(finds.hint(3), finds.hint(3), "gleiche Zahl, gleicher Satz")
+	for n in 9:
+		assert_eq(TalkSync.line_of(finds.rumor(n)), finds.hint(n), "Gerücht der Nachbarn, Satz %d" % n)
 	for id: StringName in FindPlan.FINDS:
 		finds.log.site(id).taken = true
 	assert_eq(finds.hint(), "", "alles gefunden: niemand redet mehr davon")
+	assert_eq(finds.rumor(), {})
 
 
 func test_zettel_verraet_die_naechste_offene_stelle() -> void:
