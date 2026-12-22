@@ -23,7 +23,7 @@ var rent_h := 0.0                 ## Miete in € je Spielstunde (Geschäftszeit
 var fuel := 0.5                   ## Füllstand 0–1
 var socket := -1                  ## Steckplatz am Anschlusskasten, −1 = Kabel hängt an der Trommel
 var towed := false                ## hängt gerade am Van
-var at: Array = []                ## [x, y, z, yaw]; leer = steht noch beim Verleih
+var at: Array = []                ## [x, y, z, Euler x, y, z]; leer = steht noch beim Verleih
 var run_h := 0.0                  ## so lange ist sie „nur vorübergehend“ schon in Betrieb
 var warned := 0                   ## 0 nichts, 1 Tank niedrig, 2 Reserve (jede Warnung kommt einmal)
 
@@ -84,6 +84,15 @@ func _run(dt_h: float, env: Dictionary) -> void:
 	run_h += dt_h
 
 
+static func pack_pose(xf: Transform3D) -> Array:
+	var e := xf.basis.get_euler()
+	return [xf.origin.x, xf.origin.y, xf.origin.z, e.x, e.y, e.z]
+
+
+static func unpack_pose(a: Array) -> Transform3D:
+	return Transform3D(Basis.from_euler(Vector3(a[3], a[4], a[5])), Vector3(a[0], a[1], a[2]))
+
+
 func public_extra() -> Dictionary:
 	return {"owned": owned, "rent_h": rent_h, "fuel": fuel, "socket": socket, "towed": towed, "at": at.duplicate(),
 		"run_h": run_h, "hours_left": hours_left(), "load": load_share()}
@@ -101,7 +110,7 @@ func load_extra(d: Dictionary) -> void:
 	socket = clampi(int(d.get("socket", -1)), -1, TurbineFleet.MAX - 1)
 	towed = bool(d.get("towed", false))
 	var pose: Variant = d.get("at", [])
-	at = (pose as Array).map(func(v: Variant) -> float: return float(v)) if pose is Array and (pose as Array).size() == 4 else []
+	at = (pose as Array).map(func(v: Variant) -> float: return float(v)) if pose is Array and (pose as Array).size() == 6 else []
 	run_h = maxf(float(d.get("run_h", 0.0)), 0.0)
 	warned = int(d.get("warned", 0))
 	title = String(d.get("title", title))

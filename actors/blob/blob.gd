@@ -862,7 +862,7 @@ func _on_inventory_changed() -> void:
 func held_item() -> ItemInstance:
 	if not local:
 		return visual.held() if visual else null
-	return PlugItem.item() if plug else inventory.selected_item()
+	return plug.item() if plug else inventory.selected_item()
 
 
 ## Stecker in die Hand nehmen (null = loslassen). Entschieden hat das schon RackCords.

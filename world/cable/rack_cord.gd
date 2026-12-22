@@ -44,6 +44,11 @@ func _init(i: int, r: Rack, c: RackCords) -> void:
 	cable.contacts.mask |= CableContacts.BLOBS
 
 
+## Womit der Träger es in der Hand zeigt
+func item() -> ItemInstance:
+	return PlugItem.item()
+
+
 func points() -> int:
 	return cable.rope.pos.size()
 

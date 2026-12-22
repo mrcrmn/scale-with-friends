@@ -32,6 +32,7 @@ var boards: BoardSync              ## Whiteboards in Garage und Halle
 var fun: FunSync                   ## Bar und Spiele: Bestellungen zum Host
 var jump: JumpCourse               ## Park & Fly Open: Weitsprung mit dem Van
 var cords: RackCords               ## Stromkabel der Racks
+var turbines: TurbineSync          ## Gasturbinen auf Anhängern, Verleih und Tankanlage
 var deliveries := Deliveries.new()
 var traffic: Traffic               ## Autos auf den Straßen
 var courier: CourierService        ## Paketbote mit Postvan
@@ -106,6 +107,8 @@ func _ready() -> void:
 		racks[i].model.changed.connect(_sync_rack_sim)
 	cords = RackCords.new(self)
 	add_child(cords)
+	turbines = TurbineSync.new(self)
+	add_child(turbines)
 	_sync_rack_sim()
 	garage.door.set_open(true, true)
 	hall.door.set_open(false, true)
@@ -383,6 +386,7 @@ func _on_player_left(id: int) -> void:
 		sync.host_player_left(id)
 		boards.host_player_left(id)
 		cords.host_player_left(id)
+		turbines.host_player_left(id)
 	_remove_blob(id)
 
 

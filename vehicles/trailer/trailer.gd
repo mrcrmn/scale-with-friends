@@ -154,6 +154,7 @@ func hitch(v: Van, at_once := false) -> void:
 	if van:
 		unhitch()
 	van = v
+	v.towing = self
 	add_collision_exception_with(v)
 	v.gearbox.peak_torque = v.tune.peak_torque * TOW_TORQUE
 	_from = global_transform
@@ -183,6 +184,7 @@ func unhitch() -> void:
 		return
 	_break_joint()
 	if is_instance_valid(van):
+		van.towing = null
 		remove_collision_exception_with(van)
 		van.gearbox.peak_torque = van.tune.peak_torque
 	van = null
@@ -391,19 +393,28 @@ func _steady(_dt: float) -> void:
 		apply_torque(level)
 
 
-## Woran er gerade anstößt (für Messfahrt und freien Platz)
+## Woran er gerade anstößt (für die Messfahrt)
 func touching() -> Array[Node]:
+	return _in_the_way(global_transform)
+
+
+func _in_the_way(xf: Transform3D) -> Array[Node]:
 	var shape := BoxShape3D.new()
 	shape.size = BOX.size + Vector3.ONE * 0.1
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = shape
-	q.transform = global_transform * Transform3D(Basis(), BOX.get_center())
+	q.transform = xf * Transform3D(Basis(), BOX.get_center())
 	q.collision_mask = 1 | LAYER
 	q.exclude = [get_rid()] + ([van.get_rid()] if van else [])
 	var out: Array[Node] = []
 	for hit in get_world_3d().direct_space_state.intersect_shape(q, 8):
 		out.append(hit.collider)
 	return out
+
+
+## Hätte er gerade hinter dem Van Platz, wenn der dort stünde? Etwas angehoben: Die Straße kann hinten ansteigen.
+func fits_behind(van_xf: Transform3D) -> bool:
+	return _in_the_way(Transform3D(van_xf.basis, van_xf * (BALL - HITCH) + Vector3.UP * 0.3)).is_empty()
 
 
 func wheels_down() -> int:

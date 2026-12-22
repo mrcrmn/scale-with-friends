@@ -214,7 +214,7 @@ func test_save_load_and_mirror_keep_everything() -> void:
 	var s := _built()
 	var t := _turbine(s, 2)
 	t.fuel = 0.61
-	t.at = [1.0, 2.0, 3.0, 0.5]
+	t.at = [1.0, 2.0, 3.0, 0.0, 0.5, 0.1]
 	s.step(0.1)
 	var copy := _sim()
 	copy.load_dict(bytes_to_var(var_to_bytes(s.to_dict())))

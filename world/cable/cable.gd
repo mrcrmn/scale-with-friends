@@ -79,9 +79,17 @@ func _init(color := Palette.INK) -> void:
 	add_child(_view)
 
 
-## Legt das Kabel aus (Weltkoordinaten). Punkt 0 bleibt fest.
-func lay(points: PackedVector3Array, length: float, asleep := false) -> void:
-	var pieces := maxi(4, roundi(length / SPACING))
+## Andere Farbe und Dicke als das Rack-Kabel, z. B. Starkstrom oder Schlauch
+func paint(color: Color, thick: float) -> void:
+	_mat.set_shader_parameter("color", Palette.natural(color))
+	_mat.set_shader_parameter("radius", thick)
+	_mat.set_shader_parameter("lift", LIFT + thick - THICK)
+
+
+## Legt das Kabel aus (Weltkoordinaten). Punkt 0 bleibt fest. pieces: feste Anzahl Stücke statt SPACING
+func lay(points: PackedVector3Array, length: float, asleep := false, pieces := 0) -> void:
+	if pieces <= 0:
+		pieces = maxi(4, roundi(length / SPACING))
 	rope.setup(points, length, pieces)
 	if is_inside_tree():
 		global_position = rope.pos[0]
