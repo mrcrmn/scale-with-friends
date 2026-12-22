@@ -181,6 +181,7 @@ func _film(c: Courier) -> void:
 	if _cam == null:
 		_cam = Camera3D.new()
 		_cam.fov = 60.0
+		_cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		add_child(_cam)
 	if c == null:
 		if _done >= 0.0 and not _snaps.has("ende"):
