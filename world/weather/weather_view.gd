@@ -107,7 +107,8 @@ func roof_above(at: Vector3) -> float:
 func _read(sim: GameSim) -> void:
 	now = sim.weather.at(sim.clock.total_hours())
 	world.day_night.weather.now = now
-	RenderingServer.global_shader_parameter_set(&"weather_ground", Vector4(sim.weather.wet, sim.weather.puddles, now.rain, 0.0))
+	world.day_night.weather.indoors = 1.0 - outside
+	RenderingServer.global_shader_parameter_set(&"weather_ground", Vector4(sim.weather.wet, sim.weather.puddles, now.rain, now.veil))
 
 
 ## Was über der Kamera und über dem Van liegt. Am Rand eines Dachs zählt der Anteil von fünf Blicken.
@@ -149,8 +150,7 @@ func _map(damp: bool, eye: Vector3) -> void:
 			RenderingServer.global_shader_parameter_set(&"weather_roof_at", Vector4.ZERO)
 		return
 	var space := get_world_3d().direct_space_state
-	var rays := RAYS if _mapped else RAYS_FIRST
-	var left := _near.update(space, eye, rays) + _far.update(space, eye, rays)
+	var left := _near.update(space, eye, _rays(_near)) + _far.update(space, eye, _rays(_far))
 	if not _mapped:
 		if left > 0:
 			return
@@ -159,6 +159,11 @@ func _map(damp: bool, eye: Vector3) -> void:
 		RenderingServer.global_shader_parameter_set(&"weather_roof_far", _far.texture.get_rid())
 	# Beide Karten rücken unabhängig nach; die Mitte der nahen genügt, der Rand hat Reserve
 	RenderingServer.global_shader_parameter_set(&"weather_roof_at", Vector4(_near.centre.x, _near.centre.y, _near.size, _far.size))
+
+
+## Strahlen für dieses Bild: Nach einem Sprung (Einsteigen, Schnellfahrt) wird schneller nachgemessen.
+func _rays(map: ShelterMap) -> int:
+	return clampi(map.pending() / 8, RAYS, RAYS_FIRST) if _mapped else RAYS_FIRST
 
 
 ## Blitze der Simulation abspielen: Schein sofort, Donner nach Entfernung, Lampen zucken einmal.

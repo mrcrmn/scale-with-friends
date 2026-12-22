@@ -1,6 +1,6 @@
 // Tropfen auf den Scheiben des Vans: zweiter Durchgang über dem Glas. Kleine Perlen kommen und gehen,
 // große laufen nach unten. Auf der Frontscheibe räumen die Wischer ihre beiden Bögen frei; dahinter
-// kommen die Tropfen langsam wieder. Koordinaten: Ruhelage des Vans in Metern.
+// kommen bis zum nächsten Wisch nur wenige Tropfen wieder. Koordinaten: Ruhelage des Vans in Metern.
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back, unshaded, shadows_disabled;
 
@@ -78,7 +78,7 @@ void fragment() {
 	float amount = wet;
 	if (wiped && wipe >= 0.0) {
 		float ago = min(since(p, pivot_0), since(p, pivot_1));
-		amount *= smoothstep(0.0, 0.75, ago);
+		amount *= ago < 1.0 ? 0.03 + 0.5 * smoothstep(0.08, 1.0, ago) : 1.0;
 	}
 	float px = length(fwidth(p));
 	vec3 a = beads(p, 38.0, amount * 0.6, 0.0);

@@ -1,14 +1,15 @@
 class_name Rain
 extends Node3D
-## Regen um die Kamera: eine nahe und eine ferne Schicht Striche und kleine Krönchen am Boden. Alles
+## Regen um die Kamera: drei Schichten Striche und kleine Krönchen am Boden. Alles
 ## rechnet die Grafikkarte; hier laufen nur Weg, Neigung und Farbe mit. Ohne Regen unsichtbar.
 
 ## Kasten, Anzahl, Breite und Länge (Sekunden Flugweg) je Schicht
 const LAYERS := [
-	{"box": Vector3(14, 10, 14), "count": 2600, "width": 0.011, "blur": 0.045, "near": 0.9, "alpha": 0.34},
-	{"box": Vector3(52, 24, 52), "count": 6500, "width": 0.03, "blur": 0.075, "near": 7.0, "alpha": 0.26},
+	{"box": Vector3(12, 9, 12), "count": 3200, "width": 0.0065, "blur": 0.03, "near": 1.3, "alpha": 0.34},
+	{"box": Vector3(28, 15, 28), "count": 5200, "width": 0.0125, "blur": 0.045, "near": 5.0, "alpha": 0.3},
+	{"box": Vector3(64, 28, 64), "count": 7600, "width": 0.032, "blur": 0.075, "near": 13.0, "alpha": 0.22},
 ]
-const SPLASHES := 1100
+const SPLASHES := 1700
 const SPLASH_LIFE := 0.34        ## s
 const FALL := 11.0               ## m/s
 const DRIFT := 7.0               ## m/s zur Seite bei vollem Wind
@@ -55,7 +56,7 @@ func advance(delta: float, eye: Vector3, wind: float, night: float, van: Node3D)
 		_materials[i].set_shader_parameter(&"tint", Color(color, l.alpha))
 	_clock = fmod(_clock + delta / SPLASH_LIFE, 4096.0)
 	_splash.set_shader_parameter(&"clock", _clock)
-	_splash.set_shader_parameter(&"tint", Color(color, 0.6))
+	_splash.set_shader_parameter(&"tint", Color(color, 0.5))
 	if van:
 		var back := van.get_global_transform_interpolated().affine_inverse()
 		for m: ShaderMaterial in _materials + [_splash]:

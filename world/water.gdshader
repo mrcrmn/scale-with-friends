@@ -74,6 +74,8 @@ void fragment() {
 	NORMAL_MAP = normalize(mix(n1, n2, 0.5));
 	NORMAL_MAP_DEPTH = 0.35 * (1.0 - f);
 	ROUGHNESS = mix(0.14, 0.7, f);
+	// Unter einer Wolkendecke wird das Wasser grau und schwer statt türkis
+	ALBEDO = mix(ALBEDO, vec3(dot(ALBEDO, vec3(0.3, 0.59, 0.11))) * vec3(0.36, 0.46, 0.5) + ALBEDO * 0.16, weather_ground.w * 0.75);
 	if (weather_ground.z > 0.0) {
 		// Regen: Ringe auf dem Wasser, in der Ferne wird es stumpf
 		float px = length(fwidth(world_pos.xz));
