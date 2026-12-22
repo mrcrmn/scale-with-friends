@@ -63,6 +63,8 @@ func push_events(events: Array) -> Array:
 func from_event(e: Dictionary) -> Dictionary:
 	if String(e.get("type", &"")).begins_with("turbine_"):
 		return TurbineNews.new(self, e).write()
+	if String(e.get("type", &"")).begins_with("green_"):
+		return RenewablesNews.new(self, e).write()
 	var rival := String(e.get("type", &"")).begins_with("rival_")
 	var town := String(e.get("type", &"")).begins_with("town_")
 	var news := RivalNews.new(self, e) if rival else (TownNews.new(self, e) if town else EventNews.new(self, e))

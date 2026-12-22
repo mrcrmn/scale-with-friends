@@ -4,7 +4,8 @@ extends RefCounted
 ## Anschluss am Umspannwerk, eigene Stromquellen. Rechnet nur aus dem Snapshot.
 
 const SOURCE_STATE := {&"ruin": ["Out of order", &"alert"], &"building": ["Under construction", &"info"],
-	&"idle": ["Standing by", &"info"], &"running": ["Running", &"ok"], &"fault": ["Fault", &"alert"]}
+	&"idle": ["Standing by", &"info"], &"running": ["Running", &"ok"], &"fault": ["Fault", &"alert"],
+	&"charging": ["Charging", &"info"], &"locked": ["Brake is on", &"warn"], &"storm": ["Storm stop", &"warn"]}
 
 
 static func _t(text: String) -> String:

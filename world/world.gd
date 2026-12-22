@@ -217,6 +217,7 @@ func _ready() -> void:
 	add_child(TownPower.new(self, spots))
 	jump = JumpCourse.new(self)
 	add_child(jump)
+	add_child(RenewablesWorld.new(self))
 	options = StartOptions.new(self)
 	add_child(options)
 	traffic = Traffic.new(self)

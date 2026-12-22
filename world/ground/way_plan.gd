@@ -75,6 +75,7 @@ func _init(plan: TownPlan) -> void:
 	for lot in town.lots:
 		_house_drive(lot)
 		_gate_drive(lot)
+	RenewablesPlan.add_ways(self)
 
 
 # --- Abfragen ---------------------------------------------------------------------------------

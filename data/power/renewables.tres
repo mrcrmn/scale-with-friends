@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="RenewablesData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/renewables_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+field_price = 180000.0
+old_rows = 2
+rows = 12
+tables = 18
+row_price = 60000.0
+row_kw = 150.0
+row_hours = 4.0
+dust_hours = 96.0
+dust_loss = 0.35
+rain_wash_h = 1.2
+turbines = 5
+turbine_kw = 600.0
+lease_deposit = 25000.0
+lease_month = 9000.0
+wind_from = 0.08
+wind_full = 0.7
+stuck_chance = 0.5
+units = 4
+unit_price = 90000.0
+unit_kwh = 2000.0
+unit_kw = 500.0
+unit_hours = 6.0
+efficiency = 0.9

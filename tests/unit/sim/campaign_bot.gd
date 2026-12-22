@@ -56,6 +56,8 @@ var progress: Array = []     # [{t, what, big}]
 var use_racks := true
 ## Nur schürfen statt trainieren (Vergleich Mining gegen Inferenz)
 var miner := false
+## Solarfeld, Windräder und Batterien nach der Series A (tools/measure_balance.gd --green)
+var green := false
 ## Geld, das in den ersten Stunden für Unsinn draufgeht (Belastungsprobe)
 var waste := 0.0
 ## Meilenstein, nach dem das Geld draufgeht (leer = nach zehn Stunden)
@@ -432,6 +434,8 @@ func _think() -> void:
 	_think_cooling(st)
 	_think_allocation(st)
 	_think_hardware(st, _wanted_ce(st))
+	if green:
+		_think_renewables(st)
 
 
 func _think_training(_st: Dictionary) -> void:
@@ -628,6 +632,35 @@ func _think_hardware(st: Dictionary, want: float) -> void:
 	var qty := mini(slots, ceili((want - have) / ce1))
 	qty = mini(qty, mini(int(cash / float(best.price)), maxi(int(best.get("stock", 4)), 1)))
 	_order(StringName(best.id), clampi(qty, 1, 24))
+
+
+## Eigener Strom: soviel, wie die Firma im Mittel verbraucht; geputzt und entriegelt wird vor Ort
+func _think_renewables(st: Dictionary) -> void:
+	if not Renewables.unlocked(sim) or backlog() > 6.0:
+		return
+	var d := RenewablesData.current()
+	var cash: float = float(st.available) * (1.0 - float(profile.spare))
+	var need: float = maxf(float(st.power_kw), 60.0)
+	var solar := Renewables.solar(sim.sources)
+	var wind := Renewables.wind(sim.sources)
+	var battery := Renewables.battery(sim.sources)
+	if solar == null or solar.rows == 0:
+		if cash > d.field_price:
+			Renewables.command(sim, Renewables.BUY_FIELD, 0)
+		return
+	if solar.mean_dust() > 0.55:
+		work(2.0, "Paneele putzen", func() -> void: solar.dust.fill(0.0))
+	if wind == null or wind.leased.count(true) * d.turbine_kw * 0.4 < need and wind.leased.count(false) > 0:
+		if cash > d.lease_deposit * 4.0:
+			Renewables.command(sim, Renewables.LEASE, 0 if wind == null else wind.leased.find(false))
+	if wind and not wind.waiting().is_empty():
+		var i: int = wind.waiting()[0]
+		work(1.5, "Bremse lösen", func() -> void: Renewables.release_brake(sim, i))
+	if (solar.rows + solar.queue) * d.row_kw * 0.3 < need and solar.rows + solar.queue < d.rows and cash > d.row_price * 2.0:
+		Renewables.command(sim, Renewables.ADD_ROWS, 1)
+	var units := battery.units + battery.queue if battery else 0
+	if units < mini(d.units, 1 + int(need / 300.0)) and cash > d.unit_price * 2.0:
+		Renewables.command(sim, Renewables.ADD_BATTERY, 0)
 
 
 func _servers_and_boxes() -> int:

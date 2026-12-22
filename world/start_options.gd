@@ -84,6 +84,9 @@ func world_ready() -> void:
 		PowerSales.apply_args(Game.sim, Args.surplus, Args.town_stage, StringName(Args.plea))
 		if Args.town_stage == PowerSales.PULL:
 			get_tree().create_timer(6.0).timeout.connect(Game.command.bind(AppCommands.town_power(PowerSales.SWITCH)))
+	if Args.renewables != "" and Net.is_host():
+		RenewablesDemo.start(Game.sim, Args.renewables)
+		world.get_node("Renewables").refresh()
 	if Args.cable != "":
 		world.add_child(CableDemo.new(world, Args.cable))
 	if Args.pause:
@@ -119,6 +122,8 @@ func blob_ready(xf: Transform3D) -> void:
 			world.rack_work.practice(Args.minigame, Args.minigame_bot))
 	if Args.talk != "" or Args.favor != &"":
 		world.add_child(TalkDemo.new(world))
+	if Args.renewables == "wipe":
+		_after(1.0, func() -> void: RenewablesDemo.wipe_along(world.get_node("Renewables")))
 	if Args.dummy:
 		_add_dummy(xf)
 	if Args.pool != "":

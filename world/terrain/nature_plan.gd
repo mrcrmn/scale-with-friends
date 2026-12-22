@@ -56,6 +56,9 @@ func _init(valley: ValleyLayout, plan: TownPlan, seed_value := 5) -> void:
 	_dress(seed_value)
 	# Erst jetzt aussortieren: Früher fiele der Würfel für alles Folgende anders
 	items = items.filter(func(it: Dictionary) -> bool: return not at_wall(Vector2(it.pos.x, it.pos.z)) and not _at_signs(it))
+	if RenewablesPlan.fits(plan):
+		var green := RenewablesPlan.new(plan)
+		items = items.filter(func(it: Dictionary) -> bool: return not green.blocks(Vector2(it.pos.x, it.pos.z)))
 
 
 func of_kind(kind: StringName) -> Array[Dictionary]:

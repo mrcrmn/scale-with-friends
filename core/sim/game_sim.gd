@@ -67,6 +67,7 @@ var power_market := PowerMarket.new()   ## Überschuss an die Stadt verkaufen (A
 ## Firmenname, Modellfamilie, Logo-Farben (Etappe 7)
 var brand := Brand.new()
 var training: TrainingRun = null
+var training_hours := TrainingHours.new()   ## nur mit günstigem Strom trainieren?
 ## Gewählter Sicherungsmodus, gilt auch für die nächsten Läufe
 var save_mode: StringName = &"normal"
 var tech := TechTree.new()
@@ -217,15 +218,19 @@ func _step_sources(dt: float) -> void:
 	var need := 0.0
 	for s: Dictionary in sites.rented():
 		need += (s.grid as PowerGrid).total_kw
+	Renewables.weather(self)
 	sources.step(dt, need, {"time_h": time_h, "hour": clock.hours, "sun": sun_share(), "wind": wind_share(), "price_kwh": power_price(),
 		"turbine_kw": TurbineFleet.share(sites, sources)})
 	TurbineFleet.watch(self)
+	Renewables.step(self, dt)
 
 
 ## Verteilt die Rechenleistung auf Firmenkunden, Markt, Training und Forschung (jeder Standort
 ## rechnet mit seiner eigenen Hitzedrosselung) und bucht, was sie einbringt.
 func _step_compute(dt: float) -> void:
 	var training_on := training != null and training.is_busy()
+	training_hours.step(time_h, clock.hours, sources.demand_kw, Renewables.free_kw(sources), training_on)
+	training_on = training_on and (training_hours.open or training.is_evaluating())
 	ce_total = 0.0
 	for s: Dictionary in sites.rented():
 		s.ce = pool.site_ce(s.id, (s.cooling as Cooling).throttle_factor()) * (1.0 + modifier(&"ce"))
@@ -1326,7 +1331,7 @@ func stats() -> Dictionary:
 		"seed_done": funding.seed_done, "series_a_done": funding.series_a_done, "round": funding.current_round(),
 		"offer": funding.offer, "equity": funding.founder_equity,
 		"clients": clients.paying(), "client_mrr": clients.mrr(), "client_ce": clients.reserved_ce(),
-		"open_orders": orders.open_orders().size(),
+		"open_orders": orders.open_orders().size(), "training_hours": training_hours.to_dict(),
 		"ref_quality": market.ref_quality, "ref_sub": market.ref_sub_price, "ref_api": market.ref_api_price,
 	}
 
@@ -1364,6 +1369,7 @@ func to_dict() -> Dictionary:
 		"slots": slots.to_dict(), "coin": coin.to_dict(), "bench": bench.to_dict(),
 		"floor_racks": floor_racks.to_dict(),
 		"sources": sources.to_dict(), "valley": valley.to_dict(), "power_market": power_market.to_dict(),
+		"training_hours": training_hours.to_dict(),
 	}
 
 
@@ -1382,6 +1388,7 @@ func load_dict(d: Dictionary) -> void:
 	floor_racks.load_dict(d.get("floor_racks", {}))
 	sources.load_dict(d.get("sources", {}))
 	TurbineFleet.lift_limits(sites, sources)
+	training_hours.load_dict(d.get("training_hours", {}))
 	market.load_dict(d.get("market", {}))
 	staff.load_dict(d.get("staff", {}))
 	orders.load_dict(d.get("orders", {}))

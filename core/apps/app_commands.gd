@@ -27,13 +27,15 @@ const ACCEPT_LEAD := &"accept_lead"
 const DECLINE_LEAD := &"decline_lead"
 const PLAY_SLOTS := &"play_slots"
 const TURNKEY := &"turnkey"
+const RENEWABLES := &"renewables"
+const SET_TRAINING_HOURS := &"set_training_hours"
 const SET_GRID_POLICY := &"set_grid_policy"
 const TOWN_POWER := &"town_power"
 
 const ALL: Array[StringName] = [ORDER, RETURN_ORDER, START_TRAINING, RELEASE_MODEL, SET_PRICES,
 	SET_FREE_TIER, SET_ALLOCATION, TURBINE, HIRE, ACCEPT_OFFER, DECLINE_OFFER, SET_RESEARCH,
 	SET_SAVE_MODE, EVALUATE_MODEL, RENT_SITE, ORDER_HOOKUP, SPONSOR_PARTY, SET_BRAND, ACCEPT_LEAD, DECLINE_LEAD, PLAY_SLOTS,
-	TURNKEY, SET_GRID_POLICY, TOWN_POWER]
+	TURNKEY, SET_GRID_POLICY, TOWN_POWER, RENEWABLES, SET_TRAINING_HOURS]
 
 const MAX_QTY := 10
 
@@ -50,6 +52,16 @@ static func turnkey(spot: int, what: StringName) -> Dictionary:
 ## Gasturbine mieten, kaufen, zurückgeben, ein- und ausschalten (TurbineFleet.ACTIONS); id leer beim Bestellen
 static func turbine(what: StringName, id: StringName = &"") -> Dictionary:
 	return {"cmd": TURBINE, "what": what, "id": id}
+
+
+## Sonne, Wind und Batterien (Renewables.ACTIONS); n = Anzahl, Nummer des Windrads oder Schalter
+static func renewables(what: StringName, n := 0) -> Dictionary:
+	return {"cmd": RENEWABLES, "what": what, "n": n}
+
+
+## Wann trainiert wird (TrainingHours.MODES)
+static func set_training_hours(mode: StringName) -> Dictionary:
+	return {"cmd": SET_TRAINING_HOURS, "mode": mode}
 
 
 static func return_order(order_id: int) -> Dictionary:
@@ -216,6 +228,14 @@ static func sanitize(raw: Variant) -> Dictionary:
 			if not _is_num(d.get("spot")) or not _is_id(d.get("what")) or not TurnkeyFloor.ACTIONS.has(StringName(d.what)):
 				return {}
 			return turnkey(int(_finite(d.spot)), StringName(d.what))
+		RENEWABLES:
+			if not _is_num(d.get("n")) or not _is_id(d.get("what")) or not Renewables.ACTIONS.has(StringName(d.what)):
+				return {}
+			return renewables(StringName(d.what), int(_finite(d.n)))
+		SET_TRAINING_HOURS:
+			if not _is_id(d.get("mode")) or not TrainingHours.MODES.has(StringName(d.mode)):
+				return {}
+			return set_training_hours(StringName(d.mode))
 		SET_GRID_POLICY:
 			if not _is_id(d.get("policy")) or not ValleyGrid.POLICIES.has(StringName(d.policy)):
 				return {}
@@ -294,6 +314,11 @@ static func apply(sim: GameSim, raw: Variant) -> Dictionary:
 			return TurbineFleet.command(sim, c.what, c.id)
 		TURNKEY:
 			return sim.turnkey_action(c.spot, c.what)
+		RENEWABLES:
+			return Renewables.command(sim, c.what, c.n)
+		SET_TRAINING_HOURS:
+			sim.training_hours.mode = c.mode
+			return {"ok": true}
 		SET_GRID_POLICY:
 			return ValleyLink.set_policy(sim, c.policy)
 		TOWN_POWER:

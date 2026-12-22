@@ -288,8 +288,9 @@ static func training(snap: Dictionary) -> Dictionary:
 		var sm: Dictionary = TrainingRun.SAVE_MODES[id]
 		modes.append({"id": id, "name": _t(SAVE_MODE_TEXT[id]), "active": id == save_mode,
 			"tooltip": _t("Saves every %d%% · costs %d%% speed") % [roundi(float(sm.every) * 100.0), roundi(float(sm.overhead) * 100.0)]})
+	var hours := RenewablesView.training_hours(st)
 	if run.is_empty():
-		return {"active": false, "models": models, "save_modes": modes, "empty_text": _t("No training yet. Pick a model to start.")}
+		return {"active": false, "models": models, "save_modes": modes, "hours": hours, "empty_text": _t("No training yet. Pick a model to start.")}
 	var budget := maxf(float(run.budget_ce_h), 0.01)
 	var frac := clampf(float(run.progress) / budget, 0.0, 1.0)
 	var eta := float(st.get("training_eta_h", INF))
@@ -321,6 +322,8 @@ static func training(snap: Dictionary) -> Dictionary:
 	var eta_text := _t("Done") if frac >= 1.0 else (_t("Paused · no training compute") if is_inf(eta) else _t("%s left") % Fmt.duration(eta))
 	if evaluating and frac < 1.0:
 		eta_text = _t("Paused · evaluating")
+	elif hours.waiting and frac < 1.0:
+		eta_text = _t("Paused until %s") % RenewablesView.opens_at(st)
 	return {
 		"active": true, "name": _model_title(snap, String(run.name)), "running": running, "fraction": frac,
 		"percent_text": Fmt.percent(frac),
@@ -329,7 +332,7 @@ static func training(snap: Dictionary) -> Dictionary:
 		"best_text": _t("Best checkpoint Q%d") % roundi(best) if best > 0.0 else "",
 		"can_release": can_release, "release_hint": hint,
 		"saved_fraction": saved, "saved_text": _t("Saved at %s") % Fmt.percent(saved),
-		"save_modes": modes,
+		"save_modes": modes, "hours": hours,
 		"evaluating": evaluating, "evaluated": evaluated,
 		"eval_fraction": clampf(float(run.get("eval_fraction", 0.0)), 0.0, 1.0),
 		"can_evaluate": bool(run.get("can_evaluate", false)), "eval_text": eval_text,

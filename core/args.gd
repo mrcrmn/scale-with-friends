@@ -21,7 +21,7 @@ const VALUES := {
 	"--power-station": "power_station",
 	"--ram": "ram",
 	"--talk": "talk", "--favor": "favor", "--damage": "damage", "--sleep": "sleep", "--wind": "wind",
-	"--surplus": "surplus", "--town-stage": "town_stage", "--plea": "plea", "--reflect": "reflect", "--reflect-lab": "reflect_lab",
+	"--renewables": "renewables", "--surplus": "surplus", "--town-stage": "town_stage", "--plea": "plea", "--reflect": "reflect", "--reflect-lab": "reflect_lab",
 }
 
 var host := false
@@ -84,6 +84,7 @@ var weather := ""          ## --weather <id>: Wetterlage oder Tagesablauf (data/
 var wind := -1.0           ## --wind <stärke>: Wind in Laub und Gras festhalten (0 windstill, 1 normal, 2.5 Sturm), nur auf diesem Rechner
 var event := ""            ## --event <id>: dieses Ereignis sofort auslösen (Host/offline, zum Prüfen)
 var grid := ""             ## --grid tight|overload|dc|both: Stromnetz des Tals knapp, überlastet, mit laufendem Rechenzentrum (GridDemo, Host/offline)
+var renewables := ""       ## --renewables bought|site|run|wipe: Solarfeld, Windräder und Batterien in diesem Zustand (RenewablesDemo, Host/offline)
 var footprint := -1        ## --footprint <0–3>: Nachbarschaft der Garage sofort auf diese Stufe setzen (Host/offline)
 var surplus := -1.0        ## --surplus <kW>: Testquelle, die den Verbrauch deckt und so viel übrig lässt (Host/offline)
 var town_stage := -1       ## --town-stage <0–6>: so viel der Stadt hängt schon an euch; 4 = Feier wartet, 5 = der Schalter wird nach 6 s umgelegt, 6 = Feier vorbei (Host/offline)
