@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="LookData" format=3]
+
+[ext_resource type="Script" path="res://world/look/look_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gouache"
+display_name = "Gouache"
+blurb = "A painted picture book: brush strokes, flat colours and violet shade."
+surface = "res://world/look/shaders/gouache.gdshaderinc"
+screen = "res://world/look/shaders/gouache_screen.gdshader"
+pattern = "res://assets/looks/brush.png"
+sun = 1.1
+sun_tint = Color(1, 0.96, 0.88, 1)
+ambient = 1.05
+contrast = 0.88
+saturation = 1.05
+corners = 0.8
+haze_tint = Color(0.95, 0.94, 1, 1)
+haze_begin = 0.8

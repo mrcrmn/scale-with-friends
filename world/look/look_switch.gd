@@ -76,6 +76,7 @@ func use(id: StringName, toast := true) -> void:
 		return
 	if id != data.id:
 		data = load_data(id)
+		RenderingServer.global_shader_parameter_set(&"look_pattern", load(data.pattern) if data.pattern != "" else null)
 		_plug(data.surface)
 		_show_screen(data.screen)
 		if world.day_night:

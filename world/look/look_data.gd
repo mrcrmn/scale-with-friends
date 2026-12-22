@@ -13,6 +13,9 @@ extends Resource
 ## Durchgang über das fertige Bild vor allem Durchsichtigen: Linien, Pinselkanten, Fernunschärfe; leer = keiner
 @export_file("*.gdshader") var screen := ""
 
+## Nahtloses Muster (Daumenabdrücke, Pinselstriche), in den Shadern als look_pattern; leer = keins
+@export_file("*.png") var pattern := ""
+
 @export_group("Licht")
 @export var sun := 1.0
 @export var sun_tint := Color.WHITE

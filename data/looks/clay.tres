@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="LookData" format=3]
+
+[ext_resource type="Script" path="res://world/look/look_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"clay"
+display_name = "Clay Set"
+blurb = "A tabletop film set: soft clay, thumbprints and studio light."
+surface = "res://world/look/shaders/clay.gdshaderinc"
+screen = "res://world/look/shaders/clay_screen.gdshader"
+pattern = "res://assets/looks/clay.png"
+sun = 1.05
+sun_tint = Color(1, 0.965, 0.9, 1)
+ambient = 1.12
+contrast = 0.9
+saturation = 1.04
+corners = 1.5
+corner_radius = 1.35
+corners_in_sun = 1.6
+haze_tint = Color(1, 0.96, 0.92, 1)

@@ -1,12 +1,12 @@
 extends SceneTree
-## Zeichnet die nahtlosen Muster der Looks nach assets/textures/looks/ (nach Änderungen neu ausführen und
+## Zeichnet die nahtlosen Muster der Looks nach assets/looks/ (nach Änderungen neu ausführen und
 ## einchecken): $GODOT --headless --path . -s tools/build_look_textures.gd
 ##
 ## clay.png: Knete. RG = Neigung der Oberfläche (Mulden, Daumenabdrücke), B = Höhe.
 ## brush.png: Farbe. R = Pinselstriche, G = Ton je Strich, B = Papierkorn.
 
 const SIZE := 512
-const OUT := "res://assets/textures/looks/"
+const OUT := "res://assets/looks/"
 
 
 func _init() -> void:
