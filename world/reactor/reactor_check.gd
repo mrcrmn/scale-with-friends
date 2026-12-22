@@ -132,11 +132,19 @@ func _second(alone: bool) -> bool:
 	if PlantDeal.plant(copy) == null or PlantDeal.plant(copy).state != PlantSource.IDLE or PlantDeal.plant(copy).starts != 1:
 		_finish(false, "Spielstand: %s" % PlantDeal.public(copy))
 		return false
-	# Roter Knopf
+	# Ab hier mit echten Tasten statt Bot: Leistung hoch, dann der rote Knopf
 	if not await _until(func() -> bool: return r.my_seat == StartupLogic.DESK):
 		return false
+	r.bot = null
+	var rods := _logic().rods
+	_key(&"move_forward", true)
+	await _wait(0.8)
+	_key(&"move_forward", false)
+	if _logic().rods <= rods + 0.02:
+		_finish(false, "Tasten am Pult wirken nicht (%.2f → %.2f)" % [rods, _logic().rods])
+		return false
 	var cash := Game.sim.ledger.cash
-	r.act(&"red")
+	_key(&"drop", true)
 	if not await _until(func() -> bool: return r.plant_state() == PlantSource.FAULT):
 		return false
 	if not r.dark.is_dark() or r.my_seat >= 0 and not await _until(func() -> bool: return r.my_seat < 0):
@@ -147,7 +155,6 @@ func _second(alone: bool) -> bool:
 		return false
 	r.go_to(StartupLogic.DESK)
 	r._asked = 0.0
-	r.bot = null
 	r.ask_seat(StartupLogic.DESK)
 	if _logic().is_live():
 		_finish(false, "Neustart trotz Abkühlen")
@@ -211,6 +218,13 @@ func _leave_now() -> void:
 func _report(stage: int, what: Dictionary) -> void:
 	_told = what
 	_stage = stage
+
+
+func _key(action: StringName, down: bool) -> void:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = down
+	Input.parse_input_event(e)
 
 
 func _wait(seconds: float) -> void:

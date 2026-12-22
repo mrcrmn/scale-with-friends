@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_plant")
-display_name = "Old Nuclear Plant"
+display_name = "Valley Atomic"
 price = 900000.0
 restore_cost = 3600000.0
 build_h = 72.0

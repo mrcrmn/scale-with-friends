@@ -471,6 +471,10 @@ func _input(event: InputEvent) -> void:
 			var rel := (event as InputEventMouseMotion).relative
 			b._look(-rel.x * Blob.MOUSE_SENS, -rel.y * Blob.MOUSE_SENS)
 		return
+	if event is InputEventMouseButton and event.is_pressed() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		b.capture_mouse(true)      # Fenster war nicht im Vordergrund
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_echo():
 		return
 	if event.is_action_pressed("interact") or event.is_action_pressed("pause"):

@@ -2,7 +2,7 @@ class_name PlantData
 extends Resource
 ## Werte des stillgelegten Kernkraftwerks: Preis, Bauzeit, Leistung, Betrieb (data/sources/plant.tres).
 
-@export var display_name := "Old Nuclear Plant"
+@export var display_name := "Valley Atomic"
 ## Kaufpreis der Ruine und Kosten der Restaurierung (€)
 @export var price := 900000.0
 @export var restore_cost := 3600000.0
