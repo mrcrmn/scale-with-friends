@@ -16,6 +16,12 @@ FANS = (-2.05, -0.98, 0.98, 2.05)
 DISPLAY = [0.0, 0.805, FRONT + 0.029, 0.0, 0.0, 0.460, 0.210]
 
 
+def sort_of(n, k):
+    """Was in Wabe k von Korb n steckt: 0 = Einschub, 1 = leuchtet, sonst Honig. Verstreut, nicht gestreift."""
+    h = (n * 73 + k * 179 + (k * k) * 31 + n * k * 17) % 101
+    return 0 if h < 17 else 1 if h < 36 else 2
+
+
 def comb(x):
     """[(x, y, Nummer)] der Waben eines Korbs."""
     r = CELL / math.sqrt(3)
@@ -34,10 +40,10 @@ def pod(p, x, n):
     r = CELL / math.sqrt(3)
     for cx, cy, k in comb(x):
         hexa = inset(hexagon(cx, cy, r), 0.0055)
-        if (k * 7 + n * 5) % 6 == 0:
+        if sort_of(n, k) == 0:
             p.tile(hexa, "ai_black", FRONT - 0.076, FRONT - 0.050, 0.006)          # leere Wabe: Einschub mit Griff
             p.box((cx, cy, FRONT - 0.044), (0.060, 0.012, 0.012), "ai_gold", 0.0)
-        elif (k * 7 + n * 5) % 6 != 3:                                            # die übrigen leuchten (glow)
+        elif sort_of(n, k) == 2:                                                  # die übrigen leuchten (glow)
             p.lens(hexa, "ai_honey", FRONT - 0.076, FRONT - 0.034, 0.72, 2)
     # Honig läuft über die Stirn
     p.tile(rounded(rect(x, TOP - 0.082, POD - 0.050, 0.120), 0.055, 3), "ai_drip", FRONT - 0.012, FRONT + 0.016, 0.012, 2)
@@ -118,7 +124,7 @@ def lights():
     r = CELL / math.sqrt(3)
     for n, x in enumerate(PODS):
         for cx, cy, k in comb(x):
-            if (k * 7 + n * 5) % 6 == 3:
+            if sort_of(n, k) == 1:
                 g.lens(inset(hexagon(cx, cy, r), 0.0055), "ai_glow_hive", FRONT - 0.076, FRONT - 0.032, 0.72, 2)
     face = FRONT + 0.030
     g.frame(rounded(hexagon(0, 1.560, 0.296), 0.024, 3), rounded(hexagon(0, 1.560, 0.262), 0.020, 3), "ai_glow_hive", face + 0.004, face + 0.012, 0.003, 1)

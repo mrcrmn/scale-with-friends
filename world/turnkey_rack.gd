@@ -1,16 +1,14 @@
 class_name TurnkeyRack
 extends Node3D
-## Ein Stellplatz für ein schlüsselfertiges Rack in der Halle: Markierung am Boden, Transportkiste,
+## Ein Stellplatz für ein schlüsselfertiges Rack in Halle oder Rechenzentrum (plan): Markierung am Boden, Transportkiste,
 ## Rack mit Lüftern und Lichtern. Zeigt nur den Zustand aus TurnkeyFloor; jeder Handgriff geht als
 ## Befehl an die Simulation. Ursprung = Mitte des Platzes am Boden, Vorderseite nach +Z.
 
-const FILE := "ai_racks.glb"
-const CRATE_SIZE := Vector3(1.6, 2.8, 1.5)
-const MARK := Vector2(1.44, 1.34)          ## Klebeband um den Platz
 const HOLD_S := 1.2                        ## X so lange halten: in Zahlung geben
 const SPIN_UP := 3.5                       ## Sekunden, bis Lüfter und Lichter voll laufen
 const ALARM := Color("ff3b30")
 
+var plan := TurnkeyPlan.new()              ## Größen und Modelle des Standorts, vor dem Einhängen setzen
 var spot := 0
 var item := &""
 var state := &""
@@ -43,14 +41,14 @@ func _ready() -> void:
 func _build_mark() -> void:
 	var tape := Palette.mat(Palette.TAPE, 0.15)
 	for s: float in [-1.0, 1.0]:
-		for part: Array in [[Vector3(MARK.x, 0.006, 0.06), Vector3(0, 0.016, s * (MARK.y * 0.5 - 0.03))],
-				[Vector3(0.06, 0.006, MARK.y - 0.12), Vector3(s * (MARK.x * 0.5 - 0.03), 0.016, 0)]]:
+		for part: Array in [[Vector3(plan.mark.x, 0.006, 0.06), Vector3(0, 0.016, s * (plan.mark.y * 0.5 - 0.03))],
+				[Vector3(0.06, 0.006, plan.mark.y - 0.12), Vector3(s * (plan.mark.x * 0.5 - 0.03), 0.016, 0)]]:
 			var strip := Shapes.box(part[0], Palette.TAPE, 0.0)
 			strip.material_override = tape
 			strip.position = part[1]
 			strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(strip)
-	var number := Shapes.label("%02d" % (spot + 1), 110, Palette.TAPE)
+	var number := Shapes.label("%02d" % plan.number(spot), 110, Palette.TAPE)
 	number.outline_size = 0
 	number.pixel_size = 0.003
 	number.rotation.x = -PI * 0.5
@@ -95,16 +93,17 @@ func _middle() -> Vector3:
 
 
 func _put(id: StringName, st: StringName, animate: bool) -> void:
-	_model = ModelShelf.take(FILE, id)
+	_model = ModelShelf.take(plan.file, id)
 	if _model == null:
-		_model = Shapes.box(Vector3(1.0, 2.1, 1.1), Palette.RACK, 0.05)
-		_model.position.y = 1.05
+		_model = Shapes.box(plan.fallback, Palette.RACK, 0.05)
+		_model.position.y = plan.fallback.y * 0.5
 	add_child(_model)
+	_fade_out(_model)
 	_collect_parts()
 	if st == TurnkeyFloor.CRATE:
 		_model.visible = false
 		_build_crate()
-		_set_solid(CRATE_SIZE)
+		_set_solid(plan.crate_size)
 		if animate:
 			Sfx.play("set_heavy", _middle())
 			_crate.scale = Vector3(1.0, 0.75, 1.0)
@@ -131,11 +130,22 @@ func _clear(animate: bool) -> void:
 
 ## Palette mit Wänden, Deckel und Gurten; der Schrank steht darin auf der Palette.
 func _build_crate() -> void:
-	_crate = ModelShelf.take(FILE, &"airack_crate_base")
+	_crate = ModelShelf.take(plan.file, StringName(plan.crate + "_base"))
 	if _crate == null:
-		_crate = Shapes.box(CRATE_SIZE, Palette.CARDBOARD, 0.02)
-		_crate.position.y = CRATE_SIZE.y * 0.5
+		_crate = Shapes.box(plan.crate_size, Palette.CARDBOARD, 0.02)
+		_crate.position.y = plan.crate_size.y * 0.5
 	add_child(_crate)
+	_fade_out(_crate)
+
+
+## Ein Raum voller Reihen ist teuer: Aus der Ferne sieht man ohnehin nur das Gebäude, und unter dem
+## geschlossenen Dach braucht niemand Schatten der Sonne.
+func _fade_out(root: Node3D) -> void:
+	if plan.view_end <= 0.0:
+		return
+	for mi: MeshInstance3D in ModelLib.meshes(root):
+		mi.visibility_range_end = plan.view_end
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Gurte springen, der Deckel fliegt, die Front fällt in die Gasse, der Rest sackt zusammen. Seiten
@@ -153,7 +163,7 @@ func _open_crate(animate: bool) -> void:
 	Sfx.play("crate_open", _middle(), 2.0, 0.8)
 	var tw := create_tween().set_parallel()
 	for mi: Node3D in box.get_children():
-		match String(mi.name).trim_prefix("airack_crate_"):
+		match String(mi.name).trim_prefix(String(plan.crate) + "_"):
 			"straps":
 				tw.tween_property(mi, "scale", Vector3(1.25, 1.02, 1.25), 0.12)
 				tw.tween_callback(mi.hide).set_delay(0.12)
@@ -202,10 +212,10 @@ func _collect_parts() -> void:
 			mi.set_surface_override_material(i, own[key])
 	_light = OmniLight3D.new()
 	_light.light_color = glow
-	_light.omni_range = 2.6
+	_light.omni_range = plan.light_range
 	_light.light_energy = 0.0
 	_light.shadow_enabled = false
-	_light.position = Vector3(0, 1.3, 1.05)
+	_light.position = plan.light_at
 	add_child(_light)
 	_build_screen(glow)
 
@@ -240,7 +250,7 @@ func _write_screen(ce: float) -> void:
 
 func _model_size() -> Vector3:
 	var box := _model.get_aabb()
-	return Vector3(minf(box.size.x, 1.4), minf(box.size.y, 2.6), minf(box.size.z, 1.3))
+	return box.size.min(plan.rack_max)
 
 
 ## Größe 0 = der Platz ist frei und man läuft hindurch.
@@ -266,7 +276,7 @@ func _process(delta: float) -> void:
 		m.albedo_color = ALARM if alarm else (l[2] as Color).darkened(0.6 * (1.0 - _run))
 		m.emission = ALARM if alarm else l[4]
 		m.emission_energy_multiplier = 1.6 if alarm else float(l[1]) * _run
-	_light.light_energy = 0.55 * _run
+	_light.light_energy = plan.light_energy * _run
 	_light.visible = _run > 0.01
 
 
@@ -277,8 +287,8 @@ func _update_hum() -> void:
 		_hum.position.y = 1.2
 		_hum.unit_size = 2.0
 		_hum.max_distance = 18.0
-		_hum.volume_db = -9.0
-		_hum.pitch_scale = 0.72 + 0.03 * spot
+		_hum.volume_db = plan.hum_db
+		_hum.pitch_scale = 0.72 + 0.03 * (plan.index(spot) % 8)
 		_hum.bus = Sfx.BUS_WORLD
 		add_child(_hum)
 	if _hum.playing != powered and _hum.stream:
