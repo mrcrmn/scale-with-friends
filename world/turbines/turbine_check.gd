@@ -51,8 +51,9 @@ func _run() -> void:
 	else:
 		await _work()
 	print("TURBINE %s: %s" % ["Host" if Net.is_host() else "Gast", "OK" if _fails.is_empty() else "FEHLER " + "; ".join(_fails)])
-	await get_tree().create_timer(1.5).timeout
-	get_tree().quit(0 if _fails.is_empty() else 1)
+	# Geht der andere zuerst, ist diese Welt gleich weg: Das Beenden hängt deshalb am Baum, nicht an diesem Knoten
+	var tree := get_tree()
+	tree.create_timer(1.5).timeout.connect(tree.quit.bind(0 if _fails.is_empty() else 1))
 
 
 func _until(what: String, ok: Callable, patience := PATIENCE) -> bool:
