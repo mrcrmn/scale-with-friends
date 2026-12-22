@@ -20,10 +20,23 @@ func _ready() -> void:
 ## --drive: Autopilot folgt der nächsten Straße, auf der rechten Spur (Gegenverkehr).
 func _process(_delta: float) -> void:
 	var van: Van = world.van
-	if van and not van.auto_input.is_empty():
+	if Args.jump:
+		_run_up(van)
+	elif van and not van.auto_input.is_empty():
 		var fwd := -van.global_transform.basis.z
 		var right := Vector3(-fwd.z, 0.0, fwd.x)
 		van.auto_input = RoadPilot.controls(world.valley.roads, van.global_position - right * 1.75, Vector2(fwd.x, fwd.z).normalized(), van.speed, Args.drive)
+
+
+## --jump mit --drive: geradeaus über die Mitte der Rampe, nach der Landung ausrollen.
+func _run_up(van: Van) -> void:
+	if van == null or van.auto_input.is_empty():
+		return
+	var over := van.global_position.z < JumpCourse.LIP
+	var steer := clampf((JumpCourse.MID.x - van.global_position.x) * 0.15 + van.global_basis.z.x * 2.0, -1.0, 1.0)
+	var rolls := absf(van.speed) > 2.0         # Bremsen im Stand hieße rückwärtsfahren
+	van.auto_input = {"throttle": 0.0 if over else Args.drive, "steer": 0.0 if over else steer,
+		"brake": 0.5 if over and rolls and van.wheels_down() > 2 else 0.0, "handbrake": 0.0 if not over or rolls else 1.0}
 
 
 func _after(seconds: float, action: Callable) -> void:
@@ -65,7 +78,11 @@ func blob_ready(xf: Transform3D) -> void:
 	var blob: Blob = world.local_blob
 	if Args.flop:
 		_after(1.5, func() -> void: blob.flop())
-	if Args.seat >= 0 and world.van:
+	if Args.jump and Net.is_host():
+		_after(0.4, func() -> void:
+			var at := JumpCourse.START
+			world.van.place(Transform3D(Basis(), Vector3(at.x, world.valley.height(at.x, at.y) + 0.5, at.y))))
+	if (Args.seat >= 0 or Args.jump) and world.van:
 		_after(0.5, _take_seat)
 	if Args.tools:
 		_after(0.5, _give.bind(TOOLS))
@@ -102,7 +119,7 @@ func _set_panels() -> void:
 
 ## --seat mit --carcam, --navi, --drive und --bail
 func _take_seat() -> void:
-	world.sync.request_seat(Args.seat)
+	world.sync.request_seat(maxi(Args.seat, 0))
 	world.local_blob._outside_cam = Args.car_cam
 	if Args.drive > 0.0:
 		world.van.auto_input = {"throttle": Args.drive, "steer": 0.0}

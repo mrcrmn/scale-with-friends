@@ -6,7 +6,7 @@ const FLAGS := {
 	"--host": "host", "--steam": "steam", "--no-steam": "no_steam", "--offline": "offline", "--smoke": "smoke",
 	"--autotest": "autotest", "--tools": "tools", "--dummy": "dummy", "--flop": "flop", "--kit": "kit",
 	"--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
-	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test", "--navi": "navi", "--pause": "pause",
+	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test", "--navi": "navi", "--pause": "pause", "--jump": "jump",
 }
 ## Option mit einem Wert → Variable (deren Typ bestimmt die Umwandlung)
 const VALUES := {
@@ -50,6 +50,7 @@ var perf := 0.0            ## --perf s: s Sekunden Frame-Zeiten messen, Zusammen
 var trunk := ""            ## --trunk open|closed: Heckklappe des Vans beim Start (Host/offline)
 var open := ""             ## --open trunk,slide,hood|all: Klappen des Vans beim Start öffnen (Host/offline)
 var explode := 0.0         ## --explode <0–1>: Van in der Explosionsansicht zeigen
+var jump := false          ## --jump: Van am Anfang der Sprungschanze, man sitzt am Steuer (Host/offline); mit --drive springt er von selbst
 var navi := false          ## --navi: mit --seat die Kamera ans Navi heranholen (wie Tab)
 var train := -1.0           ## --train <0–1>: Training sofort bis zu diesem Anteil (HUD und Zeugnis prüfen, Host/offline)
 var turnkey := ""           ## --turnkey full|mix|crate|unpack: gemietete Halle mit fertigen Racks (Host/offline)

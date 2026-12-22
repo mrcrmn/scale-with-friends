@@ -881,6 +881,7 @@ func host_send_snapshot(id: int, spawn: Transform3D) -> void:
 		"inventory": world.saver.returned_inventory(id),
 		"boards": world.boards.state(),
 		"cords": world.cords.snapshot(),
+		"jump": world.jump.board.to_dict(),
 		"held": held.duplicate(),
 	}
 	_snapshot.rpc_id(id, data)
@@ -911,5 +912,6 @@ func _snapshot(data: Dictionary) -> void:
 	has_snapshot = true
 	world.boards.apply_state(data.get("boards"))
 	world.cords.apply_snapshot(data.get("cords"))
+	world.jump.apply_board(data.get("jump"))
 	var inv: Variant = data.get("inventory", {})
 	world.on_snapshot(data.spawn, inv if inv is Dictionary else {})

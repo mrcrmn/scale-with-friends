@@ -25,6 +25,7 @@ var _goal_age := 10.0     ## Sekunden seit dem letzten Schrittwechsel (Einblendu
 var _goal_key := ""
 var _keys := StarterKeys.new()
 var _training := TrainingBar.new()
+var _jump := JumpReadout.new()
 
 
 func _init(owner_blob: Blob, game_world: Node) -> void:
@@ -144,6 +145,8 @@ func _draw_hud() -> void:
 	if not in_game and not on_map:
 		_draw_vitals(c, font, size)
 		_training.draw(c, BenchView.hud(Game.snapshot()), get_process_delta_time())
+		if world and world.get("jump"):
+			_jump.draw(c, world.jump.readout(), get_process_delta_time())
 
 
 ## Van hängt fest: Hinweis auf R, beim Halten füllt sich ein Balken darunter.

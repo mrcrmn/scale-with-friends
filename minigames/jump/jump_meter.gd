@@ -90,6 +90,11 @@ func flying() -> bool:
 	return phase == Phase.AIR
 
 
+## Sekunden seit dem Absprung.
+func airtime() -> float:
+	return _air
+
+
 ## Weite bis hierher (Anzeige während des Flugs).
 func distance() -> float:
 	var to := _landed if phase == Phase.DONE else _last

@@ -199,7 +199,8 @@ am Leuchtturm). Hauptwege steigen höchstens 8 % (Viaduct Road 9 %), Abkürzunge
 - **Rattlesnake Trail** (15 %, Schotter): Abkürzung auf den Tafelberg. **Timber Trail** (13 %, Schotter):
   durch den Forst vom Gewerbegebiet zum Viadukt. Auf Schotter ist der Grip schlechter.
 - **Sunrise Road** (8 %): östlicher Bogen zwischen Wüste und Hafen mit Schrägseilbrücke.
-- Auf der zweiten Terrasse steht „Park & Fly“: eine Sprungrampe, die ihren Namen verdient.
+- Auf der zweiten Terrasse steht „Park & Fly“: eine Sprungrampe, die ihren Namen verdient. Gemessen wird bei der
+  „Park & Fly Open“; die Schneise dahinter (`TownPlan.JUMP`) bleibt frei von Laternen und Möbeln.
 
 ### Fahrzeiten
 

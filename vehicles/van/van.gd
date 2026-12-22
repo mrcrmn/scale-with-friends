@@ -453,6 +453,11 @@ func _assist(dt: float, up: Vector3) -> void:
 		apply_torque(-up * yaw * tune.stability * mass * 6.0 * minf(excess * 4.0, 1.0))
 
 
+## Räder am Boden (0–4), auch bei dem Van, den ein Mitspieler rechnet.
+func wheels_down() -> int:
+	return _grounded_count
+
+
 ## Schwimmwinkel (rad): wie weit die Fahrtrichtung von der Nase abweicht, positiv = nach rechts.
 func slide_angle() -> float:
 	var v := linear_velocity if simulating else _net_vel

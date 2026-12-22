@@ -30,6 +30,7 @@ var rack_work: RackWork
 var options: StartOptions
 var boards: BoardSync              ## Whiteboards in Garage und Halle
 var fun: FunSync                   ## Bar und Spiele: Bestellungen zum Host
+var jump: JumpCourse               ## Park & Fly Open: Weitsprung mit dem Van
 var cords: RackCords               ## Stromkabel der Racks
 var deliveries := Deliveries.new()
 var traffic: Traffic               ## Autos auf den Straßen
@@ -156,6 +157,8 @@ func _ready() -> void:
 	van.nav.start(self)
 	van.seats.changed.connect(_on_van_seats)
 	van.refresh_authority()
+	jump = JumpCourse.new(self)
+	add_child(jump)
 	options = StartOptions.new(self)
 	add_child(options)
 	traffic = Traffic.new(self)

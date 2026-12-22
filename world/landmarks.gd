@@ -273,7 +273,7 @@ static func lantern_spots(map: ValleyLayout) -> Array[Vector2]:
 		var n := maxi(0, roundi((row[0] as Vector2).distance_to(row[1]) / float(row[2])))
 		for i in n + 1:
 			var p: Vector2 = (row[0] as Vector2).lerp(row[1], float(i) / maxi(n, 1))
-			if not map.roads.on_road(p.x, p.y, 0.4) and absf(p.x - RoadStructures.STEPS_X) > 2.0:
+			if not map.roads.on_road(p.x, p.y, 0.4) and absf(p.x - RoadStructures.STEPS_X) > 2.0 and not TownPlan.JUMP.has_point(p):
 				out.append(p)
 	return out
 

@@ -109,7 +109,7 @@ func is_clear(p: Vector2, margin := 0.2) -> bool:
 		# Brücke, Staumauer, Tunnel und Mole bringen ihr Geländer selbst mit
 		if beside < SPAN_SIDE and ground.ways.to_structure(near.road, near.s) < 0.0:
 			return false
-	if net.on_patch(p, margin) or TURN.has_point(p):
+	if net.on_patch(p, margin) or TURN.has_point(p) or TownPlan.JUMP.grow(margin).has_point(p):
 		return false
 	for r in PLOTS:
 		if r.grow(margin).has_point(p):

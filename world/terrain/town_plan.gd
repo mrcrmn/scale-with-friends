@@ -28,9 +28,11 @@ const RESERVED: Array[Rect2] = [
 	Rect2(SHOP.x - 10.0, SHOP.z - 0.5, 20.0, 14.5),
 	Rect2(CASINO.x - 15.0, CASINO.z - 6.5, 22.0, 17.0),
 ]
-## Freie Flächen in der Stadt: Achse der Freitreppen, Marktplatz, Aussicht, Sprungschneise „Park & Fly“
+## Sprungschneise „Park & Fly“: Anlauf, Rampe und Landebahn. Hier steht auch kein Baum und keine Laterne.
+const JUMP := Rect2(62.0, 60.0, 16.0, 101.0)
+## Freie Flächen in der Stadt: Achse der Freitreppen, Marktplatz, Aussicht, Sprungschneise
 const OPEN: Array[Rect2] = [
-	Rect2(-1.0, 23.0, 6.0, 181.0), Rect2(-24.0, 204.0, 48.0, 22.0), Rect2(26.0, 244.0, 44.0, 18.0), Rect2(62.0, 60.0, 16.0, 101.0),
+	Rect2(-1.0, 23.0, 6.0, 181.0), Rect2(-24.0, 204.0, 48.0, 22.0), Rect2(26.0, 244.0, 44.0, 18.0), JUMP,
 ]
 const PARK := Rect2(38.0, -72.0, 56.0, 40.0)      ## Bäume ja, Häuser nein
 

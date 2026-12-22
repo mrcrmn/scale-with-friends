@@ -57,6 +57,15 @@ func test_garage_halle_und_haendler_bleiben_frei() -> void:
 			assert_false(r.has_point(p), "Kollision bei %s versperrt %s" % [p, r])
 
 
+func test_sprungschneise_bleibt_frei() -> void:
+	for it in plan.items:
+		var o := Instances.place(it).origin
+		assert_false(TownPlan.JUMP.has_point(Vector2(o.x, o.z)), "%s steht bei %s in der Schneise" % [it.kind, o])
+	for s in plan.solids:
+		var p := Vector2(s.xf.origin.x, s.xf.origin.z)
+		assert_false(TownPlan.JUMP.has_point(p), "Kollision bei %s in der Schneise" % p)
+
+
 func test_weg_zu_den_haustueren_bleibt_frei() -> void:
 	for lot in town.of_kind(&"house"):
 		var door := StreetPlan.door_x(lot)

@@ -93,6 +93,7 @@ Ladung ist physikalisch simuliert: Wer zu schnell fährt oder nicht festzurrt, v
 - **Straßen mit Geschichte:** Geflickter Asphalt, verwaschene Linien, Risse mit Gras und ab und zu ein Schlagloch, das den Van durchrüttelt, aber nie umwirft. Schotter und Sand fahren sich spürbar anders als frischer Asphalt.
 - **Nichts wirkt gestempelt:** Bäume, Steine, Zäune, Laternen und Gartendeko gibt es in mehreren Formen, Zuständen und Farben, passend zum Ort.
 - **The Lucky Token:** kleines Casino mit Bar und drei Spielautomaten (GPU Fever, Unicorn Rush, Burn Rate) neben dem Rathaus. Gespielt wird nur mit dem Geld der Firma, der Erwartungswert ist 0,99 je Einsatz: Auf Dauer verliert man langsam, mit Glück rettet ein Dreh die Runway. Am Tresen gibt es Bier, Kaffee und Wasser auf Firmenkosten. Bier bringt keinen Bonus: Die Sicht schwankt, der Blob torkelt, der Van zieht zur Seite, und wer es übertreibt, kippt um. Kaffee und Wasser machen wieder nüchtern.
+- **Park & Fly Open:** Van-Weitsprung an der Sprungrampe auf der zweiten Terrasse. Es gibt nichts zu bedienen: Wer mit Anlauf durch die Lichtschranke fährt, springt mit. Pfeile auf der Rampe geben Schwung, eine Fallblatt-Tafel zeigt letzten Sprung, Tagesrekord und Rekord mit Namen, ein Fähnchen steckt an der Bestweite. Überschläge und unterwegs verlorene Kollegen geben Zusatzmeter. Kein Geld, kein Bonus, nur Ehre; die Rekorde stehen im Spielstand.
 
 ## Infrastruktur: Räume, Racks, Kühlung, Strom
 
