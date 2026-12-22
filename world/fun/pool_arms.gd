@@ -9,6 +9,8 @@ const CUE_R := 0.0178                     ## Dicke des Queues an der Wicklung
 const PALM := 0.0225                      ## Hautdicke unter der Handmitte (Handmaß, m)
 const BRIDGE_SIDE := 0.055                ## Brückenhand liegt so weit links (Handmaß, m)
 const LEAN := 0.26                        ## Vorbeugen über den Tisch (rad)
+const OPEN_BACK := 0.26                   ## von oben, ohne Körper im Bild: Schultern so weit weg vom Tisch (m)
+const OPEN_UP := 0.1                      ## und mindestens so hoch über der Bande (m)
 
 static var _grip: GripSolver.Result       ## Queue in der rechten Hand, einmal gerechnet
 static var _job := -1
@@ -64,7 +66,9 @@ func _process(delta: float) -> void:
 	var side := maxi(view.sync.game.side_of(who), 0)
 	var visual := visual_of(who)
 	if visual and visual.model and not visual.ragdoll:
-		pose(visual, view.global_transform * view.cues[side].transform, view.to_global(view.white()), view.lifted(side))
+		var open := who == view.sync.me() and view.player.from_above()
+		pose(visual, view.global_transform * view.cues[side].transform, view.to_global(view.white()), view.lifted(side),
+				view.global_position.y + PoolView.RAIL + OPEN_UP if open else -INF)
 
 
 ## Körper eines Spielers oder Bots, null wenn er nicht zu sehen ist.
@@ -76,7 +80,8 @@ func visual_of(who: int) -> BlobVisual:
 
 
 ## Beide Hände an den Queue (cue in der Welt, Spitze im Ursprung; ball: die Weiße), k = 0 hängend … 1 gegriffen.
-static func pose(visual: BlobVisual, cue: Transform3D, ball: Vector3, k: float) -> void:
+## over: Der Körper ist ausgeblendet, die Schultern bleiben über dieser Höhe, sonst schauten sie aus den Taschen.
+static func pose(visual: BlobVisual, cue: Transform3D, ball: Vector3, k: float, over := -INF) -> void:
 	if k <= 0.0:
 		return
 	var pivot := visual.model.pivot
@@ -92,10 +97,10 @@ static func pose(visual: BlobVisual, cue: Transform3D, ball: Vector3, k: float) 
 	# Rechts: Gegenstand → Hand ist gerechnet, hier andersherum
 	var seat := Transform3D(cue.basis.orthonormalized(), cue.origin + back * at)
 	var hold := seat * Transform3D(Basis().scaled(Vector3.ONE * size), Vector3.ZERO) * _grip.item.affine_inverse()
-	_reach(visual, right, 1, hold, k, Vector3(0.75, -0.35, -0.2))
+	_reach(visual, right, 1, hold, k, Vector3(0.75, -0.35, -0.2), over, back)
 	right.pose_fingers(FingerPose.relaxed().toward(_grip.fingers, k))
 	# Links: flach auf Tuch oder Bande, der Queue liegt auf der Mulde am Daumen
-	_reach(visual, left, 0, _bridge(cue, back, ball, size), k, Vector3(-0.5, 0.1, -0.85))
+	_reach(visual, left, 0, _bridge(cue, back, ball, size), k, Vector3(-0.5, 0.1, -0.85), over, back)
 	left.pose_fingers(FingerPose.relaxed().toward(FingerPose.flat(), k))
 
 
@@ -111,8 +116,12 @@ static func _bridge(cue: Transform3D, back: Vector3, ball: Vector3, size: float)
 	return Transform3D(hand, at - side * BRIDGE_SIDE * size - Vector3.UP * (PoolArms.CUE_R * 0.5 + PALM * size * 0.8))
 
 
-static func _reach(visual: BlobVisual, arm: BlobArm, i: int, to: Transform3D, k: float, out: Vector3) -> void:
+static func _reach(visual: BlobVisual, arm: BlobArm, i: int, to: Transform3D, k: float, out: Vector3,
+		over: float, back: Vector3) -> void:
 	arm.position = visual._shoulder(i, BlobVisual.LOAD_TURN * k)
+	if over > -INF:
+		var p := arm.global_position + Vector3(back.x, 0.0, back.z).normalized() * OPEN_BACK
+		arm.global_position = Vector3(p.x, maxf(p.y, over), p.z)
 	arm.basis = Basis()
 	arm.reach_blend(arm.global_transform.affine_inverse() * to, k, out)
 
