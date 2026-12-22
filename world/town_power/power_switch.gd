@@ -8,6 +8,7 @@ const HINGE := Vector3(0.0, 1.02, 0.06)
 const OPEN := -1.72                            ## Hebel ausgeschaltet: liegt nach vorn (rad um X)
 const LAMPS := [Vector3(-0.34, 1.40, 0.13), Vector3(0.34, 1.40, 0.13)]      ## rot, grün
 const THROW_S := 0.42
+const PLATE_ROOM := 0.46                       ## Platz für die Schrift auf dem Messingschild (m)
 const RED := Color("e8483c")
 const GREEN := Color("3fd06a")
 
@@ -49,7 +50,10 @@ func _ready() -> void:
 	plate.outline_size = 0
 	plate.double_sided = false
 	plate.line_spacing = -4.0
-	plate.pixel_size = 0.0027
+	var longest := 1
+	for row in plate.text.split("\n"):
+		longest = maxi(longest, row.length())
+	plate.pixel_size = minf(0.0024, PLATE_ROOM / (longest * 30 * 0.56))     # auch übersetzt bleibt die Schrift auf dem Schild
 	plate.position = Vector3(0.0, 0.46, -0.268)
 	plate.rotation.y = PI
 	plate.visibility_range_end = 25.0

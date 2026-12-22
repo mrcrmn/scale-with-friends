@@ -34,7 +34,9 @@ func _ready() -> void:
 		_pools.append(p)
 	_trails = FxParticles.new(FxParticles.Form.DOT)
 	add_child(_trails)
+	# Die Teilchen rechnen in Weltkoordinaten und tragen ihre Startwerte in der Matrix: Ihr Node darf nie mitwandern
 	for p: FxParticles in _pools + [_trails]:
+		p.top_level = true
 		p.global_transform = Transform3D()
 
 
@@ -86,6 +88,6 @@ func _burst(pos: Vector3, i: int) -> void:
 			speed = 7.5
 		elif k % 4 == 0:
 			speed *= 0.45
-		pool.emit(_now, pos, dir * speed, randf_range(1.3, 2.3), randf_range(0.12, 0.22), FxStage.paint(pair[k % 2], false), 2.6, -100.0)
+		pool.emit(_now, pos, dir * speed, randf_range(1.5, 2.5), randf_range(0.30, 0.52), FxStage.paint(pair[k % 2], false), 2.6, -100.0)
 	if Fx.stage:
 		Fx.stage.flash(pos, pair[0], 5.0, 40.0, 0.5)

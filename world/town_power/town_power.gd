@@ -31,6 +31,7 @@ var _groups := {}                              ## Name → [Signatur, Node3D]
 var _main := StandardMaterial3D.new()          ## Firmenfarbe und Akzent, von allen Teilen geteilt
 var _accent := StandardMaterial3D.new()
 var _lamp: OmniLight3D
+var _board_lamp: OmniLight3D
 var _boost := 0.0
 var _started := false
 
@@ -61,6 +62,8 @@ func _process(delta: float) -> void:
 	if _t >= CHECK:
 		_t = 0.0
 		_look()
+	if is_instance_valid(_board_lamp):
+		_board_lamp.visible = Street.lamps_on(world.day_night.clock.hours)
 	if _lamp:
 		_boost = move_toward(_boost, 0.0, delta * 1.4)
 		_lamp.visible = Street.lamps_on(world.day_night.clock.hours) or _boost > 0.05
@@ -174,6 +177,15 @@ func _build_board(root: Node3D, _fresh: bool) -> void:
 	_write(mi, line, Vector3(0.0, 2.52, -0.104), 0.20, Palette.INK, 3.0)
 	_logo(mi, Vector3(1.10, 1.96, -0.10), 0.72)
 	_write(mi, b.company, Vector3(-0.36, 1.96, -0.104), 0.40, Palette.INK, 2.1)
+	_board_lamp = OmniLight3D.new()            # die beiden Schwanenhälse leuchten die Tafel nachts an
+	_board_lamp.light_color = Color("ffe2b0")
+	_board_lamp.light_energy = 1.5
+	_board_lamp.omni_range = 4.5
+	_board_lamp.position = plan.board * Vector3(0.0, 3.0, -1.0)
+	_board_lamp.distance_fade_enabled = true
+	_board_lamp.distance_fade_begin = 70.0
+	_board_lamp.visible = false
+	root.add_child(_board_lamp)
 	_solid(root, plan.board, Vector3(3.6, 1.9, 0.18), Vector3(0.0, 2.05, 0.0))
 	for s: float in [-1.0, 1.0]:
 		_solid(root, plan.board, Vector3(0.42, 1.2, 0.42), Vector3(s * 1.45, 0.6, 0.0))
@@ -375,4 +387,4 @@ func _celebrate() -> void:
 	var b := Game.sim.brand
 	var show := Fireworks.new(FIREWORK_S, [b.primary_color(), b.secondary_color()] as Array[Color])
 	add_child(show)
-	show.global_transform = plan.hall * Transform3D(Basis(), Vector3(0.0, 12.0, 0.0))
+	show.global_transform = plan.hall * Transform3D(Basis(), Vector3(0.0, 12.0, -14.0))      # hinter dem Rathaus, vom Platz aus gut zu sehen

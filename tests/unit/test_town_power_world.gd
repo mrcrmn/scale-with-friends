@@ -96,3 +96,13 @@ func test_crowd_holds_flags_and_the_mayor_wears_hat_and_chain() -> void:
 	assert_not_null(mayor.pivot.find_child("tp_chain*", true, false))
 	c._leave()
 	assert_eq(c._people.size(), 0)
+
+
+## Die Teilchen tragen Startwerte in der Matrix: Wandert ihr Node mit, sieht man kein Feuerwerk.
+func test_fireworks_particles_stay_in_world_space() -> void:
+	var show := Fireworks.new(5.0, [Color.CORAL, Color.GOLD] as Array[Color])
+	add_child_autofree(show)
+	show.global_transform = plan.hall * Transform3D(Basis(), Vector3(0.0, 12.0, 0.0))
+	assert_ne(show.global_transform, Transform3D())
+	for p: FxParticles in show._pools + [show._trails]:
+		assert_eq(p.global_transform, Transform3D(), "Vorrat steht im Weltursprung")
