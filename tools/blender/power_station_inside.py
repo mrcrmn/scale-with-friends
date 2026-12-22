@@ -21,8 +21,9 @@ VALVE_Y, VALVE_Z = 1.25, 28.0
 AXIS = Vector((0.0, 2.6, 32.0))              # Welle der Turbine
 PLINTH = (-13.0, 15.0, 28.9, 35.1, 0.9)
 F2 = s.FLOOR2
-DESK_X, STAND_Z = -1.3, 18.6
+DESK_X, STAND_Z = -1.3, 18.6            # das Pult; der Spieler steht 15 cm weiter weg (PowerStation.DESK)
 POOL_R, RIM_R, RIM_H = 5.6, 6.1, 0.95
+BRIDGE_YAW = math.radians(42)
 
 
 def build():
@@ -242,6 +243,12 @@ def alcove(p):
     p.box((4.05, 1.28, 11.1), (0.78, 0.02, 0.02), "nk_dark", 0.0)
     p.box((3.75, 1.5, 11.12), (0.04, 0.3, 0.05), "nk_zinc", 0.01)
     p.box((4.2, 1.6, 11.105), (0.2, 0.26, 0.01), "nk_rail", 0.0)
+    p.box((-7.25, 0.95, 16.1), (0.75, 1.9, 1.0), "nk_red", 0.05)                          # Getränkeautomat
+    p.box((-6.87, 1.15, 16.0), (0.02, 1.2, 0.62), "nk_l_screen", 0.0)
+    for i in range(3):
+        for j in range(4):
+            p.cyl((-6.85, 0.78 + i * 0.36, 15.76 + j * 0.16), 0.05, 0.18, ("nk_rail", "nk_blue", "nk_white")[(i + j) % 3], seg=8, r=0.01)
+    p.box((-6.86, 0.3, 16.0), (0.03, 0.2, 0.6), "nk_ink", 0.0)
     # Sofa, Stechuhr, Garderobe mit Helmen, Pinnwand
     p.box((5.9, 0.28, 16.5), (0.9, 0.44, 2.3), "nk_cloth", 0.12, seg=3)
     p.box((6.25, 0.72, 16.5), (0.3, 0.7, 2.3), "nk_cloth", 0.12, seg=3)
@@ -279,7 +286,7 @@ def chair(p, xf):
 
 
 def south_aisle(p):
-    for x, m in ((-9.0, "nk_cold"), (-2.0, "nk_cold"), (5.0, "nk_hot")):                  # Pumpen mit Motor
+    for x, m in ((-9.0, "nk_cold"), (-2.0, "nk_cold"), (2.9, "nk_hot")):                  # Pumpen mit Motor
         p.box((x, 0.14, 38.0), (3.6, 0.28, 1.3), "nk_shell", 0.05)
         p.cyl((x - 0.8, 0.95, 38.0), 0.5, 1.4, "nk_blue", "x", seg=18, r=0.08)
         for i in range(6):
@@ -375,24 +382,24 @@ def control():
     p = Part("Control")
     x, z, y = DESK_X, STAND_Z, F2
     # flaches Mittelpult: tief genug, dass man über die Kante auf die Ventile sieht
-    p.box((x, y + 0.38, z + 0.95), (4.6, 0.7, 0.8), "nk_steel", 0.05)
-    p.box((x, y + 0.75, z + 0.92), (4.8, 0.08, 1.0), "nk_cream", 0.03)
+    p.box((x, y + 0.36, z + 0.86), (4.6, 0.68, 0.62), "nk_steel", 0.05)
+    p.box((x, y + 0.73, z + 0.84), (4.8, 0.08, 0.86), "nk_cream", 0.03)
     rng = random.Random(12)
     for i in range(16):                                                                    # Leuchttaster
         a = x - 1.95 + (i % 8) * 0.26
-        p.box((a, y + 0.80, z + 0.72 + (i // 8) * 0.24), (0.15, 0.04, 0.15), rng.choice(("nk_l_green", "nk_l_amber", "nk_l_green", "nk_white", "nk_l_red")), 0.01)
+        p.box((a, y + 0.78, z + 0.72 + (i // 8) * 0.24), (0.15, 0.04, 0.15), rng.choice(("nk_l_green", "nk_l_amber", "nk_l_green", "nk_white", "nk_l_red")), 0.01)
     for i in range(7):                                                                     # Kippschalter
         a = x + 0.2 + i * 0.16
-        p.cyl((a, y + 0.80, z + 1.2), 0.04, 0.03, "nk_dark", seg=10, r=0.0)
-        p.rod((a, y + 0.80, z + 1.2), (a, y + 0.88, z + 1.2 + (0.05 if i % 3 else -0.05)), 0.014, "nk_zinc", 6, 0.0)
+        p.cyl((a, y + 0.78, z + 1.2), 0.04, 0.03, "nk_dark", seg=10, r=0.0)
+        p.rod((a, y + 0.78, z + 1.2), (a, y + 0.86, z + 1.2 + (0.05 if i % 3 else -0.05)), 0.014, "nk_zinc", 6, 0.0)
     for i in range(3):                                                                     # Schieberegler
         a = x + 0.28 + i * 0.22
-        p.box((a, y + 0.795, z + 0.8), (0.03, 0.01, 0.36), "nk_ink", 0.0)
-        p.box((a, y + 0.82, z + 0.7 + 0.1 * i), (0.1, 0.05, 0.05), "nk_red", 0.01)
-    p.box((x + 1.5, y + 0.82, z + 0.82), (0.44, 0.08, 0.44), "nk_rail", 0.02)              # Sockel des Notknopfs
-    p.cyl((x + 1.5, y + 0.865, z + 0.82), 0.16, 0.03, "nk_ink", seg=20, r=0.0)
-    mug(p, Vector((x - 2.2, y + 0.79, z + 1.2)), "nk_white")
-    p.box((x + 2.0, y + 0.80, z + 1.05), (0.3, 0.02, 0.4), "nk_paper", 0.0, (0, 0.2, 0))
+        p.box((a, y + 0.775, z + 0.8), (0.03, 0.01, 0.36), "nk_ink", 0.0)
+        p.box((a, y + 0.80, z + 0.7 + 0.1 * i), (0.1, 0.05, 0.05), "nk_red", 0.01)
+    p.box((x + 1.5, y + 0.80, z + 0.82), (0.44, 0.08, 0.44), "nk_rail", 0.02)              # Sockel des Notknopfs
+    p.cyl((x + 1.5, y + 0.845, z + 0.82), 0.16, 0.03, "nk_ink", seg=20, r=0.0)
+    mug(p, Vector((x - 2.2, y + 0.77, z + 1.2)), "nk_white")
+    p.box((x + 2.0, y + 0.78, z + 1.05), (0.3, 0.02, 0.4), "nk_paper", 0.0, (0, 0.2, 0))
     # schräge Flügel links und rechts mit je zwei Instrumenten, zum Bedienplatz gedreht
     dials = []
     for side in (-1, 1):
@@ -435,6 +442,16 @@ def control():
     crt(p, place((-2.9, y + 0.9, 10.75), 0.0))
     crt(p, place((-1.9, y + 0.9, 10.75), -0.25))
     p.box((-2.5, y + 0.91, 11.02), (0.6, 0.04, 0.2), "nk_cream", 0.01)
+    # Planungstisch mit Bauplan, Lineal und Modell des Kühlturms (mehr Etats als Beton)
+    p.box((-0.6, y + 0.84, 14.4), (2.5, 0.07, 1.3), "nk_wood", 0.02)
+    for a in (-1.7, 0.5):
+        p.box((a, y + 0.4, 14.4), (0.09, 0.8, 1.1), "nk_steel", 0.02)
+    p.box((-0.9, y + 0.88, 14.42), (1.5, 0.008, 0.95), "nk_blue", 0.0, (0, 0.04, 0))
+    for i in range(5):
+        p.box((-1.4 + i * 0.25, y + 0.886, 14.3 + 0.12 * (i % 2)), (0.018, 0.004, 0.5), "nk_white", 0.0)
+        p.box((-0.9, y + 0.886, 14.1 + i * 0.15), (1.1, 0.004, 0.014), "nk_white", 0.0)
+    turned(p, [(0.2, 0.0), (0.13, 0.26), (0.125, 0.34), (0.14, 0.42), (0.12, 0.42), (0.0, 0.3)], "nk_white", (0.35, y + 0.875, 14.2), 18)
+    mug(p, Vector((0.4, y + 0.875, 14.75)), "nk_red")
     # Decke
     p.box((-0.5, s.ROOF2 - 0.27, 15.15), (14.4, 0.06, 9.7), "nk_wall", 0.0)
     for a in (-4.6, 0.0, 4.4):
@@ -488,16 +505,16 @@ def mimic(p):
     def bar(z0, y0, z1, y1, m, w=0.05):
         p.box((f, y + (y0 + y1) / 2, (z0 + z1) / 2), (0.02, abs(y1 - y0) + w, abs(z1 - z0) + w), m, 0.0)
 
-    def disc(z, h, r, m, seg=20):
-        p.cyl((f, y + h, z), r, 0.02, m, "x", seg=seg, r=0.0)
+    def disc(z, h, r, m, up=0.0):
+        p.cyl((f + up, y + h, z), r, 0.02, m, "x", seg=24, r=0.0)
     disc(18.0, 1.9, 0.62, "nk_white")                                                      # Reaktor
-    disc(18.0, 1.9, 0.54, "nk_dark")
-    disc(18.0, 1.75, 0.34, "nk_l_blue")
+    disc(18.0, 1.9, 0.54, "nk_dark", 0.01)
+    disc(18.0, 1.75, 0.34, "nk_l_blue", 0.02)
     bar(17.4, 2.2, 16.2, 2.2, "nk_l_amber")
     bar(16.2, 2.2, 16.2, 1.9, "nk_l_amber")
     p.merge(lib.prism([(16.4, 1.55), (16.4, 2.0), (15.0, 2.35), (15.0, 1.2)], (0, 0, 1), (0, 1, 0), (1, 0, 0), 0, 0.02, (f - 0.01, y, 0)), "nk_white")
     disc(14.3, 1.78, 0.3, "nk_white")
-    disc(14.3, 1.78, 0.24, "nk_l_green")
+    disc(14.3, 1.78, 0.24, "nk_l_green", 0.01)
     bar(15.0, 1.78, 14.6, 1.78, "nk_white")
     bar(14.0, 1.78, 13.4, 1.78, "nk_l_amber")
     bar(13.4, 1.78, 13.4, 2.6, "nk_l_amber")
@@ -543,17 +560,20 @@ def reactor():
     for i in (0, 1):                                                                       # Beckenleiter
         z = c.z + 5.35 - 0.0
         p.tube([(c.x - 1.3 + i * 0.5, 0.3, z), (c.x - 1.3 + i * 0.5, 1.5, z + 0.05), (c.x - 1.3 + i * 0.5, 1.65, z + 0.4), (c.x - 1.3 + i * 0.5, 1.5, z + 0.75), (c.x - 1.3 + i * 0.5, 0.05, z + 0.8)], 0.03, "nk_zinc", 8)
-    # Lademaschine: Brücke über dem Becken
+    # Lademaschine: Brücke schräg über dem Becken, damit man vom Eingang aus das Wasser sieht
+    m = lib.Part("tmp")
     for sx in (-1, 1):
         for sz in (-0.7, 0.7):
-            beam(p, (c.x + sx * 7.2, 0.0, c.z + sz), (c.x + sx * 7.2, 4.4, c.z + sz * 0.7), "nk_rail", 0.24, 0.24)
-        beam(p, (c.x + sx * 7.2, 0.3, c.z - 0.9), (c.x + sx * 7.2, 0.3, c.z + 0.9), "nk_dark", 0.3, 0.3)
-        beam(p, (c.x + sx * 7.2, 2.3, c.z - 0.6), (c.x + sx * 7.2, 2.3, c.z + 0.6), "nk_rail", 0.14, 0.14)
+            beam(m, (sx * 7.2, 0.0, sz), (sx * 7.2, 4.4, sz * 0.7), "nk_rail", 0.24, 0.24)
+        beam(m, (sx * 7.2, 0.3, -0.9), (sx * 7.2, 0.3, 0.9), "nk_dark", 0.3, 0.3)
+        beam(m, (sx * 7.2, 2.3, -0.6), (sx * 7.2, 2.3, 0.6), "nk_rail", 0.14, 0.14)
     for sz in (-0.5, 0.5):
-        beam(p, (c.x - 7.4, 4.6, c.z + sz), (c.x + 7.4, 4.6, c.z + sz), "nk_rail", 0.26, 0.5)
-    railing(p, [(c.x - 7.2, 4.85, c.z - 0.62), (c.x + 7.2, 4.85, c.z - 0.62)], "nk_rail", 0.8, 2.4, 0.03)
-    railing(p, [(c.x - 7.2, 4.85, c.z + 0.62), (c.x + 7.2, 4.85, c.z + 0.62)], "nk_rail", 0.8, 2.4, 0.03)
-    p.box((c.x, 5.05, c.z), (2.6, 0.5, 1.5), "nk_steel", 0.06)
+        beam(m, (-7.4, 4.6, sz), (7.4, 4.6, sz), "nk_rail", 0.26, 0.5)
+        railing(m, [(-7.2, 4.85, sz * 1.24), (7.2, 4.85, sz * 1.24)], "nk_rail", 0.8, 2.4, 0.03)
+    m.box((3.4, 5.05, 0), (2.2, 0.5, 1.5), "nk_steel", 0.06)
+    m.rod((3.4, 1.4, 0), (3.4, 5.0, 0), 0.07, "nk_zinc", 8, 0.0)
+    m.box((3.4, 1.5, 0), (0.34, 0.6, 0.34), "nk_dark", 0.05)
+    p.merge(m.bm, None, Matrix.Translation(c) @ Matrix.Rotation(BRIDGE_YAW, 4, "Y"))
     # Antriebe der Steuerstäbe: hängen an vier Armen von der Wand
     turned(p, [(1.7, 8.2), (1.7, 9.6), (1.3, 9.9), (0.0, 9.9)], "nk_steel", tuple(c), 24)
     turned(p, [(0.0, 8.2), (1.7, 8.2)][::-1], "nk_dark", tuple(c), 24)
@@ -575,8 +595,8 @@ def reactor():
         for y in (1.4, 4.9, 6.4, 8.8):
             turned(p, [(1.2 if y < 6 else 1.6, y - 0.1), (1.32 if y < 6 else 1.72, y - 0.08), (1.32 if y < 6 else 1.72, y + 0.08), (1.2 if y < 6 else 1.6, y + 0.1)], "nk_steel", tuple(q), 24)
         pipe(p, [q + Vector((0, 10.3, 0)), q + Vector((0, 11.4, 0)), (c.x + 5.6, 11.4, c.z + sz * 7.4), (c.x + 8.6, 6.6, tz), (-19.6, 6.6, tz)], 0.45, "nk_hot", 1.0, 16)
-        pipe(p, [q + Vector((-0.4, 1.2, -sz * 1.0)), Vector((c.x - 0.4, 1.2, c.z + sz * 7.2)), Vector((c.x - 0.4, 0.4, c.z + sz * 7.2)), Vector((c.x - 0.4, 0.4, c.z + sz * 6.0))], 0.24, "nk_cold", 0.35, 12)
-        pipe(p, [q + Vector((0.4, 1.7, -sz * 1.0)), Vector((c.x + 0.4, 1.7, c.z + sz * 6.9)), Vector((c.x + 0.4, 0.55, c.z + sz * 6.9)), Vector((c.x + 0.4, 0.55, c.z + sz * 6.0))], 0.24, "nk_hot", 0.35, 12)
+        pipe(p, [q + Vector((-0.4, 2.35, -sz * 1.0)), Vector((c.x - 0.4, 2.35, c.z + sz * 5.1)), Vector((c.x - 0.4, 0.6, c.z + sz * 5.1))], 0.24, "nk_cold", 0.35, 12)
+        pipe(p, [q + Vector((0.4, 2.75, -sz * 1.0)), Vector((c.x + 0.4, 2.75, c.z + sz * 4.8)), Vector((c.x + 0.4, 0.6, c.z + sz * 4.8))], 0.24, "nk_hot", 0.35, 12)
     # Wandleuchten, Warnleuchten
     for i in range(8):
         a = math.pi / 8 + i * math.pi / 4

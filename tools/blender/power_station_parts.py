@@ -42,6 +42,18 @@ lib.MATS[:] = list(lib.PREVIEW)
 NAMES = [n for n, _c in COLORS]
 
 
+_box = lib.Part.__dict__.get("fine_box") or lib.Part.box
+lib.Part.fine_box = _box
+
+
+def _plain_box(self, c, size, name, r=0.02, rot=(0, 0, 0), seg=1, warped=False, cuts=0):
+    """Fasen mit einer statt zwei Stufen: Bei so vielen Kästen halbiert das die Dreiecke des Kraftwerks."""
+    return _box(self, c, size, name, r, rot, seg, warped, cuts)
+
+
+lib.Part.box = _plain_box
+
+
 def Part(name, origin=(0, 0, 0)):
     return lib.Part(name, origin=origin)
 
@@ -373,17 +385,14 @@ def ivy(p, fn, start, rng, height, spread, n=5, leaf=0.17, thick=170):
             size = leaf * rng.uniform(0.7, 1.3)
             turn = rng.random() * math.tau
             bm = bmesh.new()
-            mid = bm.verts.new(fn(a, b, 0.09 + rng.random() * 0.06))
-            rim = [bm.verts.new(fn(a + math.cos(turn + k * math.tau / 5) * size, b + math.sin(turn + k * math.tau / 5) * size, 0.03 + 0.05 * (k % 2))) for k in range(5)]
-            for k in range(5):
-                bm.faces.new((mid, rim[k], rim[(k + 1) % 5]))
+            rim = [bm.verts.new(fn(a + math.cos(turn + q * math.tau / 5) * size, b + math.sin(turn + q * math.tau / 5) * size, 0.04 + 0.09 * (q % 2) + rng.random() * 0.04)) for q in range(5)]
+            for q in range(1, 4):
+                bm.faces.new((rim[0], rim[q], rim[q + 1]))
             p.merge(bm, "nk_leaf" if rng.random() < 0.65 else "nk_leaf_dark")
 
 
 def fan_mark(p, xf, r, name="nk_ink", back=None, depth=0.04):
     """Das Zeichen des Werks: dreiflügelig wie ein Strahlenwarnzeichen, bei näherem Hinsehen ein Lüfter."""
-    bm = bmesh.new()
-
     def disc(radius, z0, z1, a0=0.0, a1=math.tau, r0=0.0, n=20, twist=0.0):
         lo, hi = [], []
         for i in range(n + 1):
@@ -404,7 +413,42 @@ def fan_mark(p, xf, r, name="nk_ink", back=None, depth=0.04):
         parts.append((disc(r * 0.82, depth, depth * 2, a - 0.52, a + 0.52, r * 0.26, 8, 0.22), name))
     for b, m in parts:
         p.merge(b, m, xf)
-    bm.free()
+
+
+def mural(p, fn, shapes, lift=0.02, cell=0.8):
+    """Wandmalerei: Vielecke (Punkte (u, v) in Metern, Farbe) in Schichten auf die Wand fn legen, auch auf runde."""
+    for i, (pts, name) in enumerate(shapes):
+        flat_bm = bmesh.new()
+        f = flat_bm.faces.new([flat_bm.verts.new((q[0], q[1], 0.0)) for q in pts])
+        f.normal_update()
+        if f.normal.z < 0:
+            f.normal_flip()
+        bmesh.ops.triangulate(flat_bm, faces=flat_bm.faces)
+        for _ in range(4):
+            long = [e for e in flat_bm.edges if e.calc_length() > cell * 1.6]
+            if not long:
+                break
+            bmesh.ops.subdivide_edges(flat_bm, edges=long, cuts=1, use_grid_fill=False)
+            bmesh.ops.triangulate(flat_bm, faces=flat_bm.faces)
+        for v in flat_bm.verts:
+            v.co = fn(v.co.x, v.co.y, lift + i * 0.006)
+        p.merge(flat_bm, name)
+
+
+def circle(c, r, n=20, squash=1.0, a0=0.0, a1=math.tau):
+    full = a1 - a0 > math.tau - 0.01
+    return [(c[0] + r * math.cos(a), c[1] + r * squash * math.sin(a)) for a in (steps(a0, a1, n)[:-1] if full else steps(a0, a1, n))]
+
+
+def stroke(pts, w):
+    """Pinselstrich als Vielecke entlang eines Linienzugs."""
+    out = []
+    for a, b in zip(pts, pts[1:]):
+        a, b = Vector(a), Vector(b)
+        d = (b - a).normalized() * w / 2
+        s = Vector((-d.y, d.x))
+        out.append([tuple(a - d + s), tuple(a - d - s), tuple(b + d - s), tuple(b + d + s)])
+    return out
 
 
 def place(at, yaw=0.0, pitch=0.0):
