@@ -70,6 +70,8 @@ func world_ready() -> void:
 		_after(1.5, _train)
 	if Args.turnkey != "" and Net.is_host():
 		_turnkey(Args.turnkey)
+	if Args.grid != "" and Net.is_host():
+		GridDemo.start(Game.sim, Args.grid)
 	if Args.cable != "":
 		world.add_child(CableDemo.new(world, Args.cable))
 	if Args.pause:

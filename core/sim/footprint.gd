@@ -5,7 +5,8 @@ extends RefCounted
 ## Spieltag, sinkt in anderthalb). Ab Schwellen reagieren die Anwohner in Stufen:
 ## 0 ruhig, 1 Zettel an der Tür, 2 Schilder im Garten, 3 Protest am Gehweg.
 ## Gegenmaßnahme: ein gesponsertes Straßenfest bringt Wohlwollen, das über Tage verfliegt.
-## Bewusst ohne Wirkung auf die Wirtschaft: Deko und Lokalzeitung (GDD „Fußabdruck“).
+## Wird wegen der Spieler ein Viertel dunkel (ValleyGrid), kommt Ärger dazu, der über Tage verraucht.
+## Einzige Folge für die Firma: Unbeliebte warten am Umspannwerk länger auf mehr Anschluss.
 
 const STAGES := 3
 ## Schwellen des wirksamen Werts (Fußabdruck minus Wohlwollen) für Stufe 1, 2 und 3
@@ -35,10 +36,14 @@ const GOODWILL := 0.35
 const GOODWILL_H := 72.0
 const PARTY_COOLDOWN_H := 24.0
 
+## Ärger über einen Stromausfall: verfliegt linear in dieser Zeit (voller Wert 1)
+const ANGER_H := 48.0
+
 ## Wie empfindlich die Nachbarschaft ist (Garage im Wohngebiet 1, Gewerbegebiet deutlich weniger)
 var sensitivity := 1.0
 var score := 0.0
 var goodwill := 0.0
+var anger := 0.0
 var stage := 0
 ## Zuletzt berechnete Belastung und ihr Lärmanteil (für Anzeigen)
 var pressure := 0.0
@@ -80,17 +85,24 @@ func step(dt: float, inputs: Dictionary) -> bool:
 	var tau := RISE_H if pressure > score else FALL_H
 	score += (pressure - score) * (1.0 - exp(-dt / tau))
 	goodwill = maxf(0.0, goodwill - GOODWILL / GOODWILL_H * dt)
+	anger = maxf(0.0, anger - dt / ANGER_H)
 	return _update_stage()
 
 
 ## Wert, nach dem die Anwohner reagieren
 func effective() -> float:
-	return score - goodwill
+	return score + anger - goodwill
 
 
 ## Zustimmung der Nachbarschaft 0..1 (1 = alle finden euch toll)
 func acceptance() -> float:
 	return clampf(1.0 - effective(), 0.0, 1.0)
+
+
+## Ein Stromausfall geht auf eure Kappe: sofort Ärger dieser Höhe. true, wenn sich die Stufe ändert.
+func upset(amount: float) -> bool:
+	anger = maxf(anger, amount)
+	return _update_stage()
 
 
 func can_party(time_h: float) -> bool:
@@ -111,6 +123,7 @@ func sponsor_party(time_h: float) -> bool:
 func force_stage(s: int) -> void:
 	stage = clampi(s, 0, STAGES)
 	goodwill = 0.0
+	anger = 0.0
 	score = THRESHOLDS[stage - 1] + 0.05 if stage > 0 else 0.0
 
 
@@ -128,13 +141,14 @@ func _update_stage() -> bool:
 
 
 func to_dict() -> Dictionary:
-	return {"score": score, "goodwill": goodwill, "stage": stage, "pressure": pressure, "noise": noise,
+	return {"score": score, "goodwill": goodwill, "anger": anger, "stage": stage, "pressure": pressure, "noise": noise,
 		"party_ready_h": party_ready_h}
 
 
 func load_dict(d: Dictionary) -> void:
 	score = float(d.get("score", 0.0))
 	goodwill = float(d.get("goodwill", 0.0))
+	anger = float(d.get("anger", 0.0))
 	stage = clampi(int(d.get("stage", 0)), 0, STAGES)
 	pressure = float(d.get("pressure", 0.0))
 	noise = float(d.get("noise", 0.0))

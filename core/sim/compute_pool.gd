@@ -19,6 +19,8 @@ var gpus := {}
 var alloc := {&"inference": 0.5, &"training": 0.5, &"research": 0.0, &"mining": 0.0}
 ## Auslastung 0–1 aller GPUs (aus dem letzten Schritt, bestimmt den Stromverbrauch)
 var utilization := 0.0
+## Vom Stromnetz gedrosselte Standorte: Anteil der Volllast, der noch durchkommt (fehlt = 1)
+var caps := {}
 
 
 func add_server(uid: int, idle_kw: float, circuit := -1, site := DEFAULT_SITE) -> void:
@@ -124,7 +126,7 @@ func site_ce(site: StringName, throttle := 1.0) -> float:
 	for g: Dictionary in gpus.values():
 		if gpu_site(g) == site:
 			sum += gpu_ce(g, throttle)
-	return sum
+	return sum * float(caps.get(site, 1.0))
 
 
 ## GPUs (funktionierend) und Server je Standort, für Anzeigen; Komplett-Racks zählen extra.
@@ -179,8 +181,22 @@ func _server_kw() -> Dictionary:
 		kw[s.uid] = float(s.idle_kw)
 	for g: Dictionary in gpus.values():
 		if not g.failed and kw.has(g.server):
-			kw[g.server] += lerpf(float(g.idle_kw), float(g.max_kw), utilization)
+			var busy := utilization if caps.is_empty() else utilization * float(caps.get(gpu_site(g), 1.0))
+			kw[g.server] += lerpf(float(g.idle_kw), float(g.max_kw), busy)
 	return kw
+
+
+## Verbrauch der versorgten Server eines Standorts im Leerlauf (x) und was Volllast dazugibt (y), in kW.
+func span_kw(site: StringName) -> Vector2:
+	var out := Vector2.ZERO
+	for s: Dictionary in servers.values():
+		if s.powered and s.circuit >= 0 and _at(s, site):
+			out.x += float(s.idle_kw)
+	for g: Dictionary in gpus.values():
+		if g.failed or gpu_site(g) != site or not servers[g.server].powered or servers[g.server].circuit < 0:
+			continue
+		out += Vector2(float(g.idle_kw), float(g.max_kw) - float(g.idle_kw))
+	return out
 
 
 ## Übernimmt die Stromversorgung aus dem Netz.
@@ -229,7 +245,8 @@ func roll_failures(dt_h: float, heat_factor: float, rng: RandomNumberGenerator, 
 
 
 func to_dict() -> Dictionary:
-	return {"servers": servers.duplicate(true), "gpus": gpus.duplicate(true), "alloc": alloc.duplicate(), "utilization": utilization}
+	return {"servers": servers.duplicate(true), "gpus": gpus.duplicate(true), "alloc": alloc.duplicate(), "utilization": utilization,
+		"caps": caps.duplicate()}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -249,3 +266,7 @@ func load_dict(d: Dictionary) -> void:
 		float(a.get("mining", 0.0)))
 	# Auslastung bestimmt den Strombedarf des nächsten Schritts, also mitnehmen
 	utilization = float(d.get("utilization", 0.0))
+	caps.clear()
+	var limits: Dictionary = d.get("caps", {})
+	for site in limits:
+		caps[StringName(site)] = float(limits[site])

@@ -55,6 +55,7 @@ var market := InferenceMarket.new()
 var rivals := RivalMarket.new()
 ## Zufalls- und Story-Ereignisse (Hitzewelle, Netzausfall …)
 var events := WorldEvents.new()
+var valley := ValleyGrid.new()   ## Stromnetz des Tals, geteilt mit der Stadt (Anbindung: ValleyLink)
 var staff := Staff.new()
 var orders := OrderBook.new()
 var funding := Funding.new()
@@ -139,6 +140,7 @@ func _init(config: Dictionary = {}) -> void:
 	events = WorldEvents.new(config.get("events", []), int(config.get("seed", 1)))
 	weather = Weather.new(config.get("weather", {}), int(config.get("seed", 1)))
 	events.enabled = bool(config.get("events_enabled", true))
+	valley = ValleyGrid.new(config.get("valley", {}), int(config.get("seed", 1)))
 	clients = EnterpriseBook.new(int(config.get("seed", 1)))
 	_sync_refs()
 	_apply_tech()
@@ -168,6 +170,7 @@ func _substep(dt: float) -> void:
 		_new_day()
 	_step_power(dt)
 	_step_events()
+	ValleyLink.step(self, dt)
 	_step_compute(dt)
 	_step_team(dt)
 	_step_climate(dt)
@@ -500,9 +503,9 @@ func _gpu_buyout(release: Dictionary) -> void:
 		_emit({"type": &"rival_gpu_buyout", "rival": release.rival, "name": release.name, "count": taken, "all": share >= 1.0})
 
 
-## Strompreis jetzt (Tageskurve mal Ereignisse wie Hitzewelle).
+## Strompreis jetzt (Tageskurve mal Ereignisse wie Hitzewelle; Großkunden zahlen den Tagesmarkt).
 func power_price() -> float:
-	return PowerGrid.price_at(clock.hours) * events.factor(&"power_price")
+	return PowerGrid.price_at(clock.hours) * events.factor(&"power_price") * ValleyLink.price_factor(self)
 
 
 # --- Ereignisse ------------------------------------------------------------------
@@ -951,7 +954,7 @@ func order_hookup(id: StringName) -> Dictionary:
 	var up := hookup.next()
 	if not ledger.spend(float(up.cost), &"bau", "Grid connection: %s" % s.name, time_h):
 		return _fail("Not enough money")
-	hookup.order(time_h)
+	hookup.order(time_h, ValleyLink.wait_factor(self, id))
 	_emit({"type": &"hookup_ordered", "site": id, "site_name": s.name, "kw": up.kw, "hours": hookup.ready_h - time_h})
 	return {"ok": true}
 
@@ -1052,7 +1055,7 @@ func sites_public() -> Array:
 			"build_h": float(s.build_h), "building": sites.is_building(id), "progress": sites.build_progress(id, time_h),
 			"ready_in_h": maxf(float(s.ready_h) - time_h, 0.0),
 			"hookup": {} if not hookup.exists() else {"kw": hookup.kw(), "planned_kw": planned_kw(id),
-				"next_kw": float(up.get("kw", 0.0)), "cost": float(up.get("cost", 0.0)), "hours": float(up.get("hours", 0.0)),
+				"next_kw": float(up.get("kw", 0.0)), "cost": float(up.get("cost", 0.0)), "hours": float(up.get("hours", 0.0)) * ValleyLink.wait_factor(self, id),
 				"pending": hookup.is_pending(), "ready_in_h": maxf(hookup.ready_h - time_h, 0.0), "progress": hookup.progress(time_h)},
 			"feeds": g.feeds, "feed_kw": g.feed_kw,
 			"rent_month": float(s.rent_month), "deposit": float(s.deposit), "racks": int(s.racks),
@@ -1289,7 +1292,7 @@ func stats() -> Dictionary:
 		"gpus": pool.working_gpus(),
 		"temp": cooling.temp, "outside": cooling.outside, "throttle": cooling.throttle_factor(),
 		"critical": cooling.critical, "door_open": cooling.door_open,
-		"power_kw": power, "price_kwh": power_price(), "own_kw": sources.own_kw, "surplus_kw": sources.surplus_kw, "sources": sources.public(), "events": events.active_public(),
+		"power_kw": power, "price_kwh": power_price(), "own_kw": sources.own_kw, "source_cost_h": sources.cost_h, "surplus_kw": sources.surplus_kw, "sources": sources.public(), "events": events.active_public(),
 		"regulation": events.has(&"regulation"), "regulation_blocks": regulation_blocks(),
 		"pue": Cooling.pue(it, cooling_kw), "sites_rented": sites.rented().size(),
 		"team": staff.size(), "rp": staff.research_points, "research": tech.active,
@@ -1336,7 +1339,7 @@ func to_dict() -> Dictionary:
 		"brand": brand.to_dict(), "setup": setup.duplicate(), "clients": clients.to_dict(),
 		"slots": slots.to_dict(), "coin": coin.to_dict(), "bench": bench.to_dict(),
 		"floor_racks": floor_racks.to_dict(),
-		"sources": sources.to_dict(),
+		"sources": sources.to_dict(), "valley": valley.to_dict(),
 		"training_hours": training_hours.to_dict(),
 	}
 
@@ -1364,6 +1367,7 @@ func load_dict(d: Dictionary) -> void:
 	slots.load_dict(d.get("slots", {}))
 	coin.load_dict(d.get("coin", {}))
 	brand.load_dict(d.get("brand", {}))
+	valley.load_dict(d.get("valley", {}))
 	setup = (d.get("setup", {}) as Dictionary).duplicate()
 	var t: Dictionary = d.get("training", {})
 	training = TrainingRun.from_dict(t) if not t.is_empty() else null
