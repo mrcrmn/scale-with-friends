@@ -9,7 +9,7 @@ const TEXT_SIGHT := 75.0
 const CREAM := Color("fbf6ea")
 const PORTAL := Vector3(0.0, 5.06, 15.36)      ## Tafel über dem Tor, 6,9 × 0,98 m
 const STONE := Vector3(9.5, 1.72, 33.665)      ## Vorderseite des Steins an der Einfahrt, 4,0 × 2,9 m
-const PANEL := Vector3(0.0, 3.3, -13.745)      ## Bildfläche der Lagetafel, 6,2 × 2,9 m
+const PANEL := Vector3(0.0, 2.72, -13.745)     ## Bildfläche der Lagetafel, 6,2 × 2,48 m
 const CORK := Vector3(-17.962, 1.75, 12.2)
 const TICKER := ["Please do not pet the racks", "If this screen goes dark: run", "The cloud is right behind you",
 	"Warm aisle yoga, daily at 6", "Coffee machine is on the UPS. Priorities.", "Lost: one 10 mm socket"]
@@ -191,10 +191,10 @@ func _build_panel() -> void:
 		var x := -2.28 + i * 1.52
 		var t := _text(titles[i], 40, Color("8fb0bd"))
 		fit(t, 1.35, 0.0034)
-		t.position = Vector3(x, 1.08, 0)
+		t.position = Vector3(x, 0.95, 0)
 		_panel.add_child(t)
 		var v := _text("", 96, Color("ffd9a0"), false)
-		v.position = Vector3(x, 0.55, 0)
+		v.position = Vector3(x, 0.45, 0)
 		_panel.add_child(v)
 		_values.append(v)
 	var rail := Shapes.box(Vector3(5.7, 0.3, 0.01), Color("2c3340"), 0.0)
@@ -205,7 +205,7 @@ func _build_panel() -> void:
 	_gauge.position = Vector3(0, -0.25, 0.004)
 	_panel.add_child(_gauge)
 	_ticker = _text("", 56, Color("b7c4cc"), false)
-	_ticker.position = Vector3(0, -0.95, 0)
+	_ticker.position = Vector3(0, -0.85, 0)
 	_panel.add_child(_ticker)
 
 

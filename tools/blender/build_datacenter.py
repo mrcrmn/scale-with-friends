@@ -722,6 +722,7 @@ def mains():
         for line in LINES:
             bz = line - 0.62 + k * 0.34
             pipe_run(p, [(x, ENTRY_Y, bz), (x, by, bz), (14.0, by, bz)], 0.085, mat, False)
+            p.rod((13.98, by, bz), (14.05, by, bz), 0.105, "land_galv", seg=10, r=0.008)
             vx = x + 0.75 + k * 0.1
             p.rod((vx, by, bz), (vx, by + 0.15, bz), 0.02, "land_galv", seg=6, r=0.0)
             turned(p, [(0.15, 0.0), (0.15, 0.04), (0.11, 0.05), (0.11, 0.0)], "ind_yellow", (vx, by + 0.13, bz), 12)
@@ -748,7 +749,8 @@ def mains():
         for m in (-1, 1):
             mat = ("ai_fiber_a", "ai_fiber_c", "ai_fiber_d")[li % 3]
             z = line + 0.5
-            p.tube(rounded_path([(m * 1.5, 5.04, z - 0.5), (m * 2.05, 5.04, z), (m * 3.4, 4.1, z), (m * 14.0, 4.1, z)], 0.3), 0.045, mat, seg=6)
+            p.tube(rounded_path([(m * 1.5, 5.04, z - 0.5), (m * 2.05, 5.04, z), (m * 3.4, 4.1, z), (m * 14.0, 4.1, z)], 0.3), 0.045, mat, seg=8)
+            soft(p, (m * 14.1, 4.1, z), (0.34, 0.2, 0.2), "land_slate", 0.025)
     for m in (-1, 1):
         x = m * 1.5
         for e in (-0.3, 0.3):
@@ -788,16 +790,19 @@ def lamps():
     p.build(SOFT)
 
 
+SCREEN_Y = 2.72                     # tief genug, dass keine Stromschiene die Zahlen verdeckt
+
+
 def screen():
     """Lagetafel an der Rückwand: Rahmen, Bildfläche (dc_screen), Lautsprecher; Zahlen schreibt das Spiel."""
     p = lib.Part("Screen")
-    z = -HZ + 0.12
-    soft(p, (0, 3.3, z), (6.6, 3.3, 0.24), "land_black", 0.07, seg=2)
-    put(p, at(0, 3.3, z + 0.122), quad, -3.1, 3.1, -1.45, 1.45, 0.0, "dc_screen")
+    y, z = SCREEN_Y, -HZ + 0.12
+    soft(p, (0, y, z), (6.6, 2.84, 0.24), "land_black", 0.07, seg=2)
+    put(p, at(0, y, z + 0.122), quad, -3.1, 3.1, -1.24, 1.24, 0.0, "dc_screen")
     for m in (-1, 1):
-        soft(p, (m * 3.75, 3.6, z + 0.05), (0.5, 1.3, 0.34), "ink", 0.05)
-        for y in (3.3, 3.85):
-            turned(p, [(0.17, 0.0), (0.13, 0.03), (0.0, 0.02)], "land_galv_dark", (m * 3.75, y, z + 0.222), 16, "z")
+        soft(p, (m * 3.75, y + 0.2, z + 0.05), (0.5, 1.3, 0.34), "ink", 0.05)
+        for up in (-0.08, 0.47):
+            turned(p, [(0.17, 0.0), (0.13, 0.03), (0.0, 0.02)], "land_galv_dark", (m * 3.75, y + up, z + 0.222), 16, "z")
     # Podest mit rotem Teppich: Hier hält der Gründer seine Reden
     soft(p, (0, 0.1, -HZ + 0.85), (6.4, 0.2, 1.5), "hall_oak", 0.03)
     quad_up(p, -0.7, 0.7, -HZ + 0.15, -HZ + 1.58, 0.202, "hall_red")

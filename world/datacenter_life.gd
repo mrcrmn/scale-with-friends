@@ -15,6 +15,9 @@ const FAN_FULL := 13.0
 const STEAM: Array[Color] = [Color("e8ebee"), Color("dfe4e8"), Color("f3f4f2")]
 const FLASH := Color("bcd8ff")
 const JIB_SPEED := 0.16
+## Lampen, die nachts brennen: Bauteil, Ort des Lichts, Reichweite, Helligkeit
+const PORCH := [["Openings", Vector3(-4.35, 2.7, 15.1), 6.5, 2.2], ["Openings", Vector3(4.35, 2.7, 15.1), 6.5, 2.2],
+	["Fence", Vector3(-6.5, 3.1, 33.4), 7.5, 1.8], ["Fence", Vector3(6.5, 3.1, 33.4), 7.5, 1.8], ["Fence", Vector3(9.7, 0.75, 34.6), 4.0, 1.6]]
 
 var center: Node3D                ## Datacenter
 var _inside: Node3D
@@ -31,6 +34,7 @@ var _t := 0.0
 var _next_noise := 0.0
 var _next_steam := [0.0, 0.0]
 var _weld_t := 0.0
+var _porch: Array = []            ## [[Bauteil, Licht], …] am Portal, an der Einfahrt und am Firmenstein
 
 
 func _init(building: Node3D, inside: Node3D) -> void:
@@ -59,6 +63,21 @@ func _ready() -> void:
 	_night.omni_range = 17.0
 	_night.visible = false
 	add_child(_night)
+	for row: Array in PORCH:
+		var l := OmniLight3D.new()
+		l.position = row[1]
+		l.light_color = PorchLights.COLOR
+		l.omni_range = row[2]
+		l.omni_attenuation = 1.2
+		l.light_specular = 0.2
+		l.distance_fade_enabled = true
+		l.distance_fade_begin = 90.0
+		l.distance_fade_length = 30.0
+		l.visible = false
+		add_child(l)
+		_porch.append([row[0], l, row[3]])
+	for part: String in ["Openings", "Fence"]:
+		ModelLib.paint(center.parts[part], {"light": PorchLights.glass()})
 	_weld = OmniLight3D.new()
 	_weld.light_color = FLASH
 	_weld.omni_range = 9.0
@@ -99,6 +118,8 @@ func stage_changed() -> void:
 	for l in _lights:
 		l.visible = running
 	_beacon.visible = center.stands("SiteCrane")
+	if running:
+		_night.visible = false        # das Baubüro ist weg, seine Lampe auch
 	for a in _hums:
 		if a.stream and a.playing != running:
 			a.playing = running
@@ -131,6 +152,10 @@ func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var far := cam == null or to_local(cam.global_position).length() > REACH
 	var dark := PorchLights.glow(_hours(), PorchLights.ON, PorchLights.OFF)
+	for row: Array in _porch:
+		var l: OmniLight3D = row[1]
+		l.visible = dark > 0.0 and center.stands(row[0])
+		l.light_energy = row[2] * dark
 	if center.is_open_for_business():
 		_light_hall(delta)
 		ModelLib.material("dc_glow").emission_energy_multiplier = lerpf(0.35, 1.7, dark)

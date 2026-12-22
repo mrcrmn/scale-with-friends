@@ -178,3 +178,19 @@ func test_abgaenge_haengen_nur_ueber_ausgepackten_reihen() -> void:
 	Game.sim.floor_racks.clear(spots[0], Game.sim.pool)
 	d.refresh()
 	assert_eq(d._taps.size(), 0)
+
+
+func test_aussenlampen_brennen_nachts_und_nur_wo_sie_haengen() -> void:
+	for row: Array in DatacenterLife.PORCH:
+		assert_true(row[0] in DatacenterPlan.all_parts(), "Bauteil %s" % row[0])
+	var d := _building()
+	Game.sim.clock.hours = 23.0
+	for p: float in [0.3, 0.9999, 1.0]:
+		_put_progress(d, p)
+		d.life._process(0.1)
+		for row: Array in d.life._porch:
+			assert_eq((row[1] as OmniLight3D).visible, d.stands(row[0]), "%s bei %.2f" % [row[0], p])
+	Game.sim.clock.hours = 12.0
+	d.life._process(0.1)
+	for row: Array in d.life._porch:
+		assert_false((row[1] as OmniLight3D).visible, "mittags aus")
