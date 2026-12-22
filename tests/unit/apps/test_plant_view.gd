@@ -4,6 +4,7 @@ extends GutTest
 const Fixture := preload("res://tests/unit/sim/sim_fixture.gd")
 
 var sim: GameSim
+var config: Dictionary
 var feed: PhoneFeed
 
 
@@ -12,6 +13,7 @@ func before_each() -> void:
 	c.cash = 20000000.0
 	c.events_enabled = false
 	c.sites = [{"id": TurnkeyFloor.DATACENTER, "name": "Data Center", "tier": 3, "rent_month": 100.0, "deposit": 1.0}]
+	config = c
 	sim = GameSim.new(c)
 	feed = PhoneFeed.new()
 
@@ -66,7 +68,7 @@ func test_offer_comes_once() -> void:
 	sim.sites.rent(TurnkeyFloor.DATACENTER)
 	assert_eq(_step().map(func(e: Dictionary) -> StringName: return e.type), [&"plant_offer"])
 	assert_eq(_step(), [])
-	var copy := GameSim.new(sim.config)
+	var copy := GameSim.new(config)
 	copy.load_dict(sim.to_dict())
 	copy.step(0.1)
 	assert_false(copy.take_events().any(func(e: Dictionary) -> bool: return e.type == &"plant_offer"))
@@ -88,7 +90,7 @@ func test_every_event_makes_news() -> void:
 	for e: Dictionary in events:
 		var n := feed.from_event(e)
 		assert_false(n.is_empty(), "%s: Meldung" % e.type)
-		assert_false(String(n.title).contains("%") or String(n.text).contains("%s"), "%s: %s" % [e.type, n])
+		assert_false(String(n.title).contains("%") or String(n.body).contains("%s"), "%s: %s" % [e.type, n])
 		seen[e.type] = true
 	for type: StringName in [&"plant_offer", &"plant_bought", &"plant_building", &"plant_ready", &"plant_scram", &"plant_cooled", &"plant_online", &"plant_stopped"]:
 		assert_true(seen.has(type), type)

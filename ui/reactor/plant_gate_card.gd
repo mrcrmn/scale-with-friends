@@ -47,8 +47,7 @@ func _redraw() -> void:
 		c.queue_free()
 	UiKit.add_all(_box, PlantCard.parts(d, _run))
 	UiKit.add_all(_box, [
-		UiKit.button(tr("Close"), &"ghost", "", 40, close),
-		_hint(tr("Also on the laptop, in the Power app."))])
+		UiKit.button(tr("Close"), &"ghost", "", 40, close)])
 
 
 func _run(command: Dictionary, thanks: String) -> void:

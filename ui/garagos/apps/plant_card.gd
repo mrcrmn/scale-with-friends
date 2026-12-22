@@ -1,7 +1,7 @@
 class_name PlantCard
 extends RefCounted
 ## Karte „Kernkraftwerk“: kaufen, restaurieren, Baufortschritt, Betrieb, abschalten. Für die App „Power“
-## und den Aushang am Tor des Kraftwerks. run bekommt Befehl und Erfolgsmeldung, in GaragOS also os.run.
+## und den Aushang am Tor des Kraftwerks. run bekommt Befehl und Erfolgsmeldung.
 
 const THANKS := {
 	PlantDeal.BUY: "Sold! The town throws in the moss for free.",
@@ -10,9 +10,13 @@ const THANKS := {
 }
 
 
-## snap: AppSnapshot; gibt die fertige Karte zurück (leer, wenn es nichts zu zeigen gibt).
-static func build(snap: Dictionary, run: Callable) -> Control:
-	return from_view(PlantView.card(snap.get("plant", {})), run)
+## In GaragOS: Schnittstelle der Karten in der App „Power“ (PowerApp.CARDS)
+static func data(_os: Control, snap: Dictionary) -> Dictionary:
+	return PlantView.card(snap.get("plant", {}))
+
+
+static func build(os: Control, d: Dictionary) -> Control:
+	return from_view(d, Callable(os, "run"))
 
 
 static func from_view(d: Dictionary, run: Callable) -> Control:

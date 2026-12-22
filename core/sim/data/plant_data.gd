@@ -4,8 +4,8 @@ extends Resource
 
 @export var display_name := "Old Nuclear Plant"
 ## Kaufpreis der Ruine und Kosten der Restaurierung (€)
-@export var price := 1200000.0
-@export var restore_cost := 4800000.0
+@export var price := 900000.0
+@export var restore_cost := 3600000.0
 ## Bauzeit in Spielstunden
 @export var build_h := 72.0
 ## Leistung im Betrieb (kW)

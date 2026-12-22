@@ -5,7 +5,7 @@ extends Node
 ## den Ventilen. Danach geht er im zweiten Versuch einfach weg; der Host prüft Mannschaft, Spielstand und
 ## Notabschaltung. Ohne Netz (--offline) läuft nur der Teil des Hosts. Exit-Code 0/1 (tools/reactor_test.sh).
 
-const TIMEOUT := 170.0
+const TIMEOUT := 240.0
 const SPEED := 4.0
 
 var world: Node

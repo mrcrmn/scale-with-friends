@@ -73,5 +73,5 @@ static func _action(d: Dictionary, what: StringName, text: String, affordable: b
 
 static func _progress(d: Dictionary, caption: String, value: float, text: String) -> void:
 	d.progress_name = Fmt.t(caption)
-	d.progress = clampf(value, 0.0, 1.0)
+	d.progress = snappedf(clampf(value, 0.0, 1.0), 0.01)      # sonst baut die App die Karte ständig neu
 	d.progress_text = text
