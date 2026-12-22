@@ -1,7 +1,8 @@
 class_name BreakRam
 extends Node
 ## --ram <modell>: stellt den Van mit Anlauf vor das nächste Stück dieses Modells und fährt es um, zum Prüfen
-## und für Bilder. Als Modell geht auch eine Art aus data/breakage/ (holz, blech, laterne …).
+## und für Bilder. Als Modell geht auch eine Art aus data/breakage/ (holz, blech, laterne …), mehrere mit
+## Komma: Dann kommt alle paar Sekunden das nächste.
 ## Jede Änderung am Bruchstand schreibt er mit; „--ram zusehen“ macht nur das (zweiter Spieler). Mit --drive
 ## bestimmt man das Gas danach, sonst rollt er aus. Mit --screenshot und ohne --carcam schaut eine Kamera
 ## von der Seite zu.
@@ -10,9 +11,12 @@ const RUN := 24.0                ## m Anlauf
 const SPEED := 13.0              ## m/s
 const WATCH := &"zusehen"
 const LEAD := 2.0                ## s nach dem Einsteigen geht es los
+const EACH := 7.0                ## s je Ziel, wenn es mehrere sind
 
 var world: Node
 var what: StringName
+var _more: PackedStringArray       ## was danach noch kommt
+var _cam: Camera3D
 var target: BreakPiece
 var _from := Transform3D()
 var _t := 0.0
@@ -25,7 +29,9 @@ var _frames := 0
 
 func _init(w: Node, model: StringName) -> void:
 	world = w
-	what = model
+	_more = str(model).split(",", false)
+	what = StringName(_more[0]) if not _more.is_empty() else &""
+	_more = _more.slice(1)
 	name = "Ram"
 
 
@@ -92,11 +98,12 @@ func _watch() -> void:
 			if d > far:
 				far = d
 				best = eye
-	var cam := Camera3D.new()
-	cam.fov = 60.0
-	add_child(cam)
-	cam.look_at_from_position(best, end + fwd * 1.0)
-	cam.make_current()
+	if _cam == null:
+		_cam = Camera3D.new()
+		_cam.fov = 60.0
+		add_child(_cam)
+	_cam.look_at_from_position(best, end + fwd * 1.0)
+	_cam.make_current()
 
 
 ## Was gerade kaputt ist, sobald sich daran etwas ändert; im Fenster dazu je halbe Sekunde Zeichenaufrufe
@@ -139,6 +146,14 @@ func _physics_process(dt: float) -> void:
 			_watch()
 		print("RAM Ziel %s (%s) bei %s" % [target.id, target.kind.id, target.foot().snappedf(0.1)])
 	_t += dt
+	if _t > EACH and not _more.is_empty():
+		what = StringName(_more[0])
+		_more = _more.slice(1)
+		target = null
+		_going = false
+		_t = LEAD - 0.5
+		van.linear_velocity = Vector3.ZERO
+		return
 	if not _going and _t > LEAD:
 		_going = true
 		van.linear_velocity = -van.global_basis.z * SPEED

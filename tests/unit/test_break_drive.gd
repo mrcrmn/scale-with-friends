@@ -79,7 +79,9 @@ func test_zaun_bricht_und_der_van_faehrt_weiter() -> void:
 		assert_lt((h[1] as Vector3).z, -0.9, "Richtung des Van")
 		assert_between(h[2], 0.05, 1.0)
 	# Bruchstücke stören niemanden
-	for b in _wreck.debris.find_children("*", "RigidBody3D", true, false):
+	var flying := _wreck.debris.find_children("*", "RigidBody3D", true, false)
+	assert_between(flying.size(), gone.size(), gone.size() * 3, "ein bis drei Bruchstücke je Feld")
+	for b in flying:
 		assert_eq((b as RigidBody3D).collision_layer, 0)
 
 

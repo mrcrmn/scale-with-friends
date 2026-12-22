@@ -14,6 +14,7 @@ var _bodies: Array[Dictionary] = []      ## {"body", "t"}
 var _ready_parts := {}           ## Schlüssel → Array[{"mesh", "box", "shape"}]
 var _grip := PhysicsMaterial.new()
 var _tasks := {}                 ## Schlüssel → [Aufgabe, Ergebnis]
+var _late: Array = []            ## [Stück, Geschwindigkeit, Stoßstange], sobald zerlegt
 
 
 func _init() -> void:
@@ -62,15 +63,6 @@ func prepare(p: BreakPiece) -> void:
 	_tasks[key] = [WorkerThreadPool.add_task(func() -> void: into.append_array(BreakShape.shatter(order, count, key)), false, "Bruchstücke"), into]
 
 
-func _parts(p: BreakPiece) -> Array:
-	prepare(p)
-	var key: int = p.get_meta(&"bruch")
-	if _tasks.has(key):
-		WorkerThreadPool.wait_for_task_completion(_tasks[key][0])
-		_finish(key)
-	return _ready_parts.get(key, [])
-
-
 func _finish(key: int) -> void:
 	var out := []
 	for part: Dictionary in _tasks[key][1]:
@@ -87,9 +79,15 @@ func _finish(key: int) -> void:
 	_ready_parts[key] = out
 
 
-## Das Stück zerspringt; velocity: Geschwindigkeit des Vans, nose: Mitte der Stoßstange.
+## Das Stück zerspringt; velocity: Geschwindigkeit des Vans, nose: Mitte der Stoßstange. Ist es noch nicht
+## zerlegt (ein anderer fährt), fliegen die Teile ein paar Bilder später, statt dass es ruckt.
 func burst(p: BreakPiece, velocity: Vector3, nose: Vector3) -> void:
-	for part: Dictionary in _parts(p):
+	prepare(p)
+	var key: int = p.get_meta(&"bruch")
+	if _tasks.has(key):
+		_late.append([p, velocity, nose])
+		return
+	for part: Dictionary in _ready_parts.get(key, []):
 		var box: AABB = part.box
 		var body := RigidBody3D.new()
 		body.collision_layer = 0
@@ -126,6 +124,10 @@ func _process(delta: float) -> void:
 		if WorkerThreadPool.is_task_completed(_tasks[key][0]):
 			WorkerThreadPool.wait_for_task_completion(_tasks[key][0])
 			_finish(key)
+			var due := _late.filter(func(l: Array) -> bool: return l[0].get_meta(&"bruch") == key)
+			_late = _late.filter(func(l: Array) -> bool: return not due.has(l))
+			for l: Array in due:
+				burst(l[0], l[1], l[2])
 			break                          # höchstens ein neues Netz je Bild
 	for i in range(_bodies.size() - 1, -1, -1):
 		var b := _bodies[i]
