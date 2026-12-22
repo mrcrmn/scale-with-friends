@@ -86,6 +86,10 @@ func _build_shell() -> void:
 	sign.double_sided = false
 	sign.position = Vector3(0, DOOR_HEIGHT + 0.5, hz + WALL + 0.14)
 	add_child(sign)
+	# Licht der drei Schwanenhals-Strahler darüber (Gläser im Modell, build_hall.py)
+	var beams := SignLamps.new(PackedVector3Array([Vector3(-1.8, 0.88, 0.45), Vector3(0, 0.88, 0.45), Vector3(1.8, 0.88, 0.45)]), 0.5)
+	beams.position = Vector3(0, DOOR_HEIGHT, hz + WALL + 0.1)
+	add_child(beams)
 
 
 func _build_lights() -> void:

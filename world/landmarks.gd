@@ -50,6 +50,12 @@ const LANTERN_ROWS := [        ## von, bis (x/z), Abstand
 	[Vector2(-50, 79.2), Vector2(96, 79.2), 24.0], [Vector2(-50, 137.2), Vector2(96, 137.2), 24.0],
 	[Vector2(-40, 259.5), Vector2(66, 259.5), 15.0], [Vector2(44, -34), Vector2(88, -34), 14.0],
 ]
+const WALK_ROOM := 0.85            ## Abstand der Parklaternen von den Wegen der Bewohner
+const LANTERN_ROOM := 0.8        ## Abstand zu Hauswänden
+const LANTERN_GLASS := 3.4       ## Höhe der Lampe über dem Fuß
+const PANE_DAY := Color("8cb0cc")   ## Rathausfenster, hinter denen abends Licht brennt: am Tag wie die anderen …
+const PANE_NIGHT := Color("ffd88c") ## … und nachts warm
+const PANE_GLOW := 1.1
 const BENCHES := [             ## x, z, Blickrichtung
 	Vector3(-16, 257.5, 0), Vector3(14, 257.5, 0), Vector3(36, 257.5, 0), Vector3(-6, 206.6, 0), Vector3(12, 224.6, 180),
 	Vector3(58, -37, 180), Vector3(72, -36, 180), Vector3(86, -48, -90), Vector3(-20, 62.6, 180), Vector3(44, 62.6, 180),
@@ -63,6 +69,8 @@ var clock: DayClock             ## Uhrzeit für Turmuhr und Leuchtfeuer (null = 
 var _rotors: Array[Node3D] = []
 var _beam: Node3D
 var _hands: Array[Node3D] = []       ## abwechselnd Stunden- und Minutenzeiger
+var _lamps: Array[OmniLight3D] = []  ## Licht der Parklaternen, brennt wie das der Straßenlaternen
+var _pane: StandardMaterial3D        ## Scheiben der Rathausfenster mit Licht, dazu Oberlicht und Wandleuchten
 var _model: Node3D
 var _parts := {}                     ## Teil → Mesh mit zusammengelegten Farben
 
@@ -108,6 +116,13 @@ func _process(delta: float) -> void:
 		_rotors[i].rotate_object_local(Vector3.BACK, -delta * ROTOR_SPEED * (1.0 + 0.13 * (i % 3)))
 	if clock == null:
 		return
+	var lit := Street.lamps_on(clock.hours)
+	if not _lamps.is_empty() and _lamps[0].visible != lit:
+		for l in _lamps:
+			l.visible = lit
+	if _pane:
+		_pane.emission_energy_multiplier = PANE_GLOW if lit else 0.0
+		_pane.albedo_color = Palette.natural(PANE_NIGHT if lit else PANE_DAY)
 	if _beam:
 		_beam.visible = clock.is_night()
 		_beam.rotate_y(delta * BEAM_SPEED)
@@ -125,7 +140,13 @@ func _part(part: StringName) -> MeshInstance3D:
 	if not _parts.has(part):
 		var mats: Array[Material] = []
 		for i in src.mesh.get_surface_count():
-			mats.append(src.get_active_material(i))
+			var mat := src.get_active_material(i)
+			# Das Glas der Parklaternen und die Rathausfenster leuchten nur nachts
+			if part == &"Lantern" and mat == ModelLib.material("light"):
+				mat = PorchLights.glass()
+			elif part == &"TownHall" and mat == ModelLib.material("window"):
+				mat = _night_pane()
+			mats.append(mat)
 		_parts[part] = SolidBuilder.merged(src.mesh, mats)
 	mi.mesh = _parts[part]
 	return mi
@@ -153,7 +174,7 @@ func _place(lot: Dictionary) -> void:
 	mi.add_child(body)
 	match lot.kind:
 		&"townhall":
-			_clock_hands(mi)
+			_town_hall(mi)
 		&"turbine":
 			var rotor := _part(&"TurbineRotor")
 			rotor.position = Vector3(0, 34.2, 2.2)
@@ -169,6 +190,37 @@ func _place(lot: Dictionary) -> void:
 			var c := CollisionShape3D.new()
 			c.shape = mi.mesh.create_trimesh_shape()
 			body.add_child(c)
+
+
+## Scheibe, hinter der erst im Dunkeln Licht brennt (_process schaltet um).
+func _night_pane() -> StandardMaterial3D:
+	if _pane == null:
+		_pane = StandardMaterial3D.new()
+		_pane.roughness = 0.5
+		_pane.albedo_color = Palette.natural(PANE_DAY)
+		_pane.emission_enabled = true
+		_pane.emission = PANE_NIGHT
+		_pane.emission_energy_multiplier = 0.0
+	return _pane
+
+
+## Rathaus: Uhrzeiger, Inschrift am Gebälk, Sprechzeiten neben der Tür und Licht unter dem Portikus.
+func _town_hall(mi: Node3D) -> void:
+	_clock_hands(mi)
+	_text(mi, "TOWN HALL", Vector3(0, 8.35, 9.52), 120, Palette.INK)
+	_text(mi, "OPENING HOURS\nTue 10:00 - 10:15\nplease queue\nin the cloud", Vector3(1.95, 2.45, 6.89), 14, Palette.WHITE)
+	var l := OmniLight3D.new()
+	l.light_color = PANE_NIGHT
+	l.light_energy = 1.4
+	l.omni_range = 9.0
+	l.shadow_enabled = false
+	l.position = Vector3(0, 3.6, 8.0)
+	l.visible = false
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 60.0
+	l.distance_fade_length = 20.0
+	mi.add_child(l)
+	_lamps.append(l)
 
 
 ## Zeiger auf allen vier Seiten des Uhrturms.
@@ -261,27 +313,72 @@ func _solar(lot: Dictionary) -> void:
 
 func _lanterns() -> void:
 	var list: Array[Transform3D] = []
-	for p in lantern_spots(layout):
+	for p in lantern_spots(town):
 		list.append(_on_ground(p, 0.0))
 	_scatter(&"Lantern", list)
+	if DisplayServer.get_name() == "headless":
+		return
+	for xf in list:
+		var l := OmniLight3D.new()
+		l.position = xf.origin + Vector3.UP * LANTERN_GLASS
+		l.light_color = Street.LAMP_COLOR
+		l.light_energy = 2.2
+		l.omni_range = 9.0
+		l.omni_attenuation = 1.1
+		l.light_specular = 0.2
+		l.distance_fade_enabled = true
+		l.distance_fade_begin = 80.0
+		l.distance_fade_length = 30.0
+		l.visible = false
+		add_child(l)
+		_lamps.append(l)
 
 
-## Fußpunkte der Parklaternen.
-static func lantern_spots(map: ValleyLayout) -> Array[Vector2]:
+## Fußpunkte der Parklaternen. Steht an ihrem Platz ein Haus, rückt die Laterne in der Reihe weiter.
+static func lantern_spots(plan: TownPlan) -> Array[Vector2]:
 	var out: Array[Vector2] = []
+	var masts := _corner_masts(plan)
 	for row: Array in LANTERN_ROWS:
-		var n := maxi(0, roundi((row[0] as Vector2).distance_to(row[1]) / float(row[2])))
+		var from: Vector2 = row[0]
+		var to: Vector2 = row[1]
+		var n := maxi(0, roundi(from.distance_to(to) / float(row[2])))
 		for i in n + 1:
-			var p: Vector2 = (row[0] as Vector2).lerp(row[1], float(i) / maxi(n, 1))
-			if not map.roads.on_road(p.x, p.y, 0.4) and absf(p.x - RoadStructures.STEPS_X) > 2.0 and not TownPlan.JUMP.has_point(p):
-				out.append(p)
+			for shift: float in [0.0, -1.0, 1.0, -2.0, 2.0, -3.0, 3.0]:
+				var p := from.lerp(to, float(i) / maxi(n, 1)) + from.direction_to(to) * shift
+				if _lantern_fits(plan, p, masts):
+					out.append(p)
+					break
 	return out
 
 
+## Masten der Straßenschilder an den Kreuzungen (RoadBuilder).
+static func _corner_masts(plan: TownPlan) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var crossings := plan.layout.roads.junctions
+	for ji in crossings.size():
+		if crossings[ji].link:
+			out.append(RoadBuilder.link_post(plan.layout.roads, crossings[ji]))
+		else:
+			for road: int in crossings[ji].roads:
+				if road != crossings[ji].host:
+					out.append(plan.junctions.corner_post(ji, road))
+	return out
+
+
+static func _lantern_fits(plan: TownPlan, p: Vector2, masts: Array[Vector2]) -> bool:
+	if masts.any(func(m: Vector2) -> bool: return m.distance_to(p) < 1.5):
+		return false
+	if plan.layout.roads.on_road(p.x, p.y, 0.4) or absf(p.x - RoadStructures.STEPS_X) <= 2.0 or TownPlan.JUMP.has_point(p):
+		return false
+	if StoryPlan.of(plan).on_walk(plan, p, WALK_ROOM):
+		return false
+	return not plan.lots.any(func(lot: Dictionary) -> bool: return TownPlan.footprint(lot).grow(LANTERN_ROOM).has_point(p))
+
+
 ## Plätze, die Laternen, Bänke, Fernrohre und Schilder belegen (x, z, Radius), für DecorSpots.
-static func taken(map: ValleyLayout) -> Array[Vector3]:
+static func taken(plan: TownPlan) -> Array[Vector3]:
 	var out: Array[Vector3] = []
-	for p in lantern_spots(map):
+	for p in lantern_spots(plan):
 		out.append(Vector3(p.x, p.y, 0.5))
 	for b: Vector3 in BENCHES:
 		out.append(Vector3(b.x, b.y, 1.4))

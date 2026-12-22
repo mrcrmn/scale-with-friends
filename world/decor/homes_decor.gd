@@ -102,7 +102,14 @@ func _ready() -> void:
 			_add_mower(g.mower)
 		for at: Vector3 in g.lights:
 			_add_lamp(at)
-	_draw_garden(forty_two(spots), step)
+	var own := forty_two(spots)
+	for p in own:
+		if p.model not in GardenPlan.OPEN_BELOW:
+			var foot: Rect2 = GardenPlan.SIZE[p.model]
+			var xf: Transform3D = p.xf
+			var c := xf * Vector3(foot.get_center().x, 0, foot.get_center().y)
+			spots.cover(Vector2(c.x, c.z), foot.size * 0.5, Vector2(xf.basis.x.x, xf.basis.x.z).normalized())
+	_draw_garden(own, step)
 	_label_sign()
 
 

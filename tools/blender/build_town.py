@@ -53,18 +53,26 @@ def gable(p, c, size, rise, mat, over=0.5):
     return p.merge(bm, mat)
 
 
-def windows(p, xs, y, z, size, face=1, axis="z", lit=False):
-    """Fensterreihe: Rahmen, Scheibe, Bank. face = Richtung nach außen."""
-    for x in xs:
-        def at(depth, dy=0.0):
-            return (x, y + dy, z + face * depth) if axis == "z" else (z + face * depth, y + dy, x)
+def windows(p, xs, y, z, size, face=1, axis="z", lit=()):
+    """Fensterreihe: Rahmen, Scheibe, Sprossen, Bank. face = Richtung nach außen.
+
+    lit nennt die Fenster (Nummer in der Reihe), hinter denen abends noch jemand sitzt: Ihre Scheibe
+    trägt „window“, world/landmarks.gd lässt sie nur im Dunkeln leuchten. Jedes dritte hat Vorhänge."""
+    for i, x in enumerate(xs):
+        def at(depth, dy=0.0, dx=0.0):
+            return (x + dx, y + dy, z + face * depth) if axis == "z" else (z + face * depth, y + dy, x + dx)
 
         def dim(w, h, d):
             return (w, h, d) if axis == "z" else (d, h, w)
-        p.box(at(0.03), dim(size[0] + 0.3, size[1] + 0.3, 0.14), "trim", 0.03, seg=1)
-        p.box(at(0.09), dim(size[0], size[1], 0.08), "light" if lit else "townglass", 0.02, seg=1)
-        p.box(at(0.13), dim(0.08, size[1], 0.05), "trim", 0.0)
-        p.box(at(0.16, -size[1] * 0.5 - 0.18), dim(size[0] + 0.5, 0.14, 0.3), "concrete", 0.03, seg=1)
+        w, h = size
+        p.box(at(0.03), dim(w + 0.3, h + 0.3, 0.14), "trim", 0.03, seg=1)
+        p.box(at(0.09), dim(w, h, 0.08), "window" if i in lit else "townglass", 0.0)
+        p.box(at(0.14), dim(0.08, h, 0.05), "trim", 0.0)
+        p.box(at(0.137, h * 0.2), dim(w, 0.08, 0.05), "trim", 0.0)
+        p.box(at(0.16, -h * 0.5 - 0.18), dim(w + 0.5, 0.14, 0.3), "concrete", 0.03, seg=1)
+        if i % 3 == 1:                                                         # Vorhänge, zur Seite gerafft
+            for s in (-1, 1):
+                p.box(at(0.133, h * 0.06, s * (w * 0.5 - 0.13)), dim(0.22, h * 0.86, 0.03), "harborcoral", 0.0)
 
 
 def townhall():
@@ -81,11 +89,13 @@ def townhall():
                 p.box((sx * 11.75, 1.35 + k * 1.2, sz * 6.55), (0.9 if k % 2 else 0.7, 0.9, 0.7 if k % 2 else 0.9), "trim", 0.05, seg=1)
     xs = [-10.2, -7.8, 7.8, 10.2]
     for z, face in ((6.8, 1), (-6.8, -1)):
-        windows(p, xs + ([-3.2, 0, 3.2] if face < 0 else []), 3.0, z, (1.3, 2.3), face)
-        windows(p, xs + ([-3.2, 0, 3.2] if face < 0 else []), 7.5, z, (1.3, 2.3), face)
+        windows(p, xs + ([-3.2, 0, 3.2] if face < 0 else []), 3.0, z, (1.3, 2.3), face, lit=(1, 2) if face > 0 else (5,))
+        windows(p, xs + ([-3.2, 0, 3.2] if face < 0 else []), 7.5, z, (1.3, 2.3), face, lit=(3,) if face > 0 else (0, 4))
+    windows(p, [-3.9, 3.9], 3.0, 6.8, (1.3, 2.3), lit=(0, 1))                   # hinter den Säulen
+    windows(p, [-3.9, 0, 3.9], 6.75, 6.8, (1.3, 1.5), lit=(1,))
     for x, face in ((12, 1), (-12, -1)):
-        windows(p, [-4.2, -1.4, 1.4, 4.2], 3.0, x, (1.3, 2.3), face, "x")
-        windows(p, [-4.2, -1.4, 1.4, 4.2], 7.5, x, (1.3, 2.3), face, "x")
+        windows(p, [-4.2, -1.4, 1.4, 4.2], 3.0, x, (1.3, 2.3), face, "x", lit=(2,) if face > 0 else (0, 1))
+        windows(p, [-4.2, -1.4, 1.4, 4.2], 7.5, x, (1.3, 2.3), face, "x", lit=(0, 3) if face > 0 else (2,))
     gable(p, (0, 10.2, 0), (24.6, 14.2), 4.4, "lilacroof", 0.7)
     # Portikus mit sechs Säulen und Giebel
     for x in (-4.7, -2.9, -1.2, 1.2, 2.9, 4.7):
@@ -98,8 +108,18 @@ def townhall():
     p.cyl((0, 9.7, 9.65), 0.62, 0.2, "damper", "z", seg=20)
     p.box((0, 3.1, 6.95), (2.6, 4.6, 0.3), "wood", 0.05)                       # Portal
     p.box((0, 3.1, 7.12), (0.1, 4.4, 0.1), "ink", 0.0)
+    p.box((0, 4.72, 7.1), (2.3, 0.86, 0.06), "window", 0.0)                     # Oberlicht
     for s in (-1, 1):
-        p.cyl((s * 0.35, 3.0, 7.16), 0.09, 0.12, "damper", "z", seg=10)
+        p.box((s * 0.6, 4.72, 7.14), (0.07, 0.86, 0.05), "wood", 0.0)
+        p.box((s * 0.65, 3.35, 7.12), (0.86, 1.3, 0.08), "wood", 0.03, seg=1)    # Kassetten
+        p.box((s * 0.65, 1.75, 7.12), (0.86, 1.2, 0.08), "wood", 0.03, seg=1)
+        p.cyl((s * 0.2, 2.55, 7.18), 0.07, 0.14, "damper", "z", seg=10)
+        p.box((s * 1.42, 3.1, 6.93), (0.24, 4.6, 0.36), "trim", 0.04, seg=1)     # Gewände
+        p.box((s * 1.95, 3.75, 7.0), (0.12, 0.12, 0.44), "ink", 0.02, seg=1)     # Wandleuchten
+        p.box((s * 1.95, 3.5, 7.16), (0.26, 0.4, 0.26), "window", 0.03, seg=1)
+        p.box((s * 1.95, 3.74, 7.16), (0.34, 0.08, 0.34), "ink", 0.02, seg=1)
+    p.box((0, 4.22, 7.13), (2.5, 0.12, 0.1), "wood", 0.02, seg=1)
+    p.box((1.95, 2.45, 6.84), (0.7, 0.9, 0.08), "ink", 0.03, seg=1)             # Tafel mit den Sprechzeiten
     # Uhrturm
     p.box((0, 14.5, -0.5), (6.0, 9.4, 6.0), "townstone", 0.12)
     p.box((0, 12.9, -0.5), (6.5, 0.4, 6.5), "trim", 0.08)
@@ -308,12 +328,7 @@ def park_fly():
             p.cyl((s * 4.4, y * 0.5 - 0.4, z), 0.28, y + 0.9, "townstone", seg=12)
         p.rod((s * 4.4, 0.1, -8.4), (s * 4.4, 1.8, -4.6), 0.1, "steel", 8, 0.0)
         p.rod((s * 4.4, 0.1, -4.6), (s * 4.4, 1.2, -0.8), 0.1, "steel", 8, 0.0)
-    for k in range(4):                                                          # Pfeile auf der Fahrbahn
-        z = 5.4 - k * 3.6
-        y = 0.04 + (9.0 - z) * (2.51 / 15.0) if z > -6 else 2.7
-        for s in (-1, 1):
-            p.box((s * 0.75, y + 0.02, z), (2.1, 0.03, 0.5), "damper", 0.0, rot=(math.radians(9.5), s * math.radians(35), 0))
-    p.build()
+    p.build()                                                                   # Pfeile: Leuchtpfeile aus build_jump.py
 
 
 def solar():

@@ -34,6 +34,30 @@ func test_alles_steht_auf_freiem_boden() -> void:
 	assert_true(kinds.has(&"grass_tuft") and kinds.has(&"flower"), "Gras und Blumen kommen vor")
 
 
+## Beete, Teiche und Hecken melden ihre Fläche bei der Natur an; Häuser und Mauern kennt die Wiese selbst.
+func test_nichts_waechst_durch_haeuser_beete_und_hecken() -> void:
+	var town := TownPlan.new(layout)
+	var nature := NaturePlan.new(layout, town)
+	var street := StreetPlan.new(town)
+	var spots := DecorSpots.new(town, nature, street)
+	GardenPlan.new(spots).publish()
+	CityPlan.new(spots)
+	var plan := MeadowPlan.new(nature, street.ground)
+	var before := 0
+	var after := 0
+	for cx in range(-3, 4):
+		for cz in range(-3, 4):
+			before += meadow.items(Vector2i(cx, cz)).size()
+			for it in plan.items(Vector2i(cx, cz)):
+				after += 1
+				var p := Vector2(it.pos.x, it.pos.z)
+				assert_false(nature.is_covered(p), "%s in Beet oder Hecke bei %s" % [it.piece, p])
+				assert_false(nature.near_lot(p.x, p.y, 0.05) and not TownPlan.RESERVED[0].has_point(p), "%s im Haus bei %s" % [it.piece, p])
+				assert_false(GroundPlan.GARAGE.has_point(p) or GroundPlan.HOME.has_point(p), "%s in der Garage bei %s" % [it.piece, p])
+	assert_lt(after, before)
+	assert_gt(after, before * 0.8, "die Wiese bleibt dicht")
+
+
 func test_gras_haengt_ueber_die_kanten() -> void:
 	var at_way := 0
 	for cell: Vector2i in meadow._fringe:

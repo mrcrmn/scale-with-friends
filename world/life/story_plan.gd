@@ -20,6 +20,7 @@ var tenants := {}                ## id eines Bürohauses → Array[String], je G
 var doris: Household
 var windows := WindowTable.new()
 var _index := {}                 ## "id|Seite|Geschoss|Modul" → Nummer des Fensters
+var _walks := {}                 ## id der Parzelle → Array[PackedVector2Array], siehe on_walk()
 
 
 ## Der Plan zur Karte; mehrere Stellen brauchen ihn, gerechnet wird er einmal.
@@ -51,6 +52,33 @@ func _init(town: TownPlan) -> void:
 			&"cafe", &"diner": _cafe(lot)
 			&"shack": _shack(lot)
 			&"warehouse", &"factory": _warehouse(lot)
+
+
+## Steht oder geht hier (Weltkarte) jemand, der in der Nähe wohnt? Laternen und Möbel halten Abstand.
+func on_walk(town: TownPlan, p: Vector2, margin := 0.5) -> bool:
+	for lot in town.lots:
+		if not facades.has(lot.id) or Vector2(lot.pos).distance_to(p) > 14.0:
+			continue
+		for way: PackedVector2Array in walks(lot):
+			for i in way.size() - 1:
+				if Geometry2D.get_closest_point_to_segment(p, way[i], way[i + 1]).distance_to(p) < margin:
+					return true
+	return false
+
+
+## Wege der Bewohner von der Haustür zu ihren Plätzen auf der Weltkarte.
+func walks(lot: Dictionary) -> Array:
+	if not _walks.has(lot.id):
+		var facade: FacadePlan = facades[lot.id]
+		var xf := Transform2D(-float(lot.yaw), Vector2(lot.pos))
+		var out := []
+		for spot: Dictionary in Errands.of(facade.home, facade).spots.values():
+			var flat := PackedVector2Array()
+			for q: Vector3 in spot.way:
+				flat.append(xf * Vector2(q.x, q.z))
+			out.append(flat)
+		_walks[lot.id] = out
+	return _walks[lot.id]
 
 
 # --- Verteilung -------------------------------------------------------------------------------

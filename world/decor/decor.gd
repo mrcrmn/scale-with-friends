@@ -18,5 +18,6 @@ func _ready() -> void:
 		room.add_child(_rooms[room].new())
 	(_rooms.find_key(HallDecor) as Node3D).add_child(TechDecor.new(spots))
 	# Reihenfolge = Vorrang bei der Platzsuche
-	for group: GDScript in [ShopsDecor, CityDecor, IndustryDecor, HomesDecor, OutdoorDecor, CoolingDecor, CountryDecor]:
+	for group: GDScript in [ShopsDecor, CityDecor, IndustryDecor, HomesDecor, OutdoorDecor, CoolingDecor, CountryDecor, SubstationDecor,
+			YardDecor, BacksDecor, WallsDecor, ParkingDecor]:
 		add_child(group.new(spots))

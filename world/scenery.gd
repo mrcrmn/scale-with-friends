@@ -288,7 +288,7 @@ func _substation(lot: Dictionary, b: Transform3D) -> void:
 	var gravel := Shapes.box(Vector3(lot.size.x, 0.1, lot.size.y), Color("d6d0c6"), 0.03)
 	gravel.transform = b * Transform3D(Basis(), Vector3(0, 0.05, 0))
 	add_child(gravel)
-	# Zaun rundherum, vorn mit Tor-Lücke
+	# Kollision des Zauns, vorn mit Tor-Lücke; das Gitter, Tafeln und Leitungen zeichnet SubstationDecor
 	for side in 4:
 		var length: float = lot.size.x if side % 2 == 0 else lot.size.y
 		var out: float = hd if side % 2 == 0 else hw
@@ -298,7 +298,6 @@ func _substation(lot: Dictionary, b: Transform3D) -> void:
 			if side == 0 and (i == segs / 2 or i == segs / 2 - 1):
 				continue
 			var x := -length * 0.5 + M * (i + 0.5)
-			_put(lot, &"fence", b * Transform3D(basis, basis * Vector3(x, 0.05, out)), Color.WHITE)
 			_collide(b * Transform3D(basis, basis * Vector3(x, 0, out)), Vector3(M, 2.0, 0.1))
 	# Transformatoren in zwei Reihen, dahinter Portale für die Leitungen
 	for row in 2:
@@ -313,10 +312,6 @@ func _substation(lot: Dictionary, b: Transform3D) -> void:
 	var house := {"size": Vector2(9, 6), "zone": lot.zone, "floors": 1, "color": Color("e5f0da"), "roof": Palette.WHITE}
 	var hb := b * Transform3D(Basis(), Vector3(hw - 7.0, 0.1, -hd + 5.0))
 	_shack(house, hb)
-	var warn := Shapes.label(tr("DANGER · HIGH VOLTAGE"), 64, Color("c2453f"))
-	warn.outline_modulate = Palette.WHITE
-	warn.transform = b * Transform3D(Basis(), Vector3(-6.5, 1.3, hd + 0.08))
-	add_child(warn)
 
 
 func _crane(lot: Dictionary, b: Transform3D) -> void:

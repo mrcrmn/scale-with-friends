@@ -112,3 +112,13 @@ func test_rand_steigt_nur_an_einmuendungen() -> void:
 func test_fahrbahn_ist_an_der_abbiegespur_breiter() -> void:
 	var box := (builder.get_node("Fahrbahn_main") as MeshInstance3D).mesh.get_aabb()
 	assert_gt(box.size.z, 9.0, "drei Spuren an der Ampel")
+
+
+## Vorgartenhecken werden gut einen Meter hoch: Auch der unterste Wegweiser hängt darüber.
+func test_wegweiser_haengen_ueber_den_hecken() -> void:
+	for count in range(0, RoadBuilder.FINGER_MAX + 1):
+		var lift := RoadBuilder.mast_lift(count)
+		var lowest := RoadBuilder.FINGER_Y + lift - (count - 1) * RoadBuilder.FINGER_STEP
+		assert_gte(lowest, RoadBuilder.FINGER_LOW - 0.001, "%d Wegweiser" % count)
+		assert_lt(RoadBuilder.FINGER_Y + lift, RoadBuilder.BLADE_LOW + lift - 0.3, "Straßenschild darüber frei")
+	assert_eq(RoadBuilder.mast_lift(1), 0.0, "ein einzelner Wegweiser braucht keinen höheren Mast")

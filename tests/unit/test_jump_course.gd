@@ -46,8 +46,16 @@ func test_plaetze() -> void:
 	assert_gt(JumpCourse.RAMP.position.x - JumpCourse.BOARD.x, 3.7, "Tafel steht neben der Rampe")
 
 
+## Tafel, Schranke und Windsack stehen auf ebenem Boden, nicht in der Stützmauer davor.
+func test_masten_stehen_nicht_in_der_mauer() -> void:
+	var layout := ValleyLayout.new()
+	for p: Vector2 in [JumpCourse.SOCK, JumpCourse.BOARD, JumpCourse.GATES[0], JumpCourse.GATES[1]]:
+		for d: Vector2 in [Vector2(0.4, 0), Vector2(-0.4, 0), Vector2(0, 0.4), Vector2(0, -0.4)]:
+			assert_almost_eq(layout.height(p.x + d.x, p.y + d.y), layout.height(p.x, p.y), 0.15, str(p))
+
+
 ## In der Landezone steht nichts, woran der Van hängen bleibt.
 func test_keine_laterne_in_der_schneise() -> void:
 	var layout := ValleyLayout.new()
-	for p in Landmarks.lantern_spots(layout):
+	for p in Landmarks.lantern_spots(TownPlan.new(layout)):
 		assert_false(TownPlan.JUMP.has_point(p), str(p))

@@ -29,10 +29,15 @@ static var _bulbs := {}                ## Bausatzteil → Orte seiner Lampenglä
 var _lamps: Array[Dictionary] = []     ## {"light", "on", "off", "level"}
 var _wait := 0.0
 var _glass_level := -1.0
+var _game: Node                       ## Autoload „Game“ nicht beim Namen: tools/ lädt diese Datei mit
 
 
 func _init() -> void:
 	name = "Aussenlampen"
+
+
+func _ready() -> void:
+	_game = get_node_or_null(^"/root/Game")
 
 
 ## Lampen eines festen Gebäudes; das Glas in den genannten Bauteilen leuchtet dann nur nachts.
@@ -75,7 +80,7 @@ func _process(delta: float) -> void:
 	if _wait > 0.0:
 		return
 	_wait = STEP
-	update(Game.sim.clock.hours if Game.sim else 12.0)
+	update(_game.sim.clock.hours if _game and _game.sim else 12.0)
 
 
 ## Alle Lampen auf die Uhrzeit stellen.

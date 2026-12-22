@@ -7,6 +7,7 @@ extends Node3D
 const FILE := "shop.glb"
 const BUILDING := Vector3(12.0, 4.6, 9.0)
 const ZONE_SIZE := Vector3(13.0, 0.02, 2.8)
+const FRAME_SHIFT := 0.2                         ## so weit liegt der gemalte Rahmen vor der Mitte der Zone
 const SLOT_COLUMNS := [3, 4, 2, 5, 1, 6, 0, 7]   ## von der Mitte nach außen
 const SLOTS := 32                                ## danach beginnt es wieder vorn
 
@@ -28,14 +29,13 @@ func _ready() -> void:
 	add_child(sub)
 	# Abholzone vor dem Eingang, über die ganze Breite des Ladens
 	zone_center = Vector3(0, 0.0, front_z - 1.9)
-	var zone := Shapes.box(ZONE_SIZE, Color(Palette.ZONE, 0.85), 0.004)
-	zone.material_override = Palette.flat(Color(Palette.ZONE, 0.85))
-	zone.position = zone_center + Vector3(0, WayPlan.WALK_LIFT + WayPlan.OVER + 0.002, 0)   # knapp über dem Pflaster
-	add_child(zone)
+	add_child(_zone_paint())
 	var zl := Shapes.label(tr("PICKUP"), 90, Palette.INK)
-	zl.position = zone_center + Vector3(0, WayPlan.WALK_LIFT + WayPlan.OVER + 0.017, ZONE_SIZE.z * 0.5 - 0.35)
+	zl.position = zone_center + Vector3(0, WayPlan.WALK_LIFT + WayPlan.OVER + 0.017, ZONE_SIZE.z * 0.5 - FRAME_SHIFT - 0.36)
 	zl.basis = Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -PI * 0.5)
 	zl.outline_size = 0
+	zl.pixel_size *= 1.5
+	zl.alpha_cut = Label3D.ALPHA_CUT_DISABLED
 	zl.render_priority = 1   # sonst liegt die durchscheinende Fläche darüber
 	add_child(zl)
 	# Licht am Eingang für die Nacht
@@ -45,6 +45,18 @@ func _ready() -> void:
 	lamp.light_energy = 1.2
 	lamp.omni_range = 7.0
 	add_child(lamp)
+
+
+## Aufgemalte Fläche der Abholzone: abgenutzte gelbe Farbe, durch die das Pflaster schaut. Sie füllt
+## genau den weißen Rahmen, den GroundPlan.YARD_MARKS auf den Hof malt.
+func _zone_paint() -> MeshInstance3D:
+	var g := GroundMesh.new()
+	var half := Vector2(ZONE_SIZE.x, ZONE_SIZE.z) * 0.5
+	var corners := PackedVector3Array([Vector3(-half.x, 0, -half.y), Vector3(half.x, 0, -half.y), Vector3(half.x, 0, half.y), Vector3(-half.x, 0, half.y)])
+	g.mark(RoadWear.LINE_YELLOW, corners, half, Vector3(1.0, 0.37, 0.46), Vector3.RIGHT)
+	var mi := g.instance(GroundLook.new().marks, "Abholzone")
+	mi.position = zone_center + Vector3(0, WayPlan.WALK_LIFT + WayPlan.OVER + 0.010, -FRAME_SHIFT)   # knapp über dem Pflaster
+	return mi
 
 
 ## Weltposition des i-ten Abholplatzes: zwei Reihen à acht Plätze von der Mitte nach außen,

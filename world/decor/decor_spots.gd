@@ -10,13 +10,15 @@ var town: TownPlan
 var layout: ValleyLayout
 var paving: Material             ## damit malen Deko-Gruppen eigenen Boden (GroundLook.paved), in Tests leer
 var ways: WayPlan                ## Auffahrten und Wege, bleiben frei
+var nature: NaturePlan           ## in manchen Tests leer
 var _taken := {}                 ## Vector2i → Array[Vector3] (x, z, Radius)
 
 
-func _init(plan: TownPlan, nature: NaturePlan = null, street: StreetPlan = null) -> void:
+func _init(plan: TownPlan, wild: NaturePlan = null, street: StreetPlan = null) -> void:
 	town = plan
+	nature = wild
 	layout = plan.layout
-	for t in Landmarks.taken(layout):
+	for t in Landmarks.taken(town):
 		claim(Vector2(t.x, t.y), t.z)
 	ways = street.ground.ways if street else WayPlan.new(plan)
 	if nature:
@@ -28,6 +30,9 @@ func _init(plan: TownPlan, nature: NaturePlan = null, street: StreetPlan = null)
 			claim(Vector2(p.x, p.y), p.z)
 		for s in street.solids:
 			var r: float = s.radius if s.has("radius") else maxf(s.size.x, s.size.z) * 0.5
+			if s.has("size"):
+				var side := Vector2(s.xf.basis.x.x, s.xf.basis.x.z).normalized()
+				cover(Vector2(s.xf.origin.x, s.xf.origin.z), Vector2(s.size.x, s.size.z) * 0.5, side)
 			if r < 1.0:   # Laternen, Bäume, Bänke; an Zäune und Hecken hält sich GardenPlan selbst
 				claim(Vector2(s.xf.origin.x, s.xf.origin.z), r + 0.1)
 
@@ -68,6 +73,12 @@ func claim(p: Vector2, radius: float) -> void:
 	if not _taken.has(c):
 		_taken[c] = []
 	_taken[c].append(Vector3(p.x, p.y, radius))
+
+
+## Hier wächst kein Gras durch (siehe NaturePlan.cover).
+func cover(p: Vector2, half: Vector2, u := Vector2.RIGHT) -> void:
+	if nature:
+		nature.cover(p, half, u)
 
 
 ## Prüft und belegt in einem Schritt.

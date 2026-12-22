@@ -8,6 +8,7 @@ enum Kind { ROOF, CAR }
 
 const CHECK_EVERY := 0.5
 const ROOF_FILE := "roof_sign.glb"      ## aus tools/blender/build_garage.py
+const ROOF_LAMPS: PackedVector3Array = [Vector3(-1.2, 1.41, 0.39), Vector3(0, 1.41, 0.39), Vector3(1.2, 1.41, 0.39)]
 
 var kind := Kind.ROOF
 var _sig := 0
@@ -74,10 +75,11 @@ func _roof(b: Brand) -> void:
 	var model := ModelLib.scene(ROOF_FILE)
 	add_child(model)
 	for mi in ModelLib.meshes(model):
-		ModelLib.paint(mi, {"yellow": Palette.mat(b.secondary_color())})
+		ModelLib.paint(mi, {"yellow": Palette.mat(b.secondary_color()), "light": PorchLights.glass()})
 	var board := Node3D.new()
 	board.position = Vector3(0, LIFT + H * 0.5 - 0.1, 0)
 	add_child(board)
+	add_child(SignLamps.new(ROOF_LAMPS, LIFT + H * 0.5))
 	var mark := logo(b, 0.6)
 	mark.position = Vector3(-W * 0.5 + 0.44, 0.04, 0.05)
 	board.add_child(mark)

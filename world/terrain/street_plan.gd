@@ -26,6 +26,8 @@ const SPAN_SIDE := 4.0          ## so weit neben Bauwerken steht nichts
 const NARROW := 4.5             ## näher am Haus liegt die Straße nur in Gassen (Altstadt)
 const LAMP_STEP := 27.0
 const TREE_STEP := 10.0
+const TREE_ROOM := 2.6           ## so viel Abstand zur Hauswand braucht eine ausladende Krone
+const SLIM_ROOM := 1.25          ## und eine schmale; in engeren Gassen steht gar kein Baum
 const POST_STEP := 25.0          ## Leitpfosten
 const RAIL := 4.0                ## Länge eines Leitplankenstücks
 const RAIL_AT := 0.85
@@ -73,6 +75,8 @@ func _init(plan: TownPlan, ground_plan: GroundPlan = null, seed_value := SEED, s
 				_claim(q, SIGHT_CLEAR)
 	for p in posts:
 		_claim(Vector2(p.x, p.y), p.z)
+	for t in Landmarks.taken(town):       # Parklaternen, Bänke und Schilder der Wahrzeichen
+		_claim(Vector2(t.x, t.y), t.z)
 	_garage_hedge()
 	for lot in town.lots:
 		match lot.kind:
@@ -134,6 +138,10 @@ func _dress(seed_value: int) -> void:
 		it.kind = it.piece
 		var spot := Instances.place(it).origin
 		var place := Variants.place_at(layout, Vector2(spot.x, spot.z))
+		if it.get("slim", false):
+			it.kind = &"tree_round"
+			variants.dress(it, &"street_tree_slim", place)
+			continue
 		match it.kind:
 			&"tree_round", &"tree_round_b":
 				it.kind = &"tree_round"
@@ -194,6 +202,15 @@ func _free(p: Vector2, r: float) -> bool:
 				if p.distance_to(t.p) < r + float(t.r):
 					return false
 	return true
+
+
+## Abstand zur nächsten Hauswand.
+func _wall_room(p: Vector2) -> float:
+	var room := INF
+	for lot in town.lots:
+		var r := TownPlan.footprint(lot)
+		room = minf(room, p.distance_to(p.clamp(r.position, r.end)))
+	return room
 
 
 func _ground(p: Vector2) -> Vector3:
@@ -261,10 +278,19 @@ func _garden(lot: Dictionary) -> void:
 	# Neben einer Auffahrt endet er vor ihr
 	var left := _until_clear(lot, -half, line)
 	var right := _until_clear(lot, half, line)
-	_run(piece, _before(lot, left, line), _before(lot, door - 0.85, line), color)
-	_run(piece, _before(lot, door + 0.85, line), _before(lot, right, line), color)
+	var gate := _gate_half(lot, line)
+	_run(piece, _before(lot, left, line), _before(lot, door - gate, line), color)
+	_run(piece, _before(lot, door + gate, line), _before(lot, right, line), color)
 	_run(piece, _before(lot, right, line), _before(lot, right, -0.6 if absf(right) == half else 0.3), color)
 	_run(piece, _before(lot, left, -0.6 if absf(left) == half else 0.3), _before(lot, left, line), color)
+
+
+## Halbe Lücke im Zaun vor der Haustür. Steht dort eine Veranda, die bis über die Zaunlinie reicht,
+## endet der Zaun links und rechts an ihr.
+func _gate_half(lot: Dictionary, line: float) -> float:
+	var porch: Vector2 = FacadePlan.FOOTING[&"porch"]
+	var facade := StoryPlan.of(town).facades.get(lot.id) as FacadePlan
+	return porch.x * 0.5 + 0.1 if facade and facade.has(&"porch") and line < porch.y + 0.15 else 0.85
 
 
 ## Rückt x entlang der Vorderseite zur Tür hin, bis dort Platz für den Zaun ist.
@@ -409,8 +435,11 @@ func _street(ri: int) -> void:
 				it.piece = NaturePlan.BIRCH      # die Birch Road ist eine Birkenallee
 			s += TREE_STEP
 			var p := _beside(ri, at, side, TREE_AT)
-			if skip or not _off_junction(ri, at, 4.0) or not _free(p, 0.9):
+			var room := _wall_room(p)
+			if skip or room < SLIM_ROOM or not _off_junction(ri, at, 4.0) or not _free(p, 0.9):
 				continue
+			if room < TREE_ROOM:
+				it.slim = true
 			it.pos = _ground(p) - Vector3(0, 0.05, 0)
 			items.append(it)
 			_pole(p, 0.2, 2.4)

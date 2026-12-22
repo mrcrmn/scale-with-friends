@@ -92,3 +92,30 @@ func test_gleicher_seed_gleiche_natur() -> void:
 	var again := NaturePlan.new(layout, town)
 	assert_eq(again.items.size(), nature.items.size())
 	assert_eq(again.items[100].pos, nature.items[100].pos)
+
+
+func test_stuetzmauern_bleiben_frei() -> void:
+	for it in nature.items:
+		assert_false(NaturePlan.at_wall(Vector2(it.pos.x, it.pos.z), 1.5), "%s bei %s in der Mauer" % [it.kind, it.pos])
+	assert_true(NaturePlan.at_wall(Vector2(201.7, 215.9)), "Flügel am Tunnel")
+	assert_false(NaturePlan.at_wall(Vector2(0, 30)))
+
+
+func test_belegter_boden_auch_gedreht() -> void:
+	var one := NaturePlan.new(layout, town)
+	one.cover(Vector2(20, 7), Vector2(3, 0.5), Vector2.from_angle(PI / 4))
+	assert_true(one.is_covered(Vector2(22, 9)), "entlang der langen Seite")
+	assert_true(one.is_covered(Vector2(18.2, 5.2)), "auch in der Nachbarzelle")
+	assert_false(one.is_covered(Vector2(22, 5)), "quer dazu ist frei")
+	assert_true(one.is_covered(Vector2(20.4, 6.3), 0.4), "mit Rand")
+
+
+func test_steine_ragen_nicht_in_wegweiser() -> void:
+	var ground := GroundPlan.new(town)
+	var signs := SignPlan.new(town, Places.new(layout, town).signed(), ground.ways)
+	var boards := signs.posts.filter(func(p: SignPlan.Post) -> bool: return p.is_board())
+	assert_gt(boards.size(), 0)
+	for it in nature.of_kind(&"rock"):
+		var at := Vector2(it.pos.x, it.pos.z)
+		for p: SignPlan.Post in boards:
+			assert_gt(p.pos.distance_to(at), 1.2 + 1.1 * float(it.scale), "Stein bei %s im Wegweiser %s" % [at, p.pos])

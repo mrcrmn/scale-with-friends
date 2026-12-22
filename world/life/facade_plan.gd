@@ -163,6 +163,7 @@ func _porch() -> bool:
 		return false
 	walls[Vector3i(0, 0, door)] = &"wall_door_porch"
 	_add(&"porch", front(door_x, 0), home.roof)
+	_stand_only(&"porch", door_x, 0.0)
 	for x: float in [-2.6, -0.95, 0.95, 2.6]:
 		_solid(door_x + x, 2.1, Vector3(0.14, 2.3, 0.14))
 	for s: float in [-1.0, 1.0]:
@@ -192,6 +193,7 @@ func _tell() -> void:
 			if _stand(&"cartons", a, 0.0):
 				_spot(&"cartons", Vector3(a - signf(a - door_x) * 0.2, 0, 1.5), PI)
 			if _stand(&"estate_sign", b, 1.95):
+				_spot(&"lawn", Vector3(b - s * 1.25, 0, 1.75), 0.0)      # neben dem Schild, nicht darin
 				var sign_at := front(b, 0, 1.95)
 				_write(tr("SOLD!"), 70, Color("f6f1e7"), sign_at.translated_local(Vector3(0.06, 1.27, 0.022)))
 				_write(tr("probably"), 26, Color("f6f1e7"), sign_at.translated_local(Vector3(0.06, 1.0, 0.022)))
@@ -250,7 +252,9 @@ func _tell() -> void:
 			walls[up] = &"wall"
 			_add(&"neon_bbq", front(a, (floors - 1) * FLOOR + 1.75))
 		&"surfer":
-			_porch()
+			if _porch():                                    # sein Brett braucht Platz neben dem Geländer
+				_spot(&"lawn", Vector3(door_x + s * 4.0, 0, 1.9), 0.0)
+				ground.append(Rect2(door_x + s * 4.0 - 1.15, 1.5, 2.3, 0.8))
 			walls[Vector3i(0, 0, _far)] = &"wall"
 			_stand(&"surfboards", door_x + s * 3.65, 0.0)
 			_board(b + s * 0.1, "OCEAN 412 km", Color("b8482e"))
@@ -349,6 +353,8 @@ func _cats(s: float) -> void:
 	_cat(Transform3D(Basis(Vector3.UP, -0.8), Vector3(-size.x * 0.33, _top() + RIDGE, 0)), false)
 	_cat(front(door_x + 0.62, 0.1 if porch else 0.14, 0.55, -0.3), false)
 	_cat(front(door_x + s * 3.5, 0.0, 1.3, 0.7), true)
+	if not tight:
+		ground.append(Rect2(door_x + s * 3.5 - 0.3, 1.0, 0.6, 0.6))     # auch im Rasen will die Katze ihren Platz
 
 
 func _cat(xf: Transform3D, sits: bool) -> void:

@@ -70,11 +70,14 @@ func items(cell: Vector2i) -> Array[Dictionary]:
 			var tone := rng.randf()
 			var turn := rng.randf() * TAU
 			var size := rng.randf_range(0.65, 1.15)
-			if _is_paved(Vector2(x, z) + off):
+			var at := Vector2(x, z) + off
+			if _is_paved(at) or _is_built(at):
 				continue
 			out.append({"piece": kind, "pos": Vector3(x + off.x, h + off.dot(slope), z + off.y), "yaw": turn,
 				"scale": size, "color": _color(kind, x, z, tone)})
 	for p: Vector2 in _fringe.get(cell, []):
+		if nature.is_covered(p):
+			continue
 		out.append({"piece": &"grass_tuft", "pos": Vector3(p.x, layout.height(p.x, p.y) - 0.01, p.y), "yaw": rng.randf() * TAU,
 			"scale": rng.randf_range(FRINGE_SCALE.x, FRINGE_SCALE.y), "color": _color(&"grass_tuft", p.x, p.y, rng.randf())})
 	# Jedes Feld für sich, damit die Reihenfolge der Felder nichts ändert
@@ -119,6 +122,12 @@ func _is_paved(p: Vector2) -> bool:
 	var r: Dictionary = layout.roads.roads[road.road]
 	var side := signf(ground.ways.left(road.road, road.s).dot(p - layout.roads.point_at(road.road, road.s)))
 	return float(road.dist) < ground.ways.road_half(road.road, road.s, side) + (StreetPlan.WALK if r.kind == RoadNetwork.TOWN else 0.9)
+
+
+## Haus, Mauer, Beet oder Hecke? Ein Büschel am Rand einer Gruppe kann noch hineinreichen.
+func _is_built(p: Vector2) -> bool:
+	return nature.is_covered(p, 0.05) or GroundPlan.GARAGE.grow(0.1).has_point(p) or GroundPlan.HOME.grow(0.1).has_point(p) \
+		or NaturePlan.at_wall(p, 0.4) or (nature.near_lot(p.x, p.y, 0.1) and not TownPlan.RESERVED[0].has_point(p))
 
 
 func _add_fringe(p: Vector2, rng: RandomNumberGenerator) -> void:

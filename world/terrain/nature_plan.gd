@@ -17,6 +17,9 @@ const BIRCH := &"birch"             ## Laubbäume stehen auch in Birkenhainen
 const BIRCH_GROVE := 0.28          ## ab diesem Rauschwert ist ein Wäldchen ein Birkenhain
 const REED_STEP := 1.8             ## Abstand der Kandidaten am Ufer
 const STUMP_SHARE := 0.07          ## so oft steht neben einem Waldbaum ein Stumpf
+const WALL_CLEAR := 1.6            ## Abstand von Stützmauern (Äste)
+const ROCK_CLEAR := 1.1            ## große Steine halten je Größe so viel mehr Abstand: Am Rand stehen Wegweiser
+const COVER_CELL := 8.0
 
 const LEAVES: Array[Color] = [Color("9fd4a8"), Color("8fc49a"), Color("b8e0a0"), Color("a8d5a2"), Color("a3cf8f")]
 const AUTUMN: Array[Color] = [Color("f0c27a"), Color("f2a98a")]
@@ -34,6 +37,7 @@ var items: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 var _forest := FastNoiseLite.new()
 var _lot_grid := {}              ## Zelle (64 m) → Rechtecke von Parzellen und reservierten Flächen
+var _covers := {}                ## Zelle (COVER_CELL) → Array[{"c", "h", "u"}], siehe cover()
 
 
 func _init(valley: ValleyLayout, plan: TownPlan, seed_value := 5) -> void:
@@ -50,6 +54,8 @@ func _init(valley: ValleyLayout, plan: TownPlan, seed_value := 5) -> void:
 	_stumps()
 	_reeds()
 	_dress(seed_value)
+	# Erst jetzt aussortieren: Früher fiele der Würfel für alles Folgende anders
+	items = items.filter(func(it: Dictionary) -> bool: return not at_wall(Vector2(it.pos.x, it.pos.z)) and not _at_signs(it))
 
 
 func of_kind(kind: StringName) -> Array[Dictionary]:
@@ -70,6 +76,46 @@ func near_lot(x: float, z: float, margin := LOT_CLEAR) -> bool:
 	var p := Vector2(x, z)
 	for r: Rect2 in _lot_grid.get(_cell(x, z), []):
 		if r.grow(margin).has_point(p):
+			return true
+	return false
+
+
+## Liegt ein großer Stein so nah an der Straße, dass er in die Tafel eines Wegweisers ragt?
+func _at_signs(it: Dictionary) -> bool:
+	if it.kind != &"rock":
+		return false
+	var road := layout.roads.nearest(it.pos.x, it.pos.z)
+	return road.road >= 0 and float(road.dist) < layout.roads.half_at(road.road, road.s) + ROAD_CLEAR + ROCK_CLEAR * float(it.scale)
+
+
+## Steht hier eine Stützmauer (RoadStructures)?
+static func at_wall(p: Vector2, margin := WALL_CLEAR) -> bool:
+	for w: Dictionary in RoadStructures.WALLS:
+		var from := Vector2(w.x0, minf(w.low, w.high))
+		if Rect2(from, Vector2(w.x1, maxf(w.low, w.high)) - from).grow(margin).has_point(p):
+			return true
+	return false
+
+
+## Hier liegt schon etwas auf dem Boden (Beet, Teich, Hecke, Veranda): Gras und Blumen wachsen nicht
+## hindurch. c Mitte, half halbe Maße, u Richtung der ersten Seite. Nur beim Aufbau der Welt aufrufen,
+## danach liest MeadowPlan in einem anderen Thread.
+func cover(c: Vector2, half: Vector2, u := Vector2.RIGHT) -> void:
+	var reach := Vector2(absf(u.x) * half.x + absf(u.y) * half.y, absf(u.y) * half.x + absf(u.x) * half.y)
+	var a := Vector2i(((c - reach) / COVER_CELL).floor())
+	var e := Vector2i(((c + reach) / COVER_CELL).floor())
+	for x in range(a.x, e.x + 1):
+		for y in range(a.y, e.y + 1):
+			var key := Vector2i(x, y)
+			if not _covers.has(key):
+				_covers[key] = []
+			_covers[key].append({"c": c, "h": half, "u": u})
+
+
+func is_covered(p: Vector2, margin := 0.0) -> bool:
+	for a: Dictionary in _covers.get(Vector2i((p / COVER_CELL).floor()), []):
+		var d: Vector2 = p - a.c
+		if absf(d.dot(a.u)) < a.h.x + margin and absf(d.cross(a.u)) < a.h.y + margin:
 			return true
 	return false
 

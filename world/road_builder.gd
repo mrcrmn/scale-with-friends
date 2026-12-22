@@ -45,6 +45,8 @@ const BLADE_HIGH := POLE + 0.5     ## Schild der Hauptstraße (quer dazu)
 const FINGER_Y := 1.85
 const FINGER_STEP := 0.4         ## Abstand der Wegweiser übereinander
 const FINGER_TARGETS := 2        ## Ziele je Richtung auf einem Wegweiser
+const FINGER_MAX := 4            ## so viele hängen höchstens an einem Mast
+const FINGER_LOW := 1.3          ## tiefster Wegweiser: darunter wachsen Hecken und stehen Kästen
 const BLADE_END := 0.1             ## Breite von „blade_end“
 const FINGER_TAIL := 0.06          ## Breite von „finger_tail“
 const FINGER_START := 0.1          ## Abstand des Wegweisers von der Mastmitte
@@ -759,7 +761,8 @@ func _cross(ri: int, s: float, o: float, lift: float) -> Vector3:
 func _junction_signs(j: Dictionary, ji: int) -> void:
 	var host: int = j.host
 	var host_dir := net.direction_at(host, net.nearest_on(host, j.pos).s)
-	var first_post := Vector3.INF
+	# Alle Richtungen der Kreuzung hängen am ersten Mast, übereinander
+	var stack := _targets(ji, -1)
 	for bi: int in j.roads:
 		if bi == host:
 			continue
@@ -769,30 +772,40 @@ func _junction_signs(j: Dictionary, ji: int) -> void:
 		var from_end := sb > 1.0
 		if from_end:
 			out = -out
-		# An der Ecke rechts der abzweigenden Straße, hinter dem Gehweg
-		var post := _post(junctions.corner_post(ji, bi))
-		_blade(post, BLADE_HIGH, host_dir, tr(net.roads[host].name), SIGN_GREEN)
-		_blade(post, BLADE_LOW, out, tr(b.name), SIGN_GREEN)
-		if first_post == Vector3.INF:
-			first_post = post
 		if posts == null and b.to != "":
-			_finger(post, FINGER_Y, out, "%s · %.1f km" % [tr(b.to), b.length / 1000.0])
-	# Alle Richtungen der Kreuzung an einem Mast, übereinander
-	if posts and first_post != Vector3.INF:
-		_fingers(first_post, posts.exits(ji), -1)
+			stack = [{"dir": out, "text": "%s · %.1f km" % [tr(b.to), b.length / 1000.0]}]
+		# An der Ecke rechts der abzweigenden Straße, hinter dem Gehweg
+		var lift := mast_lift(stack.size())
+		var post := _post(junctions.corner_post(ji, bi), lift)
+		_blade(post, BLADE_HIGH, host_dir, tr(net.roads[host].name), SIGN_GREEN, lift)
+		_blade(post, BLADE_LOW, out, tr(b.name), SIGN_GREEN, lift)
+		_fingers(post, stack, lift)
+		stack = []
 
 
-## Wegweiser je Ausfahrt (except = diese Straße auslassen, -1 = keine), von oben nach unten.
-func _fingers(post: Vector3, exits: Array[Dictionary], except: int) -> void:
-	var y := FINGER_Y
-	for ex in exits:
+## Ziele je Ausfahrt einer Kreuzung für einen Mast (except = diese Straße auslassen, -1 = keine).
+func _targets(ji: int, except: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if posts == null:
+		return out
+	for ex in posts.exits(ji):
 		if ex.road == except:
 			continue
 		for t: Dictionary in (ex.targets as Array).slice(0, FINGER_TARGETS):
-			_finger(post, y, ex.dir, "%s · %s" % [tr(t.name), distance_text(t.dist)])
-			y -= FINGER_STEP
-			if y < 0.5:
-				return
+			if out.size() < FINGER_MAX:
+				out.append({"dir": ex.dir, "text": "%s · %s" % [tr(t.name), distance_text(t.dist)]})
+	return out
+
+
+## Um so viel ist ein Mast länger, damit auch der unterste von count Wegweisern über den Hecken hängt.
+static func mast_lift(count: int) -> float:
+	return maxf(0.0, FINGER_LOW + (count - 1) * FINGER_STEP - FINGER_Y)
+
+
+## Wegweiser an einem Mast, von oben nach unten.
+func _fingers(post: Vector3, stack: Array[Dictionary], lift: float) -> void:
+	for i in stack.size():
+		_finger(post, FINGER_Y + lift - i * FINGER_STEP, stack[i].dir, stack[i].text)
 
 
 ## Entfernung auf Schildern: unter 1 km auf 10 m gerundet, darüber in km.
@@ -804,6 +817,12 @@ static func distance_text(m: float) -> String:
 	return "%.1f km" % (m / 1000.0)
 
 
+## Platz für den Mast vor dem Übergang in die nächste Straße: rechts hinter dem Gehweg.
+static func link_post(roads: RoadNetwork, j: Dictionary) -> Vector2:
+	var dir := roads.direction_at(j.host, roads.nearest_on(j.host, j.pos).s)
+	return j.pos - dir * 14.0 + Vector2(-dir.y, dir.x) * (float(roads.roads[j.host].half) + 1.6)
+
+
 ## Wegweiser kurz vor dem Übergang in die nächste Straße (Main Street → Lakeshore Road).
 func _link_sign(j: Dictionary, ji: int) -> void:
 	var nxt: int = j.roads[1]
@@ -812,21 +831,21 @@ func _link_sign(j: Dictionary, ji: int) -> void:
 		return
 	var host: int = j.host
 	var dir := net.direction_at(host, net.nearest_on(host, j.pos).s)
-	var right := Vector2(-dir.y, dir.x)
-	var pos: Vector2 = j.pos - dir * 14.0 + right * (float(net.roads[host].half) + 1.6)
-	var post := _post(pos)
-	if posts:
-		# Nur nach vorn: wer hier steht, kommt von der Hauptstraße
-		_fingers(post, posts.exits(ji), host)
-	else:
-		_finger(post, FINGER_Y, dir, "%s · %.1f km" % [tr(b.to), b.length / 1000.0])
-	_blade(post, BLADE_LOW, dir, tr(b.name), SIGN_GREEN)
+	# Nur nach vorn: wer hier steht, kommt von der Hauptstraße
+	var stack := _targets(ji, host)
+	if posts == null:
+		stack = [{"dir": dir, "text": "%s · %.1f km" % [tr(b.to), b.length / 1000.0]}]
+	var lift := mast_lift(stack.size())
+	var post := _post(link_post(net, j), lift)
+	_fingers(post, stack, lift)
+	_blade(post, BLADE_LOW, dir, tr(b.name), SIGN_GREEN, lift)
 
 
-## Mast an dieser Stelle; gibt seinen Fuß zurück, an dem Schilder und Wegweiser hängen.
-func _post(pos: Vector2) -> Vector3:
+## Mast an dieser Stelle, um lift länger als üblich; gibt seinen Fuß zurück, an dem Schilder und
+## Wegweiser hängen.
+func _post(pos: Vector2, lift := 0.0) -> Vector3:
 	var foot := Vector3(pos.x, layout.height(pos.x, pos.y), pos.y)
-	_part(&"sign_post", Transform3D(Basis(), foot))
+	_part(&"sign_post", Transform3D(Basis.from_scale(Vector3(1, (POLE + lift) / POLE, 1)), foot))
 	return foot
 
 
@@ -840,14 +859,14 @@ static func _arm(post: Vector3, y: float, dir: Vector2) -> Transform3D:
 
 
 ## Straßenschild: Schild längs zur Straße, Text auf beiden Seiten.
-func _blade(post: Vector3, y: float, dir: Vector2, text: String, color: Color) -> void:
-	var arm := _arm(post, y, dir)
+func _blade(post: Vector3, y: float, dir: Vector2, text: String, color: Color, lift := 0.0) -> void:
+	var arm := _arm(post, y + lift, dir)
 	var mid := _text_width(text) + 0.3 - 2.0 * BLADE_END
 	_part(&"blade_mid", arm.scaled_local(Vector3(mid, 1, 1)), color)
 	_part(&"blade_end", arm.translated_local(Vector3(mid * 0.5, 0, 0)), color)
 	_part(&"blade_end", arm.translated_local(Vector3(-mid * 0.5, 0, 0)).rotated_local(Vector3.UP, PI), color)
 	if y == BLADE_HIGH:
-		_part(&"sign_joint", _arm(post, (BLADE_LOW + BLADE_HIGH) * 0.5, dir))
+		_part(&"sign_joint", _arm(post, (BLADE_LOW + BLADE_HIGH) * 0.5 + lift, dir))
 	_text(arm, text)
 
 
