@@ -27,6 +27,8 @@ var _owned: Array[Node3D] = []            ## nur danach
 var _supplies: Array[Node3D] = []
 var _cabinets: Array[CollisionShape3D] = []     ## Kollision der Wechselrichter je Reihe
 var _logo: LogoPlate
+var _lamps: Array[OmniLight3D] = []       ## beleuchten nachts die Tafel, solange das Feld jemandem gehört
+var _bulb: StandardMaterial3D
 var _open := 0.0
 var _wipes := {}                 ## Tisch (fortlaufend) → [Staub davor, Sekunden seither]
 var _shown := PackedFloat32Array()
@@ -188,8 +190,38 @@ func _build_yard() -> void:
 	mine.add_child(_logo)
 	_text(mine, "formerly Sunk Cost Solar", Vector3(1.2, 3.86, 0.05), 40, Color("7d6149"))
 	_owned.append(mine)
+	_build_lamps(gate)
 	_fence()
 	_build_goods()
+
+
+func _build_lamps(gate: Node3D) -> void:
+	_bulb = PorchLights.glass().duplicate()
+	var mesh := mesh_of(FILE, &"rn_gate_lamp", {"light": _bulb})
+	for x: float in [-1.75, 1.75]:
+		var arm := MeshInstance3D.new()
+		arm.mesh = mesh
+		arm.position = Vector3(x, 5.04, 0)
+		gate.add_child(arm)
+		var l := OmniLight3D.new()
+		l.position = Vector3(x, 5.05, 1.0)
+		l.light_color = PorchLights.COLOR
+		l.omni_range = 6.0
+		l.omni_attenuation = 1.2
+		l.light_specular = 0.2
+		l.distance_fade_enabled = true
+		l.distance_fade_begin = 70.0
+		l.distance_fade_length = 30.0
+		gate.add_child(l)
+		_lamps.append(l)
+
+
+func _shine(ruin: bool) -> void:
+	var level := 0.0 if ruin or Game.sim == null else PorchLights.glow(Game.sim.clock.hours, PorchLights.ON, PorchLights.OFF)
+	_bulb.emission_energy_multiplier = PorchLights.GLASS_GLOW * level
+	for l in _lamps:
+		l.visible = level > 0.0
+		l.light_energy = 3.0 * level
 
 
 func _text(parent: Node3D, text: String, at: Vector3, size: int, color: Color, roll := 0.0) -> void:
@@ -281,6 +313,7 @@ func refresh(first := false) -> void:
 		_built = step
 		_show_rows(done, s.queue if s else 0, s.progress if s else 0.0)
 	_show_dust(s, done)
+	_shine(ruin)
 	var out := s.output_kw if s else 0.0
 	_led.albedo_color = LED_ON if out > 0.5 else LED_IDLE
 	_led.emission = _led.albedo_color

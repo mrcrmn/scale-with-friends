@@ -67,6 +67,20 @@ def gate():
     p.build()
 
 
+def gate_lamp():
+    """Hoflampe am Arm, Fuß auf dem oberen Querrohr des Tors, leuchtet nach hinten unten auf die Tafel."""
+    p = Model("rn_gate_lamp")
+    p.box((0, 0.02, 0), (0.1, 0.04, 0.16), "land_rust", 0.01, seg=1)
+    pts = [(0, 0.02, 0), (0, 0.32, 0.04), (0, 0.48, 0.17), (0, 0.56, 0.4), (0, 0.54, 0.62), (0, 0.42, 0.768)]
+    for a, b in zip(pts, pts[1:]):
+        p.rod(a, b, 0.022, "land_galv_dark", 8, 0.0)
+        p.merge(lib.ball(0.024), "land_galv_dark", Matrix.Translation(Vector(b)))
+    with p.placed(Matrix.Translation(Vector((0, 0.32, 0.7))) @ Matrix.Rotation(0.6, 4, "X")) as q:
+        q.turned([(-0.035, 0.0), (-0.035, 0.14), (-0.052, 0.17), (-0.03, 0.175), (0.05, 0.075), (0.085, 0.05), (0.125, 0.045), (0.125, 0.0)], "ind_blue", (0, 0, 0), "y", 20)
+        q.turned([(-0.07, 0.0), (-0.062, 0.07), (-0.042, 0.115), (-0.03, 0.125), (-0.03, 0.0)], "light", (0, 0, 0), "y", 16)
+    p.build()
+
+
 def gate_wing():
     """Drehpunkt am Pfosten, Flügel entlang +X."""
     p = Model("rn_gate_wing")
@@ -483,6 +497,7 @@ def closeups(stage, folder, groups, direction=(-0.55, 0.3, 0.8)):
 
 stage = lib.Stage("SWF_Renewables", "renewables.glb", "Renewables")
 gate()
+gate_lamp()
 gate_wing()
 chain()
 forsale()
@@ -501,7 +516,7 @@ print("RENEWABLES", {k: v for k, v in result.items() if k != "parts"})
 if "--preview" in sys.argv:
     folder = sys.argv[sys.argv.index("--preview") + 1]
     closeups(stage, folder, {
-        "gate": ["rn_gate"], "wing": ["rn_gate_wing"], "chain": ["rn_chain"], "fence": ["rn_fence", "rn_fence_end"], "reel": ["rn_wire_reel"],
+        "gate": ["rn_gate"], "gate_lamp": ["rn_gate_lamp"], "wing": ["rn_gate_wing"], "chain": ["rn_chain"], "fence": ["rn_fence", "rn_fence_end"], "reel": ["rn_wire_reel"],
         "frame": ["rn_frame"], "rusty": ["rn_frame_rusty"], "pallet": ["rn_pallet"], "spool": ["rn_spool"], "inverter": ["rn_inverter", "LedInv"],
         "container": ["rn_container"], "big_battery": ["rn_big_battery"], "shed": ["rn_shed"], "brake": ["rn_brake", "Lever", "LedBrake"],
         "sign": ["rn_sign", "Pinwheel"]})

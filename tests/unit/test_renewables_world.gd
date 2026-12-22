@@ -124,7 +124,7 @@ func test_rotor_speed_follows_wind_and_brake() -> void:
 
 
 func test_every_model_exists() -> void:
-	for id: StringName in [&"rn_gate", &"rn_gate_wing", &"rn_chain", &"rn_forsale", &"rn_fence", &"rn_fence_end", &"rn_wire_reel", &"rn_frame",
+	for id: StringName in [&"rn_gate", &"rn_gate_lamp", &"rn_gate_wing", &"rn_chain", &"rn_forsale", &"rn_fence", &"rn_fence_end", &"rn_wire_reel", &"rn_frame",
 			&"rn_frame_rusty", &"rn_pallet", &"rn_spool", &"rn_cone", &"rn_inverter", &"rn_container", &"rn_big_battery", &"rn_shed", &"rn_wallmop", &"rn_brake", &"rn_sign"]:
 		assert_true(ModelShelf.has(SolarFarm.FILE, id), String(id))
 	for id: StringName in [&"SolarPanel", &"TurbineRotor"]:
@@ -146,3 +146,16 @@ func test_wiper_lies_on_the_glass() -> void:
 					var corner := Vector3(side, MopHand.HEAD.y - MopHand.GRIP_Y + lay.slide + edge, MopHand.HEAD.z)
 					low = minf(low, (glass.affine_inverse() * (pose * corner)).y)
 			assert_between(low, -0.004, 0.03, "tiefste Kante bei %.1f/%.1f" % [x, z])
+
+
+func test_gate_lamps_shine_only_at_night_and_only_for_an_owner() -> void:
+	var f := _farm()
+	Game.sim.clock.hours = 23.0
+	f.refresh()
+	assert_false(f._lamps[0].visible, "verlassen: dunkel")
+	Renewables.open_field(Game.sim, 2)
+	f.refresh()
+	assert_true(f._lamps[0].visible, "nachts brennt die Hoflampe")
+	Game.sim.clock.hours = 12.0
+	f.refresh()
+	assert_false(f._lamps[0].visible, "mittags ist sie aus")

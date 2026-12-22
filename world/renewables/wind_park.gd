@@ -20,6 +20,7 @@ var _goal: PackedFloat32Array
 var _signs: Array[Node3D] = []           ## „zu verpachten“ am Turm
 var _logos: Array[LogoPlate] = []
 var _beacons: Array[MeshInstance3D] = []
+var _glow: QuadMesh
 var _wheel: Node3D                       ## Windrädchen auf der Tafel an der Straße
 var _ridge_logo: LogoPlate
 var _breeze := 0.0                       ## Windstärke für das Rädchen
@@ -61,8 +62,9 @@ func _ready() -> void:
 		logo.rotation.x = -0.03
 		tower.add_child(logo)
 		_logos.append(logo)
-		var beacon := Shapes.sphere(0.16, Color("ff4433"), 4.0)
-		beacon.position = Vector3(0, 35.5, -2.2)
+		var beacon := Shapes.sphere(0.28, Color("ff4433"), 4.0)
+		beacon.position = Vector3(0, 35.65, -2.2)
+		beacon.add_child(_halo())
 		tower.add_child(beacon)
 		_beacons.append(beacon)
 		add_child(BrakeBox.new(park, i, plan.brake(i, layout)))
@@ -97,6 +99,33 @@ func _text(parent: Node3D, text: String, at: Vector3, size: int, color: Color, r
 	l.position = at
 	l.rotation.z = roll
 	parent.add_child(l)
+
+
+## Roter Schein um ein Warnlicht: Das Lämpchen allein sähe man von der Straße aus nicht.
+func _halo() -> MeshInstance3D:
+	if _glow == null:
+		var fall := Gradient.new()
+		fall.colors = PackedColorArray([Color(1.0, 0.3, 0.22, 0.9), Color(1.0, 0.16, 0.12, 0.22), Color(1.0, 0.1, 0.08, 0.0)])
+		fall.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+		var disc := GradientTexture2D.new()
+		disc.gradient = fall
+		disc.fill = GradientTexture2D.FILL_RADIAL
+		disc.fill_from = Vector2(0.5, 0.5)
+		disc.fill_to = Vector2(1.0, 0.5)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.disable_fog = true
+		m.albedo_texture = disc
+		_glow = QuadMesh.new()
+		_glow.size = Vector2(4.2, 4.2)
+		_glow.material = m
+	var mi := MeshInstance3D.new()
+	mi.mesh = _glow
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
 
 
 ## Drehzahl eines Rads: 0, wenn es nicht darf; etwas Unterschied, damit sie nicht im Gleichschritt laufen
