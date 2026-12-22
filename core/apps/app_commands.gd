@@ -12,6 +12,7 @@ const RELEASE_MODEL := &"release_model"
 const SET_PRICES := &"set_prices"
 const SET_FREE_TIER := &"set_free_tier"
 const SET_ALLOCATION := &"set_allocation"
+const TURBINE := &"turbine"
 const HIRE := &"hire"
 const ACCEPT_OFFER := &"accept_offer"
 const DECLINE_OFFER := &"decline_offer"
@@ -26,12 +27,11 @@ const ACCEPT_LEAD := &"accept_lead"
 const DECLINE_LEAD := &"decline_lead"
 const PLAY_SLOTS := &"play_slots"
 const TURNKEY := &"turnkey"
-const TURBINE := &"turbine"
 
 const ALL: Array[StringName] = [ORDER, RETURN_ORDER, START_TRAINING, RELEASE_MODEL, SET_PRICES,
-	SET_FREE_TIER, SET_ALLOCATION, HIRE, ACCEPT_OFFER, DECLINE_OFFER, SET_RESEARCH,
+	SET_FREE_TIER, SET_ALLOCATION, TURBINE, HIRE, ACCEPT_OFFER, DECLINE_OFFER, SET_RESEARCH,
 	SET_SAVE_MODE, EVALUATE_MODEL, RENT_SITE, ORDER_HOOKUP, SPONSOR_PARTY, SET_BRAND, ACCEPT_LEAD, DECLINE_LEAD, PLAY_SLOTS,
-	TURNKEY, TURBINE]
+	TURNKEY]
 
 const MAX_QTY := 10
 
@@ -196,14 +196,14 @@ static func sanitize(raw: Variant) -> Dictionary:
 			if not _is_num(d.get("machine")) or not _is_num(d.get("bet")):
 				return {}
 			return play_slots(int(_finite(d.machine)), int(_finite(d.bet)))
-		TURNKEY:
-			if not _is_num(d.get("spot")) or not _is_id(d.get("what")) or not TurnkeyFloor.ACTIONS.has(StringName(d.what)):
-				return {}
-			return turnkey(int(_finite(d.spot)), StringName(d.what))
 		TURBINE:
 			if not _is_id(d.get("what")) or not TurbineFleet.ACTIONS.has(StringName(d.what)):
 				return {}
 			return turbine(StringName(d.what), StringName(d.id) if _is_id(d.get("id")) else &"")
+		TURNKEY:
+			if not _is_num(d.get("spot")) or not _is_id(d.get("what")) or not TurnkeyFloor.ACTIONS.has(StringName(d.what)):
+				return {}
+			return turnkey(int(_finite(d.spot)), StringName(d.what))
 		SET_BRAND:
 			if not _is_num(d.get("primary")) or not _is_num(d.get("secondary")):
 				return {}
@@ -270,10 +270,10 @@ static func apply(sim: GameSim, raw: Variant) -> Dictionary:
 			return sim.decline_lead(c.id)
 		PLAY_SLOTS:
 			return sim.play_slots(c.machine, c.bet)
-		TURNKEY:
-			return sim.turnkey_action(c.spot, c.what)
 		TURBINE:
 			return TurbineFleet.command(sim, c.what, c.id)
+		TURNKEY:
+			return sim.turnkey_action(c.spot, c.what)
 		SET_BRAND:
 			return sim.set_brand(c.company, c.family, c.primary, c.secondary)
 	return {"ok": false, "reason": "Unknown command"}

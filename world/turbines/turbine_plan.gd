@@ -96,7 +96,7 @@ static func cable_way(from: Vector3, to: Vector3, k: int, floor_y: float) -> Pac
 	out.append(Vector3(to.x + 0.75, y, to.z - 0.25 + k * 0.05))
 	out.append(Vector3(to.x + 0.22, y + 0.35, to.z))
 	out.append(to)
-	return out
+	return soft(out)
 
 
 ## Schlauch quer über den Hof zum Stutzen.
@@ -104,4 +104,18 @@ static func hose_way(from: Vector3, to: Vector3, floor_y: float) -> PackedVector
 	var y := floor_y + CableRope.RADIUS
 	var a := Vector3(from.x + 0.5, y, from.z - 0.2)
 	var b := Vector3(to.x - 0.6, y, to.z + 0.2)
-	return PackedVector3Array([from, a, a.lerp(b, 0.35) + Vector3(0, 0, 0.35), a.lerp(b, 0.7) - Vector3(0, 0, 0.2), b, to])
+	return soft(PackedVector3Array([from, a, a.lerp(b, 0.35) + Vector3(0, 0, 0.35), a.lerp(b, 0.7) - Vector3(0, 0, 0.2), b, to]))
+
+
+## Rundet die Ecken eines Wegs (Chaikin); Anfang und Ende bleiben, wo sie sind.
+static func soft(way: PackedVector3Array, passes := 3) -> PackedVector3Array:
+	for k in passes:
+		var out := PackedVector3Array([way[0]])
+		for i in way.size() - 1:
+			if i > 0:
+				out.append(way[i].lerp(way[i + 1], 0.25))
+			if i < way.size() - 2:
+				out.append(way[i].lerp(way[i + 1], 0.75))
+		out.append(way[-1])
+		way = out
+	return way

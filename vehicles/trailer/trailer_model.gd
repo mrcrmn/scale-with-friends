@@ -107,9 +107,7 @@ func _text(text: String, size: int, at: Transform3D, wide: float, color := Palet
 	var l := Shapes.label(text, size, color)
 	l.outline_size = 0
 	l.double_sided = false
-	l.pixel_size = 0.0025
-	l.width = wide / l.pixel_size
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	SignText.fit(l, wide, 1.0, size * 0.0025)
 	l.transform = at
 	l.visibility_range_end = 45.0
 	add_child(l)
@@ -166,7 +164,7 @@ func _lights() -> void:
 static func puffs() -> ArrayMesh:
 	if _puffs:
 		return _puffs
-	const COUNT := 22
+	const COUNT := 32
 	var ball := SphereMesh.new()
 	ball.radius = 1.0
 	ball.height = 2.0
@@ -230,8 +228,10 @@ func show_source(t: TurbineSource) -> void:
 	if day != days or owned != t.owned or _board.text == "":
 		days = day
 		owned = t.owned
-		_board.text = tr("PROPERTY OF YOU. FINALLY.") if owned else tr("MEGAWATT MIKE'S\nPower to go")
+		_board.text = tr("PROPERTY OF YOU.\nFINALLY.") if owned else tr("MEGAWATT MIKE'S\nPower to go")
+		SignText.fit(_board, 0.82, 0.62, 0.16)
 		_plank.text = tr("TEMPORARY\nDay %d") % days
+		SignText.fit(_plank, 0.56, 0.50, 0.17)
 	lamp = &"off"
 	if t.state == TurbineSource.DRY:
 		lamp = &"dry"
@@ -292,7 +292,7 @@ func _shine(_delta: float) -> void:
 		lit = 1.0 if fmod(t, 0.8) < 0.45 else 0.1
 	_lamp_mat.albedo_color = color
 	_lamp_mat.emission = color
-	_lamp_mat.emission_energy_multiplier = lit * 1.6
+	_lamp_mat.emission_energy_multiplier = lit * 0.75
 	var turns := spin > 0.05 or trailer.is_towed()
 	var a := t * 5.2 + number
 	var facing := 0.0

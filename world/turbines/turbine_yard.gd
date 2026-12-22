@@ -74,9 +74,7 @@ func _sign() -> void:
 			var l := Shapes.label(e[0], e[1], e[3])
 			l.outline_size = 0
 			l.double_sided = false
-			l.pixel_size = 0.0034
-			l.width = 2.7 / l.pixel_size
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			SignText.fit(l, 2.7, 0.5, e[1] * 0.0042)
 			l.shaded = false
 			l.transform = s.transform * turn * Transform3D(Basis(), Vector3(0, e[2], 0.135))
 			l.visibility_range_end = 130.0

@@ -83,37 +83,60 @@ func test_lage_uebersteht_spielstand() -> void:
 
 
 # --- Karte im Laptop --------------------------------------------------------------------------------
+# Mit dem echten Snapshot der Simulation, damit die Karte nicht an einem falschen Feldnamen vorbeiliest
 
-func _snap(sources: Array, rented := true) -> Dictionary:
-	return {"sources": sources, "stats": {"available": 100000.0}, "sites": [{"id": TurbineFleet.SITE, "rented": rented, "building": false}]}
+func _sim(cash := 100000.0) -> GameSim:
+	var c := SimConfig.from_site(SimConfig.load_site(), 1)
+	c.cash = cash
+	c.credit = 0.0
+	var s := GameSim.new(c)
+	s.sites.rent(TurbineFleet.SITE)
+	return s
 
 
-func _public(changes := {}) -> Dictionary:
-	var t := SourceRoster.make(TurbineFleet.KIND) as TurbineSource
-	t.id = &"turbine_1"
-	t.title = "Gas turbine 1"
-	var d := t.public()
-	d.merge(changes, true)
-	return d
+func _card(s: GameSim) -> Dictionary:
+	return TurbineView.build(AppSnapshot.build(s))
 
 
 func test_karte_erscheint_erst_mit_dem_rechenzentrum() -> void:
-	assert_false(TurbineView.build(_snap([], false)).show)
-	var d := TurbineView.build(_snap([]))
+	assert_false(_card(GameSim.new(SimConfig.from_site(SimConfig.load_site(), 1))).show)
+	var s := _sim()
+	var d := _card(s)
 	assert_true(d.show)
 	assert_true(d.can_rent, "100.000 € reichen für einen Miettag")
 	assert_false(d.can_buy)
 	assert_eq(d.count_text, "0 / 4")
-	assert_ne(TurbineView.build(_snap([_public(), _public(), _public(), _public()])).problem, "", "die fünfte gibt es nicht")
+	for n in TurbineFleet.MAX:
+		TurbineFleet.add(s, n + 1)
+	d = _card(s)
+	assert_eq(d.count_text, "4 / 4")
+	assert_eq(d.rows.size(), 4)
+	assert_ne(d.problem, "", "die fünfte gibt es nicht")
 
 
 func test_karte_sagt_was_zu_tun_ist() -> void:
+	var here: Array = TurbineSource.pack_pose(Transform3D.IDENTITY)
 	var seen := {}
-	for c: Dictionary in [{}, {"at": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}, {"towed": true, "at": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]},
-			{"at": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "socket": 0, "state": TurbineSource.RUNNING}, {"at": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "socket": 0, "state": TurbineSource.DRY, "fuel": 0.0},
-			{"at": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "socket": 0, "state": TurbineSource.OFF}]:
-		var r: Dictionary = TurbineView.build(_snap([_public(c)])).rows[0]
+	for c: Dictionary in [{}, {"at": here}, {"at": here, "towed": true}, {"at": here, "socket": 0, "state": TurbineSource.RUNNING},
+			{"at": here, "socket": 0, "state": TurbineSource.DRY, "fuel": 0.0}, {"at": here, "socket": 0, "state": TurbineSource.OFF}]:
+		var s := _sim()
+		var t := TurbineFleet.add(s, 1)
+		for key: String in c:
+			t.set(key, c[key])
+		var r: Dictionary = _card(s).rows[0]
 		seen[r.state_text] = true
 		assert_ne(String(r.hint), "")
 		assert_eq(r.can_return, not c.has("socket") and not c.has("towed"), r.state_text)
 	assert_eq(seen.size(), 6, "sechs Lagen, sechs Texte: %s" % [seen.keys()])
+
+
+func test_schrift_passt_auf_ihr_schild() -> void:
+	for text: String in ["TEMPORARY\nDay 4", "VORÜBERGEHENDE LÖSUNG\nSeit Tag 128"]:
+		var l := Label3D.new()
+		l.text = text
+		l.font_size = 52
+		SignText.fit(l, 0.56, 0.5, 0.17)
+		var px := ThemeDB.fallback_font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, 52) * l.pixel_size
+		assert_lte(px.x, 0.561, text)
+		assert_lte(px.y, 0.501, text)
+		l.free()

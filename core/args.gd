@@ -12,10 +12,10 @@ const FLAGS := {
 const VALUES := {
 	"--join": "join_ip", "--port": "port", "--name": "player_name", "--load": "load_name", "--save": "save_name",
 	"--lobby": "steam_lobby", "--screenshot": "screenshot_path", "--shot-at": "shot_at", "--time": "start_hour",
+	"--turbine": "turbine",
 	"--seat": "seat", "--trunk": "trunk", "--open": "open", "--perf": "perf", "--drive": "drive", "--bail": "bail",
 	"--minigame": "minigame", "--minigame-bot": "minigame_bot", "--scroll": "scroll", "--train": "train", "--turnkey": "turnkey", "--event": "event", "--weather": "weather", "--hat": "hat",
 	"--music": "music", "--cable": "cable", "--drunk": "drunk",
-	"--turbine": "turbine",
 }
 
 var host := false
@@ -51,10 +51,10 @@ var perf := 0.0            ## --perf s: s Sekunden Frame-Zeiten messen, Zusammen
 var trunk := ""            ## --trunk open|closed: Heckklappe des Vans beim Start (Host/offline)
 var open := ""             ## --open trunk,slide,hood|all: Klappen des Vans beim Start öffnen (Host/offline)
 var explode := 0.0         ## --explode <0–1>: Van in der Explosionsansicht zeigen
+var turbine := ""           ## --turbine yard|towed|pad|cable|fuel|run: Gasturbinen in dieser Lage (TurbineDemo, Host/offline)
 var jump := false          ## --jump: Van am Anfang der Sprungschanze, man sitzt am Steuer (Host/offline); mit --drive springt er von selbst
 var navi := false          ## --navi: mit --seat die Kamera ans Navi heranholen (wie Tab)
 var train := -1.0           ## --train <0–1>: Training sofort bis zu diesem Anteil (HUD und Zeugnis prüfen, Host/offline)
-var turbine := ""           ## --turbine yard|towed|pad|cable|fuel|run: Gasturbinen in dieser Lage (TurbineDemo, Host/offline)
 var turnkey := ""           ## --turnkey full|mix|crate|unpack: gemietete Halle mit fertigen Racks (Host/offline)
 var pause := false              ## Pausenmenü sofort öffnen
 var car_cam := false       ## --carcam: im Van die Außenkamera statt Cockpit

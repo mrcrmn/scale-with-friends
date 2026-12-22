@@ -37,6 +37,13 @@ func _init(s: Node) -> void:
 	_display.position = Vector3(1.42, 1.24, 0.335)
 	_display.visibility_range_end = 30.0
 	_tank.add_child(_display)
+	var note := Shapes.label(tr("NO SMOKING.\nThe turbines do\nit for you."), 40, Palette.INK)
+	note.outline_size = 0
+	note.double_sided = false
+	SignText.fit(note, 0.56, 0.27)
+	note.position = Vector3(-0.19, 0.92, 0.572)
+	note.visibility_range_end = 25.0
+	_tank.add_child(note)
 	_light.position = Vector3(1.42, 2.35, 1.0)
 	_light.light_color = Color(1.0, 0.88, 0.66)
 	_light.omni_range = 5.0
@@ -132,6 +139,7 @@ func _process(delta: float) -> void:
 	else:
 		_shown = 0.0
 		_display.text = "%s\n%s" % [tr("DIESEL-ISH"), Fmt.money(TurbineFleet.tank_price())]
+	SignText.fit(_display, 0.37, 0.25)
 
 
 ## Leuchten über den Dosen: aus, gelb = steckt, grün = liefert, rot = Tank leer.
@@ -141,7 +149,7 @@ func show_lamps(states: Array[StringName]) -> void:
 		var mat := _lamps[k].material_override as StandardMaterial3D
 		mat.albedo_color = c
 		mat.emission = c
-		mat.emission_energy_multiplier = 0.0 if states[k] == &"off" else 1.5
+		mat.emission_energy_multiplier = 0.0 if states[k] == &"off" else 0.75
 
 
 # --- Handgriffe -------------------------------------------------------------------------------------

@@ -33,9 +33,9 @@ const GABLE := 1.0               ## Platz zwischen Hauswand und Auffahrt (Müllt
 ## Feste Orte: Mitte der Vorderkante, Richtung zur Straße
 const SITES := [
 	{"id": &"garage", "kind": Kind.DRIVE, "at": Vector2(0.0, 4.2), "front": Vector2(0, 1), "half": 2.35, "flare": 0.7, "surface": &"concrete", "age": 0.5},
+	{"id": &"turbines", "kind": Kind.YARD, "at": Vector2(-415.0, -24.5), "front": Vector2(-1, 0), "half": 9.0, "flare": 1.5, "surface": &"asphalt_old", "age": 0.9},
 	{"id": &"hall", "kind": Kind.YARD, "at": Vector2(TownPlan.HALL.x, TownPlan.HALL.z + 6.25), "front": Vector2(0, 1), "half": 9.75, "flare": 0.0, "surface": &"asphalt_patched", "age": 0.75},
 	{"id": &"shop", "kind": Kind.YARD, "at": Vector2(TownPlan.SHOP.x, TownPlan.SHOP.z + 4.1), "front": Vector2(0, -1), "half": 9.0, "flare": 0.0, "surface": &"pavers", "age": 0.35},
-	{"id": &"turbines", "kind": Kind.YARD, "at": Vector2(-415.0, -24.5), "front": Vector2(-1, 0), "half": 9.0, "flare": 1.5, "surface": &"asphalt_old", "age": 0.9},
 ]
 ## Trittsteine von der Einfahrt zur Haustür von Nr. 42. Sie beginnen genau am Rand der Einfahrt und
 ## im rechten Winkel dazu: Beide Beläge liegen gleich hoch, jede Überlappung würde flimmern.

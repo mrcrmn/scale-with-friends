@@ -4,8 +4,9 @@ extends RefCounted
 
 
 static func build(snap: Dictionary) -> Dictionary:
-	var fleet: Array = (snap.get("sources", []) as Array).filter(func(s: Dictionary) -> bool: return s.get("kind", &"") == TurbineFleet.KIND)
-	var money := float((snap.get("stats", {}) as Dictionary).get("available", snap.get("available", 0.0)))
+	var stats: Dictionary = snap.get("stats", {})
+	var fleet: Array = (stats.get("sources", []) as Array).filter(func(s: Dictionary) -> bool: return s.get("kind", &"") == TurbineFleet.KIND)
+	var money := float(stats.get("available", 0.0))
 	var why := _problem(snap, fleet.size())
 	return {
 		"show": why != "locked", "rows": fleet.map(_row), "count_text": "%d / %d" % [fleet.size(), TurbineFleet.MAX],

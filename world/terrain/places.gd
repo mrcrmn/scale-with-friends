@@ -18,11 +18,11 @@ func _init(layout: ValleyLayout, town: TownPlan) -> void:
 	_add(&"shop", "Blitzbyte", Vector2(TownPlan.SHOP.x, TownPlan.SHOP.z), PIN, "app-shop", false)
 	_add(&"hall", "Unit 7", Vector2(TownPlan.HALL.x, TownPlan.HALL.z), PIN, "app-realestate", false)
 	_add(&"casino", "The Lucky Token", Vector2(TownPlan.CASINO.x, TownPlan.CASINO.z), PIN, "money", false)
-	_add(&"turbines", "Megawatt Mike", TurbinePlan.YARD.get_center(), PIN, "fan", false)
 	for lot in town.of_kind(&"cafe"):
 		_add(&"cafe", "Bean There", lot.pos, PIN, "waypoint", false)
 	for lot in town.of_kind(&"diner"):
 		_add(&"diner", "Mesa Diner", lot.pos, PIN, "waypoint", true)
+	_add(&"turbines", "Megawatt Mike", TurbinePlan.YARD.get_center(), PIN, "fan", false)
 	_add(&"old_town", "Old Town", town.of_kind(&"fountain")[0].pos, PIN, "waypoint", true)
 	_add(&"lighthouse", "Lighthouse", town.of_kind(&"lighthouse")[0].pos, PIN, "waypoint", false)
 	_add(&"dam", "Memory Leak Dam", ((ValleyLayout.DAM.from as Vector2) + ValleyLayout.DAM.to) * 0.5, PIN, "waypoint", true)
