@@ -147,3 +147,16 @@ func test_old_saves_without_a_market_load() -> void:
 	s.load_dict(d)
 	assert_eq(s.power_market.trust, 0.5)
 	assert_eq(s.power_market.stage, 0)
+
+
+## Richtwerte aus tools/measure_balance.gd (Bot „normal“): mit 110 h bringt die KI etwa 118.000 € am Tag, mit
+## 400 h etwa 1,7 Mio. €. Strom soll sich lohnen, aber nie die Hauptsache werden.
+func test_selling_pays_but_stays_a_side_business() -> void:
+	var s := _sim(200.0)
+	s.step(0.1)
+	var early := s.power_market.income_h * 24.0 * GameSim.ECON_SCALE
+	assert_between(early, 5000.0, 118000.0 * 0.25, "200 kW früh im Spiel")
+	s = _sim(4000.0)
+	s.step(0.1)
+	var late := s.power_market.income_h * 24.0 * GameSim.ECON_SCALE
+	assert_between(late, 50000.0, 1.7e6 * 0.12, "das ganze Tal spät im Spiel")
