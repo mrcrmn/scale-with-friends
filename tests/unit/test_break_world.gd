@@ -20,6 +20,7 @@ func before_all() -> void:
 	root.add_child(Street.new(plan))
 	root.add_child(RoadSigns.new(valley, town, signs))
 	root.add_child(Signals.new(valley, town))
+	root.add_child(Scenery.new(town))
 	var nature := NaturePlan.new(valley, town)
 	var garage := Node3D.new()
 	var hall := Node3D.new()
