@@ -54,7 +54,7 @@ Vier Looks, umschaltbar mit F9, im Fenster F10 oder mit `--look <id>`:
 | C | Clay Set | `clay` | Knete auf einem Filmset, weiches Licht, unscharfe Ferne | etwa 1,5 ms |
 | D | Gouache | `gouache` | gemaltes Bilderbuch mit Pinselstrichen | etwa 0,9 ms |
 
-Vorläufige Empfehlung ist B. Bekannte Schwächen: B zeigt abends Ringe im Himmel um die Sonne, C ist am unauffälligsten und das Gras etwas blass, D verwischt sehr kleine Schrift und dünne Kabel.
+Der Branch baut auf dem Stand vom 22.12. auf, alle Unit-Tests sind dort grün. Vorläufige Empfehlung ist B. Bekannte Schwächen: B zeigt abends Ringe im Himmel um die Sonne, C ist am unauffälligsten und das Gras etwas blass, D verwischt sehr kleine Schrift und dünne Kabel.
 
 Offen:
 
@@ -65,11 +65,11 @@ Offen:
 
 ## Rechenzentrum (`wip/rechenzentrum`)
 
-Etappe 1 aus `docs/plaene/STROM.md`. Fertig sind Simulation, Laptop, Ziele, Balancing und die Modelle der Rack-Reihen (`ai_rows.glb`).
+Etappe 1 aus `docs/plaene/STROM.md`. Fertig sind Simulation, Laptop, Ziele, Balancing und die Modelle der Rack-Reihen (`ai_rows.glb`). Alle Unit-Tests sind grün.
 
 Offen:
 
-- [ ] Stellplätze prüfen: `world/turnkey_plan.gd`, `turnkey_row.gd`, `turnkey_rack.gd` und `datacenter_plan.gd` sind neu geschrieben und noch nicht im Spiel angesehen
+- [ ] Stellplätze ansehen: `world/turnkey_plan.gd`, `turnkey_row.gd`, `turnkey_rack.gd` und `datacenter_plan.gd` bestehen ihre Tests, liefen aber noch nicht sichtbar im Spiel
 - [ ] Gebäude: `tools/blender/build_datacenter.py` → `datacenter.glb`, mit Trafo, Kühlanlage, Leitstand, Baustellenschild und Firmenlogo
 - [ ] `world/datacenter.gd` nach dem Vorbild von `world/hall.gd`, dazu die Bauphase, die man von außen sieht
 - [ ] Einbinden in `world/world.gd`, `world_sync.gd`, `garage_devices.gd`, `goal_tracker.gd`, `landmarks.gd`, `effects/fx_watch.gd`, `ground/way_plan.gd`, `ground/ground_plan.gd` und `terrain/places.gd` (Karte und Navi)
