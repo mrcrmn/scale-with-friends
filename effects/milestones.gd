@@ -46,6 +46,12 @@ const EVENTS := {
 	&"town_plea": {"tier": Tier.SMALL, "sound": "ui_notify"},
 	&"town_powered": {"tier": Tier.HUGE, "sound": "fanfare_huge", "kicker": "THE WHOLE VALLEY RUNS ON", "color": &"BUTTER"},
 	&"town_switch": {"tier": Tier.HUGE, "sound": "fanfare_huge", "kicker": "LET THERE BE LIGHT", "color": &"BUTTER"},
+	&"plant_online": {"tier": Tier.HUGE, "sound": "fanfare_huge", "kicker": "REACTOR ONLINE", "color": &"MINT"},
+	&"plant_ready": {"tier": Tier.BIG, "sound": "fanfare_big", "kicker": "READY TO START", "color": &"BUTTER"},
+	&"plant_bought": {"tier": Tier.BIG, "sound": "fanfare", "kicker": "SOLD", "color": &"SKY"},
+	&"plant_building": {"tier": Tier.MEDIUM, "sound": "stamp", "stamp": "APPROVED"},
+	&"plant_offer": {"tier": Tier.MEDIUM, "sound": "sparkle"},
+	&"plant_cooled": {"tier": Tier.SMALL, "sound": "sparkle"},
 	&"seed_offer": {"tier": Tier.MEDIUM, "sound": "sparkle"},
 	&"series_a_offer": {"tier": Tier.MEDIUM, "sound": "sparkle"},
 	&"bridge_offer": {"tier": Tier.MEDIUM, "sound": "sparkle"},
@@ -60,6 +66,7 @@ const EVENTS := {
 	&"town_contract_lost": {"tier": Tier.MEDIUM, "sound": "power_down", "bad": true},
 	&"overdrawn": {"tier": Tier.MEDIUM, "sound": "alarm", "bad": true},
 	&"staff_poached": {"tier": Tier.SMALL, "sound": "fail", "bad": true},
+	&"plant_scram": {"tier": Tier.MEDIUM, "sound": "power_down", "bad": true},
 }
 
 ## Selbst gebaut statt gemietet: das Rechenzentrum ist fertig
@@ -86,6 +93,8 @@ static func headline(event: Dictionary) -> String:
 	match StringName(event.get("type", &"")):
 		&"seed_closed", &"series_a_closed", &"investor_result":
 			return "+" + Fmt.money_short(float(event.get("amount", 0.0)))
+		&"plant_online":
+			return "+" + Fmt.kw(float(event.get("kw", 0.0)))
 		&"contract_signed":
 			return String(event.get("company", ""))
 		&"town_powered", &"town_switch":

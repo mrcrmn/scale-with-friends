@@ -223,6 +223,7 @@ func _step_sources(dt: float) -> void:
 		"turbine_kw": TurbineFleet.share(sites, sources)})
 	TurbineFleet.watch(self)
 	Renewables.step(self, dt)
+	PlantDeal.watch(self)
 
 
 ## Verteilt die Rechenleistung auf Firmenkunden, Markt, Training und Forschung (jeder Standort

@@ -8,7 +8,7 @@ const FLAGS := {
 	"--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
 	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test", "--pitchtest": "pitch_test", "--navi": "navi", "--pause": "pause", "--jump": "jump",
 	"--bartest": "bar_test",
-	"--sleeptest": "sleep_test", "--pooltest": "pool_test",
+	"--sleeptest": "sleep_test", "--pooltest": "pool_test", "--reactor-test": "reactor_test",
 }
 ## Option mit einem Wert → Variable (deren Typ bestimmt die Umwandlung)
 const VALUES := {
@@ -18,7 +18,7 @@ const VALUES := {
 	"--seat": "seat", "--trunk": "trunk", "--open": "open", "--perf": "perf", "--drive": "drive", "--bail": "bail",
 	"--minigame": "minigame", "--minigame-bot": "minigame_bot", "--scroll": "scroll", "--train": "train", "--turnkey": "turnkey", "--event": "event", "--weather": "weather", "--hat": "hat",
 	"--music": "music", "--cable": "cable", "--drunk": "drunk", "--finds": "finds", "--grid": "grid", "--datacenter": "datacenter",
-	"--power-station": "power_station",
+	"--power-station": "power_station", "--reactor-bot": "reactor_bot", "--reactor-crew": "reactor_crew",
 	"--ram": "ram",
 	"--talk": "talk", "--favor": "favor", "--damage": "damage", "--sleep": "sleep", "--wind": "wind",
 	"--renewables": "renewables", "--surplus": "surplus", "--town-stage": "town_stage", "--plea": "plea", "--reflect": "reflect", "--reflect-lab": "reflect_lab",
@@ -50,6 +50,7 @@ var bar := ""                ## --bar [beer|darts|aim|pool]: in der Bar beginnen
 var bar_test := false        ## --bartest: Host und Gast bestellen und spielen Dart, vergleichen, laden neu (check.sh)
 var pool := ""               ## --pool [play|top|bots]: am Billardtisch in der Bar beginnen; play spielt sofort gegen einen Stammgast
 var pool_test := false       ## --pooltest: Host und Gast spielen Billard und vergleichen die Endpositionen (check.sh)
+var reactor_test := false    ## --reactor-test: Host und Gast fahren als Bots den Reaktor hoch, Gast geht, Notabschaltung (tools/reactor_test.sh)
 var plain := false           ## --plain: ohne Oberflächenstruktur und Decals (Vergleich, Leistung messen)
 var dummy := false           ## Test-Blob vor die Kamera stellen (Aussehen prüfen)
 var flop := false            ## eigener Blob fällt nach kurzer Zeit als Ragdoll um (Kamera prüfen)
@@ -100,6 +101,9 @@ var reflect := ""           ## --reflect off|simple|raytraced: Spiegelungen nur 
 var reflect_lab := ""       ## --reflect-lab <ordner>: Bilder und Bildzeiten aller Spiegelungen im Vergleich, dann beenden (ReflectLab)
 var cable := ""            ## --cable coil|plugged|hand|box|plug: Startpaket, dazu das Stromkabel des Racks vorführen (CableDemo)
 var power_station := ""      ## --power-station <zustand>[:<0–1>]: Kraftwerk in diesem Zustand zeigen, z. B. running:0.8
+var reactor := ""            ## --reactor [sale|ruin|building|idle|start|sync|running|fault]: Kraftwerk gehört der Firma und hat diesen Stand, der Blob steht dort; ohne Angabe start (hochfahren)
+var reactor_bot := -1.0      ## --reactor-bot s: der eigene Blob fährt mit Können s (0–1) von selbst mit hoch
+var reactor_crew := 0        ## --reactor-crew n: so viele zusätzliche Bots an den Ventilen (Host)
 var minigame_bot := -1.0   ## --minigame-bot s: ein Bot mit Können s (0–1) spielt es
 var finds := ""             ## --finds <Stelle>[,dig[,wait]|,<Schritte>]: vor eine Fundstelle stellen (tree, lake, hill, rack, stand), siehe FindDemo
 var spawn := Vector4(INF, 0, 0, 0)   ## --spawn x,y,z[,yaw]: Startpunkt zum Testen (yaw in Grad)
@@ -151,6 +155,9 @@ func parse(a: PackedStringArray) -> void:
 				"--pool":
 					takes = v != "" and not v.begins_with("--")
 					pool = v if takes else "table"
+				"--reactor":
+					takes = v != "" and not v.begins_with("--")
+					reactor = v if takes else "start"
 				"--no-traffic":
 					takes = false
 					traffic = 0.0

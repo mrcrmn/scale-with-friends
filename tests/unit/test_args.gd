@@ -25,7 +25,7 @@ func test_schalter() -> void:
 	var names := {"--host": "host", "--steam": "steam", "--no-steam": "no_steam", "--offline": "offline",
 		"--smoke": "smoke", "--autotest": "autotest", "--tools": "tools", "--dummy": "dummy", "--flop": "flop",
 		"--kit": "kit", "--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
-		"--boardtest": "board_test", "--jump": "jump", "--bartest": "bar_test", "--sleeptest": "sleep_test", "--pooltest": "pool_test"}
+		"--boardtest": "board_test", "--jump": "jump", "--bartest": "bar_test", "--sleeptest": "sleep_test", "--pooltest": "pool_test", "--reactor-test": "reactor_test"}
 	for k: String in names:
 		assert_false(_args("").get(names[k]), k)
 		assert_true(_args(k).get(names[k]), k)
@@ -47,7 +47,8 @@ func test_werte_mit_passendem_typ() -> void:
 		"--power-station running:0.8": ["power_station", "running:0.8"],
 		"--ram bin": ["ram", &"bin"],
 		"--talk cats:ee1": ["talk", "cats:ee1"], "--favor all": ["favor", &"all"], "--damage 0.7": ["damage", 0.7], "--sleep cot": ["sleep", "cot"],
-		"--surplus 900": ["surplus", 900.0], "--town-stage 4": ["town_stage", 4], "--plea ribbon": ["plea", "ribbon"], "--renewables run": ["renewables", "run"]}
+		"--surplus 900": ["surplus", 900.0], "--town-stage 4": ["town_stage", 4], "--plea ribbon": ["plea", "ribbon"], "--renewables run": ["renewables", "run"],
+		"--reactor-bot 0.7": ["reactor_bot", 0.7], "--reactor-crew 3": ["reactor_crew", 3]}
 	for line: String in want:
 		var got: Variant = _args(line).get(want[line][0])
 		assert_eq(got, want[line][1], line)
@@ -77,6 +78,8 @@ func test_app_ist_bei_laptop_und_telefon_optional() -> void:
 	assert_eq(_args("--cable box").cable, "box")
 	assert_eq(_args("--pool").pool, "table")
 	assert_eq(_args("--pool play").pool, "play")
+	assert_eq(_args("--reactor").reactor, "start")
+	assert_eq(_args("--reactor sync").reactor, "sync")
 	var a := _args("--phone --laptop --seat 0")
 	assert_eq([a.phone, a.laptop, a.seat], ["home", "1", 0], "die nächste Option ist kein App-Name")
 

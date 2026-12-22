@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/plant_data.gd" id="1_plant"]
+
+[resource]
+script = ExtResource("1_plant")
+display_name = "Valley Atomic"
+price = 900000.0
+restore_cost = 3600000.0
+build_h = 72.0
+capacity_kw = 10000.0
+cost_h = 40.0
+trip_pause_h = 1.0
+unlock_site = &"datacenter"
+first_grant = 750000.0

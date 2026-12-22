@@ -38,6 +38,7 @@ static func build(sim: GameSim) -> Dictionary:
 		"valley": ValleyLink.public(sim),
 		"town_power": PowerSales.public(sim),
 		"renewables": Renewables.public(sim),
+		"plant": PlantDeal.public(sim),
 		"clients": {"leads": sim.clients.leads.duplicate(true), "contracts": sim.clients.contracts.duplicate(true),
 			"signed": sim.clients.signed, "lost": sim.clients.lost, "enabled": sim.clients.enabled},
 	}

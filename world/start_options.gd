@@ -87,6 +87,8 @@ func world_ready() -> void:
 	if Args.renewables != "" and Net.is_host():
 		RenewablesDemo.start(Game.sim, Args.renewables)
 		world.get_node("Renewables").refresh()
+	if Args.reactor != "" and Net.is_host():
+		ReactorDemo.prepare(Args.reactor)
 	if Args.cable != "":
 		world.add_child(CableDemo.new(world, Args.cable))
 	if Args.pause:
@@ -138,6 +140,8 @@ func blob_ready(xf: Transform3D) -> void:
 		_after(0.6, _in_the_bar)
 	if Args.sleep != "":
 		_go_to_bed()
+	if Args.reactor != "" or Args.reactor_bot >= 0.0:
+		ReactorDemo.begin(world, Args.reactor)
 
 
 func _give(ids: Array[StringName]) -> void:
