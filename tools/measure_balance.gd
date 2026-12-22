@@ -55,6 +55,8 @@ func _print(style: String, s: int, bot: Bot, ms: int) -> void:
 	print("%-7s %2d | %s | min q/ref,q/Spitze: %s | min € %.0f Schulden %.0f h pleite %.0f h | Lücke %.0f h ab %.0f, groß %.0f h ab %.0f | Ende: %.0f € %.0f CE Q%.0f MRR %.0f %d Firmen | %d ms" % [
 		style, s, ms_text, ratio, r.min_cash, r.debt_h, r.longest_broke_h, r.gap.h, r.gap.from, r.big_gap.h, r.big_gap.from,
 		r.last.cash, r.last.ce, r.last.q, r.last.mrr, r.last.clients, ms])
+	for id: StringName in [&"grid_tight", &"grid_overload"]:
+		print("        %s: %s" % [id, "%d× ab %.0f h" % [r.counts[id], r.at[id]] if r.at.has(id) else "nie"])
 
 
 func _curve(bot: Bot, every: float) -> void:

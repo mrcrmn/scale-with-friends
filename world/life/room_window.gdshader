@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode diffuse_lambert, specular_schlick_ggx;
 
 #include "life.gdshaderinc"
+#include "res://world/power/grid.gdshaderinc"
 
 uniform sampler2D rooms_day : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D rooms_lit : source_color, filter_linear_mipmap, repeat_disable;
@@ -51,6 +52,12 @@ void vertex() {
 	float late = between(hours, 22.0 + seed, 5.0 + seed, 0.02) * upset;       // das Brummen hält sie wach
 	lights.x = max(max(between(hours, when.x, when.y, 0.012), between(hours, when.z, when.w, 0.012)), late);
 	lights.y = between(hours, screen.x, screen.y, 0.012);
+	float power = grid_at(MODEL_MATRIX[3].xz);
+	if (power < 0.999) {                                                       // Stromnetz knapp oder Viertel dunkel
+		float candle = power < 0.05 && fract(seed * 11.0) < 0.45 ? lights.x * (0.13 + 0.03 * sin(TIME * 7.0 + seed * 40.0) * sin(TIME * 3.1)) : 0.0;
+		lights.x = max(lights.x * power, candle);                              // manche zünden eine Kerze an
+		lights.y *= step(0.5, power);
+	}
 	cloth = vec4(a.x, 0.0, a.z, a.w);
 	cloth.y = between(hours, screen.z, screen.w, a.x == 9.0 ? 0.09 : 0.02);
 	if (a.z >= 3.0 && a.z <= 5.0) {                                            // die Katze ist nicht immer da

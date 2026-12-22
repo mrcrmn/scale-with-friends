@@ -70,6 +70,8 @@ func world_ready() -> void:
 		_after(1.5, _train)
 	if Args.turnkey != "" and Net.is_host():
 		_turnkey(Args.turnkey)
+	if Args.grid != "" and Net.is_host():
+		GridDemo.start(Game.sim, Args.grid)
 	if Net.is_host():
 		PowerSales.apply_args(Game.sim, Args.surplus, Args.town_stage, StringName(Args.plea))
 	if Args.cable != "":

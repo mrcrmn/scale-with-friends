@@ -207,6 +207,9 @@ func _on_event(e: Dictionary) -> void:
 		&"site_rented":
 			if StringName(e.site) == TurnkeyFloor.DATACENTER:
 				reach(&"datacenter")
+		&"grid_tight", &"grid_overload":
+			at.get_or_add(e.type, sim.time_h)
+			counts[e.type] = int(counts.get(e.type, 0)) + 1
 		&"new_day":
 			pass
 

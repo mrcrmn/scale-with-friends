@@ -2,12 +2,13 @@
 shader_type spatial;
 
 #include "life.gdshaderinc"
+#include "res://world/power/grid.gdshaderinc"
 
 varying flat float on;
 
 void vertex() {
 	vec4 t = table(INSTANCE_CUSTOM.x, 7);
-	on = between(hours, t.x, t.y, 0.012);
+	on = between(hours, t.x, t.y, 0.012) * grid_at(MODEL_MATRIX[3].xz);
 }
 
 void fragment() {
