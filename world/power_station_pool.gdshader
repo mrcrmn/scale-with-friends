@@ -98,9 +98,9 @@ void fragment() {
 		}
 	}
 	float near = 1.0 / (1.0 + 0.16 * dot(hit - vec3(0.0, CORE_TOP - 0.8, 0.0), hit - vec3(0.0, CORE_TOP - 0.8, 0.0)));
-	vec3 light = vec3(0.05, 0.07, 0.07) + vec3(0.36, 0.34, 0.28) * lamps * exp(hit.y * 0.22) + vec3(0.06, 0.42, 1.0) * glow * near * 3.4;
+	vec3 light = vec3(0.05, 0.07, 0.07) + vec3(0.36, 0.34, 0.28) * lamps * exp(hit.y * 0.22) + vec3(0.06, 0.42, 1.0) * glow * near * 5.0;
 	vec3 seen = tone * light + shine;
-	seen += vec3(0.02, 0.20, 0.55) * glow * (1.0 - exp(-t * 0.16)) * (0.35 + near);                // leuchtendes Wasser
+	seen += vec3(0.02, 0.26, 0.85) * glow * (1.0 - exp(-t * 0.16)) * (0.35 + near);                // leuchtendes Wasser
 	seen = mix(seen, vec3(0.03, 0.10, 0.11) * (0.4 + lamps), 1.0 - exp(-t * 0.05));
 	seen = mix(seen, vec3(0.035, 0.05, 0.012), murk * (1.0 - exp(-t * 1.4)));
 	seen += vec3(0.5, 0.02, 0.0) * red * 0.12;
@@ -109,7 +109,7 @@ void fragment() {
 	float weed = murk * smoothstep(0.52, 0.60, noise(at.xz * 0.8 + vec2(TIME * 0.015, 0.0)) * 0.7 + noise(at.xz * 3.4) * 0.3);
 	ALBEDO = mix(vec3(0.02, 0.05, 0.06), vec3(0.16, 0.25, 0.045) * (0.7 + 0.6 * noise(at.xz * 9.0)), weed);
 	EMISSION = seen * (1.0 - weed);
-	ROUGHNESS = mix(0.06, 0.95, weed);
-	SPECULAR = 0.5;
+	ROUGHNESS = mix(0.06 + 0.3 * murk, 0.95, weed);
+	SPECULAR = 0.5 - 0.35 * murk;
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(mix(up, vec3(0.0, 1.0, 0.0), 0.6 + 0.4 * weed), 0.0)).xyz);
 }

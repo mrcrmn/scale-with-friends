@@ -12,6 +12,7 @@ const WEST := -PI * 0.5
 const LOGO_ANGLE := -0.72                   ## dorthin schauen die Logos der Kühltürme (Tor und Straße)
 const LOGO_Y := 23.0
 
+var plates: Array[MeshInstance3D] = []      ## Tafeln, die PowerStation mit altern lässt; Meta „code“ = Farbname
 var _groups := {}                           ## &"ruin" / &"site" / &"open" → Array[Node3D]
 var _gate_board: Node3D
 var _logos: Node3D
@@ -84,8 +85,10 @@ func _write(text: String, at: Vector3, yaw: float, room: Vector2, color: Color, 
 	return l
 
 
-func _plate(size: Vector3, at: Vector3, yaw: float, color: Color, to: Node3D = self) -> MeshInstance3D:
-	var p := Shapes.box(size, color, 0.03)
+func _plate(size: Vector3, at: Vector3, yaw: float, code: String, to: Node3D = self) -> MeshInstance3D:
+	var p := Shapes.box(size, Color.WHITE, 0.03)
+	p.set_meta("code", code)
+	plates.append(p)
 	p.position = at
 	p.rotation.y = yaw
 	p.visibility_range_end = SEE[&"far"]
@@ -98,7 +101,7 @@ func _gate() -> void:
 	_gate_board.position = Vector3(44.0, 6.35, 20.0)
 	_gate_board.rotation.y = EAST
 	add_child(_gate_board)
-	_plate(Vector3(7.6, 1.25, 0.12), Vector3(0, 0.55, 0), 0.0, Color("2e4f52"), _gate_board)
+	_plate(Vector3(7.6, 1.25, 0.12), Vector3(0, 0.55, 0), 0.0, "steel", _gate_board)
 	for side: float in [1.0, -1.0]:
 		for row: Array in [[&"ruin", tr("VALL Y  AT MIC"), 0.62, 0.62, CREAM], [&"site", tr("VALLEY ATOMIC"), 0.70, 0.60, CREAM], [&"open", tr("VALLEY ATOMIC"), 0.70, 0.60, Color("ffd98a")],
 				[&"site", tr("Opening soon. Define soon."), 0.22, 0.24, CREAM], [&"open", tr("Too cheap to meter. We meter anyway."), 0.22, 0.24, CREAM]]:
@@ -106,7 +109,7 @@ func _gate() -> void:
 			l.reparent(_gate_board, false)
 	_write(tr("ALL VISITORS MUST\nACCEPT COOKIES"), Vector3(38.6, 0.56, 26.27), NORTH, Vector2(3.4, 0.62), CREAM, &"yard")
 	for z: float in [3.0, 10.5]:
-		_plate(Vector3(1.15, 0.72, 0.04), Vector3(44.12, 1.45, z), EAST, Color("efc23c"))
+		_plate(Vector3(1.15, 0.72, 0.04), Vector3(44.12, 1.45, z), EAST, "line")
 		_write(tr("DANGER\nLEGACY SYSTEM"), Vector3(44.15, 1.45, z), EAST, Vector2(0.98, 0.5), INK, &"yard")
 	_write(tr("UNDER RECONSTRUCTION"), Vector3(42.965, 3.45, 10.9), EAST, Vector2(5.2, 0.62), CREAM, &"yard", &"site")
 	_write(tr("Powered by pitch decks.\nCompletion: 90 % done,\n90 % to go."), Vector3(42.965, 2.45, 10.9), EAST, Vector2(4.6, 0.95), Color("ffd98a"), &"yard", &"site")
@@ -138,7 +141,7 @@ func _rooms() -> void:
 	_write(tr("LAST SHIFT\nMon  watch the needle\nTue  watch the needle\nWed  meeting about the needle\nThu  gone to train models"), Vector3(-4.0, 1.95, 10.33), 0.0, Vector2(2.6, 1.15), INK, &"near")
 	_write(tr("VC COLA"), Vector3(-6.86, 1.82, 16.0), EAST, Vector2(0.72, 0.12), CREAM, &"near")
 	_write(tr("Whoever finishes the coffee\nrestarts the reactor."), Vector3(1.4, 1.75, 10.33), 0.0, Vector2(2.0, 0.3), INK, &"near")
-	_write(tr("MEGAWATTS IN. VIBES OUT."), Vector3(-7.62, 6.98, 15.4), EAST, Vector2(5.4, 0.26), INK, &"room")
+	_write(tr("MEGAWATTS IN. VIBES OUT."), Vector3(-7.62, 7.06, 15.4), EAST, Vector2(5.4, 0.2), INK, &"room")
 	var button := _write(tr("TOUCH GRASS"), Vector3(0.2, 4.376, 19.12), 0.0, Vector2(0.5, 0.075), INK, &"near")
 	button.basis = Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -PI * 0.5)
 	# Reaktorhalle
@@ -175,7 +178,7 @@ func _refresh_brand() -> void:
 		_logo(b, 6.4, t + Vector3(cos(LOGO_ANGLE) * r, LOGO_Y, -sin(LOGO_ANGLE) * r), out)
 	_logo(b, 1.5, Vector3(44.7, 3.9, 24.7), EAST)
 	_logo(b, 1.5, Vector3(44.7, 3.9, 15.3), EAST)
-	var l := _write(b.company, Vector3(22.05, 11.3, 30.0), EAST, Vector2(8.4, 1.15), b.primary_color().darkened(0.15), &"far")
+	var l := _write(b.company, Vector3(22.05, 11.3, 30.0), EAST, Vector2(9.6, 1.4), b.primary_color().darkened(0.4), &"far")
 	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED       # Name der Spieler
 	l.reparent(_logos, false)
 

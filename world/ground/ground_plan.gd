@@ -12,7 +12,7 @@ const SKIRT_KINDS := [&"house", &"office", &"cafe", &"diner", &"shack", &"wareho
 ## Um diese Gebäude ist der Boden befestigt, so weit
 const YARDS := {&"warehouse": 2.6, &"factory": 4.0, &"containers": 3.0, &"crane": 5.0, &"smokestack": 3.0}
 ## Hof des Kraftwerks bis an den Zaun (Welt)
-const STATION_YARD: Array[Rect2] = [Rect2(-480, -642, 80, 14), Rect2(-480, -628, 93.5, 62), Rect2(-480, -566, 82, 10)]
+const STATION_YARD: Array[Rect2] = [Rect2(-480, -641.4, 62, 6), Rect2(-480, -636, 74, 8), Rect2(-480, -628, 93.5, 62), Rect2(-392, -587, 7.4, 14), Rect2(-480, -566, 82, 10)]
 const YARD_RIM := 2.0            ## so weit reicht der Beton über die Flächen der Farbkarte hinaus
 const GARAGE := Rect2(-3.7, -4.2, 7.4, 8.4)
 const HOME := Rect2(-12.7, -5.6, 9.0, 10.0)      ## Wohnhaus Nr. 42

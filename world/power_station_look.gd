@@ -46,7 +46,7 @@ const COLORS: Array[Array] = [
 	["tarp", Color("2f63ad"), Color("4a6a92"), 0.5, 0.0, Wear.SOFT, Pattern.NONE],
 	["crane", Color("f2a51d"), Color("b9863c"), 0.45, 0.1, Wear.METAL, Pattern.NONE],
 	["orange", Color("ee6a22"), Color("b86a44"), 0.6, 0.0, Wear.SOFT, Pattern.NONE],
-	["net", Color("4a8f63"), Color("4a8f63"), 0.95, 0.0, Wear.NONE, Pattern.NONE],
+	["net", Color("7d9a86"), Color("7d9a86"), 0.95, 0.0, Wear.NONE, Pattern.NONE],
 	["paper", Color("e9e1c8"), Color("cbbf9f"), 0.9, 0.0, Wear.SOFT, Pattern.NONE],
 	["l_lamp", Color("fff0cf"), Color("a8a18d"), 0.4, 0.0, Wear.SOFT, Pattern.NONE, Lamp.LAMP],
 	["l_red", Color("ff3a26"), Color("7c3a33"), 0.4, 0.0, Wear.SOFT, Pattern.NONE, Lamp.RED],

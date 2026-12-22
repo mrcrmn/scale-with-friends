@@ -347,7 +347,7 @@ def cabinets(p):
     """Schaltschränke an der Nordwand neben der Treppe und westlich des Anbaus."""
     rng = random.Random(9)
     for i in range(4):
-        x = 16.6 + i * 1.05
+        x = 17.4 + i * 1.05
         p.box((x, 1.1, 20.85), (1.0, 2.2, 0.8), "nk_steel", 0.03)
         p.box((x, 1.1, 21.27), (0.86, 2.0, 0.03), "nk_wainscot", 0.01)
         for j in range(4):
