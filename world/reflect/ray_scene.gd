@@ -43,6 +43,7 @@ var skin_pipeline: RID
 var hit_range := 0                    ## gemeinsamer Eintrag aller Instanzen in der Treffertabelle
 var lights: Array[Light3D] = []
 var rooms: Array[ReflectionProbe] = []
+var decals: Array[Decal] = []
 var full := false                     ## ein Speicher ist voll, es fehlt etwas im Spiegel
 var _entries := {}                    ## Instanz-ID → Entry
 var _meshes := {}                     ## Vector2i(Netz-ID, Maske) → RayMesh (null: unbrauchbar)
@@ -154,6 +155,7 @@ func _look_around(scenario: RID, center: Vector3, reach: float) -> void:
 	_search += 1
 	lights.clear()
 	rooms.clear()
+	decals.clear()
 	var box := AABB(center - Vector3.ONE * reach, Vector3.ONE * reach * 2.0)
 	for id in RenderingServer.instances_cull_aabb(box, scenario):
 		if _known.has(id):
@@ -167,6 +169,8 @@ func _look_around(scenario: RID, center: Vector3, reach: float) -> void:
 			lights.append(o)
 		elif o is ReflectionProbe:
 			rooms.append(o)
+		elif o is Decal:
+			decals.append(o)
 		elif not _known.has(id) and (o is MeshInstance3D or o is MultiMeshInstance3D):
 			_known[id] = _search
 			var body := _blob_of(o)

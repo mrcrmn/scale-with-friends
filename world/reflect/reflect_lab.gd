@@ -36,9 +36,10 @@ func _run() -> void:
 	var blob: Blob = host.world.local_blob
 	await _wait(5.0)
 	print("REFLECT Treiber %s, Raytracing %s" % [RenderingServer.get_current_rendering_driver_name(), "ja" if Reflections.can_trace() else "nein"])
-	var modes: Array[ReflectChoice.Mode] = [ReflectChoice.Mode.OFF, ReflectChoice.Mode.SIMPLE]
+	# Name, Verfahren, Sichtweite der zweiten Kamera
+	var modes: Array[Array] = [["off", ReflectChoice.Mode.OFF, 0.0], ["simple", ReflectChoice.Mode.SIMPLE, PlanarView.FAR], ["simple70", ReflectChoice.Mode.SIMPLE, 70.0]]
 	if Reflections.can_trace():
-		modes.append(ReflectChoice.Mode.RAYTRACED)
+		modes.append(["raytraced", ReflectChoice.Mode.RAYTRACED, 0.0])
 	host.world.hud.visible = false
 	for s: Array in STATIONS:
 		_stand(blob, s[1], s[2])
@@ -48,31 +49,37 @@ func _run() -> void:
 		host.world.day_night.set_time(s[3])
 		await _wait(1.0)
 		var sums := {}
-		for m in modes:
-			host.set_mode(m)
+		for m: Array in modes:
+			_use(m)
 			sums[m] = [0.0, 0.0, 0.0, 0.0, 0]
 			await _wait(1.6)
 			await _loaded()
 			_stand(blob, s[1], s[2])
 			await _wait(0.1)
 			await RenderingServer.frame_post_draw
-			var file := "%s/%s_%s_%s.png" % [folder, RenderingServer.get_current_rendering_driver_name(), s[0], ReflectChoice.IDS[m]]
+			var file := "%s/%s_%s_%s.png" % [folder, RenderingServer.get_current_rendering_driver_name(), s[0], m[0]]
 			get_viewport().get_texture().get_image().save_png(file)
 		if host.rays:
 			print("REFLECT %s: %s" % [s[0], host.rays.scene.text()])
 		for r in ROUNDS:
-			for m in modes:
-				host.set_mode(m)
+			for m: Array in modes:
+				_use(m)
 				await _wait(SETTLE)
 				await _loaded()
 				await _measure(sums[m])
-		for m in modes:
+		for m: Array in modes:
 			var a: Array = sums[m]
 			var n := maxf(a[4], 1.0)
 			print("REFLECT %-13s %-10s Bild %.2f ms | Haupt-GPU %.2f | Spiegel-GPU %.2f | CPU Zeichnen %.2f | %d Bilder" % [
-				s[0], ReflectChoice.IDS[m], a[0] / n, a[1] / n, a[2] / n, a[3] / n, a[4]])
+				s[0], m[0], a[0] / n, a[1] / n, a[2] / n, a[3] / n, a[4]])
 	print("REFLECT Speicher %.0f MB" % (RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0))
 	get_tree().quit()
+
+
+func _use(m: Array) -> void:
+	host.set_mode(m[1])
+	if host.mode == ReflectChoice.Mode.SIMPLE:
+		host.planar.sight = m[2]
 
 
 ## Raytracing lädt die Umgebung nach und nach; gemessen wird erst, wenn alles da ist.

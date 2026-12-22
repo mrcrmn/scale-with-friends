@@ -11,6 +11,7 @@ const SKY := Vector2i(256, 128)
 const SKY_EVERY := 12.0               ## Sekunden, bis der Himmel neu abgelesen wird
 const LAMPS := 24
 const ROOMS := 4
+const DECALS := 16
 
 var world: Node
 var kit: RayKit
@@ -50,7 +51,7 @@ func _ready() -> void:
 	var range_id := kit.rd.hit_sbt_range_alloc(_sbt, 1)
 	kit.rd.hit_sbt_range_update(_sbt, range_id, 0, PackedInt32Array([0]))
 	scene.open(range_id)
-	_light = kit.storage(64 + ROOMS * 48 + LAMPS * 64)
+	_light = kit.storage(64 + ROOMS * 48 + LAMPS * 64 + DECALS * 64)
 	_sky = kit.texture(SKY.x, SKY.y, RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT,
 			RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_CAN_UPDATE_BIT)
 	_sky_sampler = kit.sampler(false, true)
@@ -199,9 +200,10 @@ func _read_lights(env: Environment, center: Vector3) -> void:
 	var base := env.ambient_light_color.srgb_to_linear() * env.ambient_light_energy if env else Color.BLACK
 	var share := env.ambient_light_sky_contribution if env else 0.0
 	var power := env.ambient_light_energy if env else 0.0
+	var ink := _read_decals(center)
 	for sky: Color in [_sky_up, _sky_down]:
 		var a := base.lerp(sky * power, share)
-		out.append_array([a.r, a.g, a.b, 0.0])
+		out.append_array([a.r, a.g, a.b, ink.size() / 16.0])
 	for i in ROOMS:
 		var p: ReflectionProbe = scene.rooms[i] if i < scene.rooms.size() and is_instance_valid(scene.rooms[i]) else null
 		if p == null or p.ambient_mode != ReflectionProbe.AMBIENT_COLOR:
@@ -223,6 +225,29 @@ func _read_lights(env: Environment, center: Vector3) -> void:
 				hue.r, hue.g, hue.b, omni.omni_attenuation if omni else spot.spot_attenuation,
 				aim.x, aim.y, aim.z, -2.0 if omni else cos(deg_to_rad(spot.spot_angle)),
 				1.0 if l.shadow_enabled else 0.0, spot.spot_angle_attenuation if spot else 1.0, 0.0, 0.0])
+	out.resize(16 + ROOMS * 12 + LAMPS * 16)
+	out.append_array(ink)
 	if Args.reflect_lab != "" and Engine.get_process_frames() % 400 == 0:
 		print("REFLECT Licht ", out.slice(0, 16), " Lampen ", lamps.map(func(l: Light3D) -> String: return "%s %s E%.2f" % [l.get_path(), l.global_position, l.light_energy]))
 	kit.rd.buffer_update(_light, 0, out.size() * 4, out.to_byte_array())
+
+
+## Die nächsten Abziehbilder: Lage als drei Zeilen (Welt → Bild, -1 bis 1), Farbe, Ebene im Bilderstapel.
+func _read_decals(center: Vector3) -> PackedFloat32Array:
+	var near: Array[Decal] = []
+	for d in scene.decals:
+		if is_instance_valid(d) and d.is_visible_in_tree() and d.texture_albedo and d.modulate.a * d.albedo_mix > 0.05:
+			near.append(d)
+	near.sort_custom(func(a: Decal, b: Decal) -> bool:
+		return a.global_position.distance_squared_to(center) < b.global_position.distance_squared_to(center))
+	var out := PackedFloat32Array()
+	for d: Decal in near.slice(0, DECALS):
+		var layer := scene.pictures.layer(d.texture_albedo)
+		if layer < 0:
+			continue
+		var t := (d.global_transform * Transform3D(Basis.from_scale(d.size * 0.5), Vector3.ZERO)).affine_inverse()
+		for row in 3:
+			out.append_array([t.basis.x[row], t.basis.y[row], t.basis.z[row], t.origin[row]])
+		var c := d.modulate.srgb_to_linear()
+		out.append_array([c.r, c.g, c.b, layer + minf(d.modulate.a * d.albedo_mix, 0.99)])          # Ebene und Deckkraft in einem Wert
+	return out

@@ -4,7 +4,7 @@ extends SubViewport
 ## (MirrorView). Läuft mit jedem Treiber. Das Bild bleibt linear und unbelichtet; die Belichtung
 ## bekommt es erst zusammen mit dem Glas im Hauptbild.
 
-const FAR := 220.0
+const FAR := 220.0             ## so weit sieht der Spiegel; auch die Schatten der Sonne reichen im Bild nur bis hierhin
 ## Diese Werte des Himmels ändern sich im Spiel und müssen im Spiegel mitlaufen (DayNight, Wetter)
 const FOLLOW: Array[StringName] = [&"sky", &"background_energy_multiplier", &"ambient_light_color", &"ambient_light_energy",
 	&"ambient_light_sky_contribution", &"fog_light_color", &"fog_light_energy", &"fog_density", &"fog_depth_begin",
@@ -13,6 +13,7 @@ const FOLLOW: Array[StringName] = [&"sky", &"background_energy_multiplier", &"am
 var camera := Camera3D.new()
 var env: Environment
 var _from: Environment
+var sight := FAR
 
 
 func _init() -> void:
@@ -25,7 +26,6 @@ func _init() -> void:
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	camera.cull_mask &= ~BlobModel.LAYER_HANDS
-	camera.far = FAR
 	add_child(camera)
 
 
@@ -42,7 +42,7 @@ func paint(plane: Transform3D, extent: Vector2, eye: Vector3, pixels: Vector2i, 
 	_follow(sky)
 	camera.global_transform = MirrorView.camera(plane, eye)
 	var f := MirrorView.frustum(plane, extent, eye, 0.002)
-	camera.set_frustum(f[0], f[1], f[2], maxf(FAR, f[2] + 50.0))
+	camera.set_frustum(f[0], f[1], f[2], f[2] + sight)
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
 
 

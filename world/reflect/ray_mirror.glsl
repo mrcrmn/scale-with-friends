@@ -12,10 +12,12 @@ layout(set = 0, binding = 6, std430) restrict readonly buffer Light {
 	vec4 sun_way;            // Richtung zur Sonne, Leuchtkraft
 	vec4 sun_color;          // Farbe, Zahl der Lampen
 	vec4 sky_up;             // Grundlicht des Himmels von oben
-	vec4 sky_down;           // und von unten
+	vec4 sky_down;           // und von unten, Zahl der Abziehbilder
 	vec4 room[4][3];         // Räume: Mitte und Art, halbe Maße, Grundlicht
 	vec4 lamp[24][4];        // Lampen: Ort und Reichweite, Farbe und Abfall, Richtung und Kegel, Schatten
+	vec4 decal[16][4];       // Abziehbilder: drei Zeilen Welt → Bild (-1 bis 1), Farbe, Ebene und Deckkraft
 } light;
+layout(set = 0, binding = 7) uniform sampler2DArray pictures;
 layout(set = 0, binding = 8) uniform sampler2D sky;
 
 layout(push_constant, std430) uniform Push {
@@ -75,6 +77,23 @@ float spread(float facing, float soft) {
 	return soft > 0.0 ? max((facing + soft) / ((1.0 + soft) * (1.0 + soft)), 0.0) : max(facing, 0.0);
 }
 
+// Risse, Flecken und Aufkleber liegen als Decal über den Flächen (wie Decal der Engine, ohne Normalen)
+vec3 decals(vec3 c, vec3 at, vec3 n) {
+	int number = int(light.sky_down.w);
+	for (int i = 0; i < number; i++) {
+		vec4 p = vec4(at, 1.0);
+		vec3 q = vec3(dot(light.decal[i][0], p), dot(light.decal[i][1], p), dot(light.decal[i][2], p));
+		if (any(greaterThan(abs(q), vec3(1.0)))) {
+			continue;
+		}
+		vec4 look = light.decal[i][3];
+		vec4 ink = textureLod(pictures, vec3(q.xz * 0.5 + 0.5, floor(look.w)), 0.0);
+		c = mix(c, ink.rgb * ink.rgb * look.rgb, ink.a * fract(look.w) * pow(1.0 - abs(q.y), 0.02)
+				* smoothstep(0.6, 1.0, dot(n, normalize(light.decal[i][1].xyz)) * 0.5 + 0.5));
+	}
+	return c;
+}
+
 vec3 lit(vec3 at, vec3 way, Hit h) {
 	vec3 n = h.normal.xyz;
 	float soft = -h.glow.w;
@@ -119,7 +138,7 @@ vec3 lit(vec3 at, vec3 way, Hit h) {
 	}
 	// heller Saum wie RIM im Spiel
 	float rim = pow(1.0 - clamp(dot(n, -way), 0.0, 1.0), 4.0) * h.normal.w;
-	return h.color.rgb * sum * (1.0 + rim) + ambient(at, reflect(way, n)) * sheen(clamp(dot(n, -way), 0.0, 1.0)) + h.glow.rgb;
+	return decals(h.color.rgb, at, n) * sum * (1.0 + rim) + ambient(at, reflect(way, n)) * sheen(clamp(dot(n, -way), 0.0, 1.0)) + h.glow.rgb;
 }
 
 void main() {
