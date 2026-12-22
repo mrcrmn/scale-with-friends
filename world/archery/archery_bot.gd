@@ -18,6 +18,7 @@ var _aim := -1                 ## Ziel, das er gerade anvisiert
 var _miss := Vector2.ZERO
 var _t := 0.0
 var _joined := false
+var _ask_at := 0.3
 var _dummy := {"pull": 0.0, "aim": 1, "rest": 1.0}
 var _told := false
 
@@ -67,9 +68,10 @@ func _process(dt: float) -> void:
 	_t += dt
 	if sync.hand == null:
 		return
-	if not _joined and _t > 0.3:
-		_joined = true
-		if mode != "watch":
+	if not _joined and _t > _ask_at:
+		_ask_at = _t + 1.5                         # der Host sieht den Gast vielleicht noch am alten Platz: noch einmal fragen
+		_joined = mode == "watch" or sync.hand.holds()
+		if not _joined:
 			sync.ask_join()
 		if _dummy_blob() and sync.decides():
 			sync.host_join(DUMMY)

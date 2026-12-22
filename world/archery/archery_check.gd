@@ -42,7 +42,7 @@ func _process(dt: float) -> void:
 		_was = now
 		_t = 0.0
 	if _t > (TIMEOUT if Net.players.size() > 1 else ALONE) and not _over:
-		_finish(false, "Zeitüberschreitung (Stufe %d, Runde %d)" % [_stage, sync.play.state.round_no])
+		_finish(false, "Zeitüberschreitung (Stufe %d, Runde %d, am Stand %s, Entfernungen %s)" % [_stage, sync.play.state.round_no, sync.play.state.players, _far()])
 	if _shoots and bot:
 		bot.aim_and_shoot()
 
@@ -203,10 +203,24 @@ func _until(ready: Callable) -> bool:
 	return not _over
 
 
+## Wie weit jeder nach Ansicht dieses Rechners vom Stand weg ist.
+func _far() -> Dictionary:
+	var out := {}
+	for peer: int in Net.players:
+		var b := sync.blob_of(peer)
+		out[peer] = snappedf(b.global_position.distance_to(sync.place.global_position), 0.1) if b else -1.0
+	return out
+
+
 func _finish(ok: bool, text: String) -> void:
 	if _over:
 		return
 	_over = true
 	print("ARCHERYTEST %s: %s" % ["ok" if ok else "FEHLER", text])
 	await _wait(0.5)
+	if ok and Net.is_host():                       # der Gast meldet sich zuerst ab, sonst endet er mit „Host weg“
+		for k in 50:
+			if Net.players.size() < 2:
+				break
+			await _wait(0.2)
 	get_tree().quit(0 if ok else 1)
