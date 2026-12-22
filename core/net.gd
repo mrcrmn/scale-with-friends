@@ -10,6 +10,9 @@ signal player_left(id: int)
 signal players_changed
 
 const MAX_PLAYERS := 4
+## So lange darf ein Mitspieler beim Beitreten die Welt laden, ohne zu antworten
+const LOADING_MS := 180000
+const SETTLE_S := 15.0
 
 ## id -> {"name": String, "color": int, "hat": String}
 var players := {}
@@ -28,6 +31,7 @@ var via_steam := false
 func _ready() -> void:
 	preferred_hat = Args.hat
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(func() -> void: session_failed.emit(tr("Could not connect.")))
 	multiplayer.server_disconnected.connect(func() -> void: session_failed.emit(tr("The host ended the session.")))
@@ -187,8 +191,36 @@ func _start_local(player_name: String) -> void:
 	player_registered.emit(1)
 
 
+## Wer beitritt, baut zuerst die Welt auf und antwortet so lange nicht. ENet trennt sonst nach 5 bis 30 s,
+## auf langsamen Rechnern also mitten im Laden. Betrifft nur ENet, nicht die Steam-Verbindung.
+func _patience(id: int, loading: bool) -> void:
+	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if enet == null:
+		return
+	var ms := LOADING_MS if loading else 0  # 0 = Vorgabe von ENet
+	enet.get_peer(id).set_timeout(0, ms, ms)
+
+
+## Zurück zur Vorgabe, aber erst nach einer Weile: Was sich beim Laden angestaut hat, muss vorher bestätigt
+## sein, sonst trennt ENet genau dann, wenn der Mitspieler fertig ist.
+func _end_patience(id: int) -> void:
+	var peer := multiplayer.multiplayer_peer
+	await get_tree().create_timer(SETTLE_S).timeout
+	if multiplayer.multiplayer_peer == peer and id in multiplayer.get_peers():
+		_patience(id, false)
+
+
+func _on_peer_connected(id: int) -> void:
+	if is_host():
+		_patience(id, true)
+
+
 func _on_connected() -> void:
 	active = true
+	_patience(1, true)
+	# Die Bestätigung geht sonst erst nach dem Aufbau der Welt hinaus
+	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).host.flush()
 	session_started.emit()
 	_register.rpc_id(1, my_name, preferred_color, preferred_hat)
 
@@ -198,6 +230,7 @@ func _register(player_name: String, wish := 0, hat := "") -> void:
 	if not is_host():
 		return
 	var id := multiplayer.get_remote_sender_id()
+	_end_patience(id)
 	var used := []
 	for p: Dictionary in players.values():
 		used.append(p.color)
@@ -212,6 +245,8 @@ func _register(player_name: String, wish := 0, hat := "") -> void:
 
 @rpc("authority", "reliable")
 func _sync_players(list: Dictionary) -> void:
+	if players.is_empty():
+		_end_patience(1)
 	players = list
 	players_changed.emit()
 
