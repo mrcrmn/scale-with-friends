@@ -73,7 +73,9 @@ func decides() -> bool:
 
 ## Eine Bestellung ist fällig (order_due).
 func send(order: Dictionary) -> void:
-	var site := Hall.SITE if StringName(order.get("site", &"")) == Hall.SITE else Garage.SITE
+	var site := StringName(order.get("site", &""))
+	if not site in [Hall.SITE, Datacenter.SITE]:
+		site = Garage.SITE
 	var tour: Tour = tours.get(site)
 	if tour == null:
 		tour = Tour.new()

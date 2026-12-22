@@ -38,6 +38,8 @@ func gather(tree: SceneTree, dt: float) -> Dictionary:
 	if _rooms.is_empty() and Game.sim:
 		_rooms = rooms_of(world, Game.sim.sites)
 	_place = place_of((blob as Node3D).global_position, _rooms, _place)
+	if Game.sim and Game.sim.sites.has_site(_place) and not Game.sim.sites.is_rented(_place):
+		_place = &""   # Bauplatz oder Baustelle: noch kein Raum
 	_slow -= dt
 	if _slow <= 0.0:
 		_slow = SLOW

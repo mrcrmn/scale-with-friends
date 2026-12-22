@@ -40,20 +40,20 @@ static func _with_offer(snap: Dictionary, out: Dictionary) -> Dictionary:
 
 
 ## Angekommene Lieferungen, die noch jemand holen muss, je Ort: [{site, pickup, count, title}].
-## site: &"shop" (Abholung beim Händler), &"garage" oder &"hall" (vor der Tür).
+## site: &"shop" (Abholung beim Händler), &"garage", &"hall" oder &"datacenter" (vor der Tür).
 static func arrived(snap: Dictionary) -> Array[Dictionary]:
 	var by_site := {}
 	for o: Dictionary in snap.get("orders", []):
 		if o.get("status") != OrderBook.ANGEKOMMEN:
 			continue
 		var pickup: bool = o.get("kind", &"") == &"abholung"
-		var site: StringName = &"shop" if pickup else (&"hall" if StringName(o.get("site", &"")) == &"hall" else &"garage")
+		var site: StringName = &"shop" if pickup else (StringName(o.get("site", &"")) if StringName(o.get("site", &"")) in [&"hall", &"datacenter"] else &"garage")
 		if not by_site.has(site):
 			by_site[site] = {"site": site, "pickup": pickup, "count": 0, "title": String(o.get("name", "")),
 				"shop": String(o.get("shop", ""))}
 		by_site[site].count += maxi(int(o.get("qty", 1)), 1)
 	var out: Array[Dictionary] = []
-	for site: StringName in [&"shop", &"garage", &"hall"]:
+	for site: StringName in [&"shop", &"garage", &"hall", &"datacenter"]:
 		if by_site.has(site):
 			out.append(by_site[site])
 	return out

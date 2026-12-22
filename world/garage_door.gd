@@ -102,9 +102,11 @@ func locked() -> bool:
 
 func interaction_prompt(_blob: Node) -> String:
 	if locked():
-		return tr("Locked · rent it in the Property app")
+		return tr("Locked · rent it in the Property app") if site != Datacenter.SITE else tr("Under construction")
 	if site == &"garage":
 		return tr("E: Close garage door") if open else tr("E: Open garage door")
+	if site == Datacenter.SITE:
+		return tr("E: Close data center gate") if open else tr("E: Open data center gate")
 	return tr("E: Close hall door") if open else tr("E: Open hall door")
 
 
