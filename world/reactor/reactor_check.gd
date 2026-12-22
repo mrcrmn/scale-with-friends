@@ -60,6 +60,7 @@ func _host() -> void:
 	var alone := not Net.is_online() or Args.offline
 	if not alone and not await _until(func() -> bool: return not multiplayer.get_peers().is_empty()):
 		return       # Gast lädt noch, während der Versuch schon läuft
+	r.go_to(StartupLogic.DESK)
 	r.ask_seat(StartupLogic.DESK)
 	if not await _until(func() -> bool: return r.my_seat == StartupLogic.DESK):
 		return
@@ -95,7 +96,7 @@ func _host() -> void:
 		print("REACTORTEST Gast sieht den Reaktor laufen, hat %d Ventile gestellt" % _told.helped)
 	if not await _second(alone):
 		return
-	_finish(true, "Host: gemeinsam gestartet, Gast gegangen, Spielstand und Notabschaltung stimmen")
+	_finish(true, "Host: allein gestartet, Spielstand und Notabschaltung stimmen" if alone else "Host: gemeinsam gestartet, Gast gegangen, Spielstand und Notabschaltung stimmen")
 
 
 ## Zweiter Versuch: Gast verschwindet mitten drin, Spielstand, Notabschaltung, Abkühlen.

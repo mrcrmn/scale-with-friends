@@ -16,7 +16,9 @@ const SEATS := 5
 const VALVES := 4
 const STAGES := 5
 const STAGE_NAMES: Array[String] = ["Fill the loop", "Wake the rods", "Make steam", "Spin the turbine", "Full power"]
-const VALVE_NAMES: Array[String] = ["Coolant", "Feedwater", "Steam", "Condenser"]
+const VALVE_NAMES: Array[String] = ["Steam", "Feed water", "Hype relief", "Cooling"]
+## So schlägt der Druck aus, wenn eine Ansage verfällt: ohne Speisewasser und Kühlung fällt er
+const MISSED_SURGE: Array[float] = [0.28, -0.26, 0.28, -0.26]
 const MAX_CREW := 4
 const MAX_PER_VALVE := 2
 
@@ -399,7 +401,7 @@ func _step_orders(dt: float) -> void:
 			_gap = GAP_S[size() - 1]
 			missed += 1
 			jams[o.valve] = 0.0
-			surge += 0.28 if o.valve >= 2 else -0.26
+			surge += MISSED_SURGE[o.valve]
 			_tell(&"order_missed", {"valve": o.valve})
 			_add_risk(RISK_MISSED, "Valve %d was never turned" % (int(o.valve) + 1))
 
@@ -512,6 +514,10 @@ func _enter_stage() -> void:
 func _tell(type: StringName, extra: Dictionary) -> void:
 	extra["type"] = type
 	_events.append(extra)
+
+
+func has_events() -> bool:
+	return not _events.is_empty()
 
 
 ## Was seit dem letzten Aufruf passiert ist

@@ -6,7 +6,7 @@ extends RefCounted
 const FROM := PI * 0.75                  ## Skala läuft von links unten über oben nach rechts unten
 const SPAN := PI * 1.5
 const FACE := Color("fff6e4")
-const VALVE_COLORS: Array[Color] = [Color("7cc4ee"), Color("5fce9f"), Color("ff8a6b"), Color("ffd057")]
+const VALVE_COLORS: Array[Color] = [Color("ff8a6b"), Color("7cc4ee"), Color("ffd057"), Color("5fce9f")]     ## heiß, kalt, Druck, Kühlung
 
 
 static func text(c: Control, at: Vector2, what: String, size: int, color := UiKit.INK, kind := &"bold", align := HORIZONTAL_ALIGNMENT_CENTER, width := -1.0) -> void:

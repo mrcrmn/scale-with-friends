@@ -44,7 +44,6 @@ var _heard := {}                    ## Host: Peer-id → Sekunden seit der letzt
 var _helpers: Array[StartupBot] = []
 var _asked := 0.0                   ## s, bis nach einer Anfrage wieder gefragt werden darf
 var _alarm_t := 0.0
-var _last := StartupLogic.Phase.OFF
 
 
 func _init(w: Node) -> void:
@@ -495,18 +494,10 @@ func _press() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not _last_live() and not logic.is_live():
-		_last = logic.phase
-		_hold_seat()
-		return
-	if decides() and logic.is_live():
+	# Der letzte Schalter und der rote Knopf beenden den Versuch zwischen zwei Schritten: Folgen noch abholen
+	if decides() and (logic.is_live() or logic.has_events()):
 		_host_step(delta)
-	_last = logic.phase
 	_hold_seat()
-
-
-func _last_live() -> bool:
-	return _last == StartupLogic.Phase.RUN or _last == StartupLogic.Phase.SYNC
 
 
 ## Am Platz stehen bleiben; aufstehen, sobald der Versuch vorbei ist oder der Host den Platz vergeben hat.
