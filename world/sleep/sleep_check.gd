@@ -26,9 +26,19 @@ func _ready() -> void:
 	sleep = world.sleep
 	sleep.woke.connect(func(r: Dictionary) -> void: _reports.append(r))
 	if Net.is_host():
+		multiplayer.peer_connected.connect(_be_patient)
 		_host.call_deferred()
 	else:
+		_be_patient(1)
 		_guest.call_deferred()
+
+
+## Auf einem ausgelasteten Rechner lädt der Gast seine Welt länger, als ENet auf ein Zeichen wartet. Das
+## prüfen beide Seiten für sich, der Gast gleich nach dem Laden.
+func _be_patient(id: int) -> void:
+	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if peer and peer.get_peer(id):
+		peer.get_peer(id).set_timeout(0, int(ALONE * 1000.0), int(ALONE * 1000.0))
 
 
 func _process(delta: float) -> void:
