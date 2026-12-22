@@ -2,6 +2,8 @@ extends GutTest
 ## Grafik-Looks: Daten, Reihenfolge, Shader-Fassungen und der Steckplatz in allen beleuchteten Shadern.
 
 const SLOT := "res://world/look/shaders/look.gdshaderinc"
+## Rechnen ihr Licht mit Absicht selbst: Staub streut es und bleibt in jedem Look weich.
+const OWN_LIGHT: Array[String] = ["res://effects/shaders/puff.gdshader"]
 
 
 func test_reihum_und_zurueck() -> void:
@@ -45,6 +47,9 @@ func test_alle_beleuchteten_shader_haben_den_steckplatz() -> void:
 		if not code.contains("shader_type spatial") or RegEx.create_from_string("render_mode[^;]*unshaded").search(code):
 			continue
 		if path.begins_with("res://world/look/"):
+			continue
+		if path in OWN_LIGHT:
+			assert_string_contains(code, "void light()")
 			continue
 		seen += 1
 		for part: String in [SLOT, "LOOK_VERTEX", "LOOK_FRAGMENT(", "LOOK_LIGHT"]:
