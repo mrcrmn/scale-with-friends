@@ -148,6 +148,8 @@ static func collect(w: Node) -> Array[Dictionary]:
 	var k: Node3D = w.get("van")
 	if k and is_instance_valid(k):
 		out.append({"kind": CAR, "pos": _xz(k.global_position), "label": "", "icon": "car", "color": UiKit.CORAL_BG})
+	if w.get("turbines"):
+		out.append_array((w.get("turbines") as TurbineSync).map_marks())
 	var g: GoalTracker = w.get("goals")
 	if g:
 		for d: Dictionary in g.deliveries:

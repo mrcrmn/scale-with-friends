@@ -190,6 +190,7 @@ func _substep(dt: float) -> void:
 func _step_power(dt: float) -> void:
 	var ce_before := pool.total_ce()
 	var any_tripped := false
+	TurbineFleet.lift_limits(sites, sources)
 	for s: Dictionary in sites.rented():
 		var g: PowerGrid = s.grid
 		for c: int in g.evaluate(_demand_by_circuit(s.id), dt):
@@ -213,7 +214,9 @@ func _step_sources(dt: float) -> void:
 	var need := 0.0
 	for s: Dictionary in sites.rented():
 		need += (s.grid as PowerGrid).total_kw
-	sources.step(dt, need, {"time_h": time_h, "hour": clock.hours, "sun": sun_share(), "wind": wind_share(), "price_kwh": power_price()})
+	sources.step(dt, need, {"time_h": time_h, "hour": clock.hours, "sun": sun_share(), "wind": wind_share(), "price_kwh": power_price(),
+		"turbine_kw": TurbineFleet.share(sites, sources)})
+	TurbineFleet.watch(self)
 
 
 ## Verteilt die Rechenleistung auf Firmenkunden, Markt, Training und Forschung (jeder Standort
@@ -933,7 +936,7 @@ func _step_sites() -> void:
 	for s: Dictionary in sites.rented():
 		var hookup: Hookup = s.hookup
 		if hookup.step(time_h):
-			(s.grid as PowerGrid).site_kw = hookup.kw()
+			(s.grid as PowerGrid).site_kw = hookup.kw() + TurbineFleet.extra_kw(sources, s.id)
 			_emit({"type": &"hookup_ready", "site": s.id, "site_name": s.name, "kw": hookup.kw()})
 
 
@@ -988,7 +991,7 @@ func _step_footprint(s: Dictionary, dt: float) -> void:
 	var fp: Footprint = s.footprint
 	var cool: Cooling = s.cooling
 	var before := fp.stage
-	var inputs := {"device_noise": cool.noise(), "it_kw": pool.it_kw(s.id),
+	var inputs := {"device_noise": cool.noise() + TurbineFleet.noise(sources, s.id), "it_kw": pool.it_kw(s.id),
 		"power_kw": (s.grid as PowerGrid).total_kw, "door_open": cool.door_open, "hour": clock.hours}
 	if fp.step(dt, inputs):
 		_emit_neighbors(s, before)
@@ -1352,6 +1355,7 @@ func load_dict(d: Dictionary) -> void:
 	pool.load_dict(d.get("pool", {}))
 	floor_racks.load_dict(d.get("floor_racks", {}))
 	sources.load_dict(d.get("sources", {}))
+	TurbineFleet.lift_limits(sites, sources)
 	market.load_dict(d.get("market", {}))
 	staff.load_dict(d.get("staff", {}))
 	orders.load_dict(d.get("orders", {}))

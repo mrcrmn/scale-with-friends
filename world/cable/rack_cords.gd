@@ -361,6 +361,8 @@ func _physics_process(delta: float) -> void:
 			_let_pass(c)
 	var b: Blob = world.local_blob
 	var c := b.plug if b else null
+	if c and c.cords != self:
+		c = null                   # Kabel einer Turbine: führt TurbineSync
 	for t in _sockets:
 		t.set_active(c != null)
 	if c:

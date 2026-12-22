@@ -7,7 +7,7 @@ extends Node
 ## Auswahl: "garage>harbor" (schnellster Weg), "garage>harbor!" (zweiter Weg),
 ## "garage>campus@rattle" (über eine bestimmte Straße), "climb" (Anfahren an
 ## der steilsten Stelle jeder Straße, beide Richtungen), ohne Auswahl alles ab der Garage. --cargo: acht
-## Serverkisten im Laderaum. Endet mit Exit-Code 1, wenn eine Fahrt scheitert.
+## Serverkisten im Laderaum. --trailer: mit Turbinen-Anhänger am Haken. Endet mit Exit-Code 1, wenn eine Fahrt scheitert.
 
 const TIMEOUT := 400.0
 const STUCK := 8.0              ## so lange unter Schritttempo gilt als liegen geblieben
@@ -19,6 +19,7 @@ var van: Van
 var stage: Node3D
 var crates: Array[Prop] = []
 var loaded := false
+var trailer: Trailer
 var failed := 0
 
 
@@ -26,6 +27,9 @@ func _ready() -> void:
 	var picks := Array(OS.get_cmdline_user_args())
 	loaded = "--cargo" in picks
 	picks.erase("--cargo")
+	if "--trailer" in picks:
+		picks.erase("--trailer")
+		trailer = Trailer.new()
 	stage = Node3D.new()
 	add_child(stage)
 	var cam := Camera3D.new()
@@ -47,6 +51,10 @@ func _ready() -> void:
 	van.dip_provider = ground.dip
 	stage.add_child(van)
 	van.apply_panels([false, false, false])
+	if trailer:
+		trailer.surface_provider = ground.surface_at
+		stage.add_child(trailer)
+		trailer.hitch(van, true)
 	for i in 5:
 		await get_tree().physics_frame
 	if picks.is_empty():
@@ -76,6 +84,8 @@ func _report(label: String, legs: Array[Dictionary], r: Dictionary) -> void:
 		failed += 1
 	print("%-22s %5.0f m  %5.1f s (geschätzt %3.0f)  max %3.0f km/h  Abstand %.1f m bei %s  Luft %.1f s  Kisten %d/%d  %s  %s" % [
 		label, routes.length(legs), r.time, routes.time(legs), r.top, r.off, r.where.round(), r.air, r.crates, crates.size(), ">".join(names), r.error])
+	if trailer:
+		print("%-22s Anhänger: Knick bis %.0f°  Neigung %.2f  Räder in der Luft %.1f s  Haken %.3f m" % ["", r.fold, r.lean, r.hop, r.gap])
 
 
 ## Van auf die Straße stellen, Ladung hineinlegen, ausfedern lassen.
@@ -87,6 +97,8 @@ func _set_up(pos: Vector3, dir: Vector3) -> void:
 	var z := -dir.normalized()
 	var x := Vector3.UP.cross(z).normalized()
 	van.place(Transform3D(Basis(x, z.cross(x), z), pos + Vector3.UP * 0.35))
+	if trailer:
+		trailer.snap()
 	await get_tree().physics_frame
 	if loaded:
 		var data := ItemDB.get_item(&"kiste_server")
@@ -111,7 +123,8 @@ func _aboard() -> int:
 
 ## Fährt die Punkte ab: lenkt auf einen Punkt voraus, hält das Tempo des Wegs.
 func _drive(pts: Array[Dictionary]) -> Dictionary:
-	var out := {"time": 0.0, "top": 0.0, "off": 0.0, "where": Vector3.ZERO, "air": 0.0, "crates": 0, "error": ""}
+	var out := {"time": 0.0, "top": 0.0, "off": 0.0, "where": Vector3.ZERO, "air": 0.0, "crates": 0, "error": "",
+		"fold": 0.0, "lean": 1.0, "hop": 0.0, "gap": 0.0}
 	if pts.size() < 3:
 		out.error = "kein Weg"
 		return out
@@ -146,6 +159,13 @@ func _drive(pts: Array[Dictionary]) -> Dictionary:
 			out.where = pos
 		if van._grounded_count == 0:
 			out.air += dt
+		if trailer:
+			out.fold = maxf(out.fold, absf(rad_to_deg(trailer.fold_to(van))))
+			out.lean = minf(out.lean, trailer.global_basis.y.y)
+			out.gap = maxf(out.gap, trailer.gap(van))
+			out.hop += dt if trailer.wheels_down() == 0 else 0.0
+			if trailer.global_basis.y.y < 0.4:
+				out.error = "Anhänger umgekippt bei %s" % trailer.global_position.round()
 		slow = slow + dt if v < 0.8 else 0.0
 		if slow > STUCK:
 			out.error = "liegen geblieben bei %s" % pos.round()
@@ -156,6 +176,9 @@ func _drive(pts: Array[Dictionary]) -> Dictionary:
 		elif out.time > TIMEOUT:
 			out.error = "zu langsam"
 		if out.error != "":
+			if trailer:
+				for b: Node in trailer.touching():
+					print("Anhänger berührt: ", b.get_parent().name, "/", b.name, " ", (b as Node3D).global_position.round())
 			break
 	out.crates = _aboard()
 	return out

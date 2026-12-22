@@ -261,6 +261,8 @@ static func held_state(it: ItemInstance) -> Array:
 static func held_item(state: Array) -> ItemInstance:
 	if state[0] == PlugItem.ID:
 		return PlugItem.item()
+	if LineItem.find(state[0]):
+		return LineItem.find(state[0])
 	var data := ItemDB.get_item(state[0]) if state[0] != &"" else null
 	if data == null:
 		return null
@@ -883,6 +885,7 @@ func host_send_snapshot(id: int, spawn: Transform3D) -> void:
 		"boards": world.boards.state(),
 		"pitch": world.pitch.snapshot_for(id),
 		"cords": world.cords.snapshot(),
+		"turbines": world.turbines.snapshot(),
 		"jump": world.jump.board.to_dict(),
 		"courier": world.courier.snapshot(),
 		"finds": world.finds.snapshot(),
@@ -918,6 +921,7 @@ func _snapshot(data: Dictionary) -> void:
 	world.boards.apply_state(data.get("boards"))
 	world.pitch.apply_snapshot(data.get("pitch"))
 	world.cords.apply_snapshot(data.get("cords"))
+	world.turbines.apply_snapshot(data.get("turbines"))
 	world.jump.apply_board(data.get("jump"))
 	world.courier.apply_snapshot(data.get("courier"))
 	world.finds.apply_snapshot(data.get("finds"))

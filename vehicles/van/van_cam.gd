@@ -8,6 +8,7 @@ extends RefCounted
 
 const FX_SETTINGS := "res://effects/fx_settings.gd"
 const DISTANCE := 7.2
+const TOW_BACK := 5.6                 ## m mehr Abstand mit Anhänger
 const HEIGHT := 1.1                ## Blickpunkt über den Füßen auf dem Sitz (m)
 const PITCH := -0.3                ## Außenkamera schaut etwas von oben
 const HEAD_LIMIT := Vector3(0.07, 0.05, 0.09)
@@ -25,6 +26,7 @@ var _slope := 0.0
 var _high := 0.0                   # geglättete Höhe des Blickpunkts
 var _dist := DISTANCE
 var _pull := 0.0
+var _tow := 0.0
 var _last := Vector3.INF
 var _phase := 0.0
 var _van: Van
@@ -128,9 +130,15 @@ func outside(dt: float, sx: Transform3D, seat_x: float, yaw: float, pitch: float
 	_pull = lerpf(_pull, clampf(-_van.feel.acc.z * 0.09, -0.7, 0.55) * m, 1.0 - exp(-3.0 * dt))
 	var orbit := Basis(Vector3.UP, _yaw + yaw) * Basis(Vector3.RIGHT, clampf(pitch + PITCH + _slope * 0.6 * cos(yaw), -1.1, 0.45))
 	var back := orbit.z
-	var reach := DISTANCE + _pull
+	# Mit Anhänger weiter weg, damit er ganz im Bild ist und man rückwärts um die Ecke sieht
+	_tow = lerpf(_tow, 1.0 if _van.towing else 0.0, 1.0 - exp(-2.0 * dt))
+	focus.y += _tow * 0.9
+	var reach := DISTANCE + _pull + _tow * TOW_BACK
 	var q := PhysicsRayQueryParameters3D.create(focus, focus + back * reach, 1)
-	q.exclude = [_van.get_rid()]
+	var own: Array[RID] = [_van.get_rid()]
+	if _van.towing:
+		own.append(_van.towing.get_rid())
+	q.exclude = own
 	var hit := _van.get_world_3d().direct_space_state.intersect_ray(q)
 	if not hit.is_empty():
 		reach = maxf(focus.distance_to(hit.position) - 0.3, 1.0)

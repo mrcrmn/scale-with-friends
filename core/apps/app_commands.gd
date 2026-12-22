@@ -12,6 +12,7 @@ const RELEASE_MODEL := &"release_model"
 const SET_PRICES := &"set_prices"
 const SET_FREE_TIER := &"set_free_tier"
 const SET_ALLOCATION := &"set_allocation"
+const TURBINE := &"turbine"
 const HIRE := &"hire"
 const ACCEPT_OFFER := &"accept_offer"
 const DECLINE_OFFER := &"decline_offer"
@@ -29,7 +30,7 @@ const TURNKEY := &"turnkey"
 const SET_GRID_POLICY := &"set_grid_policy"
 
 const ALL: Array[StringName] = [ORDER, RETURN_ORDER, START_TRAINING, RELEASE_MODEL, SET_PRICES,
-	SET_FREE_TIER, SET_ALLOCATION, HIRE, ACCEPT_OFFER, DECLINE_OFFER, SET_RESEARCH,
+	SET_FREE_TIER, SET_ALLOCATION, TURBINE, HIRE, ACCEPT_OFFER, DECLINE_OFFER, SET_RESEARCH,
 	SET_SAVE_MODE, EVALUATE_MODEL, RENT_SITE, ORDER_HOOKUP, SPONSOR_PARTY, SET_BRAND, ACCEPT_LEAD, DECLINE_LEAD, PLAY_SLOTS,
 	TURNKEY, SET_GRID_POLICY]
 
@@ -43,6 +44,11 @@ static func order(item_id: StringName, qty := 1) -> Dictionary:
 ## Handgriff an einem Komplett-Rack in der Halle (TurnkeyFloor.ACTIONS)
 static func turnkey(spot: int, what: StringName) -> Dictionary:
 	return {"cmd": TURNKEY, "spot": spot, "what": what}
+
+
+## Gasturbine mieten, kaufen, zurückgeben, ein- und ausschalten (TurbineFleet.ACTIONS); id leer beim Bestellen
+static func turbine(what: StringName, id: StringName = &"") -> Dictionary:
+	return {"cmd": TURBINE, "what": what, "id": id}
 
 
 static func return_order(order_id: int) -> Dictionary:
@@ -196,6 +202,10 @@ static func sanitize(raw: Variant) -> Dictionary:
 			if not _is_num(d.get("machine")) or not _is_num(d.get("bet")):
 				return {}
 			return play_slots(int(_finite(d.machine)), int(_finite(d.bet)))
+		TURBINE:
+			if not _is_id(d.get("what")) or not TurbineFleet.ACTIONS.has(StringName(d.what)):
+				return {}
+			return turbine(StringName(d.what), StringName(d.id) if _is_id(d.get("id")) else &"")
 		TURNKEY:
 			if not _is_num(d.get("spot")) or not _is_id(d.get("what")) or not TurnkeyFloor.ACTIONS.has(StringName(d.what)):
 				return {}
@@ -270,6 +280,8 @@ static func apply(sim: GameSim, raw: Variant) -> Dictionary:
 			return sim.decline_lead(c.id)
 		PLAY_SLOTS:
 			return sim.play_slots(c.machine, c.bet)
+		TURBINE:
+			return TurbineFleet.command(sim, c.what, c.id)
 		TURNKEY:
 			return sim.turnkey_action(c.spot, c.what)
 		SET_GRID_POLICY:

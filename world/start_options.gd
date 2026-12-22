@@ -57,6 +57,10 @@ func world_ready() -> void:
 		_after(0.8, func() -> void:
 			if world.phone:
 				world.phone.open(StringName(Args.phone)))
+	if Args.turbine in TurbineCheck.MODES:
+		world.add_child(TurbineCheck.new(world))
+	elif Args.turbine != "" and Net.is_host():
+		TurbineDemo.set_up(world, Args.turbine)
 	if Args.wardrobe:
 		_after(0.8, func() -> void:
 			if world.garage and world.garage.mirror and world.local_blob:

@@ -92,7 +92,7 @@ func facts(snap: Dictionary) -> Dictionary:
 			w.loose[key] += 1
 	var cords: RackCords = world.get("cords")
 	if cords:
-		w.holding_plug = b != null and b.plug != null
+		w.holding_plug = b != null and b.plug != null and b.plug.rack != null
 		w.dark_rack = _dark(cords).any(func(c: RackCord) -> bool: return not c.rack.model.devices.is_empty())
 		w.rack_plugged = not _dark(cords).any(func(c: RackCord) -> bool: return c.rack == rack)
 	w.finds = int((snap.get("setup", {}) as Dictionary).get("finds", 0))
@@ -164,7 +164,7 @@ func _resolve(target: StringName) -> Vector3:
 			return _nearest(_plugs())
 		GoalGuide.SOCKET:
 			var b: Blob = world.local_blob
-			return _nearest(world.cords.free_strips(b.plug)) if b and b.plug else Vector3.INF
+			return _nearest(world.cords.free_strips(b.plug)) if b and b.plug and b.plug.rack else Vector3.INF
 		GoalGuide.SHOVELS:
 			return world.finds.stand.global_position + Vector3.UP * 1.9
 		GoalGuide.HALL_RACK:

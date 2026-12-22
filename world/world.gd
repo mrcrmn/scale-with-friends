@@ -37,6 +37,7 @@ var pitch: PitchTable              ## Pitch & Guess an den Whiteboards
 var jump: JumpCourse               ## Park & Fly Open: Weitsprung mit dem Van
 var finds: FindSync                ## Schatzsuche: Grabstellen, Wüsten-Rack, Schaufeln
 var cords: RackCords               ## Stromkabel der Racks
+var turbines: TurbineSync          ## Gasturbinen auf Anhängern, Verleih und Tankanlage
 var deliveries := Deliveries.new()
 var traffic: Traffic               ## Autos auf den Straßen
 var courier: CourierService        ## Paketbote mit Postvan
@@ -120,6 +121,8 @@ func _ready() -> void:
 		racks[i].model.changed.connect(_sync_rack_sim)
 	cords = RackCords.new(self)
 	add_child(cords)
+	turbines = TurbineSync.new(self)
+	add_child(turbines)
 	_sync_rack_sim()
 	garage.door.set_open(true, true)
 	hall.door.set_open(false, true)
@@ -412,6 +415,7 @@ func _on_player_left(id: int) -> void:
 		boards.host_player_left(id)
 		pitch.host_player_left(id)
 		cords.host_player_left(id)
+		turbines.host_player_left(id)
 	_remove_blob(id)
 
 
