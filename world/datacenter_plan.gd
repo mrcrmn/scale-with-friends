@@ -219,6 +219,23 @@ static func solids(part: String) -> Array:
 	return out
 
 
+## Hülle der Halle als wenige Kästen in der Mitte der Wände, mit offenem Tor. Sie hält das Licht der
+## Hallenlampen drinnen; die echten Wände bestehen dafür aus zu vielen Teilen.
+static func shell() -> Array[AABB]:
+	const THICK := 0.1
+	var x := INNER.x * 0.5 + (WALL - THICK) * 0.5
+	var z := INNER.z * 0.5 + (WALL - THICK) * 0.5
+	var full := Vector3(x + THICK, INNER.y + THICK, z + THICK)
+	var side := full.x - DOOR_WIDTH * 0.5
+	return [AABB(Vector3(-full.x, INNER.y + 0.05, -full.z), Vector3(full.x * 2.0, THICK, full.z * 2.0)),
+		AABB(Vector3(-full.x, 0, -full.z), Vector3(full.x * 2.0, full.y, THICK)),
+		AABB(Vector3(-full.x, 0, -full.z), Vector3(THICK, full.y, full.z * 2.0)),
+		AABB(Vector3(x, 0, -full.z), Vector3(THICK, full.y, full.z * 2.0)),
+		AABB(Vector3(-full.x, 0, z), Vector3(side, full.y, THICK)),
+		AABB(Vector3(DOOR_WIDTH * 0.5, 0, z), Vector3(side, full.y, THICK)),
+		AABB(Vector3(-DOOR_WIDTH * 0.5, DOOR_HEIGHT, z), Vector3(DOOR_WIDTH, full.y - DOOR_HEIGHT, THICK))]
+
+
 ## Wohin jemand rückt, der dort steht, wo gerade ein Teil entsteht: zum nächsten Fleck, an dem von diesem
 ## Teil nichts steht. Vom Trafo aus geht es bis vor den Zaun, der ist rundherum zu.
 static func push_out(part: String, p: Vector3, radius: float) -> Vector3:

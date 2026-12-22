@@ -7,11 +7,13 @@ extends Node3D
 const LAMPS: Array[Vector3] = [Vector3(-8.7, 5.1, -7.0), Vector3(8.7, 5.1, -7.0), Vector3(-8.7, 5.1, 5.0), Vector3(8.7, 5.1, 5.0)]
 const LAMP := 1.9
 const LAMP_RANGE := 15.0
-## Nur was auf diesen Ebenen liegt, wirft Schatten der Hallenlampen. Ohne das zählt der wehende Rasen
-## ringsum als Werfer, und alle vier Schattenwürfel werden in jedem Bild neu gezeichnet (4000 Aufrufe).
-const HOUSE_LAYER := 1 << 17      ## das Gebäude: steht still, einmal zeichnen genügt (1 << 19 gehört dem Nebel von Sky3D)
+## Nur was auf diesen Ebenen liegt, wirft Schatten der Hallenlampen. Die vier Schattenwürfel werden neu
+## gezeichnet, sobald sich in Reichweite etwas bewegt, also fast immer. Deshalb steht für das Gebäude ein
+## einziges unsichtbares Netz da: 24 Aufrufe statt gut 3500.
+const HOUSE_LAYER := 1 << 17      ## Schattennetz der Halle und Tor (1 << 19 gehört dem Nebel von Sky3D)
 const ACTOR_LAYER := 1 << 18      ## Blobs und Van: nur für die Lampe, unter der man gerade steht
 const LAMP_SWITCH := 2.5          ## m, die eine andere Lampe näher sein muss, bevor sie übernimmt
+const CASTERS: Array[String] = ["Steel0", "Steel1", "Steel2", "Steel3", "Mains", "Control", "Fittings"]
 const WORK_FROM := 7.0            ## Arbeitszeit auf der Baustelle
 const WORK_TO := 18.5
 const REACH := 130.0              ## m: weiter weg dreht sich nichts
@@ -63,8 +65,8 @@ func _ready() -> void:
 		l.shadow_caster_mask = HOUSE_LAYER
 		_inside.add_child(l)
 		_lights.append(l)
-	for n: Node in [center.get("_model"), _inside, center.door, center.get("_tap")]:
-		mark_layer(n, HOUSE_LAYER)
+	mark_layer(center.door, HOUSE_LAYER)
+	_inside.add_child(_build_casters())
 	_tubes = ModelLib.material("lamp").duplicate()
 	ModelLib.paint(center.parts["Lamps"], {"lamp": _tubes})
 	_night = OmniLight3D.new()
@@ -106,6 +108,29 @@ func _ready() -> void:
 		a.bus = Sfx.BUS_WORLD
 		add_child(a)
 		_hums.append(a)
+
+
+## Alles Feste, das im Licht der Hallenlampen Schatten wirft, als ein Netz, das man selbst nicht sieht.
+func _build_casters() -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for part in CASTERS:
+		var mi: MeshInstance3D = center.parts[part]
+		for i in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(i) as BaseMaterial3D
+			if mat == null or mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+				st.append_from(mi.mesh, i, mi.transform)
+	for b in DatacenterPlan.shell():
+		var box := BoxMesh.new()
+		box.size = b.size
+		st.append_from(box, 0, Transform3D(Basis(), b.get_center()))
+	var all := MeshInstance3D.new()
+	all.name = "Schattennetz"
+	all.mesh = st.commit()
+	all.material_override = StandardMaterial3D.new()
+	all.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	all.layers = HOUSE_LAYER
+	return all
 
 
 ## Zwölf Lüfter in den Kragen der beiden Freikühler; ihre Orte stehen im Modell.

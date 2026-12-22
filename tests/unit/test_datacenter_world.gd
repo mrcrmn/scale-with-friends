@@ -231,3 +231,25 @@ func test_schattenebenen_gehoeren_nur_dem_rechenzentrum() -> void:
 	var fog: int = (load("res://addons/sky_3d/src/SkyDome.gd") as Script).get_property_default_value("fog_layers")
 	assert_gt(fog, 0)
 	assert_eq(fog & (DatacenterLife.HOUSE_LAYER | DatacenterLife.ACTOR_LAYER), 0)
+
+
+func test_huelle_haelt_das_licht_in_der_halle() -> void:
+	var hits := func(from: Vector3, to: Vector3) -> bool:
+		return DatacenterPlan.shell().any(func(b: AABB) -> bool: return b.intersects_segment(from, to) != null)
+	for lamp in DatacenterLife.LAMPS:
+		for i in 48:
+			for y: float in [0.3, 2.0, 5.0, 12.0]:
+				var out := Vector3(cos(TAU * i / 48.0) * 40.0, y, sin(TAU * i / 48.0) * 40.0)
+				var t := (DatacenterPlan.INNER.z * 0.5 + 0.15 - lamp.z) / (out.z - lamp.z)
+				var at := lamp.lerp(out, t)
+				var door := out.z > 14.0 and absf(at.x) < DatacenterPlan.DOOR_WIDTH * 0.5 + 0.2 and at.y < DatacenterPlan.DOOR_HEIGHT + 0.2
+				assert_true(door or hits.call(lamp, out), "Licht dringt von %s nach %s" % [lamp, out])
+	assert_false(hits.call(Vector3(0, 2, 5), Vector3(0, 2, 30)), "durch das Tor scheint es hinaus")
+
+
+func test_schattennetz_ist_ein_einziger_aufruf() -> void:
+	var d := _building()
+	var net := d.life._inside.get_node("Schattennetz") as MeshInstance3D
+	assert_eq(net.mesh.get_surface_count(), 1)
+	assert_eq(net.layers, DatacenterLife.HOUSE_LAYER)
+	assert_gt(net.mesh.get_faces().size(), 30000)
