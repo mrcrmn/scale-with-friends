@@ -68,7 +68,7 @@ static func _battery(os: Control, b: Dictionary) -> Control:
 	parts.append(_line(b.build_text, 0.0, UiKit.SKY, "") if b.build_text != "" else null)
 	parts.append(UiKit.gate(add, b.can_add and b.affordable, b.lock_text if b.lock_text != "" else (Fmt.t("Not enough money") if b.can_add else b.add_text)))
 	parts.append(UiKit.para(b.lock_text, 13) if b.lock_text != "" else null)
-	return OsUi.section("ups", Fmt.t("Batteries"), UiKit.mono(b.units_text, 14), parts)
+	return OsUi.section("battery", Fmt.t("Batteries"), UiKit.mono(b.units_text, 14), parts)
 
 
 ## Beschriftung, Balken, Wert; ohne Wert steht die Beschriftung allein über dem Balken

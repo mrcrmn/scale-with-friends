@@ -119,8 +119,10 @@ func _reach(blob: Blob, row: SolarRow, delta: float) -> void:
 	local.y = 0.0
 	local.z = clampf(local.z + sin(_scrub) * SWING, -1.35, 1.3)
 	var cam := blob.camera.global_transform.affine_inverse()
-	var spot := cam * (glass * local)
 	var normal := (cam.basis * glass.basis.y).normalized()
+	# Je steiler der Stiel steht, desto weiter muss der Kopf vom Glas weg, sonst taucht eine Kante ein
+	local.y = 0.012 + 0.055 * absf((cam * (glass * local) - HAND).normalized().dot(normal))
+	var spot := cam * (glass * local)
 	# Der Stiel zeigt von der Hand zum Glas; was fehlt, fährt aus
 	var along := spot - HAND
 	var need := along.length() - (HEAD.y - GRIP_Y)

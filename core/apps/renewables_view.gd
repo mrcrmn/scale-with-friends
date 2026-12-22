@@ -76,7 +76,7 @@ static func wind(s: Dictionary, breeze: float, cash: float) -> Dictionary:
 	return {"list": list, "affordable": cash >= data.lease_deposit,
 		"ratio": clampf(float(s.get("output_kw", 0.0)) / (data.turbines * data.turbine_kw), 0.0, 1.0),
 		"output_text": PowerView.of_kw(float(s.get("output_kw", 0.0)), leased.count(true) * data.turbine_kw) if not s.is_empty() else "",
-		"terms_text": _t("%s once, then %s a month each, wind or no wind. Up to %s per turbine.") % [Fmt.money(data.lease_deposit), Fmt.money(data.lease_month), Fmt.kw(data.turbine_kw)],
+		"terms_text": _t("%s once, then %s a day each, wind or no wind. Up to %s per turbine.") % [Fmt.money(data.lease_deposit), Fmt.money(data.lease_month), Fmt.kw(data.turbine_kw)],
 		"wind_text": wind_text(breeze, share),
 		"hint": _t("A leased turbine stands still until somebody releases the brake at its foot. After a storm one may be stuck again.") if not waiting.is_empty() else ""}
 

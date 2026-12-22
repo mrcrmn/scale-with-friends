@@ -40,7 +40,7 @@ void fragment() {
 
 	float across = at.x / 6.0 + 0.5;
 	float ragged = (noise(vec2(at.y * 7.0, wash.z * 50.0)) - 0.5) * 0.07;
-	float dust = wash.x * step(wash.y, across + ragged);
+	float dust = wash.x * (wash.y > 0.0 ? step(wash.y, across + ragged) : 1.0);
 	vec2 p = at + wash.z * 90.0;
 	float grain = noise(p * 1.7) * 0.55 + noise(p * 5.3) * 0.3 + noise(p * 19.0) * 0.15;
 	float low = smoothstep(-1.4, 1.4, at.y);                    // Sand rutscht zur Unterkante
