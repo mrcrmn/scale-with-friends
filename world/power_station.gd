@@ -339,7 +339,12 @@ func _build_many() -> void:
 	_stage_of[&"FencePost"] = &"yard"
 	_bays = PowerStationPlan.scaffold()
 	_many(&"Scaffold", _bays.size(), 420.0).multimesh.visible_instance_count = 0
-	_many(&"ScaffoldNet", _bays.size(), 420.0).multimesh.visible_instance_count = 0
+	var nets := _many(&"ScaffoldNet", _bays.size(), 420.0)
+	nets.multimesh.visible_instance_count = 0
+	nets.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var cloth := ShaderMaterial.new()
+	cloth.shader = load("res://world/power_station_net.gdshader")
+	nets.material_override = cloth
 
 
 func _build_steam() -> void:
@@ -558,7 +563,7 @@ func _raise_scaffold() -> void:
 		if PowerStationPlan.bay_stands(bay, _fresh[bay.stage]):
 			bars.set_instance_transform(n, bay.xf)
 			n += 1
-			if hash(i * 7919) % 6 > 0:
+			if bay.xf.origin.y > 1.0 and hash(i * 7919) % 5 > 0:
 				nets.set_instance_transform(m, bay.xf)
 				m += 1
 	bars.visible_instance_count = n
@@ -607,7 +612,7 @@ func _glide(delta: float) -> bool:
 ## Lampenkanäle, Warnleuchten und Alarm: hängen an der Zeit, deshalb jedes Bild.
 func _blink() -> void:
 	var alarm: float = _now.alarm
-	var beat := pow(maxf(0.0, sin(_time * 5.2)), 2.0)
+	var beat := smoothstep(-0.15, 0.75, sin(_time * 5.2))
 	var beacon: float = _now.beacon
 	var slow := smoothstep(0.55, 0.9, sin(_time * (2.1 if beacon <= 1.0 else 6.5))) * minf(beacon, 1.0)
 	var lamps: float = _now.lamps
