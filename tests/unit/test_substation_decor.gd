@@ -49,3 +49,27 @@ func test_saeulen_passen_auf_das_grundstueck() -> void:
 	var size := Vector2(_lot().size)
 	for i in SubstationDecor.COLUMNS:
 		assert_lt(absf(SubstationDecor.column(size, i).x) + 3.0, size.x * 0.5)
+
+
+## Kollision steht dort, wo das Gerüst im Modell auf dem Boden steht, und nirgends sonst.
+func test_kollision_an_allen_fuessen_des_geruests() -> void:
+	var touched := {}
+	for v in _low_points(&"sub_lines", 0.15):
+		var near := SubstationDecor.GANTRY_FEET.filter(func(f: Vector3) -> bool: return Vector2(f.x - v.x, f.z - v.z).length() < 0.45)
+		assert_eq(near.size(), 1, "Fuß bei %s ohne Kollision" % v)
+		if not near.is_empty():
+			touched[near[0]] = true
+	assert_eq(touched.size(), SubstationDecor.GANTRY_FEET.size())
+
+
+## Alle Ecken eines Modells unterhalb dieser Höhe.
+func _low_points(id: StringName, height: float) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var model := ModelShelf.take("substation.glb", id)
+	for mi: MeshInstance3D in ModelLib.meshes(model):
+		for v in mi.mesh.get_faces():
+			var p: Vector3 = mi.transform * v
+			if p.y < height:
+				out.append(p)
+	model.free()
+	return out

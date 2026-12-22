@@ -471,7 +471,7 @@ def chassis_bed():
     p = Model("chassis_bed")
     rnd = random.Random(5)
     for i, (x, yaw, mat) in enumerate(((-0.74, 3, "steel"), (0.0, -2, "dark"), (0.74, 4, "engine"))):
-        with p.placed(at(x, 0, 0.02 * (i % 2), yaw)) as q:
+        with p.placed(at(x, 0.004 * (i % 2), 0.02 * (i % 2), yaw)) as q:       # die Rackohren überlappen: das mittlere liegt höher
             w, d, h = 0.66, 0.72, 0.36
             for sx in (-1, 1):
                 for z in (-0.22, 0.22):

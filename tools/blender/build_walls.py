@@ -595,7 +595,7 @@ def mural_rack():
             stroke(q, [(0.12 + math.cos(a) * 0.72, 2.75 + math.sin(a) * 0.72), (0.12 + math.cos(a) * 0.9, 2.75 + math.sin(a) * 0.9)], 0.09, "home_sun", 1, 0.5)
         coat(q, circle(0.12, 2.75, 0.66, 28), "home_sun", 1)
         coat(q, [(-1.42, 0.62), (-1.0, 0.80), (-0.4, 0.74), (0.3, 0.86), (0.95, 0.76), (1.42, 0.62), (1.05, 0.42), (0.35, 0.33), (-0.35, 0.33), (-1.05, 0.42)], "home_salad", 1, 0.1, 3)
-        stroke(q, homes_parts_curve([(-0.03, 2.031), (-0.14, 2.25), (0.02, 2.5), (0.12, 2.7)]), 0.11, LEAF_DARK, 2)
+        stroke(q, homes_parts_curve([(-0.03, 2.058), (-0.14, 2.25), (0.02, 2.5), (0.12, 2.7)]), 0.11, LEAF_DARK, 2)
         petal(q, -0.10, 2.22, math.radians(165), 0.0, 0.52, 0.27, LEAF, 3)
         petal(q, -0.02, 2.38, math.radians(20), 0.0, 0.46, 0.24, LEAF, 3)
         for k in range(8):
@@ -698,14 +698,14 @@ def chalk_a():
         house = [(-0.55, 0.25), (-0.55, 0.95), (-0.1, 1.4), (0.35, 0.95), (0.35, 0.25), (-0.55, 0.25)]
         stroke(q, house, w, "white")
         stroke(q, [(-0.6, 0.93), (0.4, 0.96)], w, "white")
-        stroke(q, [(-0.2, 0.26), (-0.2, 0.68), (0.02, 0.69), (0.02, 0.26)], w, "home_pink")
+        stroke(q, [(-0.2, 0.26), (-0.2, 0.68), (0.02, 0.69), (0.02, 0.26)], w, "home_pink", 1)
         stroke(q, [(0.17, 1.17), (0.17, 1.42), (0.28, 1.42), (0.28, 1.06)], w, "white")
-        stroke(q, [(0.22 + 0.06 * math.sin(k * 1.1), 1.5 + 0.055 * k) for k in range(8)], w, "home_sky")
+        stroke(q, [(0.22 + 0.06 * math.sin(k * 1.1), 1.5 + 0.055 * k) for k in range(8)], w, "home_sky", 1)
         for x, s, mat in ((0.75, 0.62, "home_sky"), (1.12, 0.48, "home_pink"), (1.42, 0.34, "home_sun")):
             stroke(q, arc(x, 0.28 + s * 0.5, s * 0.30, 0, math.tau, 14, s * 0.48), w, mat)
-            stroke(q, arc(x, 0.28 + s * 0.62, s * 0.13, math.pi * 1.1, math.pi * 1.9, 5), w * 0.8, "white")
+            stroke(q, arc(x, 0.28 + s * 0.62, s * 0.13, math.pi * 1.1, math.pi * 1.9, 5), w * 0.8, "white", 1)
             q.quads([(x - s * 0.1, 0.28 + s * 0.7, 0.035, 0.05), (x + s * 0.1, 0.28 + s * 0.7, 0.035, 0.05)], "white", COAT + LAYER)
-            stroke(q, [(x, 0.28 + s * 0.98), (x + s * 0.08, 0.28 + s * 1.2)], w * 0.8, "white")
+            stroke(q, [(x, 0.28 + s * 0.98), (x + s * 0.08, 0.28 + s * 1.2)], w * 0.8, "white", 1)
 
 
 def chalk_b():
@@ -822,7 +822,7 @@ def catwalk():
         q.box((0, -0.05, d / 2 - 0.1), (w, 0.07, d + 0.2), "land_galv", 0.0)
         q.quads_xz([(0, 0.08 + 0.13 * k, w - 0.1, 0.05) for k in range(8)], "land_galv_dark", -0.008)
         for x in (-2.2, 0.0, 2.2):                                             # Konsolen
-            q.box((x, -0.16, d / 2), (0.1, 0.16, d), "ind_yellow", 0.0)
+            q.box((x, -0.16, d / 2 - 0.01), (0.1, 0.16, d - 0.02), "ind_yellow", 0.0)
             q.rod((x, -0.2, d - 0.08), (x, -0.95, 0.95 * SLOPE - 0.05), 0.045, "ind_yellow", seg=6, r=0.0)
         for x in (-2.65, -1.33, 0.0, 1.33, 2.65):
             pole(q, (x, -0.05, d - 0.05), (x, 1.05, d - 0.05), 0.028, "ind_yellow", 6)

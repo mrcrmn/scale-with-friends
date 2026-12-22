@@ -10,6 +10,9 @@ const OPEN := 1.75                ## so weit stehen die Torflügel nach innen au
 const COLUMNS := 3
 const STEP := 12.0                ## Abstand der Spalten
 const FLOOR := 0.1                ## Oberkante des Kieses
+## Füße des Gerüsts und Klappstühle der Pausenecke, Maße aus tools/blender/build_substation.py
+const GANTRY_FEET: Array[Vector3] = [Vector3(-2.7, 0, 1.2), Vector3(-2.7, 0, 2.8), Vector3(2.7, 0, 1.2), Vector3(2.7, 0, 2.8)]
+const LUNCH_CHAIRS: Array[float] = [-0.28, 0.42]
 const TEXT_SIGHT := 60.0
 
 var spots: DecorSpots
@@ -65,12 +68,17 @@ func _yard(lot: Dictionary, b: Transform3D) -> void:
 	_text(board * Transform3D(Basis(), Vector3(0.0, 1.715, -0.0215)), "VALLEY GRID CO.", 0.20, Palette.WHITE, 1.6)
 	_text(board * Transform3D(Basis(), Vector3(0.0, 1.29, -0.0215)), "Substation 1\nIf it hums, it works.\nIf it stops, call us.", 0.105, Palette.INK, 1.6)
 	for i in COLUMNS:
-		put(&"sub_lines", b * Transform3D(Basis(), column(lot.size, i)))
+		var lines := b * Transform3D(Basis(), column(lot.size, i))
+		put(&"sub_lines", lines)
+		for foot in GANTRY_FEET:
+			block(lines * Transform3D(Basis(), foot + Vector3.UP), Vector3(0.3, 2.0, 0.3))
 	# Nest auf dem Obergurt des Gerüsts, Pause neben dem Transformator am rechten Zaun
 	put(&"sub_nest", b * Transform3D(Basis(), column(lot.size, 0) + Vector3(1.75, 7.44, 2.0)))
 	var lunch := b * Transform3D(Basis(), column(lot.size, 2) + Vector3(3.87, 0.0, 8.0))
 	put(&"sub_lunch", lunch)
 	block(lunch * Transform3D(Basis(), Vector3(0.0, 0.37, 0.0)), Vector3(1.2, 0.74, 0.62))
+	for x: float in LUNCH_CHAIRS:
+		block(lunch * Transform3D(Basis(), Vector3(x, 0.45, -0.85)), Vector3(0.44, 0.9, 0.46))
 	_text(lunch * Transform3D(Basis(Vector3.UP, PI * -0.5), Vector3(-2.064, 1.36, 0.36)), "DO NOT\nUNPLUG\n(lunch)", 0.058, Palette.INK, 0.26)
 
 
