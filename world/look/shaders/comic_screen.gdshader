@@ -48,6 +48,7 @@ void fragment() {
 	float scale = VIEWPORT_SIZE.y / 1000.0;
 	float outline = 0.0;
 	float crease = 0.0;
+	float turns[4];
 	float quiet = is_sky ? 0.0 : step(0.97, nh.a);
 	float nearest = here;
 	for (int ring = 0; ring < 2; ring++) {
@@ -63,18 +64,24 @@ void fragment() {
 			float need = 0.05 + w * 0.012;
 			float reach = ring == 1 ? 1.0 - smoothstep(9.0, 32.0, w) : 1.0;
 			outline += smoothstep(need, need * 2.2, bend) * reach * (1.0 - smoothstep(60.0, 170.0, w));
+			vec4 n1 = texture(normal_tex, SCREEN_UV + o);
+			vec4 n2 = texture(normal_tex, SCREEN_UV - o);
+			float turn = 1.0 - dot(normalize(n1.xyz * 2.0 - 1.0), normalize(n2.xyz * 2.0 - 1.0));
 			if (ring == 0) {
-				vec4 n1 = texture(normal_tex, SCREEN_UV + o);
-				vec4 n2 = texture(normal_tex, SCREEN_UV - o);
-				float turn = 1.0 - dot(normalize(n1.xyz * 2.0 - 1.0), normalize(n2.xyz * 2.0 - 1.0));
 				float soft = max(max(n1.a, n2.a), nh.a);           // Laub und Bildschirme ohne Innenlinien
-				crease += smoothstep(0.25, 0.6, turn) * (1.0 - step(0.94, soft));
+				turns[k] = smoothstep(0.25, 0.6, turn) * (1.0 - step(0.94, soft));
+			} else {
+				// Echte Kante: auch weiter außen verschieden. Schmale Fugen trifft das Bildraster aus
+				// der Ferne nur ab und zu, ihre Linie zerfiele in wandernde Striche: nur nah zeichnen.
+				crease += turns[k] * mix(1.0 - smoothstep(2.5, 6.0, w), 1.0, smoothstep(0.15, 0.45, turn));
 			}
 		}
 	}
 	float w = 1.0 / nearest;
 	outline = clamp(outline / 3.0, 0.0, 1.0);
-	crease = clamp(crease / 2.5, 0.0, 1.0) * (1.0 - smoothstep(12.0, 45.0, w)) * 0.75;
+	// Fugen in flach gesehenen Böden wären nur noch gestrichelt zu sehen: dort lieber keine Linie
+	float facing = abs(dot(normalize(nh.xyz * 2.0 - 1.0), normalize(view_dir)));
+	crease = clamp(crease / 2.5, 0.0, 1.0) * (1.0 - smoothstep(12.0, 45.0, w)) * smoothstep(0.08, 0.34, facing) * 0.75;
 	float line = max(outline, crease) * (1.0 - quiet);
 
 	vec3 c = is_sky ? sky_steps(textureLod(screen_tex, SCREEN_UV, 1.0).rgb, dir) : texture(screen_tex, SCREEN_UV).rgb;

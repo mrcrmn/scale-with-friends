@@ -32,9 +32,10 @@ void light() { \
 		if (LIGHT_IS_DIRECTIONAL) { \
 			float lk_tone = smoothstep(-0.08, 0.30, lk_facing) * smoothstep(0.08, 0.92, ATTENUATION); \
 			float lk_lit = lk_kind == LOOK_LEAF ? smoothstep(0.42, 0.58, lk_tone) : smoothstep(look_dot.x - look_dot.y, look_dot.x + look_dot.y, lk_tone * 1.9 - 0.08); \
+			lk_lit *= smoothstep(0.02, 0.14, lk_tone); \
 			float lk_full = smoothstep(0.66, 0.70, lk_facing) * 0.16; \
 			DIFFUSE_LIGHT += LIGHT_COLOR * mix(vec3(0.10, 0.08, 0.19), vec3(0.70 + lk_full), lk_lit) / PI; \
-			SPECULAR_LIGHT += LIGHT_COLOR * (1.0 - lk_lit) * vec3(0.006, 0.002, 0.016) / PI; \
+			SPECULAR_LIGHT += LIGHT_COLOR * (1.0 - lk_lit) * vec3(0.003, 0.001, 0.008) / PI; \
 			lk_hit = lk_lit; \
 		} else { \
 			lk_hit = ATTENUATION * smoothstep(-0.12, 0.16, lk_facing); \
