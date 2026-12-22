@@ -42,6 +42,7 @@ var _since := 0.0                         ## s seit dem letzten eigenen Stoß
 var _over_t := 0.0
 var _body := -1                           ## was vom eigenen Körper gerade zu sehen ist
 var _time := 0.0
+var _entered := 0.0                       ## s am Tisch
 
 
 func _init(v: PoolView) -> void:
@@ -92,6 +93,7 @@ func enter(b: Blob) -> void:
 	blob.mirror_view = true               # blendet die Arme der Ich-Ansicht aus
 	_turn_key = -1
 	_body = -1
+	_entered = 0.0
 	_over_t = 0.0
 	_since = INF
 	loading = -1.0
@@ -184,7 +186,8 @@ func _on_updated() -> void:
 # --- Eingabe ------------------------------------------------------------------------------------
 
 func _input(ev: InputEvent) -> void:
-	if blob == null:
+	# Ohne gefangene Maus (Einstellungen offen, Fenster gewechselt) gehört die Eingabe den anderen
+	if blob == null or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	if ev is InputEventMouseMotion:
 		turn(-(ev as InputEventMouseMotion).relative.x * Blob.MOUSE_SENS)
@@ -204,6 +207,13 @@ func _input(ev: InputEvent) -> void:
 	elif not (ev is InputEventMouse or ev is InputEventKey):
 		return
 	get_viewport().set_input_as_handled()
+
+
+## Klick ins Fenster fängt die Maus wieder ein.
+func _unhandled_input(ev: InputEvent) -> void:
+	if blob and ev is InputEventMouseButton and ev.is_pressed() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		blob.capture_mouse(true)
+		get_viewport().set_input_as_handled()
 
 
 ## Queue drehen; dx wie bei der Kamera (links positiv).
@@ -262,6 +272,7 @@ func _process(delta: float) -> void:
 	if blob == null:
 		return
 	_time += delta
+	_entered += delta
 	_since += delta
 	var game := view.sync.game
 	if not is_instance_valid(blob) or blob.is_ragdoll() or blob.vehicle or not game.match_state.has(view.sync.me()):
@@ -381,7 +392,8 @@ func _show_lamp(on: bool) -> void:
 func _show_body() -> void:
 	var what := 2 if _look == Look.TOP else (1 if view.holder() == view.sync.me() else 0)
 	var model := blob.visual.model
-	if what == _body or model == null:
+	# In den ersten Momenten blendet der Blob selbst noch zwischen seinen Ansichten um
+	if model == null or what == _body and _entered > 0.6:
 		return
 	_body = what
 	model.set_shadow_only(what < 2)

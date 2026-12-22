@@ -5,7 +5,8 @@ extends Node
 ## Verbotenes vom Gast, Sieg, Revanche und Aussteigen durch Verbindungsabbruch. Exit-Code 0/1.
 ## Dazu --pool: Tisch bei der Garage aufstellen und vorführen.
 
-const TIMEOUT := 75.0
+const TIMEOUT := 40.0                    ## s ohne Fortschritt
+const WAIT := 240.0                      ## … bis der Gast da ist
 const SPOT := Vector2(-9.0, 7.5)          ## Platz neben der Garage (x, z)
 const SHOTS := [[0.02, 0.95], [2.4, 0.6], [-0.35, 0.8], [1.1, 1.0], [-2.7, 0.7], [0.5, 0.9]]
 const SAME := 0.002                       ## so weit dürfen die Kugeln vor der Korrektur auseinanderliegen (m)
@@ -61,12 +62,18 @@ func _ready() -> void:
 		_host.call_deferred()
 	else:
 		_guest.call_deferred()
+		# Verbindung weg: Die Welt samt diesem Node verschwindet dann, deshalb gleich beenden
+		var tree := get_tree()
+		Net.session_failed.connect(func(why: String) -> void:
+			print("POOLTEST FEHLER: Verbindung weg (%s)" % why)
+			tree.quit(1))
 
 
 func _process(delta: float) -> void:
-	_t += delta
+	# Bis der Gast da ist, zählt nur die lange Frist: Unter Last lädt er eine Weile
+	_t += delta if _stage > 0 or Net.players.size() > 1 else delta * TIMEOUT / WAIT
 	if _t > TIMEOUT and not _over:
-		_finish(false, "Zeitüberschreitung (Stufe %d)" % _stage)
+		_finish(false, "Zeitüberschreitung (Stufe %d, Stoß %d)" % [_stage, _game().shot])
 
 
 func _pool() -> PoolSync:
@@ -84,11 +91,10 @@ func _host() -> void:
 	_pool().start()
 	if not _game().playing() or not PoolMatch.is_bot(_game().match_state.players[1]):
 		return _finish(false, "allein sollte ein Bot mitspielen")
-	_pool().shoot(0.01, 0.85)
 	print("POOLTEST Host spielt allein, Gäste: %d" % (Net.players.size() - 1))
-	if not await _reach(1):
+	if not await _pass_time():
 		return
-	# Der Gast ist da: so lange weiterspielen, bis der Host wieder dran ist, dann rollt sein Stoß
+	# Der Gast ist da: Sobald der Host dran ist, rollt der Stoß, in den der Gast hineinplatzt
 	if not await _until(func() -> bool: return _my_shot()):
 		return
 	_pool().shoot(0.4, 0.9)
@@ -143,6 +149,23 @@ func _host() -> void:
 	_finish(true, "Host: gleiche Positionen, Sieg, Revanche, Gast ausgestiegen")
 
 
+## Gegen den Bot spielen, bis der Gast geladen hat; ohne Stöße würde die Partie nach zwei Zügen enden.
+func _pass_time() -> bool:
+	var n := 0
+	while _stage < 1:
+		if _over:
+			return false
+		if _game().over():
+			_pool().start()
+		elif _my_shot():
+			n += 1
+			_pool().shoot(n * 2.4, 0.3)
+		await get_tree().process_frame
+	if _game().over():
+		_pool().start()
+	return true
+
+
 func _guest() -> void:
 	if not await _until(func() -> bool: return world.sync.has_snapshot and world.local_blob != null and _pool().view != null):
 		return
@@ -192,6 +215,7 @@ func _play() -> bool:
 	var worst := 0.0
 	for i in SHOTS.size():
 		var number := i + 1
+		_t = 0.0
 		if not await _until(func() -> bool: return _game().shot >= number or _my_shot() and _game().shot == number - 1):
 			return false
 		if _my_shot() and _game().shot == number - 1:
@@ -257,6 +281,7 @@ func _tell(stage: int) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _reached(stage: int) -> void:
+	_t = 0.0
 	_stage = stage
 
 

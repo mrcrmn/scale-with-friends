@@ -167,9 +167,9 @@ static func walk(from: Vector2, to: Vector2) -> Vector2:
 	var half := OUT + Vector2(RING, RING)
 	var a := (from / half).angle()
 	var turn := angle_difference(a, (to / half).angle())
-	if absf(turn) < 0.3:
+	if absf(turn) < 0.16:
 		return to
-	var d := Vector2.from_angle(a + clampf(turn, -0.45, 0.45)) * half
+	var d := Vector2.from_angle(a + clampf(turn, -0.2, 0.2)) * half
 	return round_corner(d * minf(half.x / maxf(absf(d.x), 0.001), half.y / maxf(absf(d.y), 0.001)))
 
 
@@ -245,7 +245,6 @@ func _show_fallen(i: int, delta: float) -> void:
 	var node := balls[i]
 	if _fall[i] < 0.0:
 		_fall[i] = 0.0
-	var before := _fall[i]
 	_fall[i] += delta
 	if _fall[i] < DROP_S:
 		var to := _nearest_pocket(_seen[i])
@@ -259,11 +258,9 @@ func _show_fallen(i: int, delta: float) -> void:
 	if i not in _tray:
 		_tray.append(i)
 	var slot := TRAY + Vector3(_tray.find(i) * PoolTable.R * 2.02, 0.0, 0.0)
-	var roll := clampf((_fall[i] - DROP_S - 0.5) / 0.7, 0.0, 1.0)
+	var roll := clampf((_fall[i] - DROP_S - 0.12) / 0.46, 0.0, 1.0)     # so lange poltert pool_drop.wav
 	node.visible = roll > 0.0
 	node.position = slot + Vector3((1.0 - roll) * (0.5 - _tray.find(i) * 0.07), 0.0, 0.0)
-	if before - DROP_S < 1.2 and _fall[i] - DROP_S >= 1.2 and before < 90.0:
-		Sfx.play("pool_click", to_global(slot), -16.0, 0.8)
 	if roll > 0.0 and roll < 1.0:
 		node.rotate_z(delta * 0.6 / PoolTable.R * 0.7)
 

@@ -4,7 +4,7 @@
 #   --quick     überspringt Netzwerk und Ablauf-Test
 #   --parallel  dieselben Prüfungen gleichzeitig statt nacheinander
 # CHECK_LOCK=<ordner> wartet, bis kein anderer Lauf mit demselben Ordner mehr läuft (höchstens 5 min).
-# CHECK_PORT=<n> legt den ersten von drei Ports fest (mehrere Läufe zugleich), sonst zufällig.
+# CHECK_PORT=<n> legt den ersten von vier Ports fest (mehrere Läufe zugleich), sonst zufällig.
 # CHECK_SHARDS=<n> teilt große Testordner bei --parallel auf so viele Prozesse auf (Standard 5).
 # CHECK_SAVE=<name> gibt dem Ablauf-Test einen eigenen Spielstand (mehrere Läufe zugleich).
 set -u
@@ -100,6 +100,11 @@ check_board() {
 	return $bad
 }
 
+check_pool() {
+	step "Billard-Test: Beitritt mitten im Stoß, gleiche Endpositionen, Revanche, Aussteigen (Port $((PORT + 3)))"
+	run_pair Billard "$((PORT + 3))" POOLTEST ""
+}
+
 check_flow() {
 	local line e bad=0
 	step "Ablauf-Test: Kiste, Tragen, Einbau, GPU, Seed-Runde (Port $((PORT + 1)))"
@@ -157,6 +162,7 @@ if [ $PARALLEL -eq 1 ]; then
 		spawn smoke check_smoke
 		spawn flow check_flow
 		spawn board check_board
+		spawn pool check_pool
 	fi
 	for i in "${!PIDS[@]}"; do
 		wait "${PIDS[$i]}" || FAIL=1
@@ -169,6 +175,7 @@ else
 		check_smoke || FAIL=1
 		check_flow || FAIL=1
 		check_board || FAIL=1
+		check_pool || FAIL=1
 	fi
 fi
 
