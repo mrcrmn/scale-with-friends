@@ -107,31 +107,16 @@ func test_popular_companies_wait_less() -> void:
 	assert_gt(ValleyGrid.wait_factor(0.0), 1.5)
 
 
-func test_own_power_comes_first_and_surplus_helps_the_town() -> void:
+## Verkaufter Überschuss zählt zur Leistung des Netzes und verhindert die Abschaltung.
+func test_feed_in_raises_what_the_grid_can_deliver() -> void:
 	var v := _grid()
-	v.set_source(&"turbine", {"name": "Turbine", "kind": &"turbine", "kw": 500.0, "cost_kwh": 0.9, "follows": true})
-	v.set_source(&"solar", {"name": "Solar", "kind": &"solar", "kw": 300.0})
-	v.step(DT, 13.0, 600.0)
-	assert_eq(v.grid_kw, 0.0)
-	assert_eq(float(v.sources[&"solar"].used_kw), 300.0, "Sonne läuft immer")
-	assert_eq(float(v.sources[&"turbine"].used_kw), 300.0, "die Turbine nur, soweit nötig")
-	assert_almost_eq(v.made_cost, 270.0, 0.01)
-	v.step(DT, 13.0, 100.0)
-	assert_eq(v.surplus_kw, 200.0)
-	assert_lt(v.ratio, v.town_at(13.0) / v.capacity_kw)
-	v.step(DT, 13.0, 1000.0)
-	assert_eq(v.grid_kw, 200.0)
-	v.remove_source(&"solar")
-	v.remove_source(&"turbine")
-	v.step(DT, 13.0, 1000.0)
-	assert_eq(v.grid_kw, 1000.0)
-
-
-func test_own_power_prevents_the_blackout() -> void:
-	var v := _grid()
-	v.set_source(&"turbine", {"kw": 500.0, "follows": true})
-	_run(v, 3.0, EVENING, 900.0)
+	v.feed_in_kw = 600.0
+	assert_eq(_types(_run(v, 3.0, EVENING, 1000.0)), [&"grid_tight"])
 	assert_eq(v.dark, &"")
+	assert_eq(v.rest_at(EVENING), _grid().rest_at(EVENING) + 600.0)
+	v.feed_in_kw = 3000.0
+	_run(v, 0.2, EVENING, 900.0)
+	assert_eq(v.state, ValleyGrid.OK)
 
 
 func test_policy_decides_who_goes_short() -> void:
@@ -160,13 +145,13 @@ func test_forced_states_hold() -> void:
 func test_survives_saving() -> void:
 	var v := _grid()
 	v.set_policy(ValleyGrid.SHARE)
-	v.set_source(&"turbine", {"name": "Turbine", "kind": &"turbine", "kw": 100.0, "cost_kwh": 0.9, "follows": true})
+	v.feed_in_kw = 40.0
 	_run(v, ValleyGrid.GRACE_H + ValleyGrid.ROTATE_H + 0.2, EVENING, 1000.0)
 	var copy := _grid()
 	copy.load_dict(JSON.parse_string(JSON.stringify(v.to_dict())))
 	assert_eq(copy.dark, &"old_town")
 	assert_eq(copy.level(&"residential"), v.level(&"residential"))
 	assert_eq(copy.policy, ValleyGrid.SHARE)
-	assert_eq(copy.source_kw(), 100.0)
+	assert_eq(copy.feed_in_kw, 40.0)
 	assert_eq(JSON.stringify(copy.to_dict()), JSON.stringify(v.to_dict()))
 	assert_eq(_types(copy.step(DT, EVENING, 1000.0)), [], "läuft nahtlos weiter")

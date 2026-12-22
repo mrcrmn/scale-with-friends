@@ -5,9 +5,9 @@ extends RefCounted
 ## länger mehr, als das Netz hergibt (OVERLOAD), schaltet das Umspannwerk ein Viertel ab und bei
 ## anhaltender Überlast reihum das nächste. Ist wieder genug da, kommt das Viertel zurück.
 ##
-## Schnittstelle für eigene Kraftwerke: set_source() meldet einen Erzeuger mit Leistung und Kosten an
-## (jederzeit erneut, wenn sich etwas ändert), remove_source() meldet ihn ab. Der eigene Strom deckt
-## zuerst den eigenen Verbrauch, was übrig bleibt, entlastet die Stadt.
+## Von den Spielern zählt nur, was sie aus dem Netz kaufen (SourceRoster.bought_kw): Eigener Strom
+## entlastet das Tal. Wer Überschuss an die Stadt verkauft, trägt ihn in feed_in_kw ein; er kommt zur
+## Leistung des Umspannwerks dazu.
 
 const OK := &"ok"
 const TIGHT := &"tight"
@@ -50,18 +50,13 @@ var day_swing := 0.15
 var districts: Array[Dictionary] = []
 
 var policy := FULL
-## id → {"name", "kind", "kw", "cost_kwh", "follows"}
-var sources := {}
+## Von den Spielern eingespeister Strom (kW); setzt, wer ihn verkauft (jeden Schritt, 0 = nichts)
+var feed_in_kw := 0.0
 var state := OK
-## Bedarf der Stadt, eigener Verbrauch, Bezug aus dem Netz, eigene Erzeugung und deren Überschuss (kW)
+## Bedarf der Stadt und Bezug der Spieler aus dem Netz (kW)
 var town_kw := 0.0
-var own_kw := 0.0
-var grid_kw := 0.0
-var made_kw := 0.0
-var surplus_kw := 0.0
-## Laufende Kosten der eigenen Erzeugung (€ je Stunde)
-var made_cost := 0.0
-## Verlangte Leistung geteilt durch Netzleistung
+var bought_kw := 0.0
+## Verlangte Leistung geteilt durch supply_kw()
 var ratio := 0.0
 ## Viertel ohne Strom und das Viertel, das gerade wieder hochfährt (leer = keins)
 var dark := &""
@@ -104,9 +99,14 @@ func town_at(hour: float) -> float:
 	return lerpf(night_kw, day_kw, awake) + (evening_kw - day_kw) * evening
 
 
+## Was das Netz insgesamt liefern kann: Umspannwerk und eingespeister Strom der Spieler
+func supply_kw() -> float:
+	return capacity_kw + maxf(feed_in_kw, 0.0)
+
+
 ## Was die Stadt um diese Uhrzeit übrig lässt (kW)
 func rest_at(hour: float) -> float:
-	return maxf(capacity_kw - town_at(hour), 0.0)
+	return maxf(supply_kw() - town_at(hour), 0.0)
 
 
 ## Stimmung des Tages am Strommarkt: jeden Tag etwas teurer oder billiger, aber vorhersagbar.
@@ -133,7 +133,7 @@ func forecast(day: int, steps := 24) -> Array[Dictionary]:
 	for i in steps:
 		var h := 24.0 * i / steps
 		var town := town_at(h)
-		var r := (town + grid_kw - surplus_kw) / capacity_kw
+		var r := (town + bought_kw) / supply_kw()
 		out.append({"hour": h, "town_kw": town, "ratio": r, "factor": day_factor(day) * (1.0 + surcharge(r))})
 	return out
 
@@ -144,57 +144,15 @@ static func wait_factor(acceptance: float) -> float:
 	return lerpf(WAIT_HATED, 1.0, a * 2.0) if a < 0.5 else lerpf(1.0, WAIT_LOVED, a * 2.0 - 1.0)
 
 
-# --- Eigene Erzeugung ------------------------------------------------------------------
-
-## Meldet einen Erzeuger an oder aktualisiert ihn. spec: "name", "kind" (z. B. &"turbine", &"solar"),
-## "kw" (was er gerade liefern kann), "cost_kwh" (€ je kWh) und "follows": true, wenn er nur so viel
-## erzeugt, wie gebraucht wird (Turbine), sonst läuft er immer mit voller Leistung (Sonne, Wind).
-func set_source(id: StringName, spec: Dictionary) -> void:
-	sources[id] = {"name": String(spec.get("name", id)), "kind": StringName(spec.get("kind", &"")),
-		"kw": maxf(float(spec.get("kw", 0.0)), 0.0), "cost_kwh": maxf(float(spec.get("cost_kwh", 0.0)), 0.0),
-		"follows": bool(spec.get("follows", false)), "used_kw": 0.0}
-
-
-func remove_source(id: StringName) -> void:
-	sources.erase(id)
-
-
-## Was die eigenen Erzeuger zusammen liefern könnten (kW)
-func source_kw() -> float:
-	var sum := 0.0
-	for s: Dictionary in sources.values():
-		sum += float(s.kw)
-	return sum
-
-
-## Verteilt den eigenen Verbrauch auf die Erzeuger: erst, was ohnehin läuft, dann das Regelbare,
-## Billigstes zuerst.
-func _dispatch(demand_kw: float) -> void:
-	var list := sources.values()
-	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return a.cost_kwh < b.cost_kwh if a.follows == b.follows else b.follows)
-	var open := demand_kw
-	made_kw = 0.0
-	made_cost = 0.0
-	for s: Dictionary in list:
-		s.used_kw = minf(float(s.kw), maxf(open, 0.0)) if s.follows else float(s.kw)
-		open -= float(s.used_kw)
-		made_kw += float(s.used_kw)
-		made_cost += float(s.used_kw) * float(s.cost_kwh)
-	own_kw = demand_kw
-	grid_kw = maxf(open, 0.0)
-	surplus_kw = maxf(-open, 0.0)
-
-
 # --- Takt ------------------------------------------------------------------------------
 
-## Ein Schritt über dt Spielstunden. demand_kw = Verbrauch aller Standorte der Spieler.
+## Ein Schritt über dt Spielstunden. from_grid_kw = was die Spieler gerade aus dem Netz ziehen.
 ## Gibt Ereignisse zurück: grid_tight, grid_overload, grid_restored.
-func step(dt: float, hour: float, demand_kw: float) -> Array[Dictionary]:
+func step(dt: float, hour: float, from_grid_kw: float) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	town_kw = town_at(hour)
-	_dispatch(demand_kw)
-	ratio = (town_kw + grid_kw - surplus_kw) / capacity_kw
+	bought_kw = from_grid_kw
+	ratio = (town_kw + bought_kw) / supply_kw()
 	if forced == TIGHT:
 		ratio = maxf(ratio, 0.97)
 	elif forced == OVERLOAD:
@@ -284,8 +242,8 @@ func strain() -> float:
 ## ein dunkles Viertel in Kauf, SHARE bleibt unter dem, was die Stadt übrig lässt.
 func limit_kw() -> float:
 	if policy == SHARE:
-		return maxf(capacity_kw * SHARE_MARGIN - town_kw, 0.0)
-	return maxf(capacity_kw - town_kw * (1.0 - cut_share), 0.0)
+		return maxf(supply_kw() * SHARE_MARGIN - town_kw, 0.0)
+	return maxf(supply_kw() - town_kw * (1.0 - cut_share), 0.0)
 
 
 func set_policy(p: StringName) -> bool:
@@ -304,8 +262,7 @@ func force(what: StringName) -> void:
 # --- Speichern -------------------------------------------------------------------------
 
 func to_dict() -> Dictionary:
-	return {"policy": policy, "sources": sources.duplicate(true), "state": state, "town_kw": town_kw, "own_kw": own_kw,
-		"grid_kw": grid_kw, "made_kw": made_kw, "surplus_kw": surplus_kw, "made_cost": made_cost, "ratio": ratio,
+	return {"policy": policy, "feed_in_kw": feed_in_kw, "state": state, "town_kw": town_kw, "bought_kw": bought_kw, "ratio": ratio,
 		"dark": dark, "dark_h": dark_h, "back": back, "back_h": back_h, "over_h": over_h, "cuts": cuts, "told_day": told_day,
 		"forced": forced}
 
@@ -314,18 +271,10 @@ func load_dict(d: Dictionary) -> void:
 	policy = StringName(d.get("policy", FULL))
 	if not POLICIES.has(policy):
 		policy = FULL
-	sources.clear()
-	var from: Dictionary = d.get("sources", {})
-	for id in from:
-		set_source(StringName(id), from[id])
-		sources[StringName(id)].used_kw = float(from[id].get("used_kw", 0.0))
+	feed_in_kw = float(d.get("feed_in_kw", 0.0))
 	state = StringName(d.get("state", OK))
 	town_kw = float(d.get("town_kw", town_kw))
-	own_kw = float(d.get("own_kw", 0.0))
-	grid_kw = float(d.get("grid_kw", 0.0))
-	made_kw = float(d.get("made_kw", 0.0))
-	surplus_kw = float(d.get("surplus_kw", 0.0))
-	made_cost = float(d.get("made_cost", 0.0))
+	bought_kw = float(d.get("bought_kw", 0.0))
 	ratio = float(d.get("ratio", ratio))
 	dark = StringName(d.get("dark", &""))
 	dark_h = float(d.get("dark_h", 0.0))

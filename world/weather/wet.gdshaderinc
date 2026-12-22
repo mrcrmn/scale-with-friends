@@ -1,0 +1,76 @@
+// Nässe für alles, was Boden oder Wasser ist. Die Werte setzt WeatherView als globale
+// Shader-Parameter; stehen sie auf 0, rechnet hier nichts.
+
+global uniform vec4 weather_ground;                 // Nässe, Pfützen, Regen (je 0-1), frei
+global uniform vec4 weather_roof_at;                // Mitte der Dachkarte (x, z), Kantenlänge nah und fern (0 = keine)
+global uniform sampler2D weather_roof : filter_linear, repeat_enable;       // Höhe des obersten Dachs, siehe ShelterMap
+global uniform sampler2D weather_roof_far : filter_linear, repeat_enable;
+
+// 1 unter freiem Himmel, 0 unter Dach, Brücke oder im Tunnel
+float open_sky(vec3 world) {
+	vec2 off = abs(world.xz - weather_roof_at.xy);
+	float reach = max(off.x, off.y);
+	if (reach < weather_roof_at.z * 0.47) {
+		return smoothstep(-0.9, -0.35, world.y - textureLod(weather_roof, world.xz / weather_roof_at.z, 0.0).r);
+	}
+	if (reach < weather_roof_at.w * 0.47) {
+		return smoothstep(-2.8, -1.8, world.y - textureLod(weather_roof_far, world.xz / weather_roof_at.w, 0.0).r);
+	}
+	return 1.0;
+}
+
+float drop_hash(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+
+// Ringe einschlagender Tropfen als Neigung der Oberfläche. cells = Felder je Meter, px = Bildpunkt in Metern
+vec2 rain_rings(vec2 p, float cells, float px) {
+	float amount = weather_ground.z;
+	float fade = clamp(0.12 / (px * cells) - 0.4, 0.0, 1.0);
+	if (amount * fade <= 0.0) {
+		return vec2(0.0);
+	}
+	vec2 lean = vec2(0.0);
+	for (int i = 0; i < 2; i++) {
+		vec2 q = p * cells * (1.0 + 0.37 * float(i)) + float(i) * 7.3;
+		vec2 cell = floor(q);
+		float beat = TIME * 1.15 + drop_hash(cell + 3.1);
+		vec2 seed = cell + floor(beat) * 17.0;
+		vec2 d = fract(q) - 0.5 - (vec2(drop_hash(seed), drop_hash(seed + 5.7)) - 0.5) * 0.4;
+		float age = fract(beat);
+		float far = length(d);
+		float wave = (far - age * 0.3) * 26.0;
+		float ring = sin(wave) * exp(-wave * wave * 0.08) * (1.0 - age) * smoothstep(0.0, 0.05, age);
+		lean += d / max(far, 0.02) * ring * step(drop_hash(seed + 9.2), 0.25 + 0.75 * amount);
+	}
+	return lean * fade;
+}
+
+// Macht eine Bodenfläche nass. dip = Senke 0-1 (dort bleibt das Wasser stehen), drink = wie viel der
+// Grund schluckt (0 Asphalt, 1 Wiese), up = Neigung (1 = eben), px = Bildpunkt in Metern.
+// Rückgabe: Glanz (SPECULAR), 0 = trocken.
+float soak(inout vec3 albedo, inout float rough, inout vec2 lean, vec3 world, float dip, float drink, float up, float px) {
+	if (weather_ground.x + weather_ground.y < 0.002) {
+		return 0.0;
+	}
+	float open = open_sky(world);
+	if (open <= 0.0) {
+		return 0.0;
+	}
+	// Die Nässe trocknet fleckig ab: Senken bleiben am längsten dunkel
+	float film = smoothstep(0.0, 0.45, weather_ground.x * 1.45 - (1.0 - dip) * 0.45 * (1.0 - weather_ground.z)) * open;
+	float level = weather_ground.y * mix(1.0, 0.45, drink) * smoothstep(0.985, 0.998, up) * open;
+	float edge = 1.0 - level * 0.62;
+	float pool = smoothstep(edge, edge + 0.035, dip) * step(0.02, level);
+	film = max(film, smoothstep(edge - 0.12, edge, dip) * step(0.02, level) * 0.8);
+
+	albedo *= mix(1.0, mix(0.6, 0.78, drink), film);
+	rough = mix(rough, mix(0.32, 0.8, drink), film);
+	// Pfütze: weicher heller Rand, innen spiegelt der Himmel
+	albedo = mix(albedo, albedo * vec3(0.62, 0.68, 0.74), pool);
+	rough = mix(rough, 0.07, pool);
+	lean = mix(lean * (1.0 - 0.35 * film), rain_rings(world.xz, 3.1, px) * 0.32, pool);
+	return max(mix(0.42, 0.1, drink) * film, 0.6 * pool);
+}

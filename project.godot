@@ -58,6 +58,29 @@ common/physics_ticks_per_second=120
 3d/physics_engine="Jolt Physics"
 common/physics_interpolation=true
 
+[shader_globals]
+
+weather_ground={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+weather_roof_at={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+weather_roof={
+"type": "sampler2D",
+"value": ""
+}
+weather_roof_far={
+"type": "sampler2D",
+"value": ""
+}
+weather_wind={
+"type": "vec4",
+"value": Vector4(1, 0, 0, 0)
+}
+
 [rendering]
 
 rendering_device/driver.windows="d3d12"

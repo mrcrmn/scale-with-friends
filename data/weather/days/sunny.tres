@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="WeatherDayData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/weather_day_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sunny"
+weight = 3.0
+friendly = true
+states = PackedStringArray("clear")
+hours = PackedFloat32Array(0)

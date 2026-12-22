@@ -61,6 +61,8 @@ var orders := OrderBook.new()
 var funding := Funding.new()
 ## Firmenkunden mit Vertrag und SLA (nach der Seed-Runde)
 var clients := EnterpriseBook.new()
+## Eigene Kraftwerke und Speicher (Strom, ab Etappe 3)
+var sources := SourceRoster.new()
 ## Firmenname, Modellfamilie, Logo-Farben (Etappe 7)
 var brand := Brand.new()
 var training: TrainingRun = null
@@ -82,6 +84,8 @@ var candidates: Array = []
 var devices := {}
 ## Abweichung der Außentemperatur für den aktuellen Tag
 var weather_offset := 0.0
+## Wetterlagen und ihre Abfolge; weather_offset kommt als Tagesschwankung dazu
+var weather: Weather
 
 ## Zuletzt berechnete Rechenleistung je Zweck (für Anzeigen)
 var ce_total := 0.0
@@ -133,6 +137,7 @@ func _init(config: Dictionary = {}) -> void:
 	bench = BenchSuite.new(config.get("benchmarks", []), rivals.rivals.map(func(r: Dictionary) -> StringName: return r.id),
 		int(config.get("seed", 1)))
 	events = WorldEvents.new(config.get("events", []), int(config.get("seed", 1)))
+	weather = Weather.new(config.get("weather", {}), int(config.get("seed", 1)))
 	events.enabled = bool(config.get("events_enabled", true))
 	valley = ValleyGrid.new(config.get("valley", {}), int(config.get("seed", 1)))
 	clients = EnterpriseBook.new(int(config.get("seed", 1)))
@@ -141,7 +146,7 @@ func _init(config: Dictionary = {}) -> void:
 	_last_day = clock.day
 	_roll_weather()
 	for s: Dictionary in sites.sites.values():
-		(s.cooling as Cooling).temp = Cooling.outside_temp(clock.hours, weather_offset)
+		(s.cooling as Cooling).temp = outside_temp()
 	_check_unlocks()
 
 
@@ -200,6 +205,15 @@ func _step_power(dt: float) -> void:
 		(s.cooling as Cooling).units = running
 	if any_tripped and pool.total_ce() < ce_before - 0.0001:
 		_rollback(&"power")
+	_step_sources(dt)
+
+
+## Eigene Quellen decken den Verbrauch aller Standorte, der Rest kommt aus dem Netz.
+func _step_sources(dt: float) -> void:
+	var need := 0.0
+	for s: Dictionary in sites.rented():
+		need += (s.grid as PowerGrid).total_kw
+	sources.step(dt, need, {"time_h": time_h, "hour": clock.hours, "sun": sun_share(), "wind": wind_share(), "price_kwh": power_price()})
 
 
 ## Verteilt die Rechenleistung auf Firmenkunden, Markt, Training und Forschung (jeder Standort
@@ -299,8 +313,9 @@ func _step_team(dt: float) -> void:
 
 ## Wärme und Nachbarschaft je Standort, dazu Strom und Miete.
 func _step_climate(dt: float) -> void:
-	var outside := Cooling.outside_temp(clock.hours, weather_offset + events.offset(&"outside_temp"))
-	var kwh := 0.0
+	weather.step(dt, clock.total_hours())
+	var outside := outside_temp()
+	var kwh := sources.bought_kw * dt * ECON_SCALE
 	for s: Dictionary in sites.rented():
 		var cool: Cooling = s.cooling
 		var was_critical := cool.critical
@@ -308,11 +323,9 @@ func _step_climate(dt: float) -> void:
 		cool.step(dt, heat, outside)
 		if cool.critical != was_critical:
 			_emit({"type": &"overheat" if cool.critical else &"cooled_down", "temp": cool.temp, "site": s.id, "site_name": s.name})
-		kwh += (s.grid as PowerGrid).total_kw * dt * ECON_SCALE
 		_step_footprint(s, dt)
-	ledger.book(-kwh * ValleyLink.grid_share(self) * power_price(), &"strom", "Electricity", time_h)
-	if valley.made_cost > 0.0:
-		ledger.book(-valley.made_cost * dt * ECON_SCALE, &"strom", "Own power", time_h)
+	ledger.book(-kwh * power_price(), &"strom", "Electricity", time_h)
+	ledger.book(-sources.cost_h * dt * ECON_SCALE, &"strom", "Own power plants", time_h)
 	ledger.book(-sites.rent_per_hour() * dt * ECON_SCALE, &"miete", "Rent", time_h)
 
 
@@ -502,6 +515,7 @@ func _step_events() -> void:
 	var evs := events.step(time_h, event_flags())
 	for e: Dictionary in evs:
 		EventEffects.apply(self, e)
+	weather.follow_heat(events.window(&"outside_temp"), clock.total_hours() - time_h, clock.total_hours())
 	market.demand_boost = events.factor(&"demand")
 
 
@@ -534,6 +548,22 @@ func regulation_blocks() -> bool:
 
 func _roll_weather() -> void:
 	weather_offset = rng.randf_range(-3.0, 3.0)
+
+
+# Wetter für einen Zeitpunkt (Spielstunden seit Tag 1, ohne Angabe jetzt), z. B. für Solar und Wind
+
+func sun_share(at := -1.0) -> float:
+	return weather.sun_share(at if at >= 0.0 else clock.total_hours())
+
+
+func wind_share(at := -1.0) -> float:
+	return weather.wind_share(at if at >= 0.0 else clock.total_hours())
+
+
+func outside_temp(at := -1.0) -> float:
+	var t := at if at >= 0.0 else clock.total_hours()
+	var today := weather_offset if Weather.day_of(t) == clock.day else 0.0
+	return Cooling.outside_temp(fposmod(t, 24.0), today + events.offset(&"outside_temp") + float(weather.at(t).temp))
 
 
 func _devices_at(site: StringName) -> Array:
@@ -946,7 +976,7 @@ func rent_site(id: StringName) -> Dictionary:
 func _open_site(id: StringName) -> void:
 	var s := sites.get_site(id)
 	sites.rent(id)
-	(s.cooling as Cooling).temp = Cooling.outside_temp(clock.hours, weather_offset)
+	(s.cooling as Cooling).temp = outside_temp()
 	site_tier = maxi(_base_tier, sites.max_tier())
 	_emit({"type": &"site_rented", "site": id, "name": s.name, "tier": s.tier, "rent_month": s.rent_month,
 		"built": float(s.build_h) > 0.0})
@@ -1257,7 +1287,7 @@ func stats() -> Dictionary:
 		"gpus": pool.working_gpus(),
 		"temp": cooling.temp, "outside": cooling.outside, "throttle": cooling.throttle_factor(),
 		"critical": cooling.critical, "door_open": cooling.door_open,
-		"power_kw": power, "price_kwh": power_price(), "events": events.active_public(),
+		"power_kw": power, "price_kwh": power_price(), "own_kw": sources.own_kw, "surplus_kw": sources.surplus_kw, "sources": sources.public(), "events": events.active_public(),
 		"regulation": events.has(&"regulation"), "regulation_blocks": regulation_blocks(),
 		"pue": Cooling.pue(it, cooling_kw), "sites_rented": sites.rented().size(),
 		"team": staff.size(), "rp": staff.research_points, "research": tech.active,
@@ -1296,14 +1326,15 @@ func to_dict() -> Dictionary:
 		"pool": pool.to_dict(), "market": market.to_dict(), "staff": staff.to_dict(),
 		"orders": orders.to_dict(), "funding": funding.to_dict(),
 		"training": training.to_dict() if training != null else {},
-		"devices": devices.duplicate(true), "weather": weather_offset,
+		"devices": devices.duplicate(true), "weather": weather_offset, "sky": weather.to_dict(),
 		"stock": shop.stock(),
 		"unlocked": _unlocked.keys(), "tech": tech.to_dict(),
 		"lineup": lineup.duplicate(true), "save_mode": save_mode, "rivals": rivals.to_dict(),
 		"sites": sites.to_dict(), "events": events.to_dict(), "gone": _gone.keys(),
 		"brand": brand.to_dict(), "setup": setup.duplicate(), "clients": clients.to_dict(),
 		"slots": slots.to_dict(), "coin": coin.to_dict(), "bench": bench.to_dict(),
-		"floor_racks": floor_racks.to_dict(), "valley": valley.to_dict(),
+		"floor_racks": floor_racks.to_dict(),
+		"sources": sources.to_dict(), "valley": valley.to_dict(),
 	}
 
 
@@ -1320,6 +1351,7 @@ func load_dict(d: Dictionary) -> void:
 	site_tier = maxi(_base_tier, sites.max_tier())
 	pool.load_dict(d.get("pool", {}))
 	floor_racks.load_dict(d.get("floor_racks", {}))
+	sources.load_dict(d.get("sources", {}))
 	market.load_dict(d.get("market", {}))
 	staff.load_dict(d.get("staff", {}))
 	orders.load_dict(d.get("orders", {}))
@@ -1346,6 +1378,7 @@ func load_dict(d: Dictionary) -> void:
 		devices[int(dev.uid)] = {"uid": int(dev.uid), "kind": StringName(dev.kind), "item": item, "circuit": int(dev.circuit),
 			"powered": dg != null and dg.is_powered(int(dev.circuit)), "site": at}
 	weather_offset = float(d.get("weather", 0.0))
+	weather.load_dict(d.get("sky", {}))
 	shop.load_stock(d.get("stock", []))
 	_unlocked = _id_set(d.get("unlocked", []))
 	_gone = _id_set(d.get("gone", []))

@@ -23,8 +23,13 @@ const EXPOSURE_NOON := 0.72
 const HORIZON := Color(1.0, 0.76, 0.58)
 const HORIZON_NIGHT := Color(0.3, 0.36, 0.5)
 
+## Kraft von Sonne und Mond am heiteren Tag
+const SUN := 2.3
+const MOON := 0.35
+
 var clock := DayClock.new(9.0, 20.0)
 var sky: Sky3D
+var weather := SkyWeather.new()   ## vom Wetter gefüllt (WeatherView), sonst heiter
 var _accum := 0.0
 
 
@@ -48,8 +53,8 @@ func _ready() -> void:
 func _style() -> void:
 	sky.tonemap_exposure = EXPOSURE
 	sky.sky_contribution = 0.6   # Rest in Sonnenfarbe, sonst sind alle Schatten blau
-	sky.sun_energy = 2.3
-	sky.moon_energy = 0.35
+	sky.sun_energy = SUN
+	sky.moon_energy = MOON
 	sky.cloud_intensity = 0.7
 	sky.ambient_energy = AMBIENT_DAY
 	sky.night_ambient_boost = true
@@ -155,6 +160,7 @@ func _follow_sun() -> void:
 	sky.tonemap_exposure = lerpf(EXPOSURE, EXPOSURE_NOON, noon)
 	if sky.environment:
 		sky.environment.fog_light_energy = lerpf(1.0, HAZE_NIGHT, night)
+	weather.apply(sky, night, noon)
 
 
 ## 0 am Tag bis 1 in der Nacht, je nach Höhe der Sonne (Sinus des Winkels über dem Horizont).

@@ -159,6 +159,7 @@ func _ready() -> void:
 	van.nav.start(self)
 	van.seats.changed.connect(_on_van_seats)
 	van.refresh_authority()
+	add_child(WeatherView.new(self))
 	jump = JumpCourse.new(self)
 	add_child(jump)
 	options = StartOptions.new(self)

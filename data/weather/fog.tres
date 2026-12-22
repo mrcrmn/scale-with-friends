@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeatherData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/weather_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fog"
+display_name = "Fog"
+icon = "weather-fog"
+quips = PackedStringArray("Visibility: beta.", "The valley is rendering. Please wait.", "If you can read the road signs, you're too close.")
+clouds = 0.5
+veil = 0.5
+haze = 1.0
+sun = 0.36
+wind = 0.05
+rain = 0.0
+storm = 0.0
+temp = -2.0
+fade_h = 1.2

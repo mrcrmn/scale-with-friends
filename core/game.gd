@@ -96,6 +96,7 @@ func start_mirror() -> void:
 func load_save(d: Dictionary) -> void:
 	start()
 	sim.load_dict(d.get("sim", {}))
+	sim.weather.release(sim.clock.total_hours())
 	feed.load_dict(d.get("feed", {}))
 	speed = float(d.get("speed", 1.0))
 

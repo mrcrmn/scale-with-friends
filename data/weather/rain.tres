@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeatherData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/weather_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rain"
+display_name = "Rain"
+icon = "weather-rain"
+quips = PackedStringArray("The cloud is downloading.", "Free water cooling, outdoors only.", "Brake early. The van floats, but not on purpose.")
+clouds = 1.0
+veil = 1.0
+haze = 0.42
+sun = 0.16
+wind = 0.5
+rain = 0.8
+storm = 0.0
+temp = -3.5
+fade_h = 1.0

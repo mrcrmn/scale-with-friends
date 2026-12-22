@@ -12,10 +12,7 @@ const MIN_CAP := 0.1
 
 static func step(sim: GameSim, dt: float) -> void:
 	var v := sim.valley
-	var demand := 0.0
-	for s: Dictionary in sim.sites.rented():
-		demand += (s.grid as PowerGrid).total_kw
-	for e in v.step(dt, sim.clock.hours, demand):
+	for e in v.step(dt, sim.clock.hours, sim.sources.bought_kw):
 		if e.type == &"grid_tight":
 			if v.told_day == sim.clock.day:
 				continue
@@ -23,7 +20,7 @@ static func step(sim: GameSim, dt: float) -> void:
 		sim._emit(e)
 		if e.type == &"grid_overload":
 			_upset(sim)
-	_throttle(sim, demand)
+	_throttle(sim)
 
 
 ## Standorte mit eigenem Anschluss am Umspannwerk (das Rechenzentrum)
@@ -34,11 +31,6 @@ static func big_sites(sim: GameSim) -> Array[Dictionary]:
 ## Tagesmarkt für Großkunden; alle anderen zahlen den Haustarif (1).
 static func price_factor(sim: GameSim) -> float:
 	return sim.valley.price_factor(sim.clock.day) if not big_sites(sim).is_empty() else 1.0
-
-
-## Anteil des Verbrauchs, der aus dem Netz kommt und bezahlt werden muss
-static func grid_share(sim: GameSim) -> float:
-	return sim.valley.grid_kw / sim.valley.own_kw if sim.valley.own_kw > 0.0 else 1.0
 
 
 ## Wie beliebt die Firma ist (0–1): Nachbarn der Garage und des Standorts, der mehr Strom will
@@ -69,13 +61,12 @@ static func _upset(sim: GameSim) -> void:
 			"main": true, "why": &"outage"})
 
 
-## Mehr, als das Umspannwerk durchlässt, bekommt das Rechenzentrum nicht: Die Racks rechnen langsamer.
-static func _throttle(sim: GameSim, demand: float) -> void:
-	sim.pool.caps.clear()
+## Mehr, als das Umspannwerk durchlässt und die eigenen Quellen liefern, bekommt das Rechenzentrum
+## nicht: Die Racks rechnen langsamer.
+static func _throttle(sim: GameSim) -> void:
 	var big := big_sites(sim)
-	if big.is_empty():
-		return
-	var allowed := sim.valley.limit_kw() + sim.valley.source_kw() - demand
+	var caps := {}
+	var allowed := sim.valley.limit_kw() + sim.sources.own_kw - sim.sources.demand_kw
 	var big_kw := 0.0
 	for s in big:
 		big_kw += (s.grid as PowerGrid).total_kw
@@ -90,7 +81,8 @@ static func _throttle(sim: GameSim, demand: float) -> void:
 		var racks := allowed * (kw / big_kw) * (it / kw)
 		var cap := clampf((racks - span.x) / span.y, MIN_CAP, 1.0)
 		if cap < 1.0:
-			sim.pool.caps[s.id] = cap
+			caps[s.id] = cap
+	sim.pool.caps = caps      # erst jetzt: it_kw() oben braucht noch die Drosselung des letzten Schritts
 
 
 ## Drosselung des Rechenzentrums jetzt (1 = keine)
@@ -110,12 +102,11 @@ static func public(sim: GameSim) -> Dictionary:
 	for f in v.forecast(sim.clock.day, 48):
 		hours.append({"hour": f.hour, "town_kw": f.town_kw, "ratio": f.ratio,
 			"price": PowerGrid.price_at(f.hour) * tariff * (float(f.factor) if not big.is_empty() else 1.0)})
-	var sources: Array = v.sources.values().map(func(s: Dictionary) -> Dictionary: return s.duplicate())
-	return {"capacity_kw": v.capacity_kw, "town_kw": v.town_kw, "own_kw": v.own_kw, "grid_kw": v.grid_kw,
-		"made_kw": v.made_kw, "source_kw": v.source_kw(), "surplus_kw": v.surplus_kw, "made_cost": v.made_cost,
-		"rest_kw": maxf(v.capacity_kw - v.town_kw, 0.0), "evening_kw": v.rest_at(v.evening_hour), "evening_hour": v.evening_hour,
+	return {"capacity_kw": v.capacity_kw, "feed_in_kw": v.feed_in_kw, "supply_kw": v.supply_kw(), "town_kw": v.town_kw,
+		"demand_kw": sim.sources.demand_kw, "bought_kw": v.bought_kw, "rest_kw": maxf(v.supply_kw() - v.town_kw, 0.0),
+		"evening_kw": v.rest_at(v.evening_hour), "evening_hour": v.evening_hour,
 		"ratio": v.ratio, "state": v.state, "dark": v.dark, "dark_name": v.district_name(v.dark), "cuts": v.cuts,
 		"policy": v.policy, "cap": cap(sim), "big": not big.is_empty(), "day_factor": v.day_factor(sim.clock.day),
-		"price": sim.power_price(), "hours": hours, "sources": sources,
+		"price": sim.power_price(), "hours": hours,
 		"popularity": popularity(sim, big[0].id if not big.is_empty() else sim.sites.main().id),
 		"wait": wait_factor(sim, big[0].id if not big.is_empty() else sim.sites.main().id)}
