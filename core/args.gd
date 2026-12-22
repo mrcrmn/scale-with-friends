@@ -7,6 +7,7 @@ const FLAGS := {
 	"--autotest": "autotest", "--tools": "tools", "--dummy": "dummy", "--flop": "flop", "--kit": "kit",
 	"--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
 	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test", "--navi": "navi", "--pause": "pause", "--jump": "jump",
+	"--sleeptest": "sleep_test",
 }
 ## Option mit einem Wert → Variable (deren Typ bestimmt die Umwandlung)
 const VALUES := {
@@ -34,6 +35,7 @@ var kit := false             ## --kit: Rack-Bausatz in den Händen, Werkzeug im 
 var gas := false          ## --gas: Lachgasflasche in der Hand, nach kurzer Zeit wird inhaliert
 var drunk := -1           ## --drunk <0–3>: Bier in der Hand und diese Rauschstufe, nach 2 s ein Schluck
 var sleep := ""           ## --sleep sofa|cot[,still]: abends sofort ins Bett (mit --time 21), --carcam von außen, --dummy schläft mit; still: die Nacht beginnt nicht
+var sleep_test := false      ## --sleeptest: Host und Gast schlafen zwei Nächte, Prüfung für check.sh
 var whiteboard := ""         ## --whiteboard [draw|full|wipe|clear|tray|hold|hall]: am Board beginnen, ein Bot malt
 var board_test := false      ## --boardtest: Host und Gast malen und wischen gleichzeitig, vergleichen, laden neu (check.sh)
 var plain := false           ## --plain: ohne Oberflächenstruktur und Decals (Vergleich, Leistung messen)

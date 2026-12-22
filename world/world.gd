@@ -203,6 +203,8 @@ func _ready() -> void:
 		add_child(AutoTest.new(self))
 	if Args.board_test:
 		add_child(BoardCheck.new(self))
+	if Args.sleep_test:
+		add_child(SleepCheck.new(self))
 	options.world_ready()
 	print("WORLD bereit (%s)" % ("Host" if Net.is_host() else "Gast, warte auf Snapshot"))
 

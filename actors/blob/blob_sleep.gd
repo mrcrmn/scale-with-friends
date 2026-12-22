@@ -39,6 +39,7 @@ var _in := false
 var _stand := Transform3D()        ## Stand vor dem Hinlegen
 var _cam_from := Transform3D()
 var _t := 0.0                      ## s im Bett
+var _breaths := 0
 var _pivot: Node3D                 ## an diesem Körper hängen Decke und Mütze
 var _worn: Array[Node3D] = []
 var _hidden: Array[Node3D] = []
@@ -180,6 +181,7 @@ func pose(v: BlobVisual, delta: float) -> bool:
 	if v._label:
 		v._label.position = Vector3(0, 0.95, -0.95)
 	_dream(v, delta)
+	_snore()
 	return true
 
 
@@ -257,6 +259,16 @@ func _dream(v: BlobVisual, _delta: float) -> void:
 		var side := sin(age * 7.0 + i) * 0.07
 		var turn := bed.basis * Basis(Vector3.UP, PI * 0.5 + 0.5 * sin(_t * 0.6 + i)) * Basis(Vector3.BACK, 0.2 * sin(_t * 1.7 + i * 2.0))
 		z.global_transform = Transform3D(turn.scaled(Vector3.ONE * maxf(size, 0.001)), head + bed.basis * Vector3(side + age * 0.16, 0, 0) + Vector3.UP * (0.12 + age * 0.75))
+
+
+## Schnarchen, ein Zug je Atemzug beim Einatmen. Das eigene hört man nur mit der Außenkamera.
+func _snore() -> void:
+	var breaths := floori(_t / BREATH + 0.25)
+	if breaths == _breaths:
+		return
+	_breaths = breaths
+	if asleep() and share >= 1.0 and _t > CLOSE_EYES + BREATH and (outside or not blob.local):
+		Sfx.play(SleepSounds.SNORE, blob.global_position, -14.0, 0.86 + 0.09 * (blob.peer_id % 4))
 
 
 # --- Kamera -------------------------------------------------------------------------------------

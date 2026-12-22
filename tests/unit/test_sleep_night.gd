@@ -147,3 +147,32 @@ func test_bericht_ohne_training_und_mit_neuem_lauf() -> void:
 	done.at = 1.0
 	assert_true(SleepReport._training(run, done).done)
 	assert_eq(SleepReport._training(done, done), {}, "war abends schon fertig")
+
+
+## Der Zeitraffer endet immer und rechnet nie mehr Takte, als die Nacht hat, egal wann man sich hinlegt
+## und wie ungleich die Bilder kommen.
+func test_die_nacht_endet_immer() -> void:
+	var tick_h := 0.005
+	for start: float in [20.0, 21.37, 23.999, 0.0, 3.5, 6.5, 6.99, 6.9999]:
+		for delta: float in [0.004, 0.016, 0.4, 30.0]:
+			var lapse := SleepLapse.new(start)
+			var done := 0
+			var frames := 0
+			while not lapse.is_over() and frames < 10000:
+				lapse.step(delta)
+				done += lapse.ticks_due(done * tick_h, tick_h)
+				frames += 1
+			assert_true(lapse.is_over(), "endet ab %s bei %s s je Bild" % [start, delta])
+			assert_between(done * tick_h, lapse.hours - tick_h, lapse.hours + tick_h, "genau die Stunden bis 7 Uhr")
+
+
+## Eine ganze Nacht rechnet schnell genug, dass auch ein einzelnes langes Bild nicht wie ein Hänger wirkt.
+func test_dauer_einer_ganzen_nacht() -> void:
+	Game.start(Fixture.config())
+	var t0 := Time.get_ticks_usec()
+	var n := Game.skip(2200)
+	var ms := (Time.get_ticks_usec() - t0) / 1000.0
+	Game.stop()
+	assert_eq(n, 2200)
+	assert_lt(ms, 20000.0)
+	gut.p("Eine Nacht: 2200 Takte in %.0f ms" % ms)

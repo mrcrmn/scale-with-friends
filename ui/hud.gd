@@ -91,9 +91,10 @@ func _draw_hud() -> void:
 	var in_game := minigame != null and is_instance_valid(minigame)
 	var driving := blob.vehicle != null
 	var on_map := driving and blob.nav_zoom.open      # Kamera direkt vor dem Navi
+	var lying := blob.sleep.active()                    # im Bett: kein Ziel, Hinweis unten
 
 	# Fadenkreuz: kleiner Punkt, bei Ziel ein Ring
-	if not in_game and not blob.is_ragdoll() and not driving:
+	if not in_game and not blob.is_ragdoll() and not driving and not lying:
 		var mid := size * 0.5
 		var hand := blob.board_hand
 		if hand and hand.aiming():
@@ -109,7 +110,7 @@ func _draw_hud() -> void:
 	if not in_game and blob.prompt != "" and not (blob.board_hand and blob.board_hand.quiet()):
 		if on_map:
 			_pill(c, font, Vector2(size.x * 0.5, size.y - 24.0), blob.prompt, 15, Color(Palette.WHITE, 0.85))
-		elif driving:
+		elif driving or lying:
 			_pill(c, font, Vector2(size.x * 0.5, size.y - SLOT - 52.0), blob.prompt, 15, Color(Palette.WHITE, 0.78))
 		else:
 			var at := Vector2(size.x * 0.5, size.y * 0.5 + 58)

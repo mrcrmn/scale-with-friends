@@ -120,7 +120,7 @@ func _go_to_bed() -> void:
 		return SleepSpots.COT
 	_after(1.0, func() -> void:
 		world.sleep.request_bed(pick.call(Args.sleep.get_slice(",", 0)))
-		world.local_blob.sleep.outside = Args.car_cam)
+		_after(0.3, func() -> void: world.local_blob.sleep.outside = Args.car_cam))
 	if Args.dummy and Net.is_host():
 		_after(1.2, func() -> void:
 			for id: int in world.blobs:
