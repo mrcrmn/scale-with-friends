@@ -7,6 +7,7 @@ extends Node
 
 const TIMEOUT := 240.0
 const SPEED := 4.0
+const SLOW := 0.25
 
 var world: Node
 var _over := false
@@ -58,17 +59,19 @@ func _host() -> void:
 	r.go_to(StartupLogic.DESK)
 	await _wait(0.6)
 	var alone := not Net.is_online() or Args.offline
-	if not alone and not await _until(func() -> bool: return not multiplayer.get_peers().is_empty()):
-		return       # Gast lädt noch, während der Versuch schon läuft
-	r.go_to(StartupLogic.DESK)
 	r.ask_seat(StartupLogic.DESK)
 	if not await _until(func() -> bool: return r.my_seat == StartupLogic.DESK):
 		return
 	print("REACTORTEST Host fährt an, Mannschaft: %d" % _logic().crew.size())
 	if not alone:
+		# In der zweiten Stufe langsam weitermachen, bis der Gast da ist: Er soll mitten hinein kommen
+		if not await _until(func() -> bool: return _logic().stage >= 1):
+			return
+		Engine.time_scale = SLOW
 		if not await _until(func() -> bool: return _stage >= 1):
 			return
-		if absf(float(_told.elapsed) - _logic().elapsed) > 6.0 or not _logic().is_live():
+		Engine.time_scale = SPEED
+		if absf(float(_told.elapsed) - _logic().elapsed) > 6.0 or int(_told.stage) != _logic().stage or not _told.host or not _logic().is_live():
 			_finish(false, "Gast sieht %s, Host ist bei %.1f s" % [_told, _logic().elapsed])
 			return
 		print("REACTORTEST Gast kam bei %.0f s dazu (Stufe %d) und sieht denselben Versuch" % [_told.elapsed, _told.stage + 1])
@@ -165,7 +168,7 @@ func _guest() -> void:
 		return
 	await _wait(0.5)
 	r.view.snap(_logic())
-	_report.rpc_id(1, 1, {"elapsed": _logic().elapsed, "stage": _logic().stage})
+	_report.rpc_id(1, 1, {"elapsed": _logic().elapsed, "stage": _logic().stage, "host": _logic().crew.has(1)})
 	_cheat()
 	await _wait(1.0)
 	if r.my_seat >= 0:

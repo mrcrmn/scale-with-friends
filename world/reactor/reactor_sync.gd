@@ -17,7 +17,7 @@ const INPUT_TIMEOUT := 1.0         ## s ohne Eingabe, dann gilt die Achse als lo
 const REACH := 4.5                 ## m vom Platz; weiter weg darf ihn niemand nehmen oder halten
 const CREW_IN := 45.0              ## m vom Pult: wer näher ist, zählt zur Mannschaft
 const CREW_OUT := 80.0
-const WHEEL_STAND := 0.95          ## m vor dem Handrad
+const WHEEL_STAND := 1.05          ## m vor dem Handrad
 const DARK_S := 20.0               ## so lange ist das Tal nach einer Notabschaltung dunkel
 const MERCY_STEP := 0.34           ## je Fehlversuch in Folge steigt das Risiko langsamer
 const RESULT_S := 9.0
@@ -44,6 +44,8 @@ var _heard := {}                    ## Host: Peer-id → Sekunden seit der letzt
 var _helpers: Array[StartupBot] = []
 var _asked := 0.0                   ## s, bis nach einer Anfrage wieder gefragt werden darf
 var _alarm_t := 0.0
+var _look := &""                    ## zuletzt gezeigter Zustand des Bauwerks und sein Wert
+var _amount := 0.0
 
 
 func _init(w: Node) -> void:
@@ -58,7 +60,7 @@ func _ready() -> void:
 	var station := _station()
 	for seat in StartupLogic.SEATS:
 		var post := ReactorPost.new(self, seat)
-		post.transform = PowerStation.DESK if seat == StartupLogic.DESK else PowerStation.VALVES[seat - 1]
+		post.transform = PowerStation.DESK if seat == StartupLogic.DESK else PowerStation.VALVES[_pipe(seat - 1)]
 		station.add_child(post)
 	notice = PlantNotice.new(self)
 	notice.transform = PowerStation.GATE * NOTICE
@@ -75,6 +77,11 @@ func _ready() -> void:
 
 func _station() -> PowerStation:
 	return world.power_station
+
+
+## Ventil 1 ist von Pult und Halle aus gesehen ganz links, das Bauwerk zählt von der anderen Seite.
+static func _pipe(valve: int) -> int:
+	return StartupLogic.VALVES - 1 - valve
 
 
 func me() -> int:
@@ -107,18 +114,18 @@ func stand(seat: int) -> Transform3D:
 	var base := _station().global_transform
 	if seat == StartupLogic.DESK:
 		return base * PowerStation.DESK
-	var wheel := PowerStation.VALVES[seat - 1]
+	var wheel := PowerStation.VALVES[_pipe(seat - 1)]
 	var at := wheel.origin + wheel.basis.z * WHEEL_STAND
 	return base * Transform3D(wheel.basis, Vector3(at.x, 0.0, at.z))
 
 
 func wheel_at(valve: int) -> Vector3:
-	return _station().global_transform * PowerStation.VALVES[valve].origin
+	return _station().global_transform * PowerStation.VALVES[_pipe(valve)].origin
 
 
 ## Lage des Handrads in der Welt, +Z zum Spieler
 func wheel_frame(valve: int) -> Transform3D:
-	return _station().global_transform * PowerStation.VALVES[valve]
+	return _station().global_transform * PowerStation.VALVES[_pipe(valve)]
 
 
 # --- Bedienung: Anfragen ----------------------------------------------------------------
@@ -308,13 +315,13 @@ func _begin(peer: int) -> void:
 
 
 ## Zum Prüfen (--reactor valve): Ein Bot führt das Pult, der eigene Blob steht am Ventil.
-func start_with_crew() -> void:
+func start_with_crew(seat: int) -> void:
 	_begin(me())
 	var chief := StartupBot.new(-20, 0.85, true, 7)
 	_helpers.append(chief)
 	logic.join(chief.peer)
 	logic.take(chief.peer, StartupLogic.DESK)
-	ask_seat(3)
+	ask_seat(seat)
 
 
 ## Wer in der Nähe ist, zählt zur Mannschaft; wer weggeht, nicht mehr.
@@ -563,25 +570,33 @@ func _dress(_delta: float) -> void:
 		notice.show_state((PlantView.SALE if for_sale else PlantView.LOCKED) if state == &"" else state)
 	var s := _station()
 	for v in StartupLogic.VALVES:
-		s.turn_valve(v, view.valves[v])
-	s.set_dials({&"heat": view.rods, &"pressure": view.pressure, &"water": 1.0 - view.vent, &"power": view.power})
+		s.turn_valve(_pipe(v), view.valves[v])
 	if Args.power_station != "":
 		return       # Bau wird einzeln geprüft
 	var p := plant()
+	var look := PowerStation.RUIN
+	var amount := 0.0
 	match state:
 		PlantSource.BUILDING:
-			s.show_state(PowerStation.BUILDING, p.progress)
+			look = PowerStation.BUILDING
+			amount = p.progress
 		PlantSource.IDLE:
-			if logic.is_live():
-				s.show_state(PowerStation.STARTING, logic.progress())
-			else:
-				s.show_state(PowerStation.IDLE, 0.0)
+			look = PowerStation.STARTING if logic.is_live() else PowerStation.IDLE
+			amount = logic.progress() if logic.is_live() else 0.0
 		PlantSource.RUNNING:
-			s.show_state(PowerStation.RUNNING, 1.0)
+			look = PowerStation.RUNNING
+			amount = 1.0
 		PlantSource.FAULT:
-			s.show_state(PowerStation.FAULT, 1.0 - p.progress)
-		_:
-			s.show_state(PowerStation.RUIN, 0.0)
+			look = PowerStation.FAULT
+			amount = 1.0 - p.progress
+	if logic.is_live():
+		s.set_dials({&"heat": view.rods, &"pressure": view.pressure, &"water": 1.0 - view.vent, &"power": view.power})
+	else:
+		s.set_dials(PowerStationLook.dials(look, amount))
+	if look != _look or absf(amount - _amount) > 0.003:
+		_look = look
+		_amount = amount
+		s.show_state(look, amount)
 
 
 # --- Was man davon hört und sieht -------------------------------------------------------

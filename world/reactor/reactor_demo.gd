@@ -48,15 +48,16 @@ static func begin(world: Node, what: String) -> void:
 		_at_the_gate(world, r)
 		return
 	var guest := not r.decides()
+	var valve := 1 + me_slot() % StartupLogic.VALVES if guest else 3
 	if guest or what == "valve":
-		r.go_to(1 + me_slot() % StartupLogic.VALVES)
+		r.go_to(valve)
 	else:
 		r.go_to(StartupLogic.DESK)
 	if guest or what in ["idle", "running", "fault"]:
 		return
 	await tree.create_timer(0.4).timeout
 	if what == "valve":
-		r.start_with_crew()
+		r.start_with_crew(valve)
 		return
 	r.ask_seat(StartupLogic.DESK)
 	if what == "sync":

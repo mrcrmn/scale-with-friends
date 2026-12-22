@@ -263,6 +263,7 @@ func _draw_desk(r: Rect2) -> void:
 	for p: Vector2 in [Vector2(18, 18), Vector2(r.size.x - 18, 18), Vector2(18, r.size.y - 18), Vector2(r.size.x - 18, r.size.y - 18)]:
 		_c.draw_circle(r.position + p, 6.0, UiKit.INK)
 		_c.draw_circle(r.position + p, 4.0, UiKit.MUTE)
+	_corner(Vector2(r.end.x - 26.0, r.position.y - 26.0), [["F", tr("Emergency stop")], ["E", tr("Get up")]])
 	var band := l.band()
 	var y := r.position.y + 134.0
 	var left := r.position.x + 146.0
@@ -287,6 +288,21 @@ func _draw_desk(r: Rect2) -> void:
 		ReactorDials.text(_c, Vector2(x + w + 8.0, base), text, 16, UiKit.PAPER, &"bold", HORIZONTAL_ALIGNMENT_LEFT)
 		return
 	_draw_calls(mid)
+
+
+## Reihe von Tasten auf dunklem Grund, rechtsbündig
+func _corner(right: Vector2, list: Array) -> void:
+	var w := 18.0
+	for k: Array in list:
+		w += maxf(ReactorDials.width_of(k[0], 16) + 16.0, 30.0) + 8.0 + ReactorDials.width_of(k[1], 15) + 18.0
+	_c.draw_style_box(UiKit.box(Color(UiKit.NIGHT3, 0.92), 20, 3, UiKit.INK, 3, 0), Rect2(right.x - w, right.y - 21.0, w, 42.0))
+	var x := right.x - w + 18.0
+	for k: Array in list:
+		var key := maxf(ReactorDials.width_of(k[0], 16) + 16.0, 30.0)
+		ReactorDials.key(_c, Vector2(x + key * 0.5, right.y - 1.0), k[0])
+		x += key + 8.0
+		ReactorDials.text(_c, Vector2(x, right.y), k[1], 15, UiKit.PAPER, &"bold", HORIZONTAL_ALIGNMENT_LEFT)
+		x += ReactorDials.width_of(k[1], 15) + 18.0
 
 
 func _desk_label(at: Vector2, a: String, b: String, text: String, a_down: bool, b_down: bool) -> void:

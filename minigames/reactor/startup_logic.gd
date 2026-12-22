@@ -16,9 +16,9 @@ const SEATS := 5
 const VALVES := 4
 const STAGES := 5
 const STAGE_NAMES: Array[String] = ["Fill the loop", "Wake the rods", "Make steam", "Spin the turbine", "Full power"]
-const VALVE_NAMES: Array[String] = ["Steam", "Feed water", "Hype relief", "Cooling"]
+const VALVE_NAMES: Array[String] = ["Cooling", "Hype relief", "Feed water", "Steam"]
 ## So schlägt der Druck aus, wenn eine Ansage verfällt: ohne Speisewasser und Kühlung fällt er
-const MISSED_SURGE: Array[float] = [0.28, -0.26, 0.28, -0.26]
+const MISSED_SURGE: Array[float] = [-0.26, 0.28, -0.26, 0.28]
 const MAX_CREW := 4
 const MAX_PER_VALVE := 2
 

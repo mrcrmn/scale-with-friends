@@ -43,9 +43,9 @@ func _process(delta: float) -> void:
 	var turned := sync.view.valves[valve] * TURNS * TAU
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
-		# Beide Hände laufen mit dem Rad (rechtsherum auf); die linke greift um, wenn die rechte zieht
+		# Beide Hände laufen mit dem Rad; die linke greift um, wenn die rechte zieht
 		var cycle := fposmod(turned / ARC + 0.5 * i, 1.0) - 0.5
-		var goal := -cycle * ARC * 0.8
+		var goal := cycle * ARC          # auf geht linksherum wie bei jedem Ventil
 		_at[i] = lerpf(_at[i], goal, 1.0 - exp(-22.0 * delta))
 		var angle := (SPREAD if side > 0.0 else PI - SPREAD) + _at[i] - _tug * 0.22
 		var out := Vector3(cos(angle), sin(angle), 0.0)
