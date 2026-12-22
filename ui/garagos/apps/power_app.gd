@@ -7,7 +7,7 @@ const DayChart := preload("res://ui/kit/day_chart.gd")
 ## dazu banner(os, d) für Dringendes ganz oben (oder null);
 ## fehlt sie, bleibt der Platz leer.
 const CARDS: Array[String] = ["res://ui/garagos/apps/power_sale.gd"]
-const RIGHT := 400
+const RIGHT := 430
 
 
 static func data(os: Control, snap: Dictionary) -> Dictionary:

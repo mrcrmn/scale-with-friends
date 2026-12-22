@@ -6,6 +6,8 @@ extends RefCounted
 
 ## So wütend macht ein dunkles Viertel (reicht vor der Garage für den Protest)
 const ANGER := 0.85
+## Viertel, in dem Garage und Nachbarin stehen
+const HOME_DISTRICT := &"residential"
 ## Weiter drosselt das Umspannwerk nicht, sonst fielen die Racks ganz aus
 const MIN_CAP := 0.1
 
@@ -58,7 +60,8 @@ static func _upset(sim: GameSim) -> void:
 	var fp: Footprint = main.footprint
 	if fp.upset(ANGER):
 		sim._emit({"type": &"neighbors", "site": main.id, "site_name": main.name, "stage": fp.stage, "up": true,
-			"main": true, "why": &"outage"})
+			"main": true, "why": &"outage", "district": sim.valley.district_name(sim.valley.dark),
+			"home": sim.valley.dark == HOME_DISTRICT})
 
 
 ## Mehr, als das Umspannwerk durchlässt und die eigenen Quellen liefern, bekommt das Rechenzentrum
