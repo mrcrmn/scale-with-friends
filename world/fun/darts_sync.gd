@@ -60,7 +60,8 @@ func _process(delta: float) -> void:
 		if _check >= CHECK_S:
 			_check = 0.0
 			_drop_absent()
-	shown.state.step(delta)            # nur die Uhr zum Anzeigen; der Zug wechselt erst mit dem Host
+	if shown.rest <= 0.0:
+		shown.state.step(delta)        # nur die Uhr zum Anzeigen; der Zug wechselt erst mit dem Host
 	_read_news(delta)
 
 

@@ -84,7 +84,7 @@ func interaction_prompt(blob: Node) -> String:
 			return tr("Hands full")
 		if not DartLane.behind_line(to_board((blob as Node3D).global_position)):
 			return tr("Stand behind the line")
-		return tr("LMB: Hold and let go to throw · RMB: Steady")
+		return tr("Your throw · X: Leave")
 	if mine:
 		return tr("E: Start · X: Leave") if st.phase == MatchState.Phase.LOBBY else tr("E: Rematch · X: Leave")
 	if st.players.size() >= st.max_players:
@@ -216,11 +216,14 @@ func _planted(at: Vector2, color: Color, fresh: bool) -> Node3D:
 	var point := grip - Vector3(0, 0, tip)
 	node.transform = Transform3D(turn, point + turn.z * tip)
 	if fresh and is_inside_tree():
-		create_tween().tween_method(func(k: float) -> void:
-			if is_instance_valid(node):
-				var b := turn * Basis(Vector3.RIGHT, sin(k * 34.0) * 0.10 * (1.0 - k))
-				node.transform = Transform3D(b, point + b.z * tip), 0.0, 1.0, 0.45)
+		node.create_tween().tween_method(_quiver.bind(node, turn, point), 0.0, 1.0, 0.45)
 	return node
+
+
+## Nachzittern: Die Spitze steckt fest, der Schaft schwingt aus.
+func _quiver(k: float, node: Node3D, turn: Basis, point: Vector3) -> void:
+	var b := turn * Basis(Vector3.RIGHT, sin(k * 34.0) * 0.10 * (1.0 - k))
+	node.transform = Transform3D(b, point + b.z * tip)
 
 
 # --- Ansagen ------------------------------------------------------------------------------------
@@ -245,7 +248,7 @@ func _call_out(t: Dictionary) -> void:
 	l.outline_modulate = Color("2b2231")
 	l.shaded = false
 	l.no_depth_test = false
-	var tween := create_tween().set_parallel()
+	var tween := l.create_tween().set_parallel()
 	tween.tween_property(l, "position:y", 0.66, 1.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tween.tween_property(l, "modulate:a", 0.0, 0.5).set_delay(0.9)
 	tween.tween_property(l, "outline_modulate:a", 0.0, 0.5).set_delay(0.9)

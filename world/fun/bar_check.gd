@@ -200,6 +200,8 @@ func _has(id: StringName) -> bool:
 func _first_round() -> bool:
 	_step = "im Weg stehen"
 	var me := _darts().me()
+	if not await _until(func() -> bool: return _shown().phase == MatchState.Phase.PLAY):
+		return false
 	if _shown().is_turn(me):
 		bot.on = false
 		bot.go(0.2)
@@ -214,7 +216,7 @@ func _first_round() -> bool:
 		bot.go(0.1, -1.2)
 		await _wait(0.3)
 		_say("im weg", true)
-		if not await _until(func() -> bool: return _darts().corner.stuck_in(world.local_blob) > 0):
+		if not await _until(func() -> bool: return _darts().corner.stuck_in(world.local_blob) > 0 and _shown().score(_shown().current()) < DartMatch.START):
 			return false
 		print("BARTEST %s hat einen Pfeil abbekommen, gezählt wurden %d Punkte" % ["Host" if Net.is_host() else "Gast", DartMatch.START - _shown().score(_shown().current())])
 		_say("getroffen", true)

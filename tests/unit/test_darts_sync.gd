@@ -154,7 +154,7 @@ func test_hinweise_passen_zur_lage() -> void:
 	assert_string_contains(c.interaction_prompt(b), "Start")
 	c.interact(b)
 	_run(0.05)
-	assert_string_contains(c.interaction_prompt(b), "LMB")
+	assert_string_contains(c.interaction_prompt(b), "Your throw")
 	b.global_position = c.board.global_transform * Vector3(0, -1.4, 1.0)
 	assert_string_contains(c.interaction_prompt(b), "line")
 	c.inspect(b)

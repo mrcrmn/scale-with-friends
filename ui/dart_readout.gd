@@ -12,6 +12,13 @@ func draw(c: Control, darts: DartsSync) -> void:
 		return
 	if darts.hand.aiming():
 		_draw_aim(c, darts.hand)
+		var hint := darts.hand.hint()
+		if hint != "":
+			var font := UiKit.font(&"bold")
+			var w := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 32.0
+			var r := Rect2(c.size.x * 0.5 - w * 0.5, c.size.y - 142.0, w, 34.0)
+			c.draw_style_box(UiKit.box(Color(UiKit.PAPER, 0.92), 17, 2, UiKit.INK, 3, 0), r)
+			c.draw_string(font, Vector2(r.position.x, r.position.y + 23.0), hint, HORIZONTAL_ALIGNMENT_CENTER, w, 18, UiKit.INK)
 	if darts.playing_here():
 		_draw_card(c, darts)
 

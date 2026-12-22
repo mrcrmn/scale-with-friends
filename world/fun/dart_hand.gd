@@ -16,7 +16,7 @@ const AIM_ROOM := 1.15             ## m um die Scheibenmitte, in denen man zielt
 const AT_REST := Vector3(0.150, -0.125, -0.46)
 const AT_PULL := Vector3(0.165, -0.095, -0.36)
 const AT_THROWN := Vector3(0.090, -0.060, -0.62)
-const ROLL := -0.35                ## rad um die Pfeilachse, damit der Unterarm nach unten zeigt
+const FOREARM := Vector3(0.42, -0.90, 0.35)        ## Richtung vom Handgelenk zum Ellbogen
 
 var blob: Blob
 var darts: DartsSync
@@ -58,13 +58,18 @@ func item() -> ItemInstance:
 	return DartItem.item(blob.color) if _empty <= 0.0 else null
 
 
-## Zielpunkt liegt an der Scheibe: Das Fadenkreuz stört dann nur.
+## Zielpunkt liegt an der Scheibe: Fadenkreuz und Hinweistext stören dann nur.
 func aiming() -> bool:
 	return _ready_now and spot.is_finite()
 
 
 func quiet() -> bool:
-	return aiming() and (_throws >= HINTS or aim.pulling())
+	return aiming()
+
+
+## Bedienung beim Zielen; steht unten im Bild, damit die Scheibe frei bleibt.
+func hint() -> String:
+	return tr("LMB: Hold and let go to throw · RMB: Steady") if aiming() and _throws < HINTS else ""
 
 
 func takes_use() -> bool:
@@ -161,7 +166,7 @@ func _press(delta: float) -> void:
 
 func _throw() -> void:
 	var at := point() + aim.scatter(Vector2.from_angle(randf() * TAU) * sqrt(randf()))
-	var from := darts.corner.to_board(blob.camera.global_transform * _place(AT_THROWN))
+	var from := darts.corner.to_board(blob.camera.global_transform * AT_THROWN)
 	aim.release()
 	_wait = NEXT_S
 	_empty = NEW_DART
@@ -207,7 +212,8 @@ func _reach(delta: float) -> void:
 	at.y -= 0.16 * smoothstep(0.0, NEW_DART, _empty)
 	at = _place(at)
 	var goal := blob.camera.global_transform.affine_inverse() * darts.corner.to_world(point())
-	var want := Basis.looking_at(goal - at, Vector3.UP) * Basis(Vector3.RIGHT, 0.10 + 0.22 * aim.pull) * Basis(Vector3.BACK, ROLL)
+	# Schaft zeigt zurück zum Werfer und beim Ausholen etwas nach unten, der Unterarm kommt von rechts unten
+	var shaft := (at - goal).normalized() + Vector3.DOWN * (0.10 + 0.22 * aim.pull)
 	var held := blob.viewmodel.held_pose()
-	var basis := want * held.basis.orthonormalized().inverse() if held.basis.determinant() != 0.0 else want
+	var basis := GripSolver.frame(shaft, FOREARM) * GripSolver.frame(held.basis.z, Vector3.BACK).transposed()
 	blob.viewmodel.work_pose = Transform3D(basis, at - basis * held.origin)

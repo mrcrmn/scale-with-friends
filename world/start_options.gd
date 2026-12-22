@@ -246,9 +246,10 @@ func _in_the_bar() -> void:
 	blob.reset_physics_interpolation()
 	if Args.bar == "beer":
 		_after(1.0, func() -> void: world.fun.order_drink(BarTab.MENU[0]))
-	elif Args.bar == "darts":
+	elif Args.bar in ["darts", "aim"]:
 		var bot := DartBot.new(world)
 		bot.skill = 0.8
+		bot.hold = Args.bar == "aim"
 		world.add_child(bot)
 		bot.go()
 		world.darts.ask(&"join")
