@@ -165,6 +165,8 @@ func _doris() -> void:
 	var by_size := {}
 	for i in DORIS_PANES.size():
 		var e: Array = DORIS_PANES[i]
+		if e[2] == 0:
+			continue                         # Erdgeschoss: die WG (HousePanes, House42)
 		var w: float = e[5]
 		var h: float = e[6]
 		var window := StoryPlan.window_of(stories.doris, &"wall_window", 0 if e[0] == 0.0 else 2, e[2], i, i, 2)
@@ -177,9 +179,8 @@ func _doris() -> void:
 		by_size[key].append([Transform3D(basis, at), stories.windows.add(window)])
 	for key: Vector2 in by_size:
 		add_child(_panes(pane_mesh(Rect2(-key.x * 0.5 + 0.055, 1.005, key.x - 0.11, key.y - 0.11)), by_size[key]))
-	# Lichtausschnitt der Haustür und die runden Fenster unter dem Dach
-	var door := StoryPlan.window_of(stories.doris, &"wall_door", 0, 0, 1, 20, 2)
-	add_child(_panes(pane_mesh(Rect2(-0.375, 1.295, 0.75, 0.71)), [[Transform3D(Basis(), GARAGE_HOME + Vector3(0, 0, 5.0 - 0.107)), stories.windows.add(door)]]))
+	add_child(HousePanes.new(stories.windows))
+	# Runde Fenster unter dem Dach
 	var round := []
 	for i in 2:
 		var attic := StoryPlan.window_of(stories.doris, &"gable_end", 4, 9, i, 21 + i, 2)

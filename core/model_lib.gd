@@ -14,6 +14,15 @@ const SURFACES := {
 	"concrete": &"concrete", "floor": &"concrete", "stain": &"concrete", "sheetfloor": &"concrete",
 	"steel": &"metal", "silver": &"metal", "pewter": &"metal", "gate": &"metal", "frame": &"metal",
 	"rack_dark": &"metal", "bezel": &"metal", "ind_zinc": &"metal",
+	# WG in Nr. 42
+	"wg_plaster": &"plaster", "wg_ochre": &"plaster", "wg_ceiling": &"plaster", "wg_rose": &"plaster", "wg_night": &"plaster",
+	"wg_sky": &"plaster",
+	"wg_plank_a": &"wood", "wg_plank_b": &"wood", "wg_plank_c": &"wood", "wg_walnut": &"wood", "wg_oak": &"wood",
+	"wg_pine": &"wood",
+	"wg_sofa": &"fabric", "wg_sofa_dark": &"fabric", "wg_chair": &"fabric", "wg_linen": &"fabric", "wg_quilt_a": &"fabric",
+	"wg_quilt_b": &"fabric", "wg_quilt_c": &"fabric", "wg_quilt_d": &"fabric", "wg_rug_a": &"fabric", "wg_rug_b": &"fabric",
+	"wg_rug_c": &"fabric",
+	"wg_card": &"card",
 	"card": &"card", "hall_felt": &"fabric", "seat": &"fabric", "casino_velvet": &"fabric",
 	"roof": &"tiles", "sheet": &"tiles",
 }
@@ -360,6 +369,67 @@ static func material(blender_name: String) -> StandardMaterial3D:
 		"board_wine": m = Palette.mat(Color("93555d"))
 		"board_moss": m = Palette.mat(Color("527d68"))
 		# (Ende Whiteboard)
+		# --- WG in Nr. 42. wg_shade und wg_frost schaltet House42 je Zimmer um
+		"wg_plaster": m = Palette.mat(Color("e0cfae"))
+		"wg_ochre": m = Palette.mat(Color("c39250"))
+		"wg_ceiling": m = Palette.mat(Color("e8decb"))
+		"wg_rose": m = Palette.mat(Color("a9695a"))
+		"wg_night": m = Palette.mat(Color("36466b"))
+		"wg_sky": m = Palette.mat(Color("9db3b8"))
+		"wg_sage": m = Palette.mat(Color("5e7558"))
+		"wg_trim": m = Palette.mat(Color("eae0ca"))
+		"wg_plank_a": m = Palette.mat(Color("9c6d47"))
+		"wg_plank_b": m = Palette.mat(Color("8b5e3d"))
+		"wg_plank_c": m = Palette.mat(Color("ab7a50"))
+		"wg_gap": m = Palette.mat(Color("3a281c"))
+		"wg_walnut": m = Palette.mat(Color("5f402b"))
+		"wg_oak": m = Palette.mat(Color("a97b4d"))
+		"wg_pine": m = Palette.mat(Color("c8a06c"))
+		"wg_tile": m = _shiny(Color("e4dfd1"), 0.0, 0.3)
+		"wg_petrol": m = _shiny(Color("2e6d69"), 0.0, 0.28)
+		"wg_petrol2": m = _shiny(Color("3a7f79"), 0.0, 0.28)
+		"wg_grout": m = Palette.mat(Color("b7b0a0"))
+		"wg_lino": m = Palette.mat(Color("46574d"))
+		"wg_cabinet": m = Palette.mat(Color("3e5b4c"))
+		"wg_brass": m = _shiny(Color("d0a045"), 0.85, 0.32)
+		"wg_iron": m = _shiny(Color("33323a"), 0.3, 0.55)
+		"wg_steel": m = _shiny(Color("c3c7cf"), 0.8, 0.3)
+		"wg_enamel": m = _shiny(Color("ede7d9"), 0.0, 0.22)
+		"wg_sofa": m = Palette.mat(Color("98422f"))
+		"wg_sofa_dark": m = Palette.mat(Color("7b3426"))
+		"wg_chair": m = Palette.mat(Color("5c7050"))
+		"wg_linen": m = Palette.mat(Color("e7ddc8"))
+		"wg_quilt_a": m = Palette.mat(Color("b64a3b"))
+		"wg_quilt_b": m = Palette.mat(Color("d59c42"))
+		"wg_quilt_c": m = Palette.mat(Color("4c6d8c"))
+		"wg_quilt_d": m = Palette.mat(Color("708b5a"))
+		"wg_rug_a": m = Palette.mat(Color("8b3a33"))
+		"wg_rug_b": m = Palette.mat(Color("d2a75d"))
+		"wg_rug_c": m = Palette.mat(Color("2f4b5e"))
+		"wg_red": m = _shiny(Color("c4392c"), 0.0, 0.3)
+		"wg_black": m = Palette.mat(Color("26252c"))
+		"wg_white": m = Palette.mat(Color("f3eee2"))
+		"wg_yellow": m = Palette.mat(Color("e3a930"))
+		"wg_blue": m = Palette.mat(Color("3a689b"))
+		"wg_pink": m = Palette.mat(Color("cf7d85"))
+		"wg_orange": m = Palette.mat(Color("da7730"))
+		"wg_green": m = Palette.mat(Color("4f8a4a"))
+		"wg_leaf": m = Palette.mat(Palette.leaf(Color("5f8f45")))
+		"wg_leaf2": m = Palette.mat(Palette.leaf(Color("8aa955")))
+		"wg_soil": m = Palette.mat(Color("3f2c22"))
+		"wg_terra": m = Palette.mat(Color("b5633e"))
+		"wg_paper": m = Palette.mat(Color("f4ecd9"))
+		"wg_card": m = Palette.mat(Color("ba8e60"))
+		"wg_skin": m = Palette.mat(Color("e9a48c"))
+		"wg_water": m = _shiny(Color("4fa3a8"), 0.1, 0.08)
+		"wg_screen": m = _shiny(Color("11141d"), 0.0, 0.2)
+		"wg_star": m = Palette.mat(Color("ffe39a"), 0.5)
+		"wg_ember": m = Palette.mat(Color("ff7a2a"), 1.4)
+		"wg_led": m = Palette.mat(Color("46e07f"), 1.6)
+		"wg_shade": m = Palette.mat(Color("ffe6bb"))
+		"wg_frost": m = Palette.mat(Color("dfe6dc"))
+		"wg_glass": m = Palette.mat(Color(0.875, 0.933, 0.941, 0.13))
+		# (Ende WG in Nr. 42)
 		# --- KI-Racks. ai_led, ai_glow_… und ai_stain_… sind eigene Materialien: je Schrank über ModelLib.paint(teil, {name: material}) tauschen
 		"ai_led": m = Palette.mat(Color("1fd873"), 0.8).duplicate()
 		"ai_glow_hive": m = Palette.mat(Color("ffb01f"), 0.7).duplicate()
