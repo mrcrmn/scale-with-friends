@@ -21,7 +21,7 @@ enum Goal {
 @export var item: StringName
 ## TELL: Dialog der Person, der man etwas ausrichtet
 @export var target: StringName
-## Ort, an dem es die Sache gibt (Places-Art, z. B. cafe); leer = keiner auf der Karte
+## Ort, an dem es die Sache gibt (id aus Places, z. B. cafe); leer = keiner auf der Karte
 @export var source: StringName
 
 @export_group("Gespräch")

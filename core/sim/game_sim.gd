@@ -576,7 +576,7 @@ func _is_unlocked(c: Dictionary) -> bool:
 ## Jemand aus dem Tal empfiehlt einen Bewerber (Dank für einen Gefallen).
 func recommend(id: StringName) -> void:
 	var c := find_candidate(id)
-	if c.is_empty() or _unlocked.has(id):
+	if c.is_empty() or _unlocked.has(id) or _gone.has(id):
 		return
 	_unlocked[id] = true
 	_emit({"type": &"candidate_available", "candidate": c, "favor": true})

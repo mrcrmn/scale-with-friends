@@ -14,7 +14,7 @@ text = "Everything is fusion. Yesterday I dropped two orders. Today it is on the
 
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2")
-text = "Kitchen is closed, the generator went to a data centre. They paid in advance."
+text = "Kitchen is closed, the generator went to a data center. They paid in advance."
 from = 14.0
 to = 24.0
 

@@ -10,7 +10,7 @@ text = "Go ahead, I am still reading the menu."
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2")
-text = "It has four items. I have been here since breakfast. I want to optimise this."
+text = "It has four items. I have been here since breakfast. I want to optimize this."
 
 [resource]
 script = ExtResource("1")

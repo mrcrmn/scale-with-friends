@@ -4,11 +4,15 @@ extends Area3D
 ## findet jede Figur über ihren Schlüssel, auch wenn sie bei ihm gerade nicht gezeichnet wird.
 
 const SIZE := Vector3(1.05, 1.5, 1.05)
+const SIGN_Y := 2.0              ## Sprechblase über dem Hut
+const SIGN_SIZE := 0.34          ## m
+const SIGN_SIGHT := 26.0
 
 var dialog: StringName
 var key: String
 var who := 0
 var _world: Node
+var _sign: Sprite3D
 
 
 func _init(dialog_id: StringName, spot_key: String, person := 0, size := SIZE) -> void:
@@ -37,6 +41,22 @@ func _ready() -> void:
 ## Wer nicht zu sehen ist, steht auch dem Blick nicht im Weg.
 func _match_layer() -> void:
 	collision_layer = 1 if is_visible_in_tree() else 0
+
+
+## Sprechblase über dem Kopf: Diese Figur hat eine Bitte oder wartet auf uns.
+func show_wish(on: bool) -> void:
+	if on and _sign == null:
+		_sign = Sprite3D.new()
+		_sign.texture = UiKit.icon_tex("favor", 96)
+		_sign.pixel_size = SIGN_SIZE / 96.0
+		_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_sign.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		_sign.position.y = SIGN_Y
+		_sign.visibility_range_end = SIGN_SIGHT
+		_sign.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_sign)
+	if _sign:
+		_sign.visible = on
 
 
 func _talk() -> TalkSync:

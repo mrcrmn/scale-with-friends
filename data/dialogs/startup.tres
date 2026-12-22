@@ -37,7 +37,7 @@ who = 1
 
 [sub_resource type="Resource" id="line_7"]
 script = ExtResource("2")
-text = "Love the outrage around your garage. You can not buy that kind of reach. We tried."
+text = "Love the outrage around your garage. You can't buy that kind of reach. We tried."
 stage = 1
 
 [resource]

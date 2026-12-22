@@ -295,7 +295,7 @@ func holds(what: StringName) -> bool:
 		return bool((conditions[what] as Callable).call())
 	match what:
 		&"training":
-			return Game.sim.training != null
+			return Game.sim.training != null and Game.sim.training.is_busy()
 		&"released":
 			return Game.sim.market.released
 	return false
@@ -541,8 +541,10 @@ func _gone(blob: Blob, key: String, reach: float) -> bool:
 	return not is_instance_valid(blob) or blob.vehicle != null or blob.global_position.distance_to(where(key)) > reach
 
 
-## Figuren aus fremden Dateien ansprechbar machen: Barkeeper und Paketboten.
+## Figuren aus fremden Dateien ansprechbar machen (Barkeeper und Paketboten) und zeigen, wer etwas möchte.
 func _attach() -> void:
+	for s: TalkSpot in get_tree().get_nodes_in_group(&"talk_spots"):
+		s.show_wish(not talks.has(s.key) and wants(s.key) != null)
 	if world.casino and not world.casino.has_meta(&"talks"):
 		var keeper: Node3D = world.casino.find_child("Barkeeper", true, false)
 		world.casino.set_meta(&"talks", true)

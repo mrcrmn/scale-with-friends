@@ -5,6 +5,7 @@ extends Node
 ##
 ##   --talk cats:eee1    Tabitha ansprechen, dreimal E, dann Antwort 1
 ##   --talk hedge/1      Person 1 des Haushalts (Edna)
+##   --talk cats:eee1e,find,cats:ee    nacheinander; „find“ sammelt ein, was gesucht wird
 ##   --favor kai_beer    Gefallen ist schon angenommen, das Bier ist in der Tasche
 
 const WAIT := 2.0                ## s, bis alles steht
@@ -23,23 +24,43 @@ func _ready() -> void:
 	await get_tree().create_timer(WAIT).timeout
 	if Args.favor != &"":
 		_favors()
-	if Args.talk == "":
-		return
-	var part := Args.talk.split(":")
-	var key := find_key(part[0])
-	var at: Vector3 = world.talk.where(key) if key != "" else Vector3.INF
+	for step in Args.talk.split(",", false):
+		if step == "find":
+			await _find()
+		else:
+			await _speak(step.get_slice(":", 0), step.get_slice(":", 1) if ":" in step else "")
+	if Args.talk != "":
+		print("TALK Tasche: %s, Kasse %d" % [world.talk.bag(), Game.snapshot().stats.cash])
+	if Args.save_name != "" and world.talk.decides():
+		print("TALK gespeichert: %s" % world.saver.save())
+
+
+func _speak(who: String, keys: String) -> void:
+	var talk: TalkSync = world.talk
+	var key := find_key(who)
+	var at := talk.where(key) if key != "" else Vector3.INF
 	if not at.is_finite():
-		print("TALK niemand da: %s" % part[0])
+		print("TALK niemand da: %s" % who)
 		return
 	_stand_before(key, at)
 	await get_tree().create_timer(0.8).timeout
-	world.talk.start(key)
-	for c in part[1] if part.size() > 1 else "":
+	talk.start(key)
+	for c in keys:
 		await get_tree().create_timer(STEP).timeout
 		if c == "e":
-			world.talk.press()
+			talk.press()
 		elif c.is_valid_int():
-			world.talk.pick(int(c) - 1)
+			talk.pick(int(c) - 1)
+	await get_tree().create_timer(STEP).timeout
+
+
+func _find() -> void:
+	for f: FavorData in world.talk.book.open_list():
+		if f.goal == FavorData.Goal.FIND:
+			world.local_blob.global_position = FindSpot.place(world, f.id).origin + Vector3(0.0, 0.1, 1.4)
+			await get_tree().create_timer(0.8).timeout
+			world.talk.found(f.id)
+			await get_tree().create_timer(0.5).timeout
 
 
 ## Schlüssel zu „<Dialog>[/<Person>]“: bei Haushalten der, der um etwas bittet, sonst der nächste Spot.

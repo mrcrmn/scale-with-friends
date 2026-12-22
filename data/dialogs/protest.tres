@@ -31,6 +31,6 @@ who = 2
 [resource]
 script = ExtResource("1")
 id = &"protest"
-names = PackedStringArray("Concerned neighbour", "Very concerned neighbour", "Neighbour with a sign")
+names = PackedStringArray("Concerned neighbor", "Very concerned neighbor", "Neighbor with a sign")
 lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5")])
 voice = 0.96

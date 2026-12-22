@@ -10,6 +10,6 @@ description = "A whole cake with cherries. Three layers, no hidden fees."
 category = 0
 color = Color(0.45, 0.27, 0.19, 1)
 weight_kg = 1.4
-size = Vector3(0.26, 0.17, 0.26)
+size = Vector3(0.26, 0.18, 0.26)
 price = 24
 icon = "cake"

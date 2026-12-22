@@ -11,11 +11,11 @@ text = "Duuude."
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2")
 kind = 0
-text = "Hey, neighbour. Feel that? Offshore wind. Very offshore."
+text = "Hey, neighbor. Feel that? Offshore wind. Very offshore."
 
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2")
-text = "Four hundred and twelve kilometres to the ocean. It keeps the beginners away."
+text = "Four hundred and twelve kilometers to the ocean. It keeps the beginners away."
 
 [sub_resource type="Resource" id="line_4"]
 script = ExtResource("2")

@@ -10,7 +10,7 @@ text = "There's a cable down here. Or there was."
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2")
-text = "Fibre, they said. Dig here, they said. I have found two water pipes and a will to live."
+text = "Fiber, they said. Dig here, they said. I have found two water pipes and a will to live."
 
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2")

@@ -10,7 +10,7 @@ text = "Is that the bus? No. It never is."
 
 [sub_resource type="Resource" id="line_2"]
 script = ExtResource("2")
-text = "The timetable is powered by AI now. It apologises beautifully."
+text = "The timetable is powered by AI now. It apologizes beautifully."
 
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2")
