@@ -85,6 +85,8 @@ func _style() -> void:
 		sky.sun.directional_shadow_split_3 = 0.45
 		sky.sun.directional_shadow_blend_splits = true
 		sky.sun.directional_shadow_fade_start = 0.85
+		# Mit weniger Proben zerfallen weiche Schattenkanten in Punktreihen, am deutlichsten am Bauch der Blobs
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
 
 
 ## Bildstimmung: filmische Tonwerte und Umgebungsverdeckung (dunkle Ecken unter Möbeln, Autos, Bäumen).
