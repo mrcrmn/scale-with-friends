@@ -18,17 +18,18 @@ static func build(snap: Dictionary) -> Dictionary:
 	var town := float(v.get("town_kw", 0.0))
 	var bought := float(v.get("bought_kw", 0.0))
 	var own := float(st.get("own_kw", 0.0))
+	var most := maxf(supply, town + bought)      # bei Überlast reicht der Balken über die Grenze hinaus
 	return {
 		"status": status(v), "hour": float(st.get("hour", 0.0)),
-		"town_share": clampf(town / supply, 0.0, 1.0), "you_share": clampf(bought / supply, 0.0, 1.0),
-		"tight_at": ValleyGrid.TIGHT_AT, "load_level": _load_level(v),
+		"town_share": town / most, "you_share": bought / most, "limit_at": supply / most,
+		"load_level": _load_level(v),
 		"load_text": _t("%s of %s in use") % [Fmt.kw(town + bought), Fmt.kw(supply)],
 		"town_text": _t("Town %s") % Fmt.kw(town), "you_text": _t("You %s") % Fmt.kw(bought),
 		"free_text": _t("Free %s") % Fmt.kw(maxf(supply - town - bought, 0.0)),
 		"evening_text": _t("Around %s the town leaves you %s.") % [Fmt.clock(float(v.get("evening_hour", 19.5))), Fmt.kw(float(v.get("evening_kw", 0.0)))],
 		"chart": chart(v), "price": price(v, st),
 		"sites": sites(snap), "total_text": Fmt.kw(float(st.get("power_kw", 0.0))),
-		"from_text": _t("%s from the grid, %s of your own") % [Fmt.kw(bought), Fmt.kw(maxf(own, 0.0))],
+		"from_text": _t("%s from the grid, %s of your own") % [Fmt.kw(bought), Fmt.kw(own)] if own > 0.05 else _t("All of it from the grid"),
 		"cost_text": _t("%s a day at this rate") % Fmt.money(_day_cost(v, bought) + float(st.get("source_cost_h", 0.0)) * 24.0 * GameSim.ECON_SCALE),
 		"throttle_text": _t("The substation holds the data center at %s.") % Fmt.percent(float(v.get("cap", 1.0))) if float(v.get("cap", 1.0)) < 0.995 else "",
 		"hookups": hookups(snap), "sources": sources(st),
@@ -95,6 +96,13 @@ static func price(v: Dictionary, st: Dictionary) -> Dictionary:
 		"high_text": _t("Peak %s at %s") % [per_kwh(float(high.price)), Fmt.clock(float(high.hour))] if not high.is_empty() else ""}
 
 
+## „1.4 of 2.0 MW“: die Einheit nur einmal, wenn beide gleich sind
+static func of_kw(kw: float, most: float) -> String:
+	var a := Fmt.kw(kw)
+	var b := Fmt.kw(most)
+	return _t("%s of %s") % [a.get_slice(" ", 0) if a.get_slice(" ", 1) == b.get_slice(" ", 1) else a, b]
+
+
 static func per_kwh(v: float) -> String:
 	return _t("€%s/kWh") % ("%.2f" % v)
 
@@ -114,7 +122,7 @@ static func sites(snap: Dictionary) -> Array:
 			var kw := float(s.get("power_kw", 0.0))
 			var most := maxf(float(s.get("site_kw", 1.0)), 0.001)
 			return {"id": s.id, "name": _t(String(s.get("name", ""))), "ratio": clampf(kw / most, 0.0, 1.0),
-				"text": _t("%s of %s") % [Fmt.kw(kw), Fmt.kw(most)]})
+				"text": of_kw(kw, most)})
 
 
 ## Standorte mit ausbaubarem Anschluss; die Wartezeit hängt an der Stimmung der Nachbarn.
@@ -151,5 +159,5 @@ static func sources(st: Dictionary) -> Array:
 		return {"id": s.get("id", &""), "kind": s.get("kind", &""), "name": _t(String(s.get("title", ""))),
 			"state_text": _t(look[0]) if on else _t("Switched off"), "level": look[1] if on else AppViews.WARN,
 			"ratio": clampf(absf(out) / maxf(most, 0.001), 0.0, 1.0), "charging": out < -0.05,
-			"output_text": _t("Charging %s") % Fmt.kw(-out) if out < -0.05 else _t("%s of %s") % [Fmt.kw(out), Fmt.kw(most)],
+			"output_text": _t("Charging %s") % Fmt.kw(-out) if out < -0.05 else of_kw(out, most),
 			"cost_text": _t("%s a day") % Fmt.money(float(s.cost_h) * 24.0 * GameSim.ECON_SCALE) if float(s.get("cost_h", 0.0)) > 0.0 else ""})
