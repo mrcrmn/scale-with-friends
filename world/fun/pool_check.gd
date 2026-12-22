@@ -99,7 +99,8 @@ func _host() -> void:
 	_pool().join()
 	_pool().start()
 	if not _game().playing() or not PoolMatch.is_bot(_game().match_state.players[1]):
-		return _finish(false, "allein sollte ein Bot mitspielen")
+		_finish(false, "allein sollte ein Bot mitspielen")
+		return
 	print("POOLTEST Host spielt allein, Gäste: %d" % (Net.players.size() - 1))
 	if not await _pass_time():
 		return
@@ -111,7 +112,8 @@ func _host() -> void:
 		return
 	_pool().leave()
 	if _game().match_state.phase != MatchState.Phase.LOBBY:
-		return _finish(false, "ohne Menschen sollte der Tisch frei sein")
+		_finish(false, "ohne Menschen sollte der Tisch frei sein")
+		return
 	_pool().join()
 	_tell(1)
 	if not await _until(func() -> bool: return _game().humans().size() == 2):
@@ -125,7 +127,8 @@ func _host() -> void:
 	var off := _game().table.distance_to(_report.table)
 	print("POOLTEST %d Stöße, größte Abweichung vor der Korrektur %.3f mm, danach %.3f mm" % [_game().shot, float(_report.drift) * 1000.0, off * 1000.0])
 	if off > 0.0 or float(_report.drift) > SAME or int(_report.shot) != _game().shot:
-		return _finish(false, "Tische liegen nicht gleich")
+		_finish(false, "Tische liegen nicht gleich")
+		return
 	var first := _game().game_no
 	# Schwarz liegt vor der Tasche: Host gewinnt, der Gast will Revanche
 	var me := _pool().me()
@@ -142,12 +145,14 @@ func _host() -> void:
 	if not await _until(func() -> bool: return _game().over()):
 		return
 	if _game().match_state.winners != ([me] as Array[int]):
-		return _finish(false, "der Host sollte gewonnen haben: %s" % _game().verdict)
+		_finish(false, "der Host sollte gewonnen haben: %s" % _game().verdict)
+		return
 	_tell(2)
 	if not await _until(func() -> bool: return _game().playing() and _game().game_no > first):
 		return
 	if _game().current() == me:
-		return _finish(false, "bei der Revanche stößt der andere an")
+		_finish(false, "bei der Revanche stößt der andere an")
+		return
 	print("POOLTEST Host gewinnt, Revanche läuft (Partie %d)" % _game().game_no)
 	_tell(3)
 	if not await _until(func() -> bool: return Net.players.size() == 1):
@@ -155,7 +160,8 @@ func _host() -> void:
 	if not await _until(func() -> bool: return _game().over()):
 		return
 	if _game().match_state.winners != ([me] as Array[int]):
-		return _finish(false, "wer bleibt, gewinnt")
+		_finish(false, "wer bleibt, gewinnt")
+		return
 	_finish(true, "Host: gleiche Positionen, Sieg, Revanche, Gast ausgestiegen")
 
 
@@ -180,7 +186,8 @@ func _guest() -> void:
 	if not await _until(func() -> bool: return world.sync.has_snapshot and world.local_blob != null and _pool().view != null):
 		return
 	if not _game().playing() or not _game().match_state.has(1):
-		return _finish(false, "der Gast kennt die laufende Partie nicht")
+		_finish(false, "der Gast kennt die laufende Partie nicht")
+		return
 	stand_at(_pool().view, world.local_blob, Vector2(1.79, 0.2))
 	await _wait(0.4)
 	_tell(1)
@@ -198,7 +205,8 @@ func _guest() -> void:
 		return
 	print("POOLTEST Gast: mitten im Stoß beigetreten (Schritt %d), Abweichung am Ende %.3f mm" % [caught, _pool().drift * 1000.0])
 	if caught < 20 or _pool().drift < 0.0 or _pool().drift > SAME:
-		return _finish(false, "nach spätem Beitreten liegen die Kugeln anders")
+		_finish(false, "nach spätem Beitreten liegen die Kugeln anders")
+		return
 	_tell(2)
 	if not await _reach(1):
 		return
@@ -206,13 +214,15 @@ func _guest() -> void:
 	if not await _until(func() -> bool: return _game().playing() and _game().match_state.has(_pool().me())):
 		return
 	if not _pool().view.player.is_on():
-		return _finish(false, "beim Anstoß sollte der Gast am Tisch stehen")
+		_finish(false, "beim Anstoß sollte der Gast am Tisch stehen")
+		return
 	if not await _play():
 		return
 	if not await _reach(2):
 		return
-	if not _game().over():
-		return _finish(false, "der Gast sieht das Ende nicht")
+	# Beim Gast rollt der letzte Stoß noch aus, erst dann gilt der Stand des Hosts
+	if not await _until(func() -> bool: return _game().over()):
+		return
 	await _wait(0.2)
 	_pool().start()
 	if not await _reach(3):
