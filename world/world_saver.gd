@@ -108,6 +108,7 @@ func capture() -> Dictionary:
 		"boards": world.pitch.original(world.boards.state()),
 		"cords": world.cords.to_save(),
 		"jump": world.jump.board.to_dict(),
+		"finds": world.finds.to_save(),
 	}
 	d.summary = {"day": Game.sim.clock.day, "cash": Game.sim.ledger.cash}
 	return d

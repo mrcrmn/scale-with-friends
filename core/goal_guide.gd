@@ -20,6 +20,7 @@ extends RefCounted
 ##   cutter_slot, gpu_slot: int           – Hotbar-Platz ab 1 (0 = nicht in der Hotbar)
 ##   cutter_ready, gpu_ready: bool        – gerade in der Hand
 ##   cutter_eta, drill_eta: String        – Uhrzeit, zu der das bestellte Werkzeug kommt ("" = nicht bestellt)
+##   finds: int, has_shovel: bool        – so viele Fundstellen sind noch offen (Schatzsuche)
 
 const NONE := &""
 const LAPTOP := &"laptop"
@@ -42,6 +43,7 @@ const PARCEL := &"parcel"        ## Lieferung vor der Tür
 const PICKUP := &"pickup"        ## Abholung beim Händler
 const PLUG := &"plug"            ## Stecker eines Racks ohne Strom
 const SOCKET := &"socket"        ## Leiste mit freier Dose für den Stecker in der Hand
+const SHOVELS := &"shovels"      ## Schaufelständer neben der Einfahrt
 
 ## Ab dieser Entfernung (m) lohnt sich der Van
 const FAR := 60.0
@@ -88,6 +90,11 @@ static func plan(step: Dictionary, w: Dictionary) -> Dictionary:
 		if step.get("app", NONE) == &"deliveries":
 			return _goal(LAPTOP, "", "Check the Deliveries app to see where your order is.")
 		return _goal(LAPTOP, "", "Waiting for hardware. The laptop knows more.")
+	# Das Training läuft von selbst: Zeit für einen Ausflug
+	if step.get("id") == &"checkpoint" and bool(step.get("wait", false)) and int(w.get("finds", 0)) > 0:
+		var tip := "A red cross marks the spot." if bool(w.get("has_shovel", false)) else "Grab a shovel next to the driveway."
+		return _goal(NONE if bool(w.get("has_shovel", false)) else SHOVELS, "Look around the valley",
+			"%s %s" % [_t("Training runs on its own. Meanwhile: somebody buried old graphics cards out there."), _t(tip)])
 	# Ab hier läuft alles über GaragOS: der Text des Schritts sagt schon, was zu tun ist.
 	var body := String(step.get("body", ""))
 	var g := _goal(LAPTOP, "", "Open the laptop on the workbench.")

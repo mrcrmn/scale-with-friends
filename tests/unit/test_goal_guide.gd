@@ -184,3 +184,13 @@ func test_paket_mit_werkzeug_wird_erst_geoeffnet() -> void:
 	assert_string_contains(g.hint, "no knife")
 	g = GoalGuide.plan(_step(2), {"loose": {"tool_parcel": 1, "tool": 1}})
 	assert_eq(g.target, GoalGuide.TOOL, "was schon herumliegt, zuerst")
+
+
+func test_beim_ersten_training_lockt_die_schatzsuche() -> void:
+	var step := {"id": &"checkpoint", "step": 7, "total": 16, "title": "x", "body": "b", "app": &"compute", "wait": true}
+	var g := GoalGuide.plan(step, {"finds": 4})
+	assert_eq([g.target, g.title], [GoalGuide.SHOVELS, "Look around the valley"])
+	assert_eq(GoalGuide.plan(step, {"finds": 4, "has_shovel": true}).target, GoalGuide.NONE, "wohin, verrät die Zielführung nicht")
+	assert_eq(GoalGuide.plan(step, {"finds": 0}).title, "", "alles gefunden: der Schritt selbst")
+	step.wait = false
+	assert_eq(GoalGuide.plan(step, {"finds": 4}).title, "", "ohne Rechenleistung geht der Regler vor")

@@ -14,7 +14,7 @@ const VALUES := {
 	"--lobby": "steam_lobby", "--screenshot": "screenshot_path", "--shot-at": "shot_at", "--time": "start_hour",
 	"--seat": "seat", "--trunk": "trunk", "--open": "open", "--perf": "perf", "--drive": "drive", "--bail": "bail",
 	"--minigame": "minigame", "--minigame-bot": "minigame_bot", "--scroll": "scroll", "--train": "train", "--turnkey": "turnkey", "--event": "event", "--weather": "weather", "--hat": "hat",
-	"--music": "music", "--cable": "cable", "--drunk": "drunk",
+	"--music": "music", "--cable": "cable", "--drunk": "drunk", "--finds": "finds",
 }
 
 var host := false
@@ -73,6 +73,7 @@ var cars := ""             ## --cars [typ]: alle Fahrzeugtypen (bzw. Lackierunge
 var music := &""           ## --music <stimmung>: Musik dieser Stimmung erzwingen (MusicDirector.MOODS), „off“ schaltet sie ab
 var cable := ""            ## --cable coil|plugged|hand|box|plug: Startpaket, dazu das Stromkabel des Racks vorführen (CableDemo)
 var minigame_bot := -1.0   ## --minigame-bot s: ein Bot mit Können s (0–1) spielt es
+var finds := ""             ## --finds <Stelle>[,dig[,wait]|,<Schritte>]: vor eine Fundstelle stellen (tree, lake, hill, rack, stand), siehe FindDemo
 var spawn := Vector4(INF, 0, 0, 0)   ## --spawn x,y,z[,yaw]: Startpunkt zum Testen (yaw in Grad)
 var window_pos := Vector2i(-1, -1)
 var window_size := Vector2i(-1, -1)

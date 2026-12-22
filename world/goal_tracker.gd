@@ -69,6 +69,7 @@ func facts(snap: Dictionary) -> Dictionary:
 		w.cutter_slot = _tool_slot(b.inventory, &"cutter")
 		w.cutter_ready = w.cutter_slot == b.inventory.selected + 1
 		w.has_drill = b.inventory.has_tool(&"screwdriver")
+		w.has_shovel = b.inventory.has_tool(&"shovel")
 		w.carrying_rack_kit = b.carried != null and b.carried.data is RackKitData
 	var rack: Rack = world.garage.rack if world.garage else null
 	if rack:
@@ -94,6 +95,7 @@ func facts(snap: Dictionary) -> Dictionary:
 		w.holding_plug = b != null and b.plug != null
 		w.dark_rack = _dark(cords).any(func(c: RackCord) -> bool: return not c.rack.model.devices.is_empty())
 		w.rack_plugged = not _dark(cords).any(func(c: RackCord) -> bool: return c.rack == rack)
+	w.finds = int((snap.get("setup", {}) as Dictionary).get("finds", 0))
 	w.arrived = _arrived(snap)
 	w.cutter_eta = _tool_eta(snap, &"cutter")
 	w.drill_eta = _tool_eta(snap, &"screwdriver")
@@ -161,6 +163,8 @@ func _resolve(target: StringName) -> Vector3:
 		GoalGuide.SOCKET:
 			var b: Blob = world.local_blob
 			return _nearest(world.cords.free_strips(b.plug)) if b and b.plug else Vector3.INF
+		GoalGuide.SHOVELS:
+			return world.finds.stand.global_position + Vector3.UP * 1.9
 		GoalGuide.HALL_RACK:
 			return _nearest(_free_hall_racks().map(_above))
 		GoalGuide.SERVER, GoalGuide.GPU, GoalGuide.SERVER_CRATE, GoalGuide.GPU_CRATE, GoalGuide.CUTTER, \
@@ -214,6 +218,8 @@ func _loose_props() -> Array[Prop]:
 static func _loose_key(p: Prop) -> StringName:
 	if p.data is ToolData and (p.data as ToolData).tool_kind == &"cutter":
 		return GoalGuide.CUTTER
+	if p.data is ToolData and (p.data as ToolData).tool_kind == &"shovel":
+		return &""   # Schatzsuche, gehört nicht zum Einkauf
 	if p.data is ToolData:
 		return GoalGuide.TOOL
 	if p.data is RackKitData:
