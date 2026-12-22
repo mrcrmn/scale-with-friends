@@ -78,10 +78,10 @@ static func _build() -> void:
 			_tips.append(a)
 			_tips.append(b)
 			out.call(a, Vector2(-sx * 0.17, sy), Vector2(-sx, 0))
-			out.call(b, Vector2(sx * 0.62, sy * 0.78), Vector2(sx, -sy))
+			out.call(b, Vector2(sx * 0.78, sy * 0.62), Vector2(sx, -sy))
 			var c := Vector2(sx * HALF.x, sy * (HALF.y - CORNER_CUT))
 			_tips.append(c)
-			out.call(c, Vector2(sx * 0.78, sy * 0.62), Vector2(-sx, sy))
+			out.call(c, Vector2(sx * 0.62, sy * 0.78), Vector2(-sx, sy))
 			_pockets.append(CORNER_POCKET * Vector2(sx, sy))
 	for sx: float in [-1.0, 1.0]:
 		var c := HALF.y - CORNER_CUT

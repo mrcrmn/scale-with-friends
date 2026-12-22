@@ -162,6 +162,14 @@ PREVIEW = {
     "board_felt": (0.40, 0.41, 0.46), "board_dust": (0.34, 0.35, 0.41), "board_smear": (0.36, 0.42, 0.62),
     "board_stain": (0.62, 0.65, 0.72), "board_wine": (0.56, 0.30, 0.34), "board_moss": (0.27, 0.46, 0.38),
     # (Ende Whiteboard)
+    # --- Billard
+    "pool_cloth": (0.184, 0.455, 0.388), "pool_worn": (0.290, 0.529, 0.451), "pool_patch": (0.169, 0.353, 0.439), "pool_wood": (0.455, 0.275, 0.188),
+    "pool_side": (0.561, 0.247, 0.227), "pool_dark": (0.290, 0.180, 0.145), "pool_brass": (0.788, 0.608, 0.290), "pool_leather": (0.227, 0.173, 0.165),
+    "pool_ivory": (0.953, 0.910, 0.800), "pool_amber": (0.933, 0.604, 0.118), "pool_blue": (0.141, 0.349, 0.659), "pool_black": (0.114, 0.110, 0.133),
+    "pool_dot": (0.784, 0.212, 0.184), "pool_chalk": (0.247, 0.514, 0.769), "pool_maple": (0.863, 0.698, 0.467), "pool_wrap": (0.173, 0.169, 0.212),
+    "pool_tape": (0.851, 0.831, 0.769), "pool_shade": (0.173, 0.353, 0.271), "pool_shade_red": (0.604, 0.212, 0.188), "pool_inside": (1.0, 0.914, 0.741),
+    "pool_bulb": (1.0, 0.851, 0.541),
+    # (Ende Billard)
     # --- KI-Racks (build_ai_racks.py)
     "ai_led": (0.49, 1.0, 0.69), "ai_glow_hive": (1.0, 0.72, 0.24), "ai_glow_cathedral": (0.50, 0.95, 0.45), "ai_glow_wafer": (1.0, 0.55, 0.22),
     "ai_glow_colossus": (1.0, 0.80, 0.42), "ai_stain_rose": (1.0, 0.36, 0.52), "ai_stain_blue": (0.30, 0.62, 1.0), "ai_stain_gold": (1.0, 0.76, 0.28),
