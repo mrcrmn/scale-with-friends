@@ -102,6 +102,8 @@ func _process(delta: float) -> void:
 	var asks := not (_beat.get("choices", []) as Array).is_empty()
 	_answers.visible = mine() and asks and _shown >= total
 	_more.visible = mine() and not asks
+	if mine():
+		blob.prompt = ""             # E gehört gerade dem Gespräch, nicht dem, worauf man schaut
 	_place()
 
 

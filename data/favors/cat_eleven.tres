@@ -16,6 +16,6 @@ accepted = "Bless you, dear. Do not call him. It only makes him feel important."
 refused = "The other ten heard that."
 waiting = "Still ten, dear. Try somewhere warm that hums. Your garage, for example. The whole street hums along."
 thanks = PackedStringArray("Eleven! He smells of warm plastic and overtime.", "This is from the tin for the vet. And take the wristband, he brought it home once. He steals from electricians.")
-after = "All eleven are here, dear. He keeps looking at your garage, though."
+after = "He came home, ate for two and went back to your garage. He calls it work, dear."
 cash = 300
 gifts = Array[StringName]([&"antistatik_profi"])

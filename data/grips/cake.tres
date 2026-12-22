@@ -10,4 +10,4 @@ thumb = Vector3(-1, 0, 0)
 palm = Vector3(0, 0, -1)
 scale = 0.8
 gap = 0.022
-wrist = Vector3(0, 0, 0)
+wrist = Vector3(58, 0, 0)

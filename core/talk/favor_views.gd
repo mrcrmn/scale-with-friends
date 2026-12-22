@@ -54,7 +54,7 @@ static func marks(world: Node) -> Array[Dictionary]:
 				"color": UiKit.MINT if t.book.state(f.id) == State.READY else UiKit.CORAL_BG})
 		if f.source != &"" and not t.bag().has(f.item):      # hier gibt es, was fehlt
 			var shop: Dictionary = (world.get("places") as Places).get_place(f.source)
-			out.append({"kind": MapView.FAVOR, "pos": shop.pos, "label": Fmt.t("%s from %s") % [Fmt.t(ItemDB.get_item(f.item).display_name), Fmt.t(shop.name)],
+			out.append({"kind": MapView.FAVOR, "pos": shop.pos, "label": Fmt.t("Buy: %s") % Fmt.t(ItemDB.get_item(f.item).display_name),
 				"icon": ItemDB.get_item(f.item).icon, "color": UiKit.BUTTER_BG})
 	return out
 

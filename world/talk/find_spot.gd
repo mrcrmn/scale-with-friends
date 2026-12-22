@@ -4,6 +4,7 @@ extends Area3D
 ## am wärmsten Ort der Straße, oben auf dem Rack in der Garage. Auf jedem Rechner nach dem Buch gestellt.
 
 const MODEL := &"cat_loaf"
+const PET := &"garage_cat"       ## die Katze im Körbchen der Garage: Es ist dieselbe
 const COAT := Color("e0a25c")
 const TAIL_S := 3.4              ## s je Atemzug
 const EDGE := 0.27               ## so weit vorn liegt sie auf dem Rack (m), sonst sähe man sie von unten nicht
@@ -53,7 +54,11 @@ static func place(world: Node, _id: StringName) -> Transform3D:
 
 
 func _update() -> void:
-	visible = talk.book.state(favor.id) == FavorBook.State.OPEN
+	var state := talk.book.state(favor.id)
+	visible = state == FavorBook.State.OPEN
+	# Solange Nr. 11 vermisst wird, ist das Körbchen leer; danach schläft er wieder darin
+	for pet: Node3D in get_tree().get_nodes_in_group(PET):
+		pet.visible = not state in [FavorBook.State.OPEN, FavorBook.State.READY]
 	collision_layer = 1 if visible else 0
 	set_process(visible)
 

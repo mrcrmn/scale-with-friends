@@ -18,6 +18,7 @@ var _note: Node3D
 var _signs: Node3D
 var _crowd: Node3D
 var _residents: Array[Node3D] = []
+var _spots: Array[TalkSpot] = []
 var _models: Array[BlobModel] = []
 var _mood := BlobMood.new()
 
@@ -49,6 +50,8 @@ func _process(delta: float) -> void:
 			var r := _residents[i]
 			# Hüpfen und Schild schwenken, jeder ein wenig versetzt
 			r.position.y = absf(sin(_t * 3.2 + i * 1.7)) * 0.12
+			var rest := _spots[i].global_rotation.y
+			r.rotation.y = lerp_angle(r.rotation.y, angle_difference(rest, _spots[i].facing(rest)), minf(delta * 6.0, 1.0))
 			var sign_root: Node3D = r.get_node("Sign")
 			sign_root.rotation.z = sin(_t * 2.1 + i) * 0.18
 			_grab(_models[i], sign_root)
@@ -133,7 +136,10 @@ func _build_crowd() -> Node3D:
 		holder.basis = Basis.looking_at(door - spots[i], Vector3.UP, true)
 		var r := _resident(RESIDENT_COLORS[i % RESIDENT_COLORS.size()], texts[i])
 		holder.add_child(r)
-		holder.add_child(TalkSpot.new(&"protest", "protest/%d" % i, i))
+		var spot := TalkSpot.new(&"protest", "protest/%d" % i, i)
+		spot.rotation.y = PI         # vorn ist dort −Z, die Gruppe schaut nach +Z
+		holder.add_child(spot)
+		_spots.append(spot)
 		_residents.append(r)
 	# Transparent hinter der Gruppe, von Einfahrt und Straße aus zu lesen
 	var banner := Node3D.new()
