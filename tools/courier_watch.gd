@@ -32,8 +32,10 @@ var _graze := INF                ## kleinster Abstand des Boten zu ihrem Rand
 var _from := Vector3.INF
 var _stats := {}                 ## Abschnitt → FrameStats
 var _cost := PackedFloat32Array()        ## Rechenzeit der Zustellung je Physikschritt (ms)
+var _slow := {}                  ## Schritt der Tour → längste Rechenzeit (ms)
 var _cam: Camera3D
 var _snaps := {}
+var _quiet := 0.0                ## bis dahin nicht messen: Ein Bild zu speichern kostet selbst Zeit
 
 
 func _ready() -> void:
@@ -64,6 +66,8 @@ func _process(delta: float) -> void:
 	if Net.is_host() or not Net.is_online():
 		_host(delta, c)
 	else:
+		if _t > SETTLE and _t > _quiet:
+			_clock("%s (Gast)" % _phase(c), delta)
 		_guest(c)
 	if c:
 		if _from != Vector3.INF:
@@ -82,15 +86,21 @@ func _physics_process(delta: float) -> void:
 		return
 	var service: CourierService = world.courier
 	service.set_physics_process(false)
+	var tour: CourierService.Tour = service.tours.get(Garage.SITE)
+	if tour == null:
+		service._physics_process(delta)
+		return
+	var step: String = CourierService.Step.find_key(tour.step)
 	var t0 := Time.get_ticks_usec()
 	service._physics_process(delta)
-	if not service.tours.is_empty():
-		_cost.append((Time.get_ticks_usec() - t0) / 1000.0)
+	var ms := (Time.get_ticks_usec() - t0) / 1000.0
+	_cost.append(ms)
+	_slow[step] = maxf(_slow.get(step, 0.0), snappedf(ms, 0.1))
 
 
 func _host(delta: float, c: Courier) -> void:
 	var ready := _t > SETTLE + (CALM if measure else 0.0) and (not Net.is_online() or Net.players.size() > 1)
-	if _t > SETTLE:
+	if _t > SETTLE and _t > _quiet:
 		_clock(_phase(c), delta)
 	if _asked < 0.0:
 		if ready:
@@ -117,12 +127,10 @@ func _host(delta: float, c: Courier) -> void:
 
 
 func _phase(c: Courier) -> String:
-	if _asked < 0.0:
-		return "vorher"
 	if _done >= 0.0:
 		return "nachher"
 	if c == null:
-		return "Postvan fährt"
+		return "vorher" if _asked < 0.0 else "Postvan fährt"
 	if not measure:
 		return "Bote zu Fuß"
 	var shown := c.visible
@@ -217,12 +225,13 @@ func _film(c: Courier) -> void:
 	_cam.global_position = c.global_position + side
 	_cam.look_at(c.global_position + Vector3.UP * 0.8)
 	_cam.make_current()
-	if e.n < 3 and _t > e.t + 0.8 + e.n * 1.6:
+	if e.n < 3 and c.visible and _t > e.t + 0.8 + e.n * 1.6:
 		e.n += 1
 		_shoot("%s/%s_%d.png" % [shots, key.to_lower(), e.n])
 
 
 func _shoot(path: String) -> void:
+	_quiet = _t + 0.5
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path)
 
@@ -238,6 +247,7 @@ func _finish(ok: bool, text: String) -> void:
 			sum += v
 		print("COURIER PERF Zustellung je Schritt: %.2f ms im Mittel, 99 %% unter %.2f ms, längster %.1f ms (%d Schritte)" % [
 			sum / _cost.size(), _cost[int(_cost.size() * 0.99)], _cost[-1], _cost.size()])
+		print("COURIER PERF längster Schritt je Abschnitt (ms): %s" % _slow)
 	print("COURIER %d Büsche und kleine Deko in der Nähe, engster Abstand %.2f m" % [_low.size(), _graze])
 	print("COURIER %s: %s" % ["OK" if ok else "FEHLER", text])
 	get_tree().quit(0 if ok else 1)
