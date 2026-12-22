@@ -1,7 +1,7 @@
 class_name BreakRam
 extends Node
 ## --ram <modell>: stellt den Van mit Anlauf vor das nächste Stück dieses Modells und fährt es um, zum Prüfen
-## und für Bilder. Als Modell geht auch eine Art aus data/breakage/ (holz, blech, laterne …). Mit --drive
+## und für Bilder. Als Modell geht auch eine Art aus data/breakage/ (holz, blech, laterne …).
 ## Jede Änderung am Bruchstand schreibt er mit; „--ram zusehen“ macht nur das (zweiter Spieler). Mit --drive
 ## bestimmt man das Gas danach, sonst rollt er aus. Mit --screenshot und ohne --carcam schaut eine Kamera
 ## von der Seite zu.
