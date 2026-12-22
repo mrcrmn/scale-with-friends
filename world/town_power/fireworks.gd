@@ -10,7 +10,7 @@ const RISE_S := 1.05
 const SPARKS := 110
 
 var seconds := 18.0
-var width := 16.0
+var width := 28.0
 var colors: Array = COLORS.duplicate()
 var _pools: Array[FxParticles] = []
 var _trails: FxParticles
@@ -45,7 +45,7 @@ func _process(delta: float) -> void:
 	if _now < seconds and _now >= _next:
 		_launch()
 		var finale := _now > seconds - 4.0
-		_next = _now + (randf_range(0.18, 0.4) if finale else randf_range(0.55, 1.2))
+		_next = _now + (randf_range(0.18, 0.4) if finale else randf_range(0.4, 0.9))
 	for b: Dictionary in _booms.duplicate():
 		if _now >= b.at:
 			_booms.erase(b)
@@ -59,7 +59,7 @@ func _process(delta: float) -> void:
 
 func _launch() -> void:
 	var from := global_position + global_basis.x * randf_range(-width, width) * 0.5
-	var to := from + Vector3(randf_range(-3, 3), randf_range(15.0, 24.0), randf_range(-3, 3))
+	var to := from + Vector3(randf_range(-3, 3), randf_range(17.0, 28.0), randf_range(-3, 3))
 	for k in 16:                                 # Schweif: Funken entlang der Bahn, die nacheinander aufleuchten
 		var t := k / 16.0
 		_trails.emit(_now + t * RISE_S, from.lerp(to, 1.0 - pow(1.0 - t, 1.8)), Vector3(randf_range(-0.2, 0.2), -0.6, randf_range(-0.2, 0.2)), 0.5,
@@ -81,13 +81,13 @@ func _burst(pos: Vector3, i: int) -> void:
 	var turn := Basis.from_euler(Vector3(randf_range(-0.6, 0.6), randf() * TAU, randf_range(-0.6, 0.6)))
 	for k in roundi(SPARKS * share):
 		var dir := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized()
-		var speed := randf_range(5.6, 6.6)
+		var speed := randf_range(9.0, 10.5)
 		if ring and k % 3 > 0:
 			var a := TAU * k / (SPARKS * share)
 			dir = turn * Vector3(cos(a), 0.0, sin(a))
-			speed = 7.5
+			speed = 12.0
 		elif k % 4 == 0:
 			speed *= 0.45
-		pool.emit(_now, pos, dir * speed, randf_range(1.5, 2.5), randf_range(0.30, 0.52), FxStage.paint(pair[k % 2], false), 2.6, -100.0)
+		pool.emit(_now, pos, dir * speed, randf_range(1.5, 2.5), randf_range(0.42, 0.72), FxStage.paint(pair[k % 2], false), 2.6, -100.0)
 	if Fx.stage:
 		Fx.stage.flash(pos, pair[0], 5.0, 40.0, 0.5)
