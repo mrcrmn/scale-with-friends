@@ -420,12 +420,13 @@ func request_stop_fuel() -> void:
 	if decides():
 		_host_stop_fuel()
 	else:
-		_req_stop_fuel.rpc_id(1)
+		_req_stop_fuel.rpc_id(1)          # die Entfernung prüft der Host
 
 
 @rpc("any_peer", "call_remote", "reliable")
 func _req_stop_fuel() -> void:
-	if Net.is_host():
+	var b: Blob = world.blobs.get(multiplayer.get_remote_sender_id())
+	if Net.is_host() and b and b.global_position.distance_to(station.line.plug_position()) <= GRAB_WAY:
 		_host_stop_fuel()
 
 

@@ -167,6 +167,27 @@ func _work() -> void:
 	var before := _source().fuel
 	_sync().request_fuel(u)
 	await _until("es wird getankt", func() -> bool: return _sync().fuelling() == u)
+	# Von Hand abbrechen geht nur am Stutzen, dann noch einmal von vorn
+	await _until("etwas ist drin", func() -> bool: return _source().fuel > before + 0.08, 20.0)
+	if not _sync().decides():
+		var here := b.global_position
+		_put(_on_ground(here + Vector3(0, 0, 12)))
+		await get_tree().create_timer(0.5).timeout
+		_sync().request_stop_fuel()
+		await get_tree().create_timer(0.7).timeout
+		_check("aus der Ferne bricht niemand ab", _sync().fuelling() == u)
+		_put(here)
+		await get_tree().create_timer(0.5).timeout
+	_sync().request_stop_fuel()
+	await _until("von Hand abgebrochen", func() -> bool: return _sync().fuelling() == null and _source().fuel < 0.97)
+	await _until("Schlauch wieder an der Säule", func() -> bool: return _sync().station.line.is_home())
+	_put(_on_ground(_sync().station.line.plug_position() + Vector3(0.8, 0, 0)))
+	await get_tree().create_timer(0.5).timeout
+	_sync().request_grab(_sync().station.line)
+	await _until("Zapfpistole wieder in der Hand", func() -> bool: return b.plug == _sync().station.line)
+	await _go(_on_ground(filler + Vector3(-1.0, 0, 0.6)))
+	_sync().request_fuel(u)
+	await _until("es wird wieder getankt", func() -> bool: return _sync().fuelling() == u)
 	await _until("voll (vorher %d %%)" % roundi(before * 100.0), func() -> bool: return _source().fuel > 0.97 and _sync().fuelling() == null, 25.0)
 	await _until("Schlauch aufgerollt", func() -> bool: return _sync().station.line.is_home())
 	await get_tree().create_timer(1.2).timeout
@@ -200,7 +221,7 @@ func _watch() -> void:
 	await _until("Gast kuppelt auf Platz 1 ab", func() -> bool: return not u.trailer.is_towed() and TurbinePlan.pad_at(u.trailer.global_position) == 0, 60.0)
 	await _until("Gast steckt ein", func() -> bool: return _source().socket == 1, 40.0)
 	await _until("Kabel liegt auch hier in der Dose", func() -> bool: return u.line.cable.rope.end().distance_to(u.line.cord_point()) < 0.15, 20.0)
-	await _until("Gast tankt voll", func() -> bool: return _source().fuel > 0.97 and _sync().fuelling() == null, 60.0)
+	await _until("Gast tankt voll", func() -> bool: return _source().fuel > 0.97 and _sync().fuelling() == null, 90.0)
 	await _until("Schlauch auch hier aufgerollt", func() -> bool: return _sync().station.line.is_home())
 	_report()
 
