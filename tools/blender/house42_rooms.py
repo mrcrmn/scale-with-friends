@@ -16,7 +16,7 @@ import swf_house as h
 import hall_kit as kit
 import tech_parts as tech
 from hall_kit import at, blobby, pad, soft
-from house42_kit import (CEIL, FLOOR, SOFT, Model, bushy, circle, cover, curtain, mug, note, book_row, paw, picture, pillow, pot,
+from house42_kit import (CEIL, FLOOR, SOFT, Model, bushy, circle, cover, curtain, drape, mug, note, book_row, paw, picture, pillow, pot,
                          rect, smooth, switch_plate, trailing)
 
 PI = math.pi
@@ -224,9 +224,7 @@ def clock(p):
             a = math.tau * k / 12
             with q.placed(Matrix.Translation((0, 0, 0.0022)) @ Matrix.Rotation(a, 4, "Z")) as r:
                 r.ink(rect(0, 0.135, 0.012 if k % 3 == 0 else 0.006, 0.036), "wg_black", 1)
-        for a, l, t in ((-1.9, 0.085, 0.013), (-0.55, 0.125, 0.009)):
-            with q.placed(Matrix.Translation((0, 0, 0.004)) @ Matrix.Rotation(a, 4, "Z")) as r:
-                r.plate([(-t / 2, -0.02), (t / 2, -0.02), (t * 0.3, l), (-t * 0.3, l)], "wg_black", 0.0, 0.002)
+        # Die Zeiger stellt House42 (CLOCKS)
         q.cyl((0, 0, 0.006), 0.01, 0.008, "wg_brass", "z", seg=10, r=0.0)
 
 
@@ -358,13 +356,10 @@ def sofa(p):
             return Vector((v.x, v.y - 0.030 * math.exp(-((v.x) ** 2 * 7 + (v.z - 0.02) ** 2 * 9)) * (1 if v.y > 0 else 0), v.z))
         blobby(p, (s * 0.425, 0.375, 0.095), (0.84, 0.20, 0.68), m, 0.42, 20, 10, dent)
         blobby(p, (s * 0.425, 0.635, -0.185), (0.82, 0.42, 0.2), m, 0.5, 20, 10, None, (-0.16, 0, 0.012 * s))
+    # Häkeldecke über der Lehne, das blaue Kissen liegt davor
+    drape(p, 0.06, 0.66, ["wg_quilt_a", "wg_linen", "wg_quilt_b", "wg_quilt_d", "wg_linen", "wg_quilt_c"], -0.12, PI * 1.02, (0.60, -0.26))
     pillow(p, (-0.66, 0.60, -0.02), (0.40, 0.14, 0.40), "wg_quilt_b", (1.15, 0.35, 0.0))
     pillow(p, (0.62, 0.59, -0.03), (0.38, 0.13, 0.38), "wg_rug_c", (1.2, -0.3, 0.1))
-    # Häkeldecke über der Lehne
-    stripes = ["wg_quilt_a", "wg_linen", "wg_quilt_b", "wg_quilt_d", "wg_linen", "wg_quilt_c"]
-    for i in range(6):
-        x = 0.1 + i * 0.1
-        p.tube(smooth([(x, 0.42, -0.432), (x, 0.7, -0.436), (x, 0.832, -0.40), (x, 0.865, -0.335), (x, 0.85, -0.25), (x, 0.72, -0.075 - 0.006 * (i % 2)), (x + 0.004, 0.57, -0.028)], 4), 0.05, stripes[i], 8, 0.22)
 
 
 def p_lamp(p):
@@ -711,9 +706,7 @@ def kitchen():
         for k in range(12):
             with q.placed(Matrix.Translation((0, 0, 0.0372)) @ Matrix.Rotation(math.tau * k / 12, 4, "Z")) as r:
                 r.ink(rect(0, 0.106, 0.009, 0.022), "wg_black", 1)
-        for a, l in ((-2.3, 0.06), (-0.9, 0.09)):
-            with q.placed(Matrix.Translation((0, 0, 0.038)) @ Matrix.Rotation(a, 4, "Z")) as r:
-                r.plate(rect(0, l / 2 - 0.01, 0.009, l + 0.02), "wg_black", 0.0, 0.002)
+        # Die Zeiger stellt House42 (CLOCKS)
     with p.placed(at(2.4, 0, 4.8, PI)) as q:                                   # kurze Scheibengardine
         curtain(q, -0.65, 0.65, 2.40, 0.42, 0.07, "wg_quilt_a", 0.70, "wg_brass", 9, False, 0.018)
     p.build(SOFT)
@@ -762,7 +755,7 @@ def sink(p, y):
             soft(q, c, s, "wg_enamel", 0.01)
         basin(q, x0 + 0.03, x1 - 0.03, z0 + 0.03, z1 - 0.03, y + 0.005, 0.17, "wg_enamel")
         for i in range(6):                                                     # Tellerstapel, schief
-            q.turned([(0.0, 0.0), (0.0, 0.05), (0.014, 0.098), (0.018, 0.1), (0.014, 0.092), (0.006, 0.05), (0.006, 0.0)], ("wg_white", "wg_white", "wg_quilt_b", "wg_white", "wg_petrol2", "wg_white")[i],
+            q.turned([(0.0, 0.0), (0.0, 0.05), (0.014, 0.098), (0.018, 0.1), (0.014, 0.092), (0.006, 0.05), (0.006, 0.0)], ("wg_white", "wg_white", "wg_yellow", "wg_white", "wg_petrol2", "wg_white")[i],
                      (2.27 + 0.006 * math.sin(i * 2.0), y - 0.165 + i * 0.027, 4.47 + 0.007 * math.cos(i * 1.7)), "y", 20)
         mug(q, (2.27, y - 0.001, 4.47), "wg_red", 1.0)
         for x, z, m in ((2.46, 4.42, "wg_yellow"), (2.58, 4.52, "wg_blue")):
@@ -783,7 +776,7 @@ def sink(p, y):
             soft(r, (0, 0.10, 0), (0.27, 0.17, 0.17), "wg_steel", 0.035)
             for z in (-0.035, 0.035):
                 soft(r, (0, 0.185, z), (0.19, 0.004, 0.022), "wg_black", 0.001)
-            soft(r, (0.03, 0.20, -0.035), (0.11, 0.08, 0.014), "wg_quilt_b", 0.006)
+            soft(r, (0.03, 0.20, -0.035), (0.11, 0.08, 0.014), "wg_ochre", 0.006)
             soft(r, (0.14, 0.12, 0), (0.014, 0.02, 0.05), "wg_black", 0.004)
         pot(q, (1.86, y, 4.68), 0.055, 0.09, "wg_terra")
         bushy(q, (1.86, y + 0.08, 4.68), 14, 0.13, 0.05, ["wg_green", "wg_leaf2"], 14, (0.8, 1.5), (0.4, 1.1))
@@ -850,12 +843,12 @@ def wall_units(p):
     for i in range(7):
         p.turned([(0.0, 0.0), (0.0, 0.05), (0.012, 0.1), (0.016, 0.1), (0.008, 0.05), (0.008, 0.0)], "wg_white" if i % 3 else "wg_petrol2", (4.36, 1.455 + i * 0.013, 0.14), "y", 20)
     for i in range(3):
-        p.turned([(0.0, 0.0), (0.0, 0.035), (0.05, 0.07), (0.055, 0.07), (0.05, 0.062), (0.01, 0.03), (0.01, 0.0)], ("wg_quilt_b", "wg_white", "wg_rug_a")[i], (4.60, 1.455 + i * 0.022, 0.14), "y", 18)
+        p.turned([(0.0, 0.0), (0.0, 0.035), (0.05, 0.07), (0.055, 0.07), (0.05, 0.062), (0.01, 0.03), (0.01, 0.0)], ("wg_yellow", "wg_white", "wg_red")[i], (4.60, 1.455 + i * 0.022, 0.14), "y", 18)
     for i, (r, t, m, lid) in enumerate(((0.045, 0.15, "wg_rug_b", "wg_oak"), (0.045, 0.12, "wg_rug_a", "wg_oak"), (0.04, 0.17, "wg_paper", "wg_red"), (0.05, 0.11, "wg_gap", "wg_oak"), (0.032, 0.09, "wg_green", "wg_black"), (0.032, 0.09, "wg_orange", "wg_black"), (0.032, 0.09, "wg_pink", "wg_black"))):
         cx = 3.68 + i * 0.118
         p.cyl((cx, 1.815 + t / 2, 0.14), r, t, m, "y", seg=14, r=0.006)
         p.cyl((cx, 1.815 + t + 0.01, 0.14), r * 0.92, 0.022, lid, "y", seg=14, r=0.004)
-    pot(p, (4.63, 1.815, 0.15), 0.065, 0.11, "wg_quilt_c")
+    pot(p, (4.63, 1.815, 0.15), 0.065, 0.11, "wg_blue")
     trailing(p, (4.63, 1.92, 0.22), 0.50, 12, ["wg_leaf", "wg_leaf2"], 9, (0, 0, 1), 0.07)
     bushy(p, (4.63, 1.92, 0.15), 8, 0.14, 0.07, ["wg_leaf", "wg_leaf2"], 4)
     # Haken mit Kelle und Pfanne unter dem Regal
@@ -982,7 +975,7 @@ def tub(p):
             end.normal_flip()
         p.merge(bm, mat)
     outer = [(0.12, 0.44, 1.66, 0.2), (0.16, 0.56, 1.82, 0.24), (0.32, 0.68, 1.99, 0.3), (0.55, 0.76, 2.09, 0.33)]
-    rings(outer, "wg_quilt_c")
+    rings(outer, "wg_blue")
     rings([(0.55, 0.76, 2.09, 0.33), (0.575, 0.80, 2.13, 0.35), (0.60, 0.795, 2.125, 0.345), (0.602, 0.74, 2.07, 0.32), (0.57, 0.70, 2.02, 0.3), (0.3, 0.60, 1.88, 0.26), (0.18, 0.46, 1.7, 0.2)], "wg_enamel", True)
     h.plate(p, ring_xz(0.645, 1.95, 0.27), 0.40, 0.44, "wg_water", 0.0, "xz")
     for x in (-0.22, 0.22):
@@ -1021,13 +1014,13 @@ def tub(p):
     rows = []
     for j in range(8):
         v = j / 7
-        rows.append([(-0.36 + (0.028 + 0.022 * v) * math.cos(math.tau * folds * i / 32), y - 0.02 - 1.62 * v, 0.62 + (0.46 + 0.02 * v) * i / 32) for i in range(33)])
+        rows.append([(-0.36 + (0.028 + 0.022 * v) * math.cos(math.tau * folds * i / 96), y - 0.02 - 1.62 * v, 0.62 + (0.46 + 0.02 * v) * i / 96) for i in range(97)])
     for flip in (False, True):
         for m, pick in (("wg_linen", (0, 1, 2, 4, 5)), ("wg_petrol2", (3, 6))):
             bm = bmesh.new()
             for j in pick:
                 a, b = [bm.verts.new(q) for q in rows[j]], [bm.verts.new(q) for q in rows[j + 1]]
-                for i in range(32):
+                for i in range(96):
                     f = (a[i], b[i], b[i + 1], a[i + 1])
                     bm.faces.new(f if flip else f[::-1])
             p.merge(bm, m)
@@ -1109,13 +1102,13 @@ def guest():
         nightstand(q)
     with set_down(p, -3.63, -0.42, PI) as q:
         wardrobe(q)
-    with set_down(p, -4.06, -1.87, UP) as q:
+    with set_down(p, -4.045, -1.87, UP) as q:
         suitcase(q)
     braided(p, -2.62, -1.88)
     with p.placed(at(-2.4, 0, -4.8)) as q:
         curtain(q, -0.6, 0.6, 2.42, 1.42, 0.085, "wg_linen", 0.27, "wg_walnut", 6)
     with p.placed(at(-4.3, 0, -2.6, UP)) as q:
-        curtain(q, -0.6, 0.6, 2.42, 1.62, 0.085, "wg_linen", 0.27, "wg_walnut", 6)
+        curtain(q, -0.6, 0.6, 2.42, 1.42, 0.085, "wg_linen", 0.27, "wg_walnut", 6)
 
     def sampler(q):                                                            # Kreuzstich: Herzen, Haus und Rand
         for i in range(17):
@@ -1172,7 +1165,7 @@ def brass_bed(p):
     mattress(p, 1.07, 1.98, 0.28, 0.52)
     pillow(p, (0, 0.575, 0.34), (0.78, 0.2, 0.46), "wg_linen", (0.10, 0.03, 0))
     colors = ["wg_quilt_a", "wg_quilt_b", "wg_quilt_c", "wg_quilt_d", "wg_linen"]
-    cover(p, -0.535, 0.535, 0.72, 2.03, 0.522, 0.26, quilt(colors, 5), 9, 9, 2, (True, True, True))
+    cover(p, -0.562, 0.562, 0.72, 2.045, 0.524, 0.26, quilt(colors, 5), 9, 9, 2, (True, True, True), out=(0.3, 1.0))
 
 
 def oak_bed(p):
@@ -1192,8 +1185,8 @@ def oak_bed(p):
     mattress(p, 1.05, 1.98, 0.30, 0.52)
     pillow(p, (0.02, 0.575, 0.34), (0.76, 0.2, 0.45), "wg_paper", (0.10, -0.05, 0))
     # Karierte Wolldecke, zurückgeschlagen: hier ist schon einer aufgestanden
-    cover(p, -0.525, 0.525, 0.86, 2.02, 0.522, 0.22, lambda i, j: "wg_rug_c" if i % 3 == 2 or j % 3 == 2 else "wg_quilt_c", 13, 13, 4, (True, True, True))
-    p.tube(smooth([(-0.60, 0.42, 0.86), (-0.54, 0.555, 0.86), (-0.25, 0.575, 0.83), (0.1, 0.572, 0.88), (0.5, 0.56, 0.84), (0.60, 0.44, 0.85)], 5), 0.045, "wg_quilt_c", 10, 0.7)
+    cover(p, -0.562, 0.562, 0.86, 2.035, 0.524, 0.22, lambda i, j: "wg_rug_c" if i % 3 == 2 or j % 3 == 2 else "wg_quilt_c", 13, 13, 4, (True, True, True), out=(1.0, 0.1))
+    p.tube(smooth([(-0.625, 0.41, 0.86), (-0.575, 0.535, 0.86), (-0.25, 0.575, 0.83), (0.1, 0.572, 0.88), (0.50, 0.555, 0.84), (0.548, 0.45, 0.85)], 5), 0.045, "wg_quilt_c", 10, 0.7)
 
 
 def nightstand(p):
@@ -1232,12 +1225,12 @@ def wardrobe(p):
         with p.placed(at(s * 0.305, 1.0, d - 0.03)) as q:
             soft(q, (0, 0.02, 0.010), (0.585, 1.78, 0.02), m, 0.005)
             for y0, y1 in ((-0.80, -0.12), (0.0, 0.84)):
-                h.frame(q, -0.21, 0.21, y0, y1, [(0.0, 0.0201), (0.0, 0.030), (0.014, 0.030), (0.024, 0.0201)], "wg_rug_b")
+                h.frame(q, -0.21, 0.21, y0, y1, [(0.0, 0.0201), (0.0, 0.030), (0.014, 0.030), (0.024, 0.0201)], "wg_ochre")
             for k, (y, r) in enumerate(((0.42, 0.062), (0.60, 0.045), (0.24, 0.045), (-0.46, 0.062))):   # Bauernmalerei
-                q.ink([(r * (0.7 + 0.3 * math.cos(6 * a)) * math.cos(a), y + r * (0.7 + 0.3 * math.cos(6 * a)) * math.sin(a)) for a in (math.tau * i / 36 for i in range(36))], "wg_quilt_a" if k % 2 == 0 else "wg_linen", 35)
-                q.ink(circle(0, y, r * 0.3, 12), "wg_quilt_b", 36)
+                q.ink([(r * (0.7 + 0.3 * math.cos(6 * a)) * math.cos(a), y + r * (0.7 + 0.3 * math.cos(6 * a)) * math.sin(a)) for a in (math.tau * i / 36 for i in range(36))], "wg_red" if k % 2 == 0 else "wg_paper", 35)
+                q.ink(circle(0, y, r * 0.3, 12), "wg_yellow", 36)
                 for e in (-1, 1):
-                    q.ink([(e * r * 0.9, y - r * 0.7), (e * r * 1.9, y - r * 0.5), (e * r * 2.3, y + r * 0.2), (e * r * 1.5, y - r * 0.1)], "wg_quilt_d", 35)
+                    q.ink([(e * r * 0.9, y - r * 0.7), (e * r * 1.9, y - r * 0.5), (e * r * 2.3, y + r * 0.2), (e * r * 1.5, y - r * 0.1)], "wg_leaf2", 35)
             q.turned([(0.0, 0.008), (0.012, 0.007), (0.02, 0.016), (0.03, 0.014), (0.034, 0.0)], "wg_brass", (-s * 0.262, -0.06, 0.02), "z", 12)
     pad(p, (0.022, 0.62, d + 0.002), (0.075, 0.18, 0.02), "wg_quilt_a", 0.009, (0, 0, 0.12))    # Ärmel klemmt in der Tür
     for x, y, s, c, a in ((-0.24, 0.10, (0.62, 0.19, 0.40), "wg_terra", 0.04), (-0.20, 0.27, (0.48, 0.14, 0.34), "wg_rug_c", -0.08)):
@@ -1356,8 +1349,8 @@ def pallet_bed(p):
     mattress(p, 1.06, 2.0, 0.146, 0.32, "wg_paper")
     pillow(p, (-0.05, 0.375, 0.32), (0.66, 0.2, 0.42), "wg_quilt_d", (0.10, 0.12, 0))
     # Schlafsack, halb offen
-    cover(p, -0.45, 0.47, 0.66, 2.00, 0.322, 0.10, lambda i, j: "wg_quilt_a" if j % 2 else "wg_sofa", 6, 10, 9, (True, True, False), 0.03)
-    p.tube(smooth([(-0.50, 0.345, 0.68), (-0.2, 0.385, 0.64), (0.15, 0.40, 0.72), (0.46, 0.375, 0.62), (0.51, 0.34, 0.66)], 5), 0.04, "wg_quilt_b", 10, 0.8)
+    cover(p, -0.552, 0.552, 0.66, 2.00, 0.324, 0.10, lambda i, j: "wg_quilt_a" if j % 2 else "wg_sofa", 6, 10, 9, (True, True, False), 0.03)
+    p.tube(smooth([(-0.60, 0.27, 0.68), (-0.54, 0.35, 0.67), (-0.2, 0.385, 0.64), (0.15, 0.40, 0.70), (0.48, 0.375, 0.64), (0.575, 0.30, 0.66)], 5), 0.04, "wg_quilt_b", 10, 0.8)
     with p.placed(at(0.30, 0.0, 2.19, 0.4)) as q:                              # Turnschuh neben dem Bett
         slipper(q, "wg_white", "wg_red")
 

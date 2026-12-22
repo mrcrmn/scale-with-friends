@@ -9,6 +9,7 @@ import random
 
 import bmesh
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 import swf_lib as lib
 import swf_house as h
@@ -43,20 +44,21 @@ def note(part, key, c, yaw, w, t, pitch=0.0):
     TEXTS.setdefault(part, {})[key] = [*c, yaw, pitch, w, t]
 
 
-def boards(p, x0, x1, z0, z1, y, mats, wide=0.13, seed=1):
-    """Dielen entlang z: Reihen mit versetzten Stößen, leicht gefaste Kanten, Farbe wechselt je Brett."""
+def boards(p, x0, x1, z0, z1, y, mats, wide=0.14, seed=1):
+    """Dielen entlang x (so läuft auch die gemalte Maserung): Reihen mit versetzten Stößen, leicht
+    gefaste Kanten, die Farbe wechselt je Brett."""
     rng = random.Random(seed)
-    rows = max(1, round((x1 - x0) / wide))
-    w = (x1 - x0) / rows
+    rows = max(1, round((z1 - z0) / wide))
+    w = (z1 - z0) / rows
     lists = {m: [] for m in mats}
     for i in range(rows):
-        a = z0
-        first = rng.uniform(0.5, 1.7)
-        while a < z1 - 1e-4:
-            b = a + (first if a == z0 else rng.uniform(1.1, 2.1))
-            if z1 - b < 0.5:
-                b = z1
-            lists[rng.choice(mats)].append((x0 + i * w, x0 + (i + 1) * w, a, b))
+        a = x0
+        first = rng.uniform(0.6, 1.9)
+        while a < x1 - 1e-4:
+            b = a + (first if a == x0 else rng.uniform(1.4, 2.4))
+            if x1 - b < 0.5:
+                b = x1
+            lists[rng.choice(mats)].append((a, b, z0 + i * w, z0 + (i + 1) * w))
             a = b
     g, c, low = 0.0012, 0.004, 0.005
     for m, list_ in lists.items():
@@ -113,9 +115,10 @@ def pillow(p, c, s, mat, rot=(0, 0, 0), sag=0.35):
     return p
 
 
-def cover(p, x0, x1, z0, z1, y, drop, pick, nx=8, nz=10, seed=1, sides=(True, True, True), wave=0.012):
+def cover(p, x0, x1, z0, z1, y, drop, pick, nx=8, nz=10, seed=1, sides=(True, True, True), wave=0.012, out=(1.0, 1.0)):
     """Decke auf einem Bett: Flicken nx × nz, hängt links, rechts und am Fußende (z1) über.
-    pick(i, j) -> Material je Feld; Falten laufen als weiche Welle durch den Überhang."""
+    pick(i, j) -> Material je Feld; Falten laufen als weiche Welle durch den Überhang.
+    out: wie weit der Stoff links und rechts absteht (klein an der Wand)."""
     rng = random.Random(seed)
     ph = [rng.uniform(0, 6.3) for _ in range(6)]
     sub = 2
@@ -133,7 +136,8 @@ def cover(p, x0, x1, z0, z1, y, drop, pick, nx=8, nz=10, seed=1, sides=(True, Tr
             down = max(0.0, over - r * math.pi / 2)
             x = s * (half - r + r * math.sin(turn))
             y0 = -(r - r * math.cos(turn)) - down
-            x += s * down * (0.10 + 0.16 * math.sin(v * 9.0 + ph[0]) + 0.08 * math.sin(v * 21.0 + ph[1]))
+            # Falten nur nach außen, sonst sticht die Matratze durch
+            x += s * down * out[0 if s < 0 else 1] * (0.17 + 0.09 * math.sin(v * 9.0 + ph[0]) + 0.05 * math.sin(v * 21.0 + ph[1]))
         length = z1 - z0
         if v > length - r and sides[2]:
             over = v - (length - r)
@@ -141,9 +145,9 @@ def cover(p, x0, x1, z0, z1, y, drop, pick, nx=8, nz=10, seed=1, sides=(True, Tr
             down = max(0.0, over - r * math.pi / 2)
             z = length - r + r * math.sin(turn)
             y0 = min(y0, 0.0) - (r - r * math.cos(turn)) - down if y0 > -0.02 else y0 - 0.15 * down
-            z += down * (0.10 + 0.14 * math.sin(u * 11.0 + ph[2]))
+            z += down * (0.08 + 0.05 * math.sin(u * 11.0 + ph[2]))
         top = wave * (math.sin(u * 7.0 + ph[3] + v * 2.0) + math.sin(v * 6.0 + ph[4] + u * 3.0)) * 0.5
-        return Vector((cx + x, y + y0 + (top + wave if y0 > -0.05 else 0.0), z0 + z))
+        return Vector((cx + x, y + y0 + (top + wave) * max(0.0, 1.0 + y0 / 0.05), z0 + z))
     wide = (x1 - x0) + sum(drop if s else 0.0 for s in sides[:2])
     long_ = (z1 - z0) + (drop if sides[2] else 0.0)
     left = -(x1 - x0) / 2 - (drop if sides[0] else 0.0)
@@ -233,6 +237,49 @@ def mug(p, c, mat, yaw=0.0, fill="wg_soil"):
         q.turned([(0.0, 0.0), (0.0, 0.034), (0.008, 0.039), (0.09, 0.041), (0.09, 0.036), (0.075, 0.034)], mat, (0, 0, 0), "y", 14)
         q.cyl((0, 0.074, 0), 0.034, 0.004, fill, "y", seg=12, r=0.0)
         q.tube([(0.038, 0.072, 0), (0.063, 0.07, 0), (0.07, 0.045, 0), (0.058, 0.022, 0), (0.037, 0.02, 0)], 0.0065, mat, seg=6)
+
+
+def drape(p, x0, x1, stripes, turn0, turn1, c, gap=0.010, steps=22):
+    """Gestreifte Decke über allem, was schon in p liegt (Lehne): sucht die Oberfläche von außen, Winkel
+    turn0 bis turn1 um die Achse c = (y, z); 0 = nach vorn (+z), pi/2 = nach oben."""
+    tree = BVHTree.FromBMesh(p.bm)
+    n = len(stripes) * 3
+    grid = []
+    for i in range(n + 1):
+        x = x0 + (x1 - x0) * i / n
+        far = []
+        for j in range(steps + 1):
+            a = turn0 + (turn1 - turn0) * j / steps
+            d = Vector((0, math.sin(a), math.cos(a)))
+            hit = tree.ray_cast(Vector((x, c[0], c[1])) + d * 1.2, -d)
+            far.append(1.2 - hit[3] if hit[0] is not None else 0.0)
+        grid.append(far)
+    # Stoff spannt über Ritzen: jede Stelle liegt mindestens so hoch wie das Mittel ihrer Nachbarn
+    for _ in range(6):
+        grid = [[max(grid[i][j], sum(grid[a][b] for a in (max(i - 1, 0), i, min(i + 1, n)) for b in (max(j - 1, 0), j, min(j + 1, steps))) / 9)
+                 for j in range(steps + 1)] for i in range(n + 1)]
+
+    def spot(i, j, lift):
+        a = turn0 + (turn1 - turn0) * j / steps
+        r = grid[i][j] + gap + lift + 0.004 * math.sin(i * 1.9 + j * 0.5)
+        return (x0 + (x1 - x0) * i / n + 0.008 * math.sin(j * 0.6), c[0] + r * math.sin(a), c[1] + r * math.cos(a))
+    for k, m in enumerate(stripes):
+        bm = bmesh.new()
+        top = [[bm.verts.new(spot(i, j, 0.010)) for j in range(steps + 1)] for i in range(k * 3, k * 3 + 4)]
+        low = [[bm.verts.new(spot(i, j, 0.0)) for j in range(steps + 1)] for i in range(k * 3, k * 3 + 4)]
+        for a in range(3):
+            for b in range(steps):
+                bm.faces.new((top[a][b], top[a + 1][b], top[a + 1][b + 1], top[a][b + 1]))
+                bm.faces.new((low[a][b], low[a][b + 1], low[a + 1][b + 1], low[a + 1][b]))
+            for b, flip in ((0, False), (steps, True)):
+                f = (low[a][b], low[a + 1][b], top[a + 1][b], top[a][b])
+                bm.faces.new(f if not flip else f[::-1])
+        for a, flip in ((0, True), (3, False)):
+            for b in range(steps):
+                f = (low[a][b], low[a][b + 1], top[a][b + 1], top[a][b])
+                bm.faces.new(f if not flip else f[::-1])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        p.merge(bm, m)
 
 
 def curtain(p, x0, x1, y_top, length, z, mat, gather, rod="wg_brass", folds=9, tie=True, wave=0.03):

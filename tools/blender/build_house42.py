@@ -158,7 +158,7 @@ def tiled(p, room, side, y0, y1, mats, size=(0.15, 0.15), gap=0.005, seed=1, bri
         for m, rects in lists.items():
             if rects:
                 q.quads(rects, m, 0.008)
-        for u, v in spans(a, b, holes, 0.085):
+        for u, v in spans(a, b, [o for o in holes if o[2] < y1 < o[3]], 0.085, ("door", "window")):
             sheet(q, [(0.0, y1 + 0.02), (0.014, y1 + 0.016), (0.014, y1 - 0.004), (0.0, y1 - 0.004)], u, v, mats[-1], "x", (0, 1, 1))
 
 
@@ -198,11 +198,11 @@ def flowers(p, room, side):
                     continue
                 turn = (i * 7 + j * 3) % 5 * 0.5
                 q.ink([(x + 0.052 * (0.72 + 0.28 * math.cos(5 * t)) * math.cos(t + turn), y + 0.052 * (0.72 + 0.28 * math.cos(5 * t)) * math.sin(t + turn))
-                       for t in (math.tau * k / 20 for k in range(20))], "wg_linen", 3)
-                q.ink(tech.circle(x, y, 0.015, 7), "wg_quilt_b", 5)
+                       for t in (math.tau * k / 20 for k in range(20))], "wg_paper", 3)
+                q.ink(tech.circle(x, y, 0.015, 7), "wg_yellow", 5)
                 for s in (-1, 1):
                     d = s * 0.055
-                    q.ink([(x + d * 0.5, y - 0.055), (x + d * 1.2, y - 0.06), (x + d * 1.5, y - 0.095), (x + d * 0.8, y - 0.085)], "wg_quilt_d", 3)
+                    q.ink([(x + d * 0.5, y - 0.055), (x + d * 1.2, y - 0.06), (x + d * 1.5, y - 0.095), (x + d * 0.8, y - 0.085)], "wg_leaf2", 3)
 
 
 def starry(p, room, side, low):
@@ -237,8 +237,8 @@ def shell():
         flowers(p, "guest", s)
         starry(p, "kids", s, 1.18)
     # Fliesenspiegel über den Küchenzeilen: rechts ganz, vorn unter dem Fenster nur ein Streifen
-    tiled(p, "kitchen", "right", 0.85, 1.42, ["wg_tile", "wg_tile", "wg_quilt_b"], (0.19, 0.095), seed=5, brick=True, span=(2.2, 4.8))
-    tiled(p, "kitchen", "front", 0.85, 1.42, ["wg_tile", "wg_tile", "wg_quilt_b"], (0.19, 0.095), seed=9, brick=True, span=(-4.3, -1.75))
+    tiled(p, "kitchen", "right", 0.85, 1.42, ["wg_tile", "wg_tile", "wg_yellow"], (0.19, 0.095), seed=5, brick=True, span=(2.2, 4.8))
+    tiled(p, "kitchen", "front", 0.85, 1.42, ["wg_tile", "wg_tile", "wg_yellow"], (0.19, 0.095), seed=9, brick=True, span=(-4.3, -1.75))
     # Balken unter der Decke im Wohnzimmer
     x0, x1, _z0, _z1 = ROOMS["living"]
     for z in (0.75, 2.25, 3.75):
@@ -253,12 +253,12 @@ def floors(p):
     e = THIN / 2
     woods = ["wg_plank_a", "wg_plank_b", "wg_plank_c"]
     x0, x1, z0, z1 = ROOMS["hall"]
-    boards(p, x0 - e, x1 + e, z0, z1, FLOOR, woods, 0.13, 3)
+    boards(p, x0 - e, x1 + e, z0, z1, FLOOR, woods, 0.14, 3)
     for i, room in enumerate(("living", "guest", "kids")):
         x0, x1, z0, z1 = ROOMS[room]
         inner = x0 - e if room == "kids" else x0
         outer = x1 if room == "kids" else x1 + e
-        boards(p, inner, outer, z0, z1, FLOOR, woods, 0.13, 11 + i)
+        boards(p, inner, outer, z0, z1, FLOOR, woods, 0.14, 11 + i)
     # Küche: Linoleum im Schachbrett, zwei Platten sind schon ersetzt
     x0, x1, z0, z1 = ROOMS["kitchen"]
     checker(p, x0 - e, x1, z0, z1, 0.3, ("wg_tile", "wg_lino"), "wg_card", 4)

@@ -19,7 +19,9 @@ const LAYER := 11                        ## Zeichenebene des ersten Zimmers (Sch
 ## Doris' Katze: ab dieser Stunde liegt sie dort [Stunde, Ort, Drehung in Grad]
 const CAT := [[0.0, Vector3(-1.42, 0.62, -2.95), 200.0], [6.5, Vector3(0.62, 0.1, -2.2), -60.0], [8.0, Vector3(-3.79, 0.53, 0.94), 75.0],
 	[14.0, Vector3(-2.52, 0.79, 4.56), 160.0], [18.5, Vector3(-1.62, 0.108, 0.62), 30.0]]
-const CAT_COLOR := Color("e0a25c")
+const CAT_COLOR := Color("6d6873")        ## grau; die rote auf der Gartenbank ist die Schwester
+## Uhren: [Mitte des Zifferblatts, Drehung in Grad, Länge Stunden- und Minutenzeiger, geht vor (Minuten)]
+const CLOCKS := [[Vector3(-0.798, 1.8, -0.55), 90.0, 0.085, 0.13, 4.0], [Vector3(2.68, 1.98, 1.459), 0.0, 0.065, 0.098, 0.0]]
 
 static var _shades := {}                 ## Name → [aus, an]
 
@@ -32,6 +34,7 @@ var _lamps := {}                         ## Zimmer → {"light", "mesh", "surfac
 var _frost := {}                         ## &"front"/&"doris" → [Netz, Fläche]
 var _probe: ReflectionProbe
 var _cat: MeshInstance3D
+var _hands: Array[MeshInstance3D] = []   ## je Uhr Stunden- und Minutenzeiger
 var _poll := 0.0
 var _ambient := -1.0
 
@@ -52,6 +55,7 @@ func _ready() -> void:
 	_build_rooms()
 	_build_doors()
 	_build_cat()
+	_build_clocks()
 	_build_collision()
 	apply(START, true)
 	_look()
@@ -252,6 +256,30 @@ func _build_cat() -> void:
 	_inside.add_child(_cat)
 
 
+func _build_clocks() -> void:
+	for c: Array in CLOCKS:
+		for k in 2:
+			var length: float = c[2 + k]
+			var box := BoxMesh.new()
+			box.size = Vector3(0.013 - 0.004 * k, length + 0.02, 0.002)
+			box.material = ModelLib.material("wg_black")
+			var mi := MeshInstance3D.new()
+			mi.mesh = box
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_end = READ
+			_inside.add_child(mi)
+			_hands.append(mi)
+
+
+func _turn_clocks(h: float) -> void:
+	for i in _hands.size():
+		var c: Array = CLOCKS[i / 2]
+		var now := h + float(c[4]) / 60.0
+		var turn := fposmod(now, 12.0) / 12.0 if i % 2 == 0 else fposmod(now, 1.0)
+		var b := Basis(Vector3.UP, deg_to_rad(c[1])) * Basis(Vector3.BACK, -TAU * turn)
+		_hands[i].transform = Transform3D(b, c[0] + b * Vector3(0, float(c[2 + i % 2]) / 2.0 - 0.01, 0.002 + 0.003 * (i % 2)))
+
+
 # --- Texte -------------------------------------------------------------------------------------------
 
 ## Name des Platzes (Extras in der .glb) → Text, Schrift, Farbe
@@ -324,6 +352,7 @@ func _look() -> void:
 		_ambient = ambient
 		_probe.ambient_color_energy = ambient
 	_glow(&"doris", FROST_GLOW if HousePlan.doris_light(h) else 0.0)
+	_turn_clocks(h)
 	if _cat:
 		var spot: Array = CAT[0]
 		for s: Array in CAT:

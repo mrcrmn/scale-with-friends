@@ -371,7 +371,7 @@ static func material(blender_name: String) -> StandardMaterial3D:
 		# (Ende Whiteboard)
 		# --- WG in Nr. 42. wg_shade und wg_frost schaltet House42 je Zimmer um
 		"wg_plaster": m = Palette.mat(Color("e0cfae"))
-		"wg_ochre": m = Palette.mat(Color("c39250"))
+		"wg_ochre": m = Palette.mat(Color("bd9560"))
 		"wg_ceiling": m = Palette.mat(Color("e8decb"))
 		"wg_rose": m = Palette.mat(Color("a9695a"))
 		"wg_night": m = Palette.mat(Color("36466b"))
