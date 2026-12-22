@@ -52,6 +52,9 @@ func _process(delta: float) -> void:
 		return
 	if _in < 1.0 or not showing():
 		_place()
+	# Umbrochene Texte kennen ihre Höhe erst, wenn die Breite steht
+	if _card.size.y > _card.get_combined_minimum_size().y + 1.0:
+		_card.reset_size()
 	if _time:
 		_show_time()
 
@@ -155,16 +158,23 @@ func _add_options() -> void:
 		var text := UiKit.line(table.tr(seen.options[i]), 17, UiKit.INK if open and not bad or hit else UiKit.SOFT)
 		if bad:
 			text.draw.connect(func() -> void:
-				text.draw_line(Vector2(0, text.size.y * 0.55), Vector2(minf(text.get_minimum_size().x + 60.0, text.size.x), text.size.y * 0.55), UiKit.RED, 2.5, true))
+				var wide := UiKit.font(&"bold").get_string_size(text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+				text.draw_line(Vector2(-3, text.size.y * 0.55), Vector2(minf(wide + 3.0, text.size.x), text.size.y * 0.5), UiKit.RED, 2.5, true))
 		row.add_child(UiKit.hbox(10, [_key(str(i + 1), bad or not open and not hit), UiKit.expand(text),
 			UiKit.icon("check", 20) if hit else UiKit.icon("close", 18) if bad else null]))
 		_body.add_child(row)
 	if solved:
-		_body.add_child(UiKit.pill(table.tr("Got it!"), &"ok", "check", 14))
+		_add_pill(table.tr("Got it!"), &"ok", "check", 14)
 	elif table.me() in seen.out:
-		_body.add_child(UiKit.pill(table.tr("Out of tries"), &"alarm", "", 14))
+		_add_pill(table.tr("Out of tries"), &"alarm", "", 14)
 	elif (wrong as PackedInt32Array).size() > 0 if seen.has("wrong") else false:
-		_body.add_child(UiKit.pill(table.tr("Last try, half the points"), &"warn", "", 14))
+		_add_pill(table.tr("Last try, half the points"), &"warn", "", 14)
+
+
+func _add_pill(text: String, tone: StringName, icon: String, size: int) -> void:
+	var p := UiKit.pill(text, tone, icon, size)
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_body.add_child(p)
 
 
 ## Taste wie auf der Tastatur

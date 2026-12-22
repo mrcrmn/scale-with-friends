@@ -401,6 +401,7 @@ func _apply(index: int, view: Dictionary, quiet := false) -> void:
 func show_card(hidden: Callable) -> void:
 	card = PitchCard.new(self, hidden)
 	world.add_child(card)
+	add_child(PitchGhost.new(self))
 	world.bench_card.blocked = func() -> bool: return hidden.call() or card.showing()
 
 
