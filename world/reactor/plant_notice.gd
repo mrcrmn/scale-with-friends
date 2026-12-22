@@ -24,8 +24,9 @@ func _init(owner_sync: Node) -> void:
 	# Krumm angeklebter Zettel und zwei Nägel, damit es nicht wie frisch gedruckt aussieht
 	for x: float in [-0.68, 0.68]:
 		add_child(Shapes.at(Shapes.sphere(0.018, Color("8a8f98")), Vector3(x, 1.88 - x * 0.025, 0.045)))
-	_head = _text(Vector3(0, 1.62, 0.05), 62, 1.38)
-	_sub = _text(Vector3(0, 1.28, 0.05), 34, 1.38)
+	_head = _text(Vector3(0, 1.72, 0.05), 50, 1.4, &"title")
+	_sub = _text(Vector3(0, 1.54, 0.05), 27, 1.24, &"bold")
+	_sub.vertical_alignment = VERTICAL_ALIGNMENT_TOP          # wächst nach unten, nie in die Überschrift
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(SIZE.x + 0.1, 1.95, 0.16)
@@ -34,10 +35,11 @@ func _init(owner_sync: Node) -> void:
 	add_child(col)
 
 
-func _text(at: Vector3, size: int, width: float) -> Label3D:
+func _text(at: Vector3, size: int, width: float, font: StringName) -> Label3D:
 	var l := Shapes.label("", size, Color("3a2f2a"))
 	l.position = at
 	l.rotation.z = -0.025
+	l.font = UiKit.font(font)
 	l.outline_size = 0
 	l.double_sided = false
 	l.width = width / l.pixel_size
