@@ -6,8 +6,8 @@ extends RefCounted
 
 ## Rechte Hand mit der Schaufel in der Ich-Ansicht (Kamera) und am Körper (Körpermaß, zusätzlich geneigt)
 const VIEW_AT := Vector3(0.27, -0.29, -0.42)
-const BODY_AT := Vector3(0.30, 0.52, -0.36)
-const BODY_TILT := -0.8
+const BODY_AT := Vector3(0.30, 0.60, -0.38)
+const BODY_TILT := -0.6
 const TIME := 0.62             ## s je Stich
 const HIT := 0.40              ## Anteil, bei dem das Blatt in der Erde steckt
 ## [Anteil, Verschiebung (m), Neigung um x (rad, positiv = Blatt hoch), Drehung um y (rad, negativ = nach rechts)]
@@ -22,11 +22,11 @@ const VIEW := [
 ]
 const BODY := [
 	[0.0, Vector3.ZERO, 0.0, 0.0],
-	[0.20, Vector3(0.02, 0.14, 0.10), 0.50, -0.10],
-	[0.40, Vector3(-0.10, -0.20, -0.12), -0.15, 0.05],
-	[0.50, Vector3(-0.10, -0.22, -0.10), -0.05, 0.03],
-	[0.70, Vector3(-0.05, 0.04, -0.02), 0.55, 0.0],
-	[0.84, Vector3(0.06, 0.18, 0.05), 0.95, -0.80],
+	[0.20, Vector3(0.02, 0.12, 0.10), 0.35, -0.10],
+	[0.40, Vector3(-0.08, -0.06, -0.10), -0.35, 0.05],
+	[0.50, Vector3(-0.08, -0.09, -0.08), -0.24, 0.03],
+	[0.70, Vector3(-0.04, 0.04, -0.02), 0.35, 0.0],
+	[0.84, Vector3(0.06, 0.14, 0.05), 0.75, -0.80],
 	[1.0, Vector3.ZERO, 0.0, 0.0],
 ]
 

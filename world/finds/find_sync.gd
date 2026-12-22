@@ -371,7 +371,7 @@ func _show_taken(id: StringName, peer: int) -> void:
 			world.hud.toast(tr("%s found a %s!") % [Net.player_name(peer), tr(card.display_name)], Palette.LED_GREEN)
 		return
 	if world.hud:
-		world.hud.toast(tr("%s: used, %d%% condition") % [tr(card.display_name), roundi(float(FindPlan.FINDS[id].condition) * 100.0)], Palette.LED_GREEN)
+		world.hud.toast(tr("%s: %d%% condition") % [tr(card.display_name), roundi(float(FindPlan.FINDS[id].condition) * 100.0)], Palette.LED_GREEN)
 	if Fx._on():
 		var more := tr("That was the last one.") if left == 0 else tr("%d more out there") % left
 		Fx.stage.overlay.banner(tr("FINDERS KEEPERS"), "%s · %s" % [tr("Old graphics card"), more], UiKit.BUTTER, Milestones.Tier.BIG)

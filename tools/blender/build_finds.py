@@ -99,7 +99,7 @@ def stand():
     for k, (x, z, r) in enumerate(((-0.42, -0.36, 0.05), (-0.30, -0.41, 0.032), (0.38, -0.38, 0.042), (0.86, -0.36, 0.03))):
         stone(p, (x, r * 0.35, z), (r, r * 0.62, r * 0.9), "home_soil", k + 3, 1)
     ob = p.build()
-    ob["texts"] = {"head": [-0.180, 1.375, -0.0815, 0.86, 0.110], "line": [-0.180, 1.190, -0.0835, 0.84, 0.095], "note": [0.450, 1.225, -0.0900, 0.285, 0.310]}
+    ob["texts"] = {"head": [-0.180, 1.375, -0.0815, 0.86, 0.110], "line": [-0.180, 1.190, -0.0835, 0.84, 0.095], "note": [0.450, 1.240, -0.0900, 0.285, 0.285]}
     ob["shovels"] = [[-0.45, 0.574, 0.0], [-0.15, 0.574, 0.0], [0.15, 0.574, 0.0], [0.45, 0.574, 0.0]]
 
 
@@ -107,10 +107,10 @@ def paper(p, at, w, h, lift, seed):
     """Zettel mit Pinnnadel, unten vom Wind aufgebogen; zeigt nach -Z."""
     rng = random.Random(seed)
     rows = []
-    for i in range(6):
-        t = i / 5
+    for t in (0, 0.2, 0.4, 0.6, 0.78, 0.9, 1.0):                              # flach bis unter die Schrift, dann aufgebogen
+        c = max(0.0, (t - 0.78) / 0.22) ** 2
         rows.append([(at[0] + (u - 0.5) * w * -1 + 0.006 * math.sin(t * 5), at[1] + h * (0.5 - t),
-                      at[2] - lift * 0.35 * t ** 3 - (0.022 * t ** 4 if u == 1 else 0.0) + rng.uniform(-0.0006, 0.0006)) for u in (0, 0.33, 0.67, 1)])
+                      at[2] - lift * 0.35 * c - (0.022 * c if u == 1 else 0.0) + rng.uniform(-0.0006, 0.0006)) for u in (0, 0.33, 0.67, 1)])
     sheet(p, rows, 0.0022, "casino_paper")
     egg(p, (at[0], at[1] + h * 0.44, at[2] - 0.006), (0.012, 0.012, 0.009), "gas_red", 8, 5)
 
@@ -138,7 +138,7 @@ def dig_sign():
         stone(p, (x, r * 0.3, z), (r, r * 0.7, r), "od_plank", k + 8, 1)
     ob = p.build()
     ob["texts"] = {"head": [-0.100, 1.118, -0.0145, 0.52, 0.118, -0.05], "line": [-0.085, 0.957, -0.0165, 0.52, 0.108, -0.035],
-                   "note": [-0.012, 0.648, -0.0120, 0.275, 0.300, 0.0]}
+                   "note": [-0.012, 0.660, -0.0120, 0.275, 0.275, 0.0]}
 
 
 def cross():
