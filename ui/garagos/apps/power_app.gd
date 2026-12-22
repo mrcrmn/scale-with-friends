@@ -36,13 +36,13 @@ static func build(os: Control, d: Dictionary) -> Control:
 
 ## Wem gerade welcher Teil des Netzes gehört, und wie es über den Tag aussieht
 static func _grid(d: Dictionary) -> Control:
-	var bar := UiKit.bar(0.0, UiKit.SKY, 22, [d.tight_at])
+	var bar := UiKit.bar(0.0, UiKit.SKY, 22, [d.limit_at] if d.limit_at < 1.0 else [])
 	bar.segments = [[d.town_share, UiKit.SKY], [d.you_share, UiKit.CORAL]]
 	var c: Dictionary = d.chart
 	var chart := DayChart.new()
 	chart.areas = [[c.town, UiKit.SKY], [c.you, UiKit.CORAL]]
 	chart.limit = c.limit
-	chart.high = float(c.limit) * 1.2
+	chart.high = maxf(float(c.limit) * 1.2, (float(c.town.max()) + float(c.you.max())) * 1.05 if not c.town.is_empty() else 0.0)
 	chart.now = d.minute
 	chart.custom_minimum_size.y = 150
 	return OsUi.section("power", Fmt.t("Valley grid"), UiKit.mono(d.load_text, 14), [

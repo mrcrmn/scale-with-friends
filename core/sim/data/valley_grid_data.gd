@@ -7,7 +7,7 @@ extends Resource
 ## Bedarf der Stadt nachts, tagsüber und in der Abendspitze (kW)
 @export var town_night_kw := 1400.0
 @export var town_day_kw := 2100.0
-@export var town_evening_kw := 3300.0
+@export var town_evening_kw := 3400.0
 ## Uhrzeit der Abendspitze und ihre halbe Breite in Stunden
 @export var evening_hour := 19.5
 @export var evening_width_h := 2.0
