@@ -56,7 +56,7 @@ static func _catalog(sim: GameSim) -> Array:
 		"id": o.id, "name": o.get("name", ""), "shop": o.get("shop", ""), "price": float(o.get("price", 0.0)),
 		"kind": o.get("kind", &"paket"), "hours": float(o.get("hours", 0.0)), "stock": int(o.get("stock", -1)),
 		"desc": o.get("desc", ""), "spec": (sim.hardware.get(o.id, {}) as Dictionary).duplicate(),
-		"enterprise": bool(o.get("enterprise", false)),
+		"enterprise": bool(o.get("enterprise", false)), "site": StringName(o.get("site", &"")),
 	})
 
 

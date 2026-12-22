@@ -9,7 +9,7 @@ static func data(_os: Control, snap: Dictionary) -> Dictionary:
 	var st: Dictionary = snap.stats
 	return {
 		"compute": AppViews.compute(snap), "status": AppViews.status(snap), "rack": AppViews.rack(snap),
-		"turnkey": TurnkeyView.build(snap),
+		"turnkey": TurnkeyFloor.BAYS.keys().map(func(site: StringName) -> Dictionary: return TurnkeyView.build(snap, site)),
 		"cost_text": Fmt.money(float(st.get("power_kw", 0.0)) * float(st.get("price_kwh", 0.0))) + Fmt.t("/h"),
 	}
 
@@ -26,7 +26,7 @@ static func build(os: Control, d: Dictionary) -> Control:
 			_stat("money", UiKit.MINT_BG, Fmt.t("Burning"), d.cost_text, c.gpus_text)]),
 		UiKit.callout(UiKit.level_icon(c.level), "", c.note, UiKit.level_tone(c.level)) if c.note != "" else null,
 		UiKit.hbox(18, [
-			OsUi.column(0, 18, [_allocation(os, c), _mining(os, c.mining), _turnkey(os, d.turnkey), _rack(os, d.rack)]),
+			OsUi.column(0, 18, [_allocation(os, c), _mining(os, c.mining)] + d.turnkey.map(_turnkey.bind(os)) + [_rack(os, d.rack)]),
 			OsUi.column(400, 18, [_power(s, d.rack)])])])
 
 
@@ -139,23 +139,33 @@ static func _rack(os: Control, r: Dictionary) -> Control:
 	return s
 
 
-## Komplett-Racks in der Halle: je Rack eine Zeile mit Leistung, Zustand und nächstem Handgriff.
-static func _turnkey(os: Control, r: Dictionary) -> Control:
+## Komplett-Racks eines Standorts: je Rack eine Zeile mit Leistung, Zustand und nächstem Handgriff.
+## Im Rechenzentrum ein Lageplan, dazu nur die Zeilen, bei denen etwas zu tun ist.
+static func _turnkey(r: Dictionary, os: Control) -> Control:
 	if not r.show:
 		return null
-	var s := OsUi.section("turnkey-rack", Fmt.t("Hall floor"), UiKit.pill(r.ce_text, &"info", "", 13, true))
+	var s := OsUi.section("turnkey-rack", r.title, UiKit.pill(r.ce_text, &"info", "", 13, true))
+	if not r.plan.is_empty():
+		OsUi.add(s, OsUi.grid(12, 6, r.plan.map(_bay)))
 	for it: Dictionary in r.rows:
 		OsUi.add(s, UiKit.vbox(5, [
 			UiKit.spread([UiKit.icon("turnkey-rack", 22), UiKit.label(it.name, 16, UiKit.INK, &"bold"), UiKit.tag(it.spot_text)],
 				[UiKit.mono(it.ce_text, 13), UiKit.tag(it.state_text, UiKit.level_tone(it.level))], 10),
 			UiKit.bar(float(it.ratio), UiKit.level_color(it.level), 10),
 			UiKit.para(it.hint, 13) if it.hint != "" else null]))
-	if r.rows.is_empty():
+	if r.used == 0:
 		OsUi.add(s, UiKit.para(r.empty_text, 14))
 	OsUi.add(s, UiKit.spread([UiKit.label(r.free_text, 14, UiKit.SOFT)],
 		[UiKit.gate(UiKit.button(Fmt.t("Buy a turnkey rack"), &"secondary", "app-shop", 40, _go_shopping.bind(os, &"turnkey")),
-			r.can_buy, Fmt.t("No free floor spot in the hall"))]))
+			r.can_buy, r.full_text)]))
 	return s
+
+
+## Ein Stellplatz im Lageplan: Farbe nach Zustand, leere Plätze blass.
+static func _bay(b: Dictionary) -> Control:
+	var tile := UiKit.card(UiKit.TONES[UiKit.level_tone(b.level)][0] if b.used else UiKit.CREAM, 8, 2, 4)
+	tile.tooltip_text = b.tip
+	return UiKit.expand(UiKit.put(tile, UiKit.mono(str(b.nr), 13, UiKit.INK if b.used else UiKit.SOFT)))
 
 
 static func _gpu(g: Dictionary) -> Control:

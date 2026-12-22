@@ -164,7 +164,7 @@ PREVIEW = {
     # (Ende Whiteboard)
     # --- KI-Racks (build_ai_racks.py)
     "ai_led": (0.49, 1.0, 0.69), "ai_glow_hive": (1.0, 0.72, 0.24), "ai_glow_cathedral": (0.50, 0.95, 0.45), "ai_glow_wafer": (1.0, 0.55, 0.22),
-    "ai_glow_colossus": (1.0, 0.80, 0.42), "ai_stain_rose": (1.0, 0.36, 0.52), "ai_stain_blue": (0.30, 0.62, 1.0), "ai_stain_gold": (1.0, 0.76, 0.28),
+    "ai_glow_colossus": (1.0, 0.80, 0.42), "ai_glow_monolith": (0.62, 0.48, 1.0), "ai_stain_rose": (1.0, 0.36, 0.52), "ai_stain_blue": (0.30, 0.62, 1.0), "ai_stain_gold": (1.0, 0.76, 0.28),
     "ai_honey": (0.86, 0.58, 0.12), "ai_wax": (0.86, 0.72, 0.42), "ai_drip": (0.76, 0.40, 0.05), "ai_black": (0.13, 0.13, 0.16), "ai_gold": (0.80, 0.60, 0.26),
     "ai_champagne": (0.74, 0.63, 0.43), "ai_copper": (0.74, 0.42, 0.26), "ai_verdigris": (0.32, 0.62, 0.52), "ai_stone": (0.76, 0.72, 0.65), "ai_stone_dark": (0.52, 0.49, 0.46),
     "ai_tomato": (0.74, 0.20, 0.15), "ai_enamel": (0.88, 0.85, 0.79), "ai_crust": (0.78, 0.53, 0.27), "ai_silicon": (0.36, 0.37, 0.47), "ai_die_a": (0.55, 0.48, 0.76),
@@ -198,7 +198,7 @@ PREVIEW = {
 }
 MATS = list(PREVIEW)
 GLOWING = ("light", "rear", "led", "window", "lamp", "sign",
-           "ai_led", "ai_glow_hive", "ai_glow_cathedral", "ai_glow_wafer", "ai_glow_colossus", "ai_stain_rose", "ai_stain_blue", "ai_stain_gold")
+           "ai_led", "ai_glow_hive", "ai_glow_cathedral", "ai_glow_wafer", "ai_glow_colossus", "ai_glow_monolith", "ai_stain_rose", "ai_stain_blue", "ai_stain_gold")
 
 # Godot (x, y, z) -> Blender (x, -z, y)
 G2B = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))

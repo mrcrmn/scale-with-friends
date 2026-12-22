@@ -107,10 +107,10 @@ func open_orders() -> Array:
 
 
 ## Bestellte Stücke einer Warenart, die noch nicht da sind bzw. noch keinen Platz haben.
-func pending(kind: StringName) -> int:
+func pending(kind: StringName, site := &"") -> int:
 	var n := 0
 	for o: Dictionary in open_orders():
-		if o.kind == kind:
+		if o.kind == kind and (site == &"" or StringName(o.get("site", &"")) == site):
 			n += int(o.qty) - int(o.get("placed", 0))
 	return n
 
@@ -127,6 +127,7 @@ func load_dict(d: Dictionary) -> void:
 		c.qty = int(c.qty)
 		c.item_id = StringName(c.item_id)
 		c.kind = StringName(c.kind)
+		c.site = StringName(c.get("site", &""))
 		c.status = StringName(c.status)
 		orders.append(c)
 	safe_left = int(d.get("safe_left", 0))

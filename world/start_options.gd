@@ -189,10 +189,10 @@ func _turnkey(what: String) -> void:
 	var sim := Game.sim
 	sim.funding.seed_done = true
 	sim.ledger.cash += 5000000.0
-	sim.rent_site(TurnkeyFloor.SITE)
+	sim.rent_site(TurnkeyFloor.HALL)
 	world.hall.door.set_open(true, true)
 	var models: Array[StringName] = [&"airack_hive", &"airack_cathedral", &"airack_wafer", &"airack_colossus"]
-	var last := 1 if what == "unpack" else TurnkeyFloor.SPOTS
+	var last := 1 if what == "unpack" else TurnkeyFloor.spots_at(TurnkeyFloor.HALL).size()
 	for i in last:
 		var id := models[(i + i / 4) % 4] if what != "unpack" else &"airack_cathedral"
 		var data := load("res://data/hardware/%s.tres" % id) as HardwareData

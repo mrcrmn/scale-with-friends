@@ -14,11 +14,12 @@ const BENCHMARKS := ["res://data/benchmarks/mmlol.tres", "res://data/benchmarks/
 	"res://data/benchmarks/truthfulish.tres", "res://data/benchmarks/junkyard.tres",
 	"res://data/benchmarks/last_homework.tres", "res://data/benchmarks/pelican.tres"]
 ## Weitere Standorte zum Mieten (Reihenfolge = Anzeige)
-const SITES := ["res://data/sites/hall.tres"]
+const SITES := ["res://data/sites/hall.tres", "res://data/sites/datacenter.tres"]
 ## Weitere Angebote je Warengruppe; hängen hinter denen der Standorte
 const CATALOGS := ["res://data/catalog/gpus.tres", "res://data/catalog/servers.tres",
 	"res://data/catalog/cooling.tres", "res://data/catalog/tools.tres",
-	"res://data/catalog/extras.tres", "res://data/catalog/turnkey.tres"]
+	"res://data/catalog/extras.tres", "res://data/catalog/turnkey.tres",
+	"res://data/catalog/rows.tres"]
 ## Zufalls- und Story-Ereignisse
 const EVENTS := ["res://data/events/heat_wave.tres", "res://data/events/blackout.tres",
 	"res://data/events/gpu_shortage.tres", "res://data/events/viral_moment.tres",
@@ -96,6 +97,9 @@ static func site_dict(s: SiteData) -> Dictionary:
 		"circuit_kw": s.circuit_kw, "site_kw": s.site_kw, "k_walls": s.k_walls,
 		"k_door": s.k_door, "heat_capacity": s.heat_capacity, "backup_power": s.backup_power,
 		"neighbor_sensitivity": s.neighbor_sensitivity, "party_cost": s.party_cost,
+		"unlock_tech": s.unlock_tech, "build_h": s.build_h,
+		"hookup": s.hookup.map(func(v: Vector3) -> Dictionary: return {"kw": v.x, "cost": v.y, "hours": v.z}),
+		"plants": s.plants, "plant_cool_kw": s.plant_cool_kw, "plant_power_kw": s.plant_power_kw,
 	}
 
 

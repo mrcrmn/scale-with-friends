@@ -307,6 +307,38 @@ func test_naechster_schritt_halle_firmen_series_a_und_v2() -> void:
 	assert_eq(step.step, step.total)
 
 
+## Nach v2 führen die Ziele weiter ins Rechenzentrum; ohne Rechenzentrum im Spiel bleibt es bei v2 (oben).
+func test_ziele_fuehren_ins_rechenzentrum() -> void:
+	var st := {"released": true, "users": Funding.MIN_USERS, "mrr": Funding.MIN_MRR, "team": Funding.MIN_TEAM,
+		"seed_done": true, "site_tier": 2, "top_major": 2, "clients": Funding.A_CLIENTS, "series_a_done": true}
+	var cooling := {"id": &"liquid_cooling", "state": &"available"}
+	var dc := {"id": &"datacenter", "tier": 3, "rented": false, "building": false, "progress": 0.0}
+	var snap := {"stats": st, "servers": [{"gpus": [{}]}], "training": {}, "tech": {"nodes": [cooling]}, "orders": [],
+		"turnkey": {"spots": []}, "sites": [{"id": &"hall", "tier": 2, "rented": true, "gpus": 4}, dc]}
+	assert_eq(GoalSteps.next(snap).id, &"cooling_tech")
+	cooling.state = &"done"
+	assert_eq(GoalSteps.next(snap).title, "Build a data center")
+	dc.building = true
+	dc.progress = 0.4
+	var step := GoalSteps.next(snap)
+	assert_true(step.wait, "während der Bauzeit hilft nur Warten")
+	assert_almost_eq(float(step.progress), 0.4, 0.001)
+	dc.building = false
+	dc.rented = true
+	assert_eq(GoalSteps.next(snap).app, &"shop")
+	snap.orders = [{"site": &"datacenter", "status": OrderBook.UNTERWEGS}]
+	assert_eq(GoalSteps.next(snap).id, &"row_wait")
+	snap.orders = []
+	snap.turnkey.spots = [{"site": &"datacenter", "state": TurnkeyFloor.CRATE}]
+	step = GoalSteps.next(snap)
+	assert_eq(step.place, &"datacenter")
+	assert_eq(GoalGuide.plan(step, {}).target, GoalGuide.DATACENTER)
+	snap.turnkey.spots[0].state = TurnkeyFloor.ON
+	assert_eq(GoalSteps.next(snap).id, &"v4")
+	st.top_major = 4
+	assert_true(GoalSteps.next(snap).done)
+
+
 func test_laufende_ereignisse_und_regulierung() -> void:
 	var c := Fixture.config()
 	c.events = SimConfig.events()

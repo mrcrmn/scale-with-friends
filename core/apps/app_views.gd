@@ -102,11 +102,12 @@ static func shop(snap: Dictionary) -> Array:
 		var turnkey: bool = StringName(c.kind) == TurnkeyFloor.KIND
 		var delivery := _t("Pickup · ready in %s") if pickup else (_t("Heavy freight · %s") if turnkey else _t("Delivery · %s"))
 		if turnkey:
-			max_qty = mini(max_qty, int((snap.get("turnkey", {}) as Dictionary).get("free", 0)))
+			max_qty = mini(max_qty, TurnkeyView.free_for(snap, StringName(c.get("site", TurnkeyFloor.HALL))))
 		out.append({
 			"id": c.id, "name": c.name, "shop": c.shop, "desc": c.get("desc", ""),
 			"price": p, "price_text": Fmt.money(p),
 			"pickup": pickup, "turnkey": turnkey,
+			"full_text": _t("No free floor spot %s") % TurnkeyView.where(StringName(c.get("site", TurnkeyFloor.HALL))) if turnkey else "",
 			"delivery_text": delivery % Fmt.duration(hours),
 			"stock_text": stock_text, "stock_level": stock_level,
 			"specs": specs(c.get("spec", {})), "grade": grade(c), "enterprise": bool(c.get("enterprise", false)),
@@ -212,7 +213,7 @@ static func order_row(o: Dictionary, now: float, st: Dictionary) -> Dictionary:
 		OrderBook.ANGEKOMMEN:
 			status_text = _t("Waiting at %s") % o.get("shop", "") if pickup else _t("At the front door")
 			if StringName(o.kind) == TurnkeyFloor.KIND:
-				status_text = _t("The crew waits at the hall. Move the car out of the way")
+				status_text = _t("The crew waits %s. Clear a floor spot") % TurnkeyView.where(StringName(o.get("site", TurnkeyFloor.HALL)))
 			level = WARN
 		OrderBook.ERHALTEN:
 			status_text = _t("Received")
@@ -349,7 +350,6 @@ static func lock_text(m: Dictionary) -> String:
 
 const SAVE_MODE_TEXT := {&"often": "Often", &"normal": "Normal", &"rare": "Rare"}
 const SITE_TEXT := {2: "Needs a business park hall", 3: "Needs a data center"}
-const UNLOCK_TEXT := {&"seed": "Close the seed round first"}
 
 
 # --- Standorte ------------------------------------------------------------------------
@@ -367,7 +367,9 @@ static func sites(snap: Dictionary) -> Dictionary:
 		var is_rented := bool(s.get("rented", false))
 		var open := bool(s.get("available", false))
 		rented += 1 if is_rented else 0
-		var state := &"rented" if is_rented else (&"available" if open else &"locked")
+		var building := bool(s.get("building", false))
+		var build_h := float(s.get("build_h", 0.0))
+		var state := &"rented" if is_rented else (&"building" if building else (&"available" if open else &"locked"))
 		var deposit := float(s.get("deposit", 0.0))
 		var rent := float(s.get("rent_month", 0.0))
 		var temp := float(s.get("temp", 20.0))
@@ -384,18 +386,25 @@ static func sites(snap: Dictionary) -> Dictionary:
 		match state:
 			&"rented":
 				status = _t("Yours")
+			&"building":
+				status = _t("Under construction")
 			&"available":
-				status = _t("For rent")
+				status = _t("For rent") if build_h <= 0.0 else _t("Ready to build")
 			_:
-				status = _t(UNLOCK_TEXT.get(StringName(s.get("unlock", &"")), "Not available yet"))
+				status = _t(SiteRoster.lock_text(StringName(s.get("missing", s.get("unlock", &"")))))
 		rows.append({
 			"id": s.get("id", &""), "name": _t(String(s.get("name", ""))), "tier": int(s.get("tier", 1)),
 			"state": state, "status_text": status, "level": level,
 			"rent_text": _monthly(rent) if rent > 0.0 else _t("No rent"),
-			"deposit_text": Fmt.money(deposit) if deposit > 0.0 else "",
-			"power_text": _t("%s grid · %d circuits × %s") % [Fmt.kw(float(s.get("site_kw", 0.0))),
-				int(s.get("circuits", 0)), Fmt.kw(float(s.get("circuit_kw", 0.0)))],
-			"racks_text": _t("%d racks") % int(s.get("racks", 0)) if int(s.get("racks", 0)) != 1 else _t("1 rack"),
+			"deposit_text": Fmt.money(deposit) if deposit > 0.0 else "", "deposit_name": _t("Deposit") if build_h <= 0.0 else _t("Construction"),
+			"build_text": Fmt.duration(build_h) if build_h > 0.0 else "", "progress": float(s.get("progress", 0.0)),
+			"progress_text": _t("Opens in %s") % Fmt.duration(float(s.get("ready_in_h", 0.0))),
+			"hookup": hookup(s, avail) if is_rented else {},
+			"power_text": (_t("%s grid · %d circuits × %s") % [Fmt.kw(float(s.get("site_kw", 0.0))),
+				int(s.get("circuits", 0)), Fmt.kw(float(s.get("circuit_kw", 0.0)))]) if int(s.get("racks", 0)) > 0
+				else _t("%s grid · %d feeds × %s") % [Fmt.kw(float(s.get("site_kw", 0.0))), int(s.get("feeds", 0)), Fmt.kw(float(s.get("feed_kw", 0.0)))],
+			"racks_text": _t("%d rack rows") % int(s.get("feeds", 0)) if int(s.get("racks", 0)) == 0
+				else (_t("%d racks") % int(s.get("racks", 0)) if int(s.get("racks", 0)) != 1 else _t("1 rack")),
 			"load_text": _t("%s of %s") % [Fmt.kw(float(s.get("power_kw", 0.0))), Fmt.kw(float(s.get("site_kw", 0.0)))],
 			"load": float(s.get("power_kw", 0.0)) / maxf(float(s.get("site_kw", 1.0)), 0.001),
 			"temp_text": Fmt.temp(temp),
@@ -414,6 +423,27 @@ static func sites(snap: Dictionary) -> Dictionary:
 	return {"rows": rows, "rented": rented,
 		"pool_text": _t("All rented sites share one compute pool over fiber."),
 		"move_text": _t("Load servers into the car, drive them over and rack them in. E on a rack with free hands takes a server out.")}
+
+
+## Netzanschluss eines Standorts, der sich ausbauen lässt; leer bei festem Hausanschluss.
+static func hookup(s: Dictionary, available: float) -> Dictionary:
+	var h: Dictionary = s.get("hookup", {})
+	if h.is_empty():
+		return {}
+	var kw := float(h.get("kw", 0.0))
+	var planned := float(h.get("planned_kw", 0.0))
+	var next_kw := float(h.get("next_kw", 0.0))
+	var cost := float(h.get("cost", 0.0))
+	var pending := bool(h.get("pending", false))
+	return {
+		"text": _t("%s of %s in use at full load") % [Fmt.kw(planned), Fmt.kw(kw)],
+		"ratio": clampf(planned / maxf(kw, 0.001), 0.0, 1.0),
+		"pending": pending, "progress": float(h.get("progress", 0.0)),
+		"pending_text": _t("The crew is digging. %s in %s") % [Fmt.kw(next_kw), Fmt.duration(float(h.get("ready_in_h", 0.0)))] if pending else "",
+		"can_order": not pending and next_kw > 0.0, "affordable": available >= cost,
+		"order_text": _t("Upgrade to %s · %s") % [Fmt.kw(next_kw), Fmt.money(cost)] if next_kw > 0.0 else _t("Biggest connection in the valley"),
+		"wait_text": _t("Takes %s") % Fmt.duration(float(h.get("hours", 0.0))) if next_kw > 0.0 and not pending else "",
+	}
 
 
 # --- Forschung ------------------------------------------------------------------------
@@ -598,6 +628,7 @@ const CATEGORIES := {
 	&"zinsen": ["Interest", &"alarm"], &"einkauf": ["Hardware", &"info"], &"finanzierung": ["Funding", &"ok"],
 	&"start": ["Savings", &"neutral"], &"miete": ["Rent", &"warn"], &"kaution": ["Deposit", &"info"],
 	&"gutschrift": ["Credits", &"alarm"], &"gemeinde": ["Community", &"lilac"], &"firmen": ["Enterprise", &"ok"],
+	&"bau": ["Construction", &"info"],
 	&"casino": ["Casino", &"lilac"], &"bar": ["Bar", &"lilac"], &"mining": ["Mining", &"ok"],
 }
 

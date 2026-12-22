@@ -24,7 +24,7 @@ static func place(spot: int) -> Transform3D:
 
 func _ready() -> void:
 	name = "Stellplaetze"
-	for i in TurnkeyFloor.SPOTS:
+	for i: int in TurnkeyFloor.spots_at(TurnkeyFloor.HALL):
 		var r := TurnkeyRack.new()
 		r.name = "Platz%d" % (i + 1)
 		r.spot = i
@@ -47,7 +47,7 @@ func _process(delta: float) -> void:
 ## Stand der Simulation auf die Plätze übertragen.
 func refresh() -> void:
 	var sim: GameSim = Game.sim
-	visible = sim != null and sim.sites.is_rented(TurnkeyFloor.SITE)
+	visible = sim != null and sim.sites.is_rented(TurnkeyFloor.HALL)
 	if sim == null:
 		return
 	for r in racks:

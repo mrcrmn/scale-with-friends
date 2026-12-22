@@ -19,6 +19,7 @@ const SET_RESEARCH := &"set_research"
 const SET_SAVE_MODE := &"set_save_mode"
 const EVALUATE_MODEL := &"evaluate_model"
 const RENT_SITE := &"rent_site"
+const ORDER_HOOKUP := &"order_hookup"
 const SPONSOR_PARTY := &"sponsor_party"
 const SET_BRAND := &"set_brand"
 const ACCEPT_LEAD := &"accept_lead"
@@ -28,7 +29,7 @@ const TURNKEY := &"turnkey"
 
 const ALL: Array[StringName] = [ORDER, RETURN_ORDER, START_TRAINING, RELEASE_MODEL, SET_PRICES,
 	SET_FREE_TIER, SET_ALLOCATION, HIRE, ACCEPT_OFFER, DECLINE_OFFER, SET_RESEARCH,
-	SET_SAVE_MODE, EVALUATE_MODEL, RENT_SITE, SPONSOR_PARTY, SET_BRAND, ACCEPT_LEAD, DECLINE_LEAD, PLAY_SLOTS,
+	SET_SAVE_MODE, EVALUATE_MODEL, RENT_SITE, ORDER_HOOKUP, SPONSOR_PARTY, SET_BRAND, ACCEPT_LEAD, DECLINE_LEAD, PLAY_SLOTS,
 	TURNKEY]
 
 const MAX_QTY := 10
@@ -97,6 +98,11 @@ static func evaluate_model() -> Dictionary:
 ## Zweiten Standort mieten (Kaution und Miete laufen über den Host).
 static func rent_site(site_id: StringName) -> Dictionary:
 	return {"cmd": RENT_SITE, "site": site_id}
+
+
+## Nächste Ausbaustufe des Netzanschlusses bestellen
+static func order_hookup(site_id: StringName) -> Dictionary:
+	return {"cmd": ORDER_HOOKUP, "site": site_id}
 
 
 ## Straßenfest für die Nachbarn eines Standorts sponsern.
@@ -172,6 +178,8 @@ static func sanitize(raw: Variant) -> Dictionary:
 			return set_save_mode(StringName(mode))
 		RENT_SITE:
 			return rent_site(StringName(d.site)) if _is_id(d.get("site")) else {}
+		ORDER_HOOKUP:
+			return order_hookup(StringName(d.site)) if _is_id(d.get("site")) else {}
 		SPONSOR_PARTY:
 			return sponsor_party(StringName(d.site)) if _is_id(d.get("site")) else {}
 		ACCEPT_LEAD:
@@ -242,6 +250,8 @@ static func apply(sim: GameSim, raw: Variant) -> Dictionary:
 			return sim.evaluate_model()
 		RENT_SITE:
 			return sim.rent_site(c.site)
+		ORDER_HOOKUP:
+			return sim.order_hookup(c.site)
 		SPONSOR_PARTY:
 			return sim.sponsor_party(c.site)
 		ACCEPT_LEAD:

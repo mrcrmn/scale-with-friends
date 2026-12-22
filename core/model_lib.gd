@@ -366,6 +366,7 @@ static func material(blender_name: String) -> StandardMaterial3D:
 		"ai_glow_cathedral": m = Palette.mat(Color("52d838"), 1.0).duplicate()
 		"ai_glow_wafer": m = Palette.mat(Color("ff6a14"), 0.9).duplicate()
 		"ai_glow_colossus": m = Palette.mat(Color("ffb62e"), 0.7).duplicate()
+		"ai_glow_monolith": m = Palette.mat(Color("8a5cff"), 1.0).duplicate()
 		"ai_stain_rose": m = Palette.mat(Color("f03a6c"), 0.7).duplicate()
 		"ai_stain_blue": m = Palette.mat(Color("2c80f5"), 0.7).duplicate()
 		"ai_stain_gold": m = Palette.mat(Color("ffb01f"), 0.7).duplicate()

@@ -163,19 +163,23 @@ func working_gpus() -> int:
 ## Strombedarf je Kreis in kW. Server ohne Kreis (nicht eingesteckt) ziehen nichts.
 func demand_by_circuit(site := &"") -> Dictionary:
 	var d := {}
+	var kw := _server_kw()
 	for s: Dictionary in servers.values():
 		if s.circuit < 0 or not _at(s, site):
 			continue
-		d[s.circuit] = float(d.get(s.circuit, 0.0)) + _plus_server_kw(0.0, s)
+		d[s.circuit] = float(d.get(s.circuit, 0.0)) + float(kw[s.uid])
 	return d
 
 
-## kw plus der Verbrauch eines Servers samt GPUs bei der aktuellen Auslastung
-func _plus_server_kw(kw: float, s: Dictionary) -> float:
-	kw += float(s.idle_kw)
+## Verbrauch je Server samt GPUs bei der aktuellen Auslastung (uid → kW), in einem Durchgang:
+## Ein volles Rechenzentrum hat Hunderte Einschübe.
+func _server_kw() -> Dictionary:
+	var kw := {}
+	for s: Dictionary in servers.values():
+		kw[s.uid] = float(s.idle_kw)
 	for g: Dictionary in gpus.values():
-		if g.server == s.uid and not g.failed:
-			kw += lerpf(float(g.idle_kw), float(g.max_kw), utilization)
+		if not g.failed and kw.has(g.server):
+			kw[g.server] += lerpf(float(g.idle_kw), float(g.max_kw), utilization)
 	return kw
 
 
@@ -189,18 +193,20 @@ func update_power(grid: PowerGrid, site := &"") -> void:
 ## IT-Leistung der versorgten Server in kW (für PUE und Wärme).
 func it_kw(site := &"") -> float:
 	var sum := 0.0
+	var kw := _server_kw()
 	for s: Dictionary in servers.values():
 		if s.powered and s.circuit >= 0 and _at(s, site):
-			sum = _plus_server_kw(sum, s)
+			sum += float(kw[s.uid])
 	return sum
 
 
 ## Wärme, die in der Halle bleibt (kW): Racks mit Wasserkühlung geben nur ihren heat_share an die Luft ab.
 func heat_kw(site := &"") -> float:
 	var sum := 0.0
+	var kw := _server_kw()
 	for s: Dictionary in servers.values():
 		if s.powered and s.circuit >= 0 and _at(s, site):
-			sum += _plus_server_kw(0.0, s) * float(s.get("heat_share", 1.0))
+			sum += float(kw[s.uid]) * float(s.get("heat_share", 1.0))
 	return sum
 
 

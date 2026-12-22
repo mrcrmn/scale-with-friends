@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ModelData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/model_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"v4_frontier"
+display_name = "Frontier"
+description = "Bigger than the last bigger one. Needs a whole data center and a press team that says \"responsible\" a lot."
+major = 4
+budget_ce_h = 1600000.0
+max_quality = 165.0
+requires = Array[StringName]([&"cluster_scheduler", &"alignment_lab"])
+min_site_tier = 3

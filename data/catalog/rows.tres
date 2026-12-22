@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="CatalogData" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/catalog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/sim/data/catalog_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://data/hardware/airow_colony.tres" id="3_colony"]
+[ext_resource type="Resource" path="res://data/hardware/airow_pizzeria.tres" id="4_pizzeria"]
+[ext_resource type="Resource" path="res://data/hardware/airow_superpodcast.tres" id="5_superpodcast"]
+[ext_resource type="Resource" path="res://data/hardware/airow_monolith.tres" id="6_monolith"]
+
+[sub_resource type="Resource" id="e_colony"]
+script = ExtResource("2_entry")
+item = ExtResource("3_colony")
+shop = "Rackhaus Wholesale (three trucks)"
+hours = 16.0
+stock = 3
+site = &"datacenter"
+
+[sub_resource type="Resource" id="e_pizzeria"]
+script = ExtResource("2_entry")
+item = ExtResource("4_pizzeria")
+shop = "Cerebrum (delivered by the slice)"
+hours = 20.0
+stock = 3
+site = &"datacenter"
+
+[sub_resource type="Resource" id="e_superpodcast"]
+script = ExtResource("2_entry")
+item = ExtResource("5_superpodcast")
+shop = "Verdia Direct (motorcade included)"
+hours = 24.0
+stock = 3
+site = &"datacenter"
+
+[sub_resource type="Resource" id="e_monolith"]
+script = ExtResource("2_entry")
+item = ExtResource("6_monolith")
+shop = "Unknown Sender"
+hours = 30.0
+stock = 3
+site = &"datacenter"
+
+[resource]
+script = ExtResource("1")
+entries = Array[ExtResource("2_entry")]([SubResource("e_colony"), SubResource("e_pizzeria"), SubResource("e_superpodcast"), SubResource("e_monolith")])

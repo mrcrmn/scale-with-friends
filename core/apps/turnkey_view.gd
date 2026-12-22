@@ -1,11 +1,25 @@
 class_name TurnkeyView
 extends RefCounted
-## Texte und Zahlen zu den schlüsselfertigen Racks (Compute-App, Shop, Schilder an den Racks).
+## Texte und Zahlen zu den schlüsselfertigen Racks in der Halle und den Rack-Reihen im Rechenzentrum
+## (Compute-App, Shop, Schilder an den Racks).
 ## Der Zustand kommt aus TurnkeyFloor, hier wird nur formuliert.
+
+
+## Überschrift, Hinweis ohne Racks und wie man den Ort im Satz nennt
+const FLOORS := {
+	TurnkeyFloor.HALL: ["Hall floor", "The hall floor is empty. One turnkey rack beats a whole shelf of single cards.", "in the hall"],
+	TurnkeyFloor.DATACENTER: ["Data center floor", "Twenty-four empty bays and a very expensive draft. Order a row in the shop.", "in the data center"],
+}
+## Ab so vielen Plätzen zeigt die App einen Lageplan und nur noch Zeilen, die Aufmerksamkeit brauchen
+const PLAN_FROM := 12
 
 
 static func _t(text: String) -> String:
 	return Fmt.t(text)
+
+
+static func where(site: StringName) -> String:
+	return _t(FLOORS.get(site, FLOORS[TurnkeyFloor.HALL])[2])
 
 
 ## Öffentlicher Stand der Stellplätze für den Snapshot.
@@ -18,29 +32,54 @@ static func public(sim: GameSim) -> Dictionary:
 			continue
 		var spec: Dictionary = sim.hardware.get(s.item, {})
 		var uid := TurnkeyFloor.uid_of(i)
-		spots.append({"spot": i, "item": s.item, "name": s.name, "state": s.state,
+		spots.append({"spot": i, "site": TurnkeyFloor.site_of(i), "nr": TurnkeyFloor.feed_of(i) + 1, "item": s.item, "name": s.name, "state": s.state,
 			"ce": f.compute(i, sim.pool), "ce_max": float(spec.get("ce", 0.0)), "trays": int(spec.get("trays", 0)),
 			"dead": f.dead_trays(i, sim.pool), "service_cost": f.service_cost(i, sim.pool), "trade_in": f.trade_in_value(i),
 			"powered": bool((sim.pool.servers.get(uid, {}) as Dictionary).get("powered", false))})
-	return {"open": sim.sites.is_rented(TurnkeyFloor.SITE), "total": TurnkeyFloor.SPOTS, "spots": spots,
-		"free": f.free_spots(sim.orders.pending(TurnkeyFloor.KIND))}
+	var floors := {}
+	for site: StringName in TurnkeyFloor.BAYS:
+		floors[site] = {"open": sim.sites.is_rented(site), "total": TurnkeyFloor.spots_at(site).size(), "free": sim.free_floor(site)}
+	return {"spots": spots, "floors": floors}
 
 
-## Die Gruppe in der Compute-App; rows leer, solange nichts in der Halle steht.
-static func build(snap: Dictionary) -> Dictionary:
+## Freie Stellplätze für ein Angebot aus dem Shop
+static func free_for(snap: Dictionary, site: StringName) -> int:
+	var floors: Dictionary = (snap.get("turnkey", {}) as Dictionary).get("floors", {})
+	return int((floors.get(site, {}) as Dictionary).get("free", 0))
+
+
+## Die Gruppe eines Standorts in der Compute-App; rows leer, solange dort nichts steht.
+## plan: je Platz {"nr", "level", "used"} für den Lageplan, leer bei wenigen Plätzen.
+static func build(snap: Dictionary, site := TurnkeyFloor.HALL) -> Dictionary:
 	var d: Dictionary = snap.get("turnkey", {})
+	var bay: Dictionary = (d.get("floors", {}) as Dictionary).get(site, {})
+	var total := int(bay.get("total", 0))
 	var rows: Array = []
+	var plan: Array = []
+	for i in total if total >= PLAN_FROM else 0:
+		plan.append({"nr": i + 1, "used": false, "level": AppViews.OK, "tip": _t("Free")})
 	var ce := 0.0
+	var used := 0
 	for s: Dictionary in d.get("spots", []):
-		rows.append(row(s))
+		if StringName(s.get("site", TurnkeyFloor.HALL)) != site:
+			continue
+		var r := row(s)
+		used += 1
 		ce += float(s.ce)
-	var offered: bool = (snap.get("catalog", []) as Array).any(func(c: Dictionary) -> bool: return StringName(c.kind) == TurnkeyFloor.KIND)
-	var free := int(d.get("free", 0))
-	return {"show": bool(d.get("open", false)) and (offered or not rows.is_empty()), "rows": rows, "free": free,
-		"can_buy": offered and free > 0,
+		if not plan.is_empty():
+			plan[int(r.nr) - 1] = {"nr": int(r.nr), "used": true, "level": r.level, "tip": "%s · %s" % [r.name, r.state_text]}
+		if plan.is_empty() or r.level != AppViews.OK:
+			rows.append(r)
+	var offered: bool = (snap.get("catalog", []) as Array).any(func(c: Dictionary) -> bool:
+		return StringName(c.kind) == TurnkeyFloor.KIND and StringName(c.get("site", TurnkeyFloor.HALL)) == site)
+	var free := int(bay.get("free", 0))
+	var texts: Array = FLOORS.get(site, FLOORS[TurnkeyFloor.HALL])
+	return {"show": bool(bay.get("open", false)) and (offered or used > 0), "rows": rows, "plan": plan, "used": used, "free": free,
+		"can_buy": offered and free > 0, "title": _t(texts[0]),
 		"ce_text": _t("%s CE") % Fmt.count(ce),
-		"free_text": _t("%d of %d floor spots free") % [free, int(d.get("total", TurnkeyFloor.SPOTS))],
-		"empty_text": _t("The hall floor is empty. One turnkey rack beats a whole shelf of single cards.")}
+		"free_text": _t("%d of %d floor spots free") % [free, total],
+		"full_text": _t("No free floor spot %s") % where(site),
+		"empty_text": _t(texts[1])}
 
 
 static func row(s: Dictionary) -> Dictionary:
@@ -49,25 +88,27 @@ static func row(s: Dictionary) -> Dictionary:
 	var state := _t("Running")
 	var level := AppViews.OK
 	var hint := ""
+	var at := where(StringName(s.get("site", TurnkeyFloor.HALL)))
+	var nr := int(s.get("nr", int(s.spot) + 1))
 	match StringName(s.get("state", &"")):
 		TurnkeyFloor.CRATE:
 			state = _t("In its crate")
 			level = AppViews.WARN
-			hint = _t("Unpack it in the hall.")
+			hint = _t("Unpack it %s.") % at
 		TurnkeyFloor.OPEN:
 			state = _t("Switched off")
 			level = AppViews.WARN
-			hint = _t("Power it up in the hall.")
+			hint = _t("Power it up %s.") % at
 		_:
 			if not bool(s.get("powered", false)):
 				state = _t("No power")
 				level = AppViews.ALERT
-				hint = _t("Reset the breakers in the hall.")
+				hint = _t("Reset the breakers %s.") % at
 			elif dead > 0:
 				state = _t("%d of %d trays dead") % [dead, trays]
 				level = AppViews.ALERT
 				hint = _t("Swap them at the rack for %s.") % Fmt.money(float(s.get("service_cost", 0.0)))
-	return {"spot": int(s.spot), "name": String(s.name), "spot_text": _t("Spot %d") % (int(s.spot) + 1),
+	return {"spot": int(s.spot), "name": String(s.name), "nr": nr, "spot_text": _t("Spot %d") % nr,
 		"state_text": state, "level": level, "hint": hint,
 		"ce_text": _t("%s of %s CE") % [Fmt.count(float(s.get("ce", 0.0))), Fmt.count(float(s.get("ce_max", 0.0)))],
 		"ratio": clampf(float(s.get("ce", 0.0)) / maxf(float(s.get("ce_max", 1.0)), 0.001), 0.0, 1.0)}

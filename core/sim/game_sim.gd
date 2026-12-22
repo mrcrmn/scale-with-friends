@@ -167,6 +167,7 @@ func _substep(dt: float) -> void:
 	_step_climate(dt)
 	_step_failures(dt)
 	_emit_all(orders.step(time_h))
+	_step_sites()
 	_step_turnkey()
 	_step_money(dt)
 	_check_unlocks()
@@ -192,6 +193,7 @@ func _step_power(dt: float) -> void:
 			d.powered = g.is_powered(d.circuit)
 			if d.powered:
 				running.append(device_spec(d.item))
+		running.append_array(SiteRoster.running_plants(s))
 		(s.cooling as Cooling).units = running
 	if any_tripped and pool.total_ce() < ce_before - 0.0001:
 		_rollback(&"power")
@@ -244,6 +246,7 @@ func _step_mining(dt: float) -> void:
 ## Firmenkunden bedienen; gibt die verbrauchte Leistung zurück.
 func _step_clients(dt: float, ce: float) -> float:
 	clients.enabled = funding.seed_done and market.released
+	clients.titans = sites.is_rented(TurnkeyFloor.DATACENTER)
 	var r := clients.step(dt, time_h, ce, market.quality, staff.sales_skill())
 	ledger.book(float(r.income) * ECON_SCALE, &"firmen", "Enterprise contracts", time_h)
 	if float(r.credit) > 0.0:
@@ -540,6 +543,8 @@ func _demand_by_circuit(site := &"") -> Dictionary:
 		if dev.circuit < 0:
 			continue
 		d[dev.circuit] = float(d.get(dev.circuit, 0.0)) + cool.draw_kw(device_spec(dev.item))
+	for p: Dictionary in sites.get_site(site).get("plants", []):
+		d[p.circuit] = float(d.get(p.circuit, 0.0)) + cool.draw_kw(p)
 	return d
 
 
@@ -550,7 +555,7 @@ func _check_unlocks() -> void:
 			continue
 		s.announced = true
 		_emit({"type": &"site_available", "site": id, "name": s.name, "tier": s.tier,
-			"rent_month": s.rent_month, "deposit": s.deposit})
+			"rent_month": s.rent_month, "deposit": s.deposit, "build_h": s.build_h})
 	for c: Dictionary in candidates:
 		var id := StringName(c.id)
 		if _unlocked.has(id) or _gone.has(id) or not _is_unlocked(c):
@@ -621,8 +626,8 @@ func order(item_id: StringName, qty := 1) -> Dictionary:
 		return _fail("Not for sale")
 	qty = maxi(qty, 1)
 	var turnkey := StringName(offer.get("kind", &"")) == TurnkeyFloor.KIND
-	if turnkey and floor_racks.free_spots(orders.pending(TurnkeyFloor.KIND)) < qty:
-		return _fail("No free floor spot in the hall. Trade in an old rack first")
+	if turnkey and free_floor(StringName(offer.get("site", TurnkeyFloor.HALL))) < qty:
+		return _fail("No free floor spot. Trade in an old rack first")
 	var total := float(offer.price) * qty
 	if not ledger.spend(total, &"einkauf", "%d× %s" % [qty, offer.name], time_h):
 		return _fail("Not enough money")
@@ -632,21 +637,29 @@ func order(item_id: StringName, qty := 1) -> Dictionary:
 	return {"ok": true, "order": o}
 
 
+## Freie Stellplätze an einem Standort abzüglich der Racks, die schon dorthin unterwegs sind.
+func free_floor(site: StringName) -> int:
+	return floor_racks.free_spots(orders.pending(TurnkeyFloor.KIND, site), site)
+
+
 ## Stellt angekommene Komplett-Racks auf freie Plätze. Steht der Van im Weg, wartet die Spedition.
 func _step_turnkey() -> void:
 	for o: Dictionary in orders.orders:
 		if o.kind != TurnkeyFloor.KIND or o.status != OrderBook.ANGEKOMMEN:
 			continue
 		var offer_name := String(o.name)
+		var site := StringName(o.get("site", &""))
+		if site == &"":
+			site = TurnkeyFloor.HALL   # Bestellung aus einem älteren Spielstand
 		while int(o.get("placed", 0)) < int(o.qty):
-			var spot := floor_racks.place(o.item_id, offer_name, float(o.total) / maxi(int(o.qty), 1))
+			var spot := floor_racks.place(o.item_id, offer_name, float(o.total) / maxi(int(o.qty), 1), site)
 			if spot < 0:
 				if not bool(o.get("waiting", false)):
 					o.waiting = true
-					_emit({"type": &"turnkey_blocked", "name": offer_name})
+					_emit({"type": &"turnkey_blocked", "name": offer_name, "site": site})
 				break
 			o.placed = int(o.get("placed", 0)) + 1
-			_emit({"type": &"turnkey_placed", "spot": spot, "name": offer_name, "item": o.item_id})
+			_emit({"type": &"turnkey_placed", "spot": spot, "name": offer_name, "item": o.item_id, "site": site})
 		if int(o.get("placed", 0)) >= int(o.qty):
 			orders.mark_received(o.id)
 
@@ -662,11 +675,17 @@ func turnkey_action(spot: int, what: StringName) -> Dictionary:
 			if not floor_racks.unpack(spot):
 				return _fail("Already unpacked")
 		TurnkeyFloor.POWER:
-			var g := sites.grid_of(TurnkeyFloor.SITE)
-			if g == null or spot >= g.feeds:
+			var at := TurnkeyFloor.site_of(spot)
+			var g := sites.grid_of(at)
+			var feed := TurnkeyFloor.feed_of(spot)
+			if g == null or feed >= g.feeds:
 				return _fail("No busbar here")
-			if not floor_racks.power_up(spot, hardware.get(rack.item, {}), pool, g.sockets() + spot):
+			if rack.state != TurnkeyFloor.OPEN:
 				return _fail("Unpack it first" if rack.state == TurnkeyFloor.CRATE else "Already running")
+			var spec: Dictionary = hardware.get(rack.item, {})
+			if not _hookup_carries(at, spec):
+				return _fail("The grid connection can't carry this. Order a bigger one in the Property app")
+			floor_racks.power_up(spot, spec, pool, g.sockets() + feed)
 		TurnkeyFloor.SERVICE:
 			var dead := floor_racks.dead_trays(spot, pool)
 			if dead == 0:
@@ -825,24 +844,98 @@ func reset_breaker(circuit: int, site := &"") -> Dictionary:
 	return {"ok": true}
 
 
+## Was Standorte freischaltet: Finanzierungsrunden und fertige Forschung.
 func _site_flags() -> Dictionary:
-	return {"seed": funding.seed_done, "series_a": funding.series_a_done}
+	var flags := {&"seed": funding.seed_done, &"series_a": funding.series_a_done}
+	for id: StringName in tech.done:
+		flags[id] = true
+	return flags
 
 
-## Mietet einen weiteren Standort: Kaution sofort, Miete laufend je Spieltag.
-## Die Standortstufe steigt (Gewerbehalle schaltet v2 frei).
+## Volllast eines Standorts mit ausbaubarem Anschluss (kW): alle laufenden Rack-Reihen samt Kühlung,
+## dazu wahlweise eine weitere. Danach richtet sich, ob der Anschluss noch reicht.
+func planned_kw(site: StringName, plus: Dictionary = {}) -> float:
+	var s := sites.get_site(site)
+	if s.is_empty():
+		return 0.0
+	var specs: Array = [plus] if not plus.is_empty() else []
+	for i: int in TurnkeyFloor.spots_at(site):
+		if floor_racks.state(i) == TurnkeyFloor.ON:
+			specs.append(hardware.get(floor_racks.at(i).item, {}))
+	var kw := 0.0
+	var heat := 0.0
+	for spec: Dictionary in specs:
+		kw += float(spec.get("max_kw", 0.0))
+		heat += float(spec.get("max_kw", 0.0)) * float(spec.get("heat_share", 1.0))
+	var cool_kw := 0.0
+	var plant_kw := 0.0
+	for p: Dictionary in s.plants:
+		cool_kw += float(p.cool_kw)
+		plant_kw += float(p.power_kw)
+	return kw + (plant_kw * clampf(heat / cool_kw, Cooling.STANDBY, 1.0) if cool_kw > 0.0 else 0.0)
+
+
+## Trägt der Netzanschluss eine weitere Rack-Reihe? Ein fester Hausanschluss wird nicht geprüft,
+## dort fliegt wie gewohnt die Sicherung.
+func _hookup_carries(site: StringName, spec: Dictionary) -> bool:
+	var s := sites.get_site(site)
+	return not (s.hookup as Hookup).exists() or planned_kw(site, spec) <= (s.grid as PowerGrid).site_kw
+
+
+## Baustellen und bestellte Netzausbauten, deren Zeit um ist
+func _step_sites() -> void:
+	for id: StringName in sites.finished(time_h):
+		_open_site(id)
+	for s: Dictionary in sites.rented():
+		var hookup: Hookup = s.hookup
+		if hookup.step(time_h):
+			(s.grid as PowerGrid).site_kw = hookup.kw()
+			_emit({"type": &"hookup_ready", "site": s.id, "site_name": s.name, "kw": hookup.kw()})
+
+
+## Bestellt die nächste Ausbaustufe des Netzanschlusses.
+func order_hookup(id: StringName) -> Dictionary:
+	var s := sites.get_site(id)
+	if s.is_empty() or not s.rented:
+		return _fail("Unknown site")
+	var hookup: Hookup = s.hookup
+	var problem := hookup.problem()
+	if problem != "":
+		return _fail(problem)
+	var up := hookup.next()
+	if not ledger.spend(float(up.cost), &"bau", "Grid connection: %s" % s.name, time_h):
+		return _fail("Not enough money")
+	hookup.order(time_h)
+	_emit({"type": &"hookup_ordered", "site": id, "site_name": s.name, "kw": up.kw, "hours": hookup.ready_h - time_h})
+	return {"ok": true}
+
+
+## Mietet einen weiteren Standort: Kaution sofort, Miete laufend je Spieltag. Ein Standort mit Bauzeit
+## wird erst gebaut; dann ist deposit der Baupreis und die Miete läuft ab der Fertigstellung.
 func rent_site(id: StringName) -> Dictionary:
 	var problem := sites.rent_problem(id, _site_flags())
 	if problem != "":
 		return _fail(problem)
 	var s := sites.get_site(id)
-	if not ledger.spend(float(s.deposit), &"kaution", "Deposit: %s" % s.name, time_h):
+	var build := float(s.build_h) > 0.0
+	if not ledger.spend(float(s.deposit), &"bau" if build else &"kaution", ("Construction: %s" if build else "Deposit: %s") % s.name, time_h):
 		return _fail("Not enough money")
+	if build:
+		sites.start_building(id, time_h)
+		_emit({"type": &"site_building", "site": id, "name": s.name, "tier": s.tier, "hours": s.build_h})
+	else:
+		_open_site(id)
+	return {"ok": true}
+
+
+## Der Standort gehört ab jetzt dazu. Die Standortstufe steigt (Gewerbehalle schaltet v2 frei).
+func _open_site(id: StringName) -> void:
+	var s := sites.get_site(id)
 	sites.rent(id)
 	(s.cooling as Cooling).temp = Cooling.outside_temp(clock.hours, weather_offset)
 	site_tier = maxi(_base_tier, sites.max_tier())
-	_emit({"type": &"site_rented", "site": id, "name": s.name, "tier": s.tier, "rent_month": s.rent_month})
-	return {"ok": true}
+	_emit({"type": &"site_rented", "site": id, "name": s.name, "tier": s.tier, "rent_month": s.rent_month,
+		"built": float(s.build_h) > 0.0})
 
 
 ## Nachbarschaft: Lärm und Strom des Standorts bewegen seinen Fußabdruck; ein Stufenwechsel
@@ -906,8 +999,16 @@ func sites_public() -> Array:
 			tripped += 1 if ci.tripped else 0
 		var n := pool.site_counts(id)
 		var fp: Footprint = s.footprint
+		var hookup: Hookup = s.hookup
+		var up := hookup.next()
 		out.append({"id": id, "name": s.name, "tier": int(s.tier), "rented": bool(s.rented),
-			"available": SiteRoster.is_unlocked(s, flags), "unlock": s.unlock,
+			"available": SiteRoster.is_unlocked(s, flags), "missing": SiteRoster.missing(s, flags),
+			"build_h": float(s.build_h), "building": sites.is_building(id), "progress": sites.build_progress(id, time_h),
+			"ready_in_h": maxf(float(s.ready_h) - time_h, 0.0),
+			"hookup": {} if not hookup.exists() else {"kw": hookup.kw(), "planned_kw": planned_kw(id),
+				"next_kw": float(up.get("kw", 0.0)), "cost": float(up.get("cost", 0.0)), "hours": float(up.get("hours", 0.0)),
+				"pending": hookup.is_pending(), "ready_in_h": maxf(hookup.ready_h - time_h, 0.0), "progress": hookup.progress(time_h)},
+			"feeds": g.feeds, "feed_kw": g.feed_kw,
 			"rent_month": float(s.rent_month), "deposit": float(s.deposit), "racks": int(s.racks),
 			"circuits": g.sockets(), "circuit_kw": g.circuit_kw, "site_kw": g.site_kw,
 			"power_kw": g.total_kw, "tripped": tripped, "main_tripped": g.main_tripped,

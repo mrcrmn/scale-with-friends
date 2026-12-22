@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="HardwareData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/hardware_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"airow_pizzeria"
+display_name = "The Full Pizzeria"
+description = "Twelve wafers the size of dinner plates, stacked and served hot. Tipping is not required."
+category = 2
+color = Color(0.93, 0.45, 0.35, 1)
+weight_kg = 5200.0
+size = Vector3(5.2, 2.4, 1.2)
+icon = "turnkey-rack"
+hardware_kind = &"turnkey"
+gpu_slots = 12
+price = 3400000
+base_failure_rate = 0.004
+compute_ce = 6400.0
+idle_kw = 9.0
+max_kw = 120.0
+heat_share = 0.3

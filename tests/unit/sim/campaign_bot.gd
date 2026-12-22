@@ -41,7 +41,7 @@ const PROFILES := {
 		"fill": 0.85, "tune": true, "evaluate": true, "eager": true, "research": RESEARCH_GOOD, "research_ce": 0.15,
 		"garage_gpus": 8, "train_h": 40.0, "invest": 0.6, "idle_research": 0.9},
 }
-const MILESTONES: Array[StringName] = [&"release", &"seed", &"hall", &"v1", &"clients10", &"series_a", &"v2", &"v3"]
+const MILESTONES: Array[StringName] = [&"release", &"seed", &"hall", &"v1", &"clients10", &"series_a", &"v2", &"v3", &"datacenter", &"v4"]
 
 var sim: GameSim
 var profile: Dictionary
@@ -204,6 +204,9 @@ func _on_event(e: Dictionary) -> void:
 			var top := int(sim.lineup.keys().max())
 			if top >= 1:
 				reach(StringName("v%d" % top))
+		&"site_rented":
+			if StringName(e.site) == TurnkeyFloor.DATACENTER:
+				reach(&"datacenter")
 		&"new_day":
 			pass
 
@@ -361,10 +364,18 @@ func _site_kw(site: StringName) -> float:
 	var kw := 0.0
 	for s: Dictionary in _servers.values():
 		kw += float(s.kw) if s.site == site else 0.0
-	if site == &"hall":
-		for f: Dictionary in _floor.values():
-			kw += float(f.kw)
+	for spot: int in _floor:
+		kw += float(_floor[spot].kw) if TurnkeyFloor.site_of(spot) == site else 0.0
 	return kw
+
+
+## Komplett-Racks unterwegs oder noch in der Kiste, nur für einen Standort
+func _floor_coming(site: StringName, field := "") -> float:
+	var sum := 0.0
+	for id: StringName in _coming:
+		if sim.hardware.get(id, {}).get("kind", &"") == &"turnkey" and StringName(sim.find_offer(id).get("site", &"hall")) == site:
+			sum += float(_coming[id]) * (float(sim.hardware[id].get(field, 1.0)) if field != "" else 1.0)
+	return sum
 
 
 func _coming_kind(kind: StringName, field: String) -> float:
@@ -477,6 +488,12 @@ func _think_site(st: Dictionary) -> void:
 		decide("Halle mieten", func() -> void:
 			if sim.rent_site(&"hall").ok:
 				reach(&"hall"))
+	var dc := TurnkeyFloor.DATACENTER
+	if use_racks and st.series_a_done and sim.sites.has_site(dc) and not sim.sites.is_rented(dc):
+		if sim.sites.rent_problem(dc, sim._site_flags()) == "" and float(st.cash) > float(sim.sites.get_site(dc).deposit) * (1.0 + float(profile.spare)):
+			decide("Rechenzentrum bauen", func() -> void:
+				if sim.rent_site(dc).ok:
+					step_forward("build", true))
 
 
 func _think_research(st: Dictionary) -> void:
@@ -574,12 +591,15 @@ func _think_hardware(st: Dictionary, want: float) -> void:
 		return   # erst umziehen
 	if have >= want or backlog() > 10.0:
 		return
+	if use_racks and sim.sites.is_rented(TurnkeyFloor.DATACENTER):
+		if _buy_row(cash, want - have):
+			return
 	if use_racks and site == &"hall":
 		if _buy_floor_rack(cash, want - have):
 			return
 	var grid := sim.sites.grid_of(site)
 	var cap_kw := minf(0.85 * _sockets(site) * grid.circuit_kw, 0.75 * grid.site_kw)
-	var planned := _site_kw(site) + _coming_kind(&"gpu", "max_kw") + _coming_kind(&"turnkey", "max_kw")
+	var planned := _site_kw(site) + _coming_kind(&"gpu", "max_kw") + _floor_coming(site, "max_kw")
 	if planned >= cap_kw:
 		return
 	if site == &"garage" and _servers_and_boxes() * 4 >= int(profile.garage_gpus) and _free_slots() <= 0:
@@ -646,20 +666,22 @@ func _best_card_score(cash: float) -> float:
 ## Schlüsselfertiges Rack für die Stellplätze der Halle. Sind alle belegt, geht das schwächste in Zahlung,
 ## sobald ein mindestens doppelt so starkes bezahlbar ist.
 func _buy_floor_rack(cash: float, missing: float) -> bool:
-	var coming := _coming_count(&"turnkey")
-	var limit := 0.9 * sim.sites.grid_of(&"hall").site_kw - _site_kw(&"hall") - _coming_kind(&"turnkey", "max_kw")
+	var coming := int(_floor_coming(&"hall"))
+	var limit := 0.9 * sim.sites.grid_of(&"hall").site_kw - _site_kw(&"hall") - _floor_coming(&"hall", "max_kw")
 	var weakest := -1
 	for spot: int in _floor:
+		if TurnkeyFloor.site_of(spot) != TurnkeyFloor.HALL:
+			continue
 		if weakest < 0 or float(_floor[spot].ce) < float(_floor[weakest].ce):
 			weakest = spot
-	var full: bool = sim.floor_racks.used() + coming >= sim.floor_racks.SPOTS
+	var full: bool = sim.floor_racks.used(TurnkeyFloor.HALL) + coming >= TurnkeyFloor.spots_at(TurnkeyFloor.HALL).size()
 	if full and weakest >= 0:
 		limit += float(_floor[weakest].kw)
 	var best := {}
 	var best_score := INF
 	for o: Dictionary in sim.shop_offers():
 		var spec: Dictionary = sim.hardware.get(StringName(o.id), {})
-		if spec.get("kind", &"") != &"turnkey" or float(o.price) > cash or float(spec.max_kw) > limit:
+		if spec.get("kind", &"") != &"turnkey" or StringName(o.site) != &"hall" or float(o.price) > cash or float(spec.max_kw) > limit:
 			continue
 		if float(spec.ce) > maxf(missing * 3.0, 300.0):
 			continue
@@ -676,6 +698,34 @@ func _buy_floor_rack(cash: float, missing: float) -> bool:
 		sim.turnkey_action(weakest, &"trade_in")
 		_floor.erase(weakest)
 		counts[&"replaced"] = int(counts.get(&"replaced", 0)) + 1
+	return _order(StringName(best.id), 1)
+
+
+## Rack-Reihe fürs Rechenzentrum: die beste je Euro, die der Netzanschluss noch trägt. Reicht er nicht,
+## bestellt die Gruppe die nächste Ausbaustufe.
+func _buy_row(cash: float, missing: float) -> bool:
+	var dc := TurnkeyFloor.DATACENTER
+	var grid := sim.sites.grid_of(dc)
+	var hookup: Hookup = sim.sites.get_site(dc).hookup
+	var planned := sim.planned_kw(dc) + _floor_coming(dc, "max_kw") * 1.1
+	var best := {}
+	var best_score := INF
+	var too_big := false
+	for o: Dictionary in sim.shop_offers():
+		var spec: Dictionary = sim.hardware.get(StringName(o.id), {})
+		if spec.get("kind", &"") != &"turnkey" or StringName(o.site) != dc or float(o.price) > cash:
+			continue
+		if planned + float(spec.max_kw) * 1.1 > grid.site_kw:
+			too_big = true
+			continue
+		var score := _effort_price(o, cash) / float(spec.ce)
+		if score < best_score:
+			best_score = score
+			best = o
+	if too_big and hookup.problem() == "" and cash > float(hookup.next().cost) * 2.0:
+		decide("Netzanschluss ausbauen", func() -> void: sim.order_hookup(dc))
+	if best.is_empty() or sim.free_floor(dc) <= 0 or missing < float(sim.hardware[StringName(best.id)].ce) * 0.3:
+		return false
 	return _order(StringName(best.id), 1)
 
 

@@ -141,3 +141,27 @@ func test_grosse_auftraege_bekommen_mengenrabatt() -> void:
 	gut.p("Preis je CE: erster Kunde %.0f €, nach 60 Kunden %.0f €" % [small, big])
 	assert_lt(big, small * 0.85)
 	assert_gt(big, small * 0.3, "auch große Kunden lohnen sich noch")
+
+
+func test_grosskunden_brauchen_viel_leistung_und_wachsen() -> void:
+	var b := _book_with_lead()
+	var l := b.make_titan(10.0)
+	assert_true(l.titan)
+	assert_between(float(l.ce), EnterpriseBook.TITAN_CE.x, EnterpriseBook.TITAN_CE.y)
+	assert_has(EnterpriseBook.TITANS, l.company)
+	b.leads = [l]
+	var before := b.signed
+	assert_true(b.accept(int(l.id), 200.0, 11.0).ok)
+	assert_eq(b.titans_signed, 1)
+	assert_eq(b.signed, before, "gewöhnliche Anfragen wachsen dadurch nicht")
+
+
+func test_grosskunden_melden_sich_nur_mit_rechenzentrum() -> void:
+	for on: bool in [false, true]:
+		var b := _book_with_lead()
+		b.titans = on
+		var seen := 0
+		for i in 600:
+			b.step(0.5, 10.0 + i * 0.5, 0.0, 200.0)
+			seen += b.leads.filter(func(l: Dictionary) -> bool: return bool(l.get("titan", false))).size()
+		assert_eq(seen > 0, on)

@@ -7,7 +7,7 @@ const ITEMS: Array[StringName] = [&"airack_hive", &"airack_cathedral", &"airack_
 func test_plaetze_liegen_an_der_gasse_und_ueberschneiden_sich_nicht() -> void:
 	var lane: Rect2 = HallPlan.BLOCKED.lane
 	var seen: Array[Rect2] = []
-	for i in TurnkeyFloor.SPOTS:
+	for i: int in TurnkeyFloor.spots_at(TurnkeyFloor.HALL):
 		var xf := TurnkeyRow.place(i)
 		# Auf dem Platz ist die Kiste gedreht: ihre Tiefe liegt quer zur Halle
 		var r := Rect2(xf.origin.x - TurnkeyRack.CRATE_SIZE.z * 0.5, xf.origin.z - TurnkeyRack.CRATE_SIZE.x * 0.5,

@@ -1,11 +1,11 @@
 class_name GoalSteps
 extends RefCounted
-## Die Schritte von der leeren Garage bis zum ersten v2-Modell, abgelesen am AppSnapshot.
+## Die Schritte von der leeren Garage bis zum Modell aus dem eigenen Rechenzentrum, abgelesen am AppSnapshot.
 ## Laptop, Telefon und HUD zeigen den nächsten; wohin es dafür in der Welt geht, sagt GoalGuide.
 
 
 ## Der nächste offene Schritt: {id, step (ab 1), total, title, body, app, done, place, items, kind, progress, wait}.
-## app: welche Laptop-App dabei hilft (leer = Arbeit in der Garage), place: &"hall" = in der Halle.
+## app: welche Laptop-App dabei hilft (leer = Arbeit in der Garage), place: &"hall" = in der Halle, &"datacenter" = im Rechenzentrum.
 ## items: Shop-Angebote, die jetzt dran sind, kind: ihre Art, wenn irgendeins davon genügt (leer = alle).
 ## progress: 0–1, wie weit der Schritt ist (-1 = nicht messbar), wait: gerade hilft nur Warten.
 static func next(snap: Dictionary) -> Dictionary:
@@ -18,8 +18,8 @@ static func next(snap: Dictionary) -> Dictionary:
 			if s.size() > 5:
 				out.merge(s[5], true)
 			return out
-	return {"id": &"done", "step": steps.size(), "total": steps.size(), "title": Fmt.t("v2 is live"),
-		"body": Fmt.t("From garage to business park. Time to scale."), "app": &"models", "done": true,
+	return {"id": &"done", "step": steps.size(), "total": steps.size(), "title": Fmt.t("Every goal reached"),
+		"body": Fmt.t("From garage to data center. The electricity bill has its own zip code now."), "app": &"models", "done": true,
 		"place": &"", "items": [], "kind": &"", "progress": -1.0, "wait": false}
 
 
@@ -67,7 +67,7 @@ static func _steps(snap: Dictionary) -> Array:
 	var series_a := bool(st.get("series_a_done", false))
 	# Was unterwegs ist, bevor es mit dem Einrichten weitergehen kann
 	var coming := _coming(snap, &"gpu" if servers else &"server") if not (servers and gpus) and not waiting else {}
-	return [
+	var steps: Array = [
 		[&"tools", has_tools, "Buy your tools", _tools_text(snap), &"shop", {"items": _unordered(snap, &"tool")}],
 		[&"rack", has_rack, "Buy a rack",
 			_offer_text(snap, &"rack", "Servers need somewhere to live. A flat-pack rack will do."), &"shop", _cheapest(snap, &"rack")],
@@ -101,6 +101,44 @@ static func _steps(snap: Dictionary) -> Array:
 				else "Ten companies, v1, the hall and €%dk MRR. Then the VCs call." % int(Funding.A_MRR / 1000.0), &"messages"],
 		[&"v2", int(st.get("top_major", 0)) >= 2, "Release a v2 model",
 			"Research the v2 architecture, then train it on the hall's compute.", &"models"],
+	]
+	return steps + _datacenter_steps(snap)
+
+
+## Nach der Series A: Flüssigkühlung, Baustelle, erste Rack-Reihe, v4. Leer, wo es kein Rechenzentrum gibt.
+static func _datacenter_steps(snap: Dictionary) -> Array:
+	var id := TurnkeyFloor.DATACENTER
+	var site := {}
+	for s: Dictionary in snap.get("sites", []):
+		if StringName(s.get("id", &"")) == id:
+			site = s
+	if site.is_empty():
+		return []
+	var st: Dictionary = snap.get("stats", {})
+	var rented := bool(site.get("rented", false))
+	var building := bool(site.get("building", false))
+	var cooled := rented or building or (snap.get("tech", {}).get("nodes", []) as Array).any(func(n: Dictionary) -> bool:
+		return StringName(n.id) == &"liquid_cooling" and StringName(n.state) == &"done")
+	var spots: Array = (snap.get("turnkey", {}).get("spots", []) as Array).filter(func(s: Dictionary) -> bool: return StringName(s.site) == id)
+	var ordered := (snap.get("orders", []) as Array).any(func(o: Dictionary) -> bool:
+		return StringName(o.get("site", &"")) == id and StringName(o.get("status", &"")) == OrderBook.UNTERWEGS)
+	var on := spots.any(func(s: Dictionary) -> bool: return s.state == TurnkeyFloor.ON)
+	var row: Array = [&"row", on, "Order your first rack row",
+		"Rows for the data center are in the Shop. They come with a truck, a crane and a very long invoice.", &"shop"]
+	if not spots.is_empty():
+		row = [&"row_power", on, "Power up your first rack row",
+			"Unpack the crate in the data center and switch the row on.", &"compute", {"place": id}]
+	elif ordered:
+		row = [&"row_wait", on, "Wait for your rack row", "The truck is on its way to the data center.", &"deliveries", {"wait": true}]
+	return [
+		[&"cooling_tech", cooled, "Research liquid cooling", "Bigger racks boil the air. Water is patient.", &"research"],
+		[&"datacenter", rented, "Your data center is being built" if building else "Build a data center",
+			"Drive by and look important. The crew likes doughnuts." if building
+				else "There is a plot in the industrial district. Sign for it in Property.", &"sites",
+			{"wait": building, "progress": float(site.get("progress", 0.0)) if building else -1.0}],
+		row,
+		[&"v4", int(st.get("top_major", 0)) >= 4, "Release a v4 model",
+			"Frontier needs a full data center, a few research projects and patience.", &"models"],
 	]
 
 

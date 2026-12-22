@@ -8,10 +8,10 @@ extends RefCounted
 ## Knopf je Schritt, sobald die richtige App offen ist
 const MARKS := {
 	&"train": &"train", &"checkpoint": &"training_share", &"release": &"release",
-	&"hire": &"hire", &"seed": &"sign", &"hall": &"rent", &"clients": &"sign_client", &"series_a": &"sign",
+	&"hire": &"hire", &"seed": &"sign", &"hall": &"rent", &"datacenter": &"rent", &"clients": &"sign_client", &"series_a": &"sign",
 }
 ## Schritte, bei denen es in der Garage weitergeht, nicht am Laptop
-const HANDS_ON := [&"collect", &"install", &"move"]
+const HANDS_ON := [&"collect", &"install", &"move", &"row_power"]
 
 
 ## step: GoalSteps.next(), view: {app (offene App), cart {id: Anzahl}, kinds {id: Art}, goal (GoalGuide.plan)}.

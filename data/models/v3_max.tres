@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"v3_max"
 display_name = "Max"
-description = "Frontier class. Needs a data center, a legal team and a lot of electricity."
+description = "Frontier class. Needs a legal team and a lot of electricity."
 major = 3
 budget_ce_h = 250000.0
 max_quality = 130.0

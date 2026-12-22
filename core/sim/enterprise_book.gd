@@ -33,6 +33,13 @@ const WINDOW_H := 24.0
 const SALES_PACE := 0.25
 const SALES_SIZE := 0.1
 const HOURS_PER_MONTH := 720.0
+## Großkunden melden sich, sobald das Rechenzentrum läuft (titans): dieser Anteil der Anfragen, mit
+## reservierter Leistung, Wachstum je Abschluss, Preis je CE und Mindestqualität
+const TITAN_SHARE := 0.45
+const TITAN_CE := Vector2(800.0, 3200.0)
+const TITAN_GROWTH := 0.12
+const TITAN_PRICE := Vector2(55.0, 75.0)
+const TITAN_MIN_Q := Vector2(100.0, 150.0)
 
 ## Parodienamen, keine echten Firmen
 const COMPANIES: Array[String] = [
@@ -44,7 +51,18 @@ const COMPANIES: Array[String] = [
 	"Kombucha Analytics", "Second Breakfast Software", "Exit Strategy Travel", "Hockey Stick Fitness",
 ]
 
+## Großkunden, ebenfalls erfunden
+const TITANS: Array[String] = [
+	"Department of Paperwork", "Globex Airlines", "MegaMart Self-Checkout", "Ministry of Silly Forms",
+	"The Other Search Engine", "Intergalactic Insurance", "National Weather Guessers", "Mid-Sized Pharma",
+	"Streaming Service No. 9", "Overnight Parcel Tossers", "Bank of Too Big", "Trans-Valley Railways",
+]
+
 var enabled := false
+## Fragen auch Großkunden an? Setzt die Simulation, sobald das Rechenzentrum läuft
+var titans := false
+## Abgeschlossene Großverträge (die nächsten werden größer)
+var titans_signed := 0
 ## Offene Anfragen: {"id", "company", "ce", "price", "sla", "min_q", "expires"}
 var leads: Array = []
 ## Verträge: {"id", "company", "ce", "price", "sla", "since", "strikes", "win_h", "win_ok", "uptime", "service"}
@@ -99,7 +117,11 @@ func accept(id: int, quality: float, now: float) -> Dictionary:
 	var c := {"id": l.id, "company": l.company, "ce": l.ce, "price": l.price, "sla": l.sla, "since": now,
 		"strikes": 0, "win_h": 0.0, "win_ok": 0.0, "uptime": 1.0, "service": 1.0}
 	contracts.append(c)
-	signed += 1
+	if bool(l.get("titan", false)):
+		c.titan = true
+		titans_signed += 1
+	else:
+		signed += 1
 	return {"ok": true, "contract": c.duplicate()}
 
 
@@ -167,7 +189,7 @@ func _step_leads(now: float, quality: float, sales_skill: float, evs: Array[Dict
 	_next_lead = now + _rng.randf_range(LEAD_EVERY_H.x, LEAD_EVERY_H.y) / (1.0 + SALES_PACE * maxf(sales_skill, 0.0))
 	if leads.size() >= MAX_LEADS:
 		return
-	var l := make_lead(now, sales_skill)
+	var l := make_titan(now) if titans and _rng.randf() < TITAN_SHARE else make_lead(now, sales_skill)
 	leads.append(l)
 	evs.append({"type": &"lead_new", "lead": l.duplicate(), "fits": quality >= float(l.min_q)})
 
@@ -185,20 +207,31 @@ func make_lead(now: float, sales_skill := 0.0) -> Dictionary:
 	return l
 
 
+## Anfrage eines Großkunden: viel Leistung am Stück, kleiner Preis je CE, hohe Ansprüche.
+func make_titan(now: float) -> Dictionary:
+	var tier := _rng.randi_range(0, SLAS.size() - 1)
+	var ce := snappedf(_rng.randf_range(TITAN_CE.x, TITAN_CE.y) * (1.0 + TITAN_GROWTH * titans_signed), 50.0)
+	var price := snappedf(ce * _rng.randf_range(TITAN_PRICE.x, TITAN_PRICE.y) * SLA_PRICE[tier], 500.0)
+	var l := {"id": _next_id, "company": _company(TITANS), "ce": ce, "price": price, "sla": SLAS[tier],
+		"min_q": roundf(_rng.randf_range(TITAN_MIN_Q.x, TITAN_MIN_Q.y)), "expires": now + LEAD_TTL_H, "titan": true}
+	_next_id += 1
+	return l
+
+
 ## Ein Name, der gerade weder anfragt noch Kunde ist.
-func _company() -> String:
+func _company(names := COMPANIES) -> String:
 	var taken := {}
 	for x: Dictionary in leads + contracts:
 		taken[x.company] = true
-	var free := COMPANIES.filter(func(n: String) -> bool: return not taken.has(n))
+	var free := names.filter(func(n: String) -> bool: return not taken.has(n))
 	if free.is_empty():
-		return "%s %d" % [COMPANIES[_rng.randi() % COMPANIES.size()], _next_id]
+		return "%s %d" % [names[_rng.randi() % names.size()], _next_id]
 	return free[_rng.randi() % free.size()]
 
 
 func to_dict() -> Dictionary:
 	return {"enabled": enabled, "leads": leads.duplicate(true), "contracts": contracts.duplicate(true),
-		"signed": signed, "lost": lost, "next": _next_lead, "next_id": _next_id, "rng": _rng.state}
+		"signed": signed, "titans_signed": titans_signed, "lost": lost, "next": _next_lead, "next_id": _next_id, "rng": _rng.state}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -208,6 +241,7 @@ func load_dict(d: Dictionary) -> void:
 	for x: Dictionary in leads + contracts:
 		x.id = int(x.get("id", 0))
 	signed = int(d.get("signed", contracts.size()))
+	titans_signed = int(d.get("titans_signed", 0))
 	lost = int(d.get("lost", 0))
 	_next_lead = float(d.get("next", -1.0))
 	_next_id = int(d.get("next_id", 1))

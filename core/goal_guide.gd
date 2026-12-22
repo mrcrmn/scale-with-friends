@@ -32,6 +32,7 @@ const CUTTER := &"cutter"
 const BREAKER := &"breaker"
 const DOOR := &"door"
 const HALL := &"hall"
+const DATACENTER := &"datacenter"
 const HALL_RACK := &"hall_rack"
 const TOOL := &"tool"            ## gelieferte Werkzeuge (außer dem Cuttermesser)
 const RACK_KIT := &"rack_kit"    ## Flachkarton mit dem Rack
@@ -68,6 +69,8 @@ static func plan(step: Dictionary, w: Dictionary) -> Dictionary:
 		if bool(w.get("carrying_server", false)) and int(w.get("hall_free", 0)) > 0:
 			return _goal(HALL_RACK, "Rack it in the hall", "Walk to a free rack in the hall and press E.")
 		return _goal(HALL, "", String(step.get("body", "")))
+	if step.get("place", NONE) == &"datacenter":
+		return _goal(DATACENTER, "", String(step.get("body", "")))
 	# Schritte 1–5 drehen sich um die Einrichtung: liegt schon etwas herum, geht das vor dem Kaufen.
 	if n <= 5:
 		var hw := _hardware(w)

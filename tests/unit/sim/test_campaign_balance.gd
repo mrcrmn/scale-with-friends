@@ -55,6 +55,14 @@ func test_platz_eins_muss_verteidigt_werden() -> void:
 	assert_lt(float(r.last.q) / float(r.last.front), 1.3, "niemand enteilt der Konkurrenz für immer")
 
 
+## Das Rechenzentrum ist teuer, trägt sich aber: danach wächst der Umsatz weiter, statt die Kasse zu leeren.
+func test_rechenzentrum_lohnt_sich() -> void:
+	var r := _play(&"normal", 1, 480.0)
+	assert_lt(float(r.at.get(&"datacenter", INF)), 400.0, "gebaut")
+	assert_lt(float(r.at.get(&"v4", INF)), 480.0, "v4 trainiert")
+	assert_eq(float(r.broke_h), 0.0, "nie zahlungsunfähig")
+
+
 func _check(style: StringName, s: int, hours: float) -> Dictionary:
 	var r := _play(style, s, hours)
 	var who := "%s, Seed %d" % [style, s]

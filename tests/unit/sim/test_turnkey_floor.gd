@@ -93,7 +93,7 @@ func test_no_order_without_a_free_spot() -> void:
 
 func test_crew_waits_when_the_car_is_in_the_way() -> void:
 	var s := _sim()
-	for i in TurnkeyFloor.SPOTS:
+	for i: int in TurnkeyFloor.spots_at(TurnkeyFloor.HALL):
 		s.floor_racks.blocked[i] = true
 	s.order(RACK)
 	s.step(2.5)
@@ -173,14 +173,13 @@ func test_view_names_the_next_step() -> void:
 ## Die echten Daten: jedes Rack passt an seinen Abgang und schlägt die beste Einzelkarte je Euro nicht grundlos.
 func test_real_racks_fit_the_busbar() -> void:
 	var cfg := SimConfig.from_site(load("res://data/sites/garage.tres"))
-	var hall: Dictionary = (cfg.sites as Array).filter(func(x: Dictionary) -> bool: return x.id == &"hall")[0]
-	var n := 0
-	for id: StringName in cfg.hardware:
-		var spec: Dictionary = cfg.hardware[id]
-		if spec.kind != &"turnkey":
-			continue
-		n += 1
-		assert_lt(float(spec.max_kw), float(hall.feed_kw), "%s am eigenen Abgang" % id)
-		assert_gt(float(spec.ce), 96.0 * 2.0, "%s ist deutlich stärker als die stärkste Karte" % id)
-	assert_eq(n, 4)
-	assert_eq(int(hall.feeds), TurnkeyFloor.SPOTS)
+	var offers: Array = (cfg.catalog as Array).filter(func(o: Dictionary) -> bool: return o.kind == TurnkeyFloor.KIND)
+	for site: StringName in TurnkeyFloor.BAYS:
+		var s: Dictionary = (cfg.sites as Array).filter(func(x: Dictionary) -> bool: return x.id == site)[0]
+		var here := offers.filter(func(o: Dictionary) -> bool: return o.site == site)
+		assert_eq(here.size(), 4, "vier Angebote für %s" % site)
+		for o: Dictionary in here:
+			var spec: Dictionary = cfg.hardware[o.id]
+			assert_lt(float(spec.max_kw), float(s.feed_kw), "%s am eigenen Abgang" % o.id)
+			assert_gt(float(spec.ce), 96.0 * 2.0, "%s ist deutlich stärker als die stärkste Karte" % o.id)
+		assert_eq(int(s.feeds), TurnkeyFloor.spots_at(site).size())

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="SiteData" load_steps=27 format=3]
+[gd_resource type="Resource" script_class="SiteData" load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://core/sim/data/site_data.gd" id="1_site"]
 [ext_resource type="Script" path="res://core/sim/data/catalog_entry.gd" id="2_entry"]
@@ -12,6 +12,7 @@
 [ext_resource type="Resource" path="res://data/models/v1_base.tres" id="12_v1"]
 [ext_resource type="Resource" path="res://data/models/v2_pro.tres" id="13_v2"]
 [ext_resource type="Resource" path="res://data/models/v3_max.tres" id="14_v3"]
+[ext_resource type="Resource" path="res://data/models/v4_frontier.tres" id="14_v4"]
 [ext_resource type="Resource" path="res://data/candidates/jonas.tres" id="8_jonas"]
 [ext_resource type="Resource" path="res://data/candidates/lea.tres" id="9_lea"]
 [ext_resource type="Resource" path="res://data/candidates/noor.tres" id="15_noor"]
@@ -83,5 +84,5 @@ circuits = 3
 circuit_kw = 2.3
 site_kw = 15.0
 catalog = Array[ExtResource("2_entry")]([SubResource("e_gpu"), SubResource("e_server"), SubResource("e_fan"), SubResource("e_ac"), SubResource("e_cutter"), SubResource("e_drill"), SubResource("e_strap"), SubResource("e_rack")])
-models = Array[ExtResource("10_mscript")]([ExtResource("7_model"), ExtResource("12_v1"), ExtResource("13_v2"), ExtResource("14_v3")])
+models = Array[ExtResource("10_mscript")]([ExtResource("7_model"), ExtResource("12_v1"), ExtResource("13_v2"), ExtResource("14_v3"), ExtResource("14_v4")])
 candidates = Array[ExtResource("11_cscript")]([ExtResource("8_jonas"), ExtResource("9_lea"), ExtResource("15_noor"), ExtResource("20_mira")])

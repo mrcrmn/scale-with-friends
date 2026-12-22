@@ -105,7 +105,7 @@ func _candidate(id: StringName) -> Dictionary:
 
 
 func test_gewerbehalle_ist_mietbar_und_stufe_2() -> void:
-	assert_eq(config.sites.size(), 1)
+	assert_eq(config.sites.size(), 2)
 	var hall: Dictionary = config.sites[0]
 	assert_eq(hall.id, &"hall")
 	assert_eq(int(hall.tier), 2)
@@ -115,5 +115,21 @@ func test_gewerbehalle_ist_mietbar_und_stufe_2() -> void:
 	var wholesale: Array = config.catalog.filter(func(o: Dictionary) -> bool: return o.get("site", &"") == &"hall")
 	assert_gt(wholesale.size(), 0, "Großhandel nur für die Halle")
 	var sim := GameSim.new(config)
-	assert_eq(sim.sites.order.size(), 2)
+	assert_eq(sim.sites.order.size(), 3)
 	assert_eq(sim.sites.main().id, &"garage")
+
+
+func test_rechenzentrum_wird_gebaut_und_waechst_am_netz() -> void:
+	var dc: Dictionary = config.sites[1]
+	assert_eq(dc.id, TurnkeyFloor.DATACENTER)
+	assert_eq(int(dc.tier), 3)
+	assert_eq(dc.unlock, &"series_a")
+	assert_eq(dc.unlock_tech, &"liquid_cooling")
+	assert_has(config.tech.map(func(t: Dictionary) -> StringName: return t.id), dc.unlock_tech, "die Forschung gibt es")
+	assert_gt(float(dc.build_h), 24.0, "Bau dauert mehrere Spieltage")
+	var kw := 0.0
+	for step: Dictionary in dc.hookup:
+		assert_gt(float(step.kw), kw, "jede Stufe bringt mehr")
+		kw = float(step.kw)
+	assert_eq(float((dc.hookup as Array)[0].kw), float(dc.site_kw), "Bau und erste Stufe passen zusammen")
+	assert_gt(kw, float(dc.feeds) * 125.0, "voll ausgebaut laufen alle Reihen")

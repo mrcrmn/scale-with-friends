@@ -22,6 +22,9 @@ const EVENTS := {
 	&"training_done": {"tier": Tier.BIG, "sound": "fanfare_big", "kicker": "TRAINING COMPLETE", "color": &"SKY"},
 	&"contract_signed": {"tier": Tier.BIG, "sound": "fanfare", "kicker": "CONTRACT SIGNED", "color": &"MINT"},
 	&"site_rented": {"tier": Tier.BIG, "sound": "fanfare_big", "kicker": "NEW LOCATION", "color": &"BUTTER"},
+	&"site_building": {"tier": Tier.MEDIUM, "sound": "stamp", "stamp": "APPROVED"},
+	&"hookup_ordered": {"tier": Tier.MEDIUM, "sound": "stamp", "stamp": "ORDERED"},
+	&"hookup_ready": {"tier": Tier.MEDIUM, "sound": "spin_up", "stamp": "MORE POWER"},
 	&"street_party": {"tier": Tier.BIG, "sound": "fanfare", "kicker": "STREET PARTY", "color": &"CORAL"},
 	&"investor_result": {"tier": Tier.BIG, "sound": "fanfare", "kicker": "INVESTORS ARE IN", "color": &"MINT"},
 	&"model_released": {"tier": Tier.HUGE, "sound": "fanfare_huge", "kicker": "MODEL RELEASED", "color": &"CORAL"},
@@ -41,12 +44,17 @@ const EVENTS := {
 	&"staff_poached": {"tier": Tier.SMALL, "sound": "fail", "bad": true},
 }
 
+## Selbst gebaut statt gemietet: das Rechenzentrum ist fertig
+const BUILT := {"tier": Tier.HUGE, "sound": "fanfare_huge", "kicker": "DATA CENTER ONLINE", "color": &"SKY"}
+
 
 ## Eintrag zum Ereignis oder {} (nichts Besonderes). Abgelehnte Runden zählen als Rückschlag.
 static func of(event: Dictionary) -> Dictionary:
 	var type := StringName(event.get("type", &""))
 	if type == &"investor_result" and not bool(event.get("ok", false)):
 		return {"tier": Tier.SMALL, "sound": "fail", "bad": true}
+	if type == &"site_rented" and bool(event.get("built", false)):
+		return BUILT
 	return EVENTS.get(type, {})
 
 

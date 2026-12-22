@@ -93,7 +93,7 @@ static func _card(os: Control, it: Dictionary) -> Control:
 	var in_cart: int = (os.get_state("cart", {}) as Dictionary).get(it.id, 0)
 	var b := UiKit.button(Fmt.t("+ Add"), &"primary", "", 36, func() -> void: _change(os, it.id, 1, int(it.max_qty)))
 	b.disabled = int(it.max_qty) <= in_cart
-	b.tooltip_text = Fmt.t("Not enough money") if not it.affordable else (Fmt.t("No free floor spot in the hall") if it.turnkey and int(it.max_qty) == 0 else "")
+	b.tooltip_text = Fmt.t("Not enough money") if not it.affordable else (it.full_text if it.turnkey and int(it.max_qty) == 0 else "")
 	var tags: Array = Array(it.specs).map(func(sp: String) -> Control: return UiKit.tag(sp))
 	if it.grade != "":   # Rechenzentrumsware fällt durch das blaue Etikett auf
 		tags.push_front(UiKit.tag(it.grade, &"info" if it.enterprise else &"cream"))

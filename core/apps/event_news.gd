@@ -55,10 +55,27 @@ func write() -> Dictionary:
 				_t("%s inside. GPUs are throttling. Open the door or add cooling.") % temp)
 		&"site_available":
 			var name := _t(_str("name"))
+			if float(e.get("build_h", 0.0)) > 0.0:
+				feed.message(PhoneFeed.REALTOR, _t("Realtor"), t,
+					_t("There is a lot in the industrial zone with your name on it. %s to pour the concrete, %s a month after that. Finally, a building with even fewer windows.")
+					% [_money("deposit"), _money("rent_month")])
+				return _info(PhoneFeed.SITES, _t("%s: ready to build") % name, _t("Open Property on the laptop to start construction."), true, PhoneFeed.REALTOR)
 			feed.message(PhoneFeed.REALTOR, _t("Realtor"), t,
 				_t("Congrats on the funding! %s just opened up: %s a month, %s deposit. More power, more racks, still no windows. Keys are waiting.")
 				% [name, _money("rent_month"), _money("deposit")])
 			return _info(PhoneFeed.SITES, _t("%s for rent") % name, _t("Open Property on the laptop to sign."), true, PhoneFeed.REALTOR)
+		&"site_building":
+			return _info(PhoneFeed.SITES, _t("Construction started: %s") % _t(_str("name")),
+				_t("The crew needs %s. Drive by the industrial zone and watch it grow.") % Fmt.duration(float(e.get("hours", 0.0))))
+		&"hookup_ordered":
+			return _info(PhoneFeed.SITES, _t("Bigger grid connection ordered"),
+				_t("%s for the %s in %s.") % [Fmt.kw(float(e.get("kw", 0.0))), _t(_str("site_name")), Fmt.duration(float(e.get("hours", 0.0)))], false)
+		&"hookup_ready":
+			return _good(PhoneFeed.SITES, _t("New grid connection live"),
+				_t("The %s can draw %s now.") % [_t(_str("site_name")), Fmt.kw(float(e.get("kw", 0.0)))])
+		&"site_rented" when bool(e.get("built", false)):
+			return _good(PhoneFeed.SITES, _t("%s is finished") % _t(_str("name")),
+				_t("Cooling hums, lights are on, bays are empty. Order rack rows in the shop."))
 		&"site_rented":
 			return _good(PhoneFeed.SITES, _t("%s is yours") % _t(_str("name")),
 				_t("The door is unlocked. Drive your servers over or buy new ones for it."))
@@ -67,11 +84,11 @@ func write() -> Dictionary:
 		&"gpu_failed":
 			return _alert(PhoneFeed.STATUS, _t("GPU failure"), _t("A GPU stopped working. Swap it out in the rack."))
 		&"tray_failed":
-			return _alert(PhoneFeed.STATUS, _t("Tray failure"), _t("The %s on spot %d lost a tray. Swap it at the rack.") % [_str("name"), _int("spot") + 1])
+			return _alert(PhoneFeed.STATUS, _t("Tray failure"), _t("The %s on spot %d lost a tray. Swap it at the rack.") % [_str("name"), _spot_nr()])
 		&"turnkey_placed":
-			return _good(PhoneFeed.DELIVERIES, _t("Rack delivered"), _t("The %s stands on spot %d in the hall. Unpack it and power it up.") % [_str("name"), _int("spot") + 1])
+			return _good(PhoneFeed.DELIVERIES, _t("Rack delivered"), _t("The %s stands on spot %d %s. Unpack it and power it up.") % [_str("name"), _spot_nr(), TurnkeyView.where(TurnkeyFloor.site_of(_int("spot")))])
 		&"turnkey_blocked":
-			return _warn(PhoneFeed.DELIVERIES, _t("Freight crew is waiting"), _t("They cannot unload the %s. Clear a floor spot in the hall.") % _str("name"))
+			return _warn(PhoneFeed.DELIVERIES, _t("Freight crew is waiting"), _t("They cannot unload the %s. Clear a floor spot %s.") % [_str("name"), TurnkeyView.where(StringName(e.get("site", TurnkeyFloor.HALL)))])
 		&"overdrawn":
 			return _warn(PhoneFeed.BANK, _t("Account overdrawn"), _t("You are running on credit now. Interest applies."))
 		&"order_placed":
@@ -357,6 +374,11 @@ func _flag(key: String) -> bool:
 
 func _str(key: String, d := e) -> String:
 	return String(d.get(key, ""))
+
+
+## Nummer des Stellplatzes, wie sie am jeweiligen Standort dransteht
+func _spot_nr() -> int:
+	return TurnkeyFloor.feed_of(_int("spot")) + 1
 
 
 func _int(key: String, d := e) -> int:

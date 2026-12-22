@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="HardwareData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/hardware_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"airow_colony"
+display_name = "Beehive Colony"
+description = "Eight pods, one queen, no windows. The hum is load bearing."
+category = 2
+color = Color(0.949, 0.72, 0.2, 1)
+weight_kg = 3400.0
+size = Vector3(5.2, 2.4, 1.2)
+icon = "turnkey-rack"
+hardware_kind = &"turnkey"
+gpu_slots = 12
+price = 1450000
+base_failure_rate = 0.004
+compute_ce = 3000.0
+idle_kw = 6.0
+max_kw = 60.0
+heat_share = 0.4

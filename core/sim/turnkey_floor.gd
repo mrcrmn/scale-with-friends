@@ -1,14 +1,18 @@
 class_name TurnkeyFloor
 extends RefCounted
-## Stellplätze für schlüsselfertige KI-Racks in der Halle. Die Spedition setzt jedes Rack in seiner
-## Transportkiste auf den ersten freien Platz; dort wird es ausgepackt, angeschlossen, gewartet und
-## irgendwann in Zahlung gegeben. Angeschlossen zählt es im Rechenpool als ein Server mit Einschüben
-## („trays“), die einzeln ausfallen. Liegt ganz in der Simulation: Spielstand und Gäste bekommen den
+## Stellplätze für schlüsselfertige KI-Racks in der Halle und für ganze Rack-Reihen im Rechenzentrum.
+## Die Spedition setzt jedes Rack in seiner Transportkiste auf den ersten freien Platz des Standorts;
+## dort wird es ausgepackt, angeschlossen, gewartet und irgendwann in Zahlung gegeben. Angeschlossen
+## zählt es im Rechenpool als ein Server mit Einschüben („trays“), die einzeln ausfallen. Liegt ganz in der Simulation: Spielstand und Gäste bekommen den
 ## Zustand mit ihr, world/turnkey_row.gd zeigt ihn nur an.
 
-const SITE := &"hall"
+const HALL := &"hall"
+const DATACENTER := &"datacenter"
 const KIND := &"turnkey"
-const SPOTS := 8
+## Die Plätze sind über alle Standorte durchnummeriert, damit Befehle, Spielstände und Kennungen im
+## Rechenpool mit einer Zahl auskommen: Standort → [erster Platz, Zahl der Plätze]
+const BAYS := {HALL: [0, 8], DATACENTER: [8, 24]}
+const SPOTS := 32
 
 ## Zustand eines Platzes
 const CRATE := &"crate"    ## noch verpackt
@@ -55,6 +59,25 @@ static func spot_of(uid: int) -> int:
 	return (uid - UID_BASE) / UID_STEP if owns(uid) else -1
 
 
+## Plätze eines Standorts
+static func spots_at(site: StringName) -> Array:
+	var bay: Array = BAYS.get(site, [0, 0])
+	return range(int(bay[0]), int(bay[0]) + int(bay[1]))
+
+
+static func site_of(spot: int) -> StringName:
+	for site: StringName in BAYS:
+		if spots_at(site).has(spot):
+			return site
+	return &""
+
+
+## Nummer des Platzes an seinem Standort, zugleich der Abgang an dessen Stromschiene; −1 = kein Platz
+static func feed_of(spot: int) -> int:
+	var site := site_of(spot)
+	return -1 if site == &"" else spot - int(BAYS[site][0])
+
+
 func at(spot: int) -> Dictionary:
 	return spots[spot] if spot >= 0 and spot < spots.size() else {}
 
@@ -63,18 +86,18 @@ func state(spot: int) -> StringName:
 	return StringName(at(spot).get("state", &""))
 
 
-func used() -> int:
-	return spots.filter(func(s: Dictionary) -> bool: return not s.is_empty()).size()
+func used(site := HALL) -> int:
+	return spots_at(site).filter(func(i: int) -> bool: return not (spots[i] as Dictionary).is_empty()).size()
 
 
-## Freie Plätze abzüglich der Racks, die schon bestellt sind.
-func free_spots(on_the_way := 0) -> int:
-	return maxi(SPOTS - used() - on_the_way, 0)
+## Freie Plätze eines Standorts abzüglich der Racks, die schon dorthin unterwegs sind.
+func free_spots(on_the_way := 0, site := HALL) -> int:
+	return maxi(spots_at(site).size() - used(site) - on_the_way, 0)
 
 
 ## Setzt ein Rack ab. Gibt den Platz zurück, −1 = alles voll oder zugeparkt.
-func place(item: StringName, title: String, paid: float) -> int:
-	for i in SPOTS:
+func place(item: StringName, title: String, paid: float, site := HALL) -> int:
+	for i: int in spots_at(site):
 		if (spots[i] as Dictionary).is_empty() and not blocked.has(i):
 			spots[i] = {"item": item, "name": title, "paid": paid, "state": CRATE}
 			return i
@@ -95,7 +118,7 @@ func power_up(spot: int, spec: Dictionary, pool: ComputePool, circuit: int) -> b
 	var uid := uid_of(spot)
 	var trays := maxi(int(spec.get("trays", 1)), 1)
 	var idle := float(spec.get("idle_kw", 0.0))
-	pool.add_server(uid, idle, circuit, SITE)
+	pool.add_server(uid, idle, circuit, site_of(spot))
 	var server: Dictionary = pool.servers[uid]
 	server.slots = trays
 	server.wear = 1.0

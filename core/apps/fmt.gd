@@ -115,7 +115,7 @@ static func temp(c: float) -> String:
 
 
 static func kw(v: float) -> String:
-	return "%.1f kW" % v
+	return "%.1f kW" % v if v < 1000.0 else "%.1f MW" % (v / 1000.0)
 
 
 ## Leistung einzelner Geräte: 0.45 → "450 W", 1.0 → "1.0 kW"

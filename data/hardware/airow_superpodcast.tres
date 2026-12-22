@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="HardwareData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/hardware_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"airow_superpodcast"
+display_name = "Verdia SuperPodcast"
+description = "Five hundred cards talking over each other at the speed of light. New episode every microsecond."
+category = 2
+color = Color(0.46, 0.72, 0.2, 1)
+weight_kg = 6900.0
+size = Vector3(5.2, 2.4, 1.2)
+icon = "turnkey-rack"
+hardware_kind = &"turnkey"
+gpu_slots = 16
+price = 3900000
+base_failure_rate = 0.004
+compute_ce = 7200.0
+idle_kw = 14.0
+max_kw = 125.0
+heat_share = 0.35

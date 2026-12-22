@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="SiteData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/site_data.gd" id="1_site"]
+
+[resource]
+script = ExtResource("1_site")
+id = &"datacenter"
+display_name = "Data center"
+tier = 3
+cash = 0.0
+credit = 0.0
+circuits = 2
+circuit_kw = 260.0
+site_kw = 500.0
+racks = 0
+feeds = 24
+feed_kw = 200.0
+rent_month = 60000.0
+deposit = 2600000.0
+unlock = &"series_a"
+unlock_tech = &"liquid_cooling"
+build_h = 48.0
+hookup = Array[Vector3]([Vector3(500, 0, 0), Vector3(1000, 250000, 24), Vector3(2000, 500000, 36), Vector3(3500, 900000, 48), Vector3(5000, 1500000, 60)])
+plants = 2
+plant_cool_kw = 900.0
+plant_power_kw = 225.0
+k_walls = 8.0
+k_door = 4.0
+heat_capacity = 40.0
+backup_power = true
+neighbor_sensitivity = 0.02
+party_cost = 20000.0
