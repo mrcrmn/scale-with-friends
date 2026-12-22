@@ -7,6 +7,7 @@ const FILE := "town_power.glb"
 const NEAR := 85.0
 const FAR := 100.0
 const WAVE := 45.0                             ## so nah winken sie auch wirklich, dahinter halten sie still
+const BUBBLE := Vector3(-1.55, 1.7, -0.15)     ## neben dem Kopf, vom Schild auf der Bühne weg
 const LISTEN := 16.0                           ## so nah liest man die Sprechblase
 const LINE_S := 5.5
 const COLORS: Array[Color] = [Color("c98f7a"), Color("9fb59a"), Color("d8b48a"), Color("a7b8c4"), Color("e0a6bd"), Color("b9a3cf"),
@@ -98,11 +99,11 @@ func _enter() -> void:
 	_bubble = Shapes.label("", 44, Palette.INK)
 	_bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_bubble.pixel_size = 0.0042
-	_bubble.outline_size = 14
+	_bubble.outline_size = 24                    # dicker heller Rand: lesbar vor Rathaus und Boxen
 	_bubble.width = 520.0
 	_bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_bubble.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_bubble.position = mayor.origin + Vector3.UP * 2.35
+	_bubble.position = mayor * BUBBLE
 	add_child(_bubble)
 
 
