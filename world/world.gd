@@ -15,6 +15,7 @@ var racks: Array[Rack] = []
 var street: Street
 var shop: Shop
 var casino: Casino
+var power_station: PowerStation    ## altes Atomkraftwerk hinter dem Umspannwerk
 var van: Van
 var blobs := {}          ## peer_id → Blob
 var props := {}          ## uid → Prop
@@ -146,6 +147,12 @@ func _ready() -> void:
 		lamps.add_building(hall, PorchLights.HALL, ["Shell"])
 		lamps.add_building(shop, PorchLights.SHOP, ["Shell", "Sign"])
 	_build_casino()
+	power_station = PowerStation.new()
+	power_station.position = TownPlan.POWER_STATION + Vector3.UP * ValleyLayout.PLATEAU
+	add_child(power_station)
+	if Args.power_station != "":
+		var want := Args.power_station.split(":")
+		power_station.show_state(StringName(want[0]), float(want[1]) if want.size() > 1 else 1.0)
 	var spots := DecorSpots.new(town, nature, street_plan)
 	spots.paving = look.paved
 	add_child(Decor.new(spots, garage, hall))
