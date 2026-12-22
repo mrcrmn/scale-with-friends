@@ -20,6 +20,8 @@ const NEIGHBOR_UP := [
 const NEIGHBOR_OUTAGE := ["Candlelight protest outside %s",
 	"\"Our freezer is melting so a computer can write poems,\" says one resident. They brought candles, because they had to.",
 	"The whole street is dark, dear. Your place isn't. We can all see it. Doris"]
+## Doris, wenn nicht ihre eigene Straße dunkel ist
+const NEIGHBOR_OUTAGE_AWAY := "No light in %s tonight, dear. My sister lives there. She has your number now. Doris"
 
 var feed: PhoneFeed
 var e: Dictionary      ## das Ereignis
@@ -248,7 +250,8 @@ func write() -> Dictionary:
 			if bool(e.get("up", true)) and stage > 0:
 				var up: Array = NEIGHBOR_UP[stage] if _str("why") != "outage" else NEIGHBOR_OUTAGE
 				if bool(e.get("main", true)):
-					feed.message(PhoneFeed.NEIGHBOR, _t("Neighbor"), t, _t(up[2]))
+					var away := _str("why") == "outage" and not bool(e.get("home", true))
+					feed.message(PhoneFeed.NEIGHBOR, _t("Neighbor"), t, _t(up[2]) if not away else _t(NEIGHBOR_OUTAGE_AWAY) % _t(_str("district")))
 				return _note(PhoneFeed.NEWS, _paper() + _fill(_t(up[0]), site_name),
 					_fill(_t(up[1]), site_name), [PhoneFeed.INFO, PhoneFeed.INFO, PhoneFeed.WARN, PhoneFeed.ALERT][stage])
 			if stage == 0:

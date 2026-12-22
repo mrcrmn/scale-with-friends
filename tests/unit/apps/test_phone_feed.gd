@@ -227,3 +227,28 @@ func test_verlauf_als_anzeigedaten() -> void:
 	f.reply("Henrike", "Deal!", 49.0)
 	var c := f.conversation("Henrike", st)
 	assert_eq(c.messages, [{"text": "Deal!", "mine": true, "time_text": Fmt.stamp(49.0, st)}])
+
+
+func test_stromnetz_meldet_engpass_ausfall_und_ende() -> void:
+	var f := PhoneFeed.new()
+	var n := f.push_events([
+		{"type": &"grid_tight", "ratio": 0.94, "t": 1.0},
+		{"type": &"grid_overload", "district": &"harbor", "name": "Harbor", "from": "", "t": 2.0},
+		{"type": &"grid_overload", "district": &"industrial", "name": "Industrial Park", "from": "Harbor", "t": 3.0},
+		{"type": &"grid_restored", "district": &"industrial", "name": "Industrial Park", "t": 4.0}])
+	assert_eq(n.map(func(x: Dictionary) -> StringName: return x.level), [PhoneFeed.WARN, PhoneFeed.ALERT, PhoneFeed.INFO, PhoneFeed.GOOD])
+	assert_eq(n[1].app, PhoneFeed.POWER, "führt zur App Power")
+	assert_string_contains(n[2].body, "Harbor")
+	for x: Dictionary in n:
+		assert_false((x.title + x.body).contains("%s"), "Platzhalter gefüllt")
+	assert_eq(f.unread_messages(), 1, "das Umspannwerk schreibt nur beim ersten Viertel")
+
+
+func test_doris_weiss_welches_viertel_dunkel_ist() -> void:
+	for home: bool in [true, false]:
+		var f := PhoneFeed.new()
+		f.push_events([{"type": &"neighbors", "site": &"garage", "site_name": "Suburban garage", "stage": 3, "up": true,
+			"main": true, "why": &"outage", "district": "Harbor", "home": home, "t": 1.0}])
+		var text := JSON.stringify(f.to_dict())
+		assert_eq(text.contains("Harbor"), not home)
+		assert_eq(text.contains("The whole street is dark"), home)
