@@ -79,7 +79,7 @@ func _build_sign(layout: ValleyLayout) -> void:
 	var board := ModelShelf.take(SolarFarm.FILE, &"rn_sign")
 	board.transform = Transform3D(Basis(Vector3.UP, float(plan.turbines[2].yaw)), Vector3(at.x, layout.height(at.x, at.y) - 0.05, at.y))
 	add_child(board)
-	_text(board, "HOT AIR RIDGE", Vector3(0, 2.05, 0.17), 150, Color("fbf3e4"))
+	_text(board, "HOT AIR RIDGE", Vector3(0, 2.05, 0.17), 126, Color("fbf3e4"))
 	_text(board, "wind farm · est. during a pitch", Vector3(0, 1.45, 0.17), 52, Color("fbf3e4"))
 	_wheel = board.find_child("Pinwheel", true, false)
 	_ridge_logo = LogoPlate.new(0.62)

@@ -3,6 +3,7 @@ extends SceneTree
 ## Godot --headless --path . -s tools/measure_balance.gd -- --style normal --seeds 1-4 --hours 400
 ## Weitere Schalter: --log (Ablauf des ersten Laufs), --curve <h> (Stand alle h Stunden), --miner, --no-racks,
 ## --waste <€> (früh verpulvertes Geld), --drag <faktor> (alles dauert länger), --minors-from <h>,
+## --green (Solarfeld, Windräder und Batterien nach der Series A),
 ## --json <pfad> (Kennzahlen als JSON-Zeilen).
 
 const Bot := preload("res://tests/unit/sim/campaign_bot.gd")
@@ -38,6 +39,7 @@ func run_one(style: StringName, s: int, hours: float, a: Dictionary) -> Bot:
 	bot.verbose = a.has("log")
 	bot.miner = a.has("miner")
 	bot.use_racks = not a.has("no-racks")
+	bot.green = a.has("green")
 	bot.waste = float(a.get("waste", "0"))
 	bot.waste_after = StringName(a.get("waste-after", ""))
 	bot.drag = float(a.get("drag", "1"))
