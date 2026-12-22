@@ -63,7 +63,7 @@ func test_leute_an_laeden_und_in_der_stadt_haben_dialoge() -> void:
 		assert_not_null(DialogData.of(id), "%s fehlt" % id)
 	for p: Dictionary in CityPlan.new(spots).people:
 		assert_not_null(DialogData.of(StringName("city_" + p.role)), "city_%s fehlt" % p.role)
-	for id: StringName in [&"barkeeper", &"courier", &"protest"]:
+	for id: StringName in [&"barkeeper", &"landlord", &"courier", &"protest"]:
 		assert_not_null(DialogData.of(id), id)
 
 

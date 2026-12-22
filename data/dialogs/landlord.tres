@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "What did you drink yesterday, what will you drink today, any blockers?"
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Welcome to The Stand-up. The stools are for legacy customers."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "Loser wipes the slate, winner calls it skill. That is the whole rulebook for the darts."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "Behind that door is the Retro Room. Nobody ever came out with an action item."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "No soft landing on the menu, sorry. Investors drank it all in one evening."
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "Last round was an hour ago. We are agile about it."
+from = 23.0
+to = 4.0
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2")
+text = "Your neighbors were here. One water, four straws, and three hours about your garage."
+stage = 2
+
+[sub_resource type="Resource" id="line_8"]
+script = ExtResource("2")
+kind = 2
+text = "You look like somebody waiting for a progress bar. Throw a few darts, it will not go faster, but you will."
+need = &"training"
+
+[resource]
+script = ExtResource("1")
+id = &"landlord"
+names = PackedStringArray("Walt, landlord")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8")])
+voice = 0.88

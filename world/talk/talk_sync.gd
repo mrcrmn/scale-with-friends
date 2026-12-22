@@ -545,17 +545,23 @@ func _gone(blob: Blob, key: String, reach: float) -> bool:
 func _attach() -> void:
 	for s: TalkSpot in get_tree().get_nodes_in_group(&"talk_spots"):
 		s.show_wish(not talks.has(s.key) and wants(s.key) != null)
-	if world.casino and not world.casino.has_meta(&"talks"):
-		var keeper: Node3D = world.casino.find_child("Barkeeper", true, false)
-		world.casino.set_meta(&"talks", true)
-		if keeper:
-			# Tiefer als die Fläche des Tresens (BarCounter), damit der Blick auf ihn das Gespräch meint
-			keeper.add_child(TalkSpot.new(&"barkeeper", "barkeeper", 0, Vector3(1.0, 1.5, 1.45)))
+	_attach_keeper(world.casino, &"barkeeper")
+	_attach_keeper(world.get("bar"), &"landlord")
 	if world.courier:
 		for site: StringName in world.courier.couriers:
 			var c: Node3D = world.courier.couriers[site]
 			if is_instance_valid(c) and c.get_node_or_null(^"Ansprechen") == null:
 				c.add_child(TalkSpot.new(&"courier", "courier/%s" % site))
+
+
+func _attach_keeper(house: Node3D, dialog: StringName) -> void:
+	if house == null or house.has_meta(&"talks"):
+		return
+	house.set_meta(&"talks", true)
+	var keeper: Node3D = house.find_child("Barkeeper", true, false)
+	if keeper:
+		# Tiefer als die Fläche des Tresens (BarCounter), damit der Blick auf ihn das Gespräch meint
+		keeper.add_child(TalkSpot.new(dialog, String(dialog), 0, Vector3(1.0, 1.5, 1.45)))
 
 
 # --- Hinweis beim ersten Training ---------------------------------------------------------------------
