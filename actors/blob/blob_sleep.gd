@@ -32,6 +32,7 @@ var kind := &""
 var awake := false                 ## liegt noch, schläft aber nicht mehr
 var share := 0.0                   ## 0 steht … 1 liegt
 var outside := false
+var _side := NAN                ## Blickseite der Außenkamera, beim ersten Blick gesucht
 var yaw := 0.0
 var pitch := 0.0
 
@@ -72,6 +73,7 @@ func lie(place: Transform3D, art: StringName, snap := false) -> void:
 	_in = true
 	awake = false
 	outside = false
+	_side = NAN
 	yaw = 0.0
 	pitch = 0.06
 	_t = CLOSE_EYES if snap else 0.0
@@ -295,8 +297,27 @@ func _inside_view() -> Transform3D:
 
 ## Von außen: dreht sich um das Bett, Wände schieben sie heran.
 func _outside_view() -> Transform3D:
+	if is_nan(_side):
+		_side = _roomy_side()
+	return _orbit(_side + yaw)
+
+
+## Seite, von der aus man am meisten sieht: Steht das Kopfende an der Wand, schaut die Kamera vom Fußende her.
+func _roomy_side() -> float:
 	var mid := bed.origin + Vector3.UP * 0.35
-	var orbit := Basis(Vector3.UP, _facing() + yaw + 0.75) * Basis(Vector3.RIGHT, clampf(pitch - 0.5, -1.35, -0.05))
+	var best := 0.75
+	var far := 0.0
+	for side: float in [0.75, -0.75, PI - 0.75, PI + 0.75, PI]:
+		var d := _orbit(side).origin.distance_to(mid)
+		if d > far + 0.2:
+			far = d
+			best = side
+	return best
+
+
+func _orbit(side: float) -> Transform3D:
+	var mid := bed.origin + Vector3.UP * 0.35
+	var orbit := Basis(Vector3.UP, _facing() + side) * Basis(Vector3.RIGHT, clampf(pitch - 0.5, -1.35, -0.05))
 	var back := orbit * Vector3.BACK
 	var pos := mid + back * OUTSIDE
 	var q := PhysicsRayQueryParameters3D.create(mid + Vector3.UP * 0.3, pos, 1)
