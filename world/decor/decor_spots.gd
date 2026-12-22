@@ -12,6 +12,7 @@ var paving: Material             ## damit malen Deko-Gruppen eigenen Boden (Grou
 var ways: WayPlan                ## Auffahrten und Wege, bleiben frei
 var nature: NaturePlan           ## in manchen Tests leer
 var _taken := {}                 ## Vector2i → Array[Vector3] (x, z, Radius)
+var _low: Array[Vector3] = []    ## Deko ohne Kollision (x, z, Radius), siehe mark_low()
 
 
 func _init(plan: TownPlan, wild: NaturePlan = null, street: StreetPlan = null) -> void:
@@ -73,6 +74,30 @@ func claim(p: Vector2, radius: float) -> void:
 	if not _taken.has(c):
 		_taken[c] = []
 	_taken[c].append(Vector3(p.x, p.y, radius))
+
+
+## Ein Stück ohne Kollision merken, damit der Paketbote außen herum geht. foot: Grundfläche im Modell
+## (x, z), längliche Stücke werden zu einer Reihe von Kreisen.
+func mark_low(xf: Transform3D, foot: Rect2) -> void:
+	var small := maxf(minf(foot.size.x, foot.size.y), 0.1)
+	var steps := (foot.size / small).ceil()
+	for x in int(steps.x):
+		for y in int(steps.y):
+			var at := foot.position + foot.size * (Vector2(x, y) + Vector2.ONE * 0.5) / steps
+			var p := xf * Vector3(at.x, 0.0, at.y)
+			_low.append(Vector3(p.x, p.z, small * 0.6 * xf.basis.get_scale().x))
+
+
+## Büsche und Deko ohne Kollision in diesem Rechteck (x, z, Radius): Man kann hindurchlaufen, sollte es aber nicht.
+func low_in(area: Rect2) -> Array[Vector3]:
+	var near := area.grow(1.0)
+	var out := _low.filter(func(s: Vector3) -> bool: return near.has_point(Vector2(s.x, s.y)))
+	if nature:
+		for it in nature.items:
+			var p := Vector2(it.pos.x, it.pos.z)
+			if it.kind == &"bush" and near.has_point(p):
+				out.append(Vector3(p.x, p.y, 0.6 * float(it.scale)))
+	return out
 
 
 ## Hier wächst kein Gras durch (siehe NaturePlan.cover).

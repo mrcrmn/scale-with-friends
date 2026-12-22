@@ -100,3 +100,39 @@ func test_bewegliches_verschwindet_mauern_bleiben() -> void:
 func test_ausserhalb_des_rasters_geht_nichts() -> void:
 	assert_false(path.is_free(Vector3(500, 0, 0)))
 	assert_false(CourierPath.reaches(PackedVector3Array(), TO))
+
+
+## Kleinster Abstand eines Weges zu einem Punkt
+func _away(way: PackedVector3Array, at: Vector2) -> float:
+	var best := INF
+	for i in way.size() - 1:
+		best = minf(best, Geometry2D.get_closest_point_to_segment(at, Vector2(way[i].x, way[i].z), Vector2(way[i + 1].x, way[i + 1].z)).distance_to(at))
+	return best
+
+
+func test_geht_um_buesche_und_zwerge_herum() -> void:
+	var gnomes := [Vector2(-6, 4.5), Vector2(-4, 3), Vector2(-2, 1.4)]
+	for at: Vector2 in gnomes:
+		path.soften(at, 0.3)
+	var way := path.find(FROM, TO)
+	assert_true(CourierPath.reaches(way, TO))
+	for at: Vector2 in gnomes:
+		assert_gt(_away(way, at), 0.45, "Abstand zu %s" % at)
+	assert_true(path.is_free(Vector3(-4, 0, 3)), "zugestellt ist dort nichts")
+
+
+func test_eine_hecke_ohne_luecke_haelt_ihn_nicht_auf() -> void:
+	for i in 80:
+		path.soften(Vector2(-4, -12 + i * 0.4), 0.4)
+	var way := path.find(FROM, TO)
+	assert_true(CourierPath.reaches(way, TO), "dann eben mittendurch")
+	assert_true(path.is_clear(FROM, way.slice(1)))
+
+
+func test_deko_zaehlt_weniger_als_ein_gegenstand() -> void:
+	# Links steht eine Kiste, rechts wächst ein Busch: Durch den Busch geht es, durch die Kiste nicht
+	_wall(func(p: Vector2) -> bool: return absf(p.x + 4.0) < 0.3 and absf(p.y - 3.0) > 1.0)
+	path.soften(Vector2(-4, 3), 0.8)
+	assert_true(CourierPath.reaches(path.find(FROM, TO), TO))
+	path.block_box(Transform3D(Basis(), Vector3(-4, 0, 3)), Vector3(1, 1, 2))
+	assert_false(CourierPath.reaches(path.find(FROM, TO), TO))

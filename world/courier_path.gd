@@ -3,17 +3,22 @@ extends RefCounted
 ## Fußweg des Paketboten zwischen Postvan und Tür, ohne Szene: ein Raster über das Grundstück. Mauern,
 ## Zäune und Deko stehen fest darin (wall), Van, Blobs und Gegenstände kommen vor jeder Suche neu dazu.
 ## Alle Hindernisse sind um den Boten aufgeblasen, er selbst zählt dadurch als Punkt.
+## Deko ohne Kollision (Büsche, Zwerge) macht den Weg nur teuer (soften): Er geht außen herum, solange es
+## irgendwo anders geht, und kommt trotzdem überall durch.
 
 const CELL := 0.35
 const MARGIN := 7.0            ## so weit um Start und Ziel darf er ausweichen (m)
 const BODY := 0.5              ## halbe Breite des Boten samt Paket (m)
 const LOOK := 0.1              ## Abstand der Prüfpunkte auf einer Sichtlinie (m)
 const NEAR := 0.45             ## so nah am Ziel gilt ein Weg als angekommen (m)
+const FEET := 0.35             ## so viel Abstand hält er zu Deko (m)
+const DETOUR := 9.0            ## ein Schritt durch Deko zählt wie so viele daneben
 
 var size := Vector2i.ZERO
 var origin := Vector2.ZERO     ## Ecke des Rasters in der Welt (x, z)
 var _walls := PackedByteArray()
 var _movers := PackedByteArray()
+var _soft := PackedByteArray()
 var _grid := AStarGrid2D.new()
 
 
@@ -27,6 +32,7 @@ func _init(points: PackedVector3Array) -> void:
 	size = Vector2i((box.size / CELL).ceil())
 	_walls.resize(size.x * size.y)
 	_movers.resize(size.x * size.y)
+	_soft.resize(size.x * size.y)
 	_grid.region = Rect2i(Vector2i.ZERO, size)
 	_grid.cell_size = Vector2.ONE * CELL
 	_grid.offset = origin + Vector2.ONE * CELL * 0.5
@@ -50,6 +56,18 @@ func wall(i: int, on := true) -> void:
 	_walls[i] = 1 if on else 0
 
 
+## Niedrige Deko: lieber außen herum. radius ohne den Boten
+func soften(at: Vector2, radius: float) -> void:
+	_each(at, radius + FEET, func(c: Vector2i) -> void:
+		if _middle(c).distance_to(at) < radius + FEET:
+			_soft[c.y * size.x + c.x] = 1
+			_grid.set_point_weight_scale(c, DETOUR))
+
+
+func area() -> Rect2:
+	return Rect2(origin, Vector2(size) * CELL)
+
+
 func clear_movers() -> void:
 	_movers.fill(0)
 
@@ -60,15 +78,18 @@ func block_box(xf: Transform3D, box: Vector3, body := BODY) -> void:
 	var x_axis := _flat(xf.basis.x).normalized()
 	var z_axis := _flat(xf.basis.z).normalized()
 	var mid := _flat(xf.origin)
-	_each(mid, half.length() + body, func(p: Vector2) -> bool:
-		var rel := p - mid
+	_each(mid, half.length() + body, func(c: Vector2i) -> void:
+		var rel := _middle(c) - mid
 		var out := Vector2(maxf(absf(rel.dot(x_axis)) - half.x, 0.0), maxf(absf(rel.dot(z_axis)) - half.y, 0.0))
-		return out.length() < body)
+		if out.length() < body:
+			_movers[c.y * size.x + c.x] = 1)
 
 
 func block_disc(at: Vector3, radius: float, body := BODY) -> void:
 	var mid := _flat(at)
-	_each(mid, radius + body, func(p: Vector2) -> bool: return p.distance_to(mid) < radius + body)
+	_each(mid, radius + body, func(c: Vector2i) -> void:
+		if _middle(c).distance_to(mid) < radius + body:
+			_movers[c.y * size.x + c.x] = 1)
 
 
 func is_free(at: Vector3) -> bool:
@@ -129,11 +150,12 @@ func is_clear(from: Vector3, rest: PackedVector3Array) -> bool:
 	return true
 
 
-## Freie Sicht zwischen zwei Punkten? Ein Startpunkt in einer belegten Zelle sieht nichts.
+## Freie Sicht zwischen zwei Punkten, auch ohne Deko? Ein Startpunkt in einer belegten Zelle sieht nichts.
 func _sees(a: Vector2, b: Vector2) -> bool:
 	var n := maxi(1, int(ceil(a.distance_to(b) / LOOK)))
 	for i in n + 1:
-		if _solid(_cell(a.lerp(b, float(i) / n))):
+		var c := _cell(a.lerp(b, float(i) / n))
+		if _solid(c) or _soft[c.y * size.x + c.x] != 0:
 			return false
 	return true
 
@@ -152,13 +174,12 @@ func _way_out(c: Vector2i) -> Vector2i:
 	return best
 
 
-func _each(mid: Vector2, reach: float, covers: Callable) -> void:
+func _each(mid: Vector2, reach: float, visit: Callable) -> void:
 	var a := _cell(mid - Vector2.ONE * reach).clamp(Vector2i.ZERO, size - Vector2i.ONE)
 	var b := _cell(mid + Vector2.ONE * reach).clamp(Vector2i.ZERO, size - Vector2i.ONE)
 	for y in range(a.y, b.y + 1):
 		for x in range(a.x, b.x + 1):
-			if covers.call(_middle(Vector2i(x, y))):
-				_movers[y * size.x + x] = 1
+			visit.call(Vector2i(x, y))
 
 
 func _solid(c: Vector2i) -> bool:
