@@ -38,7 +38,7 @@ var _top_up := Vector3.FORWARD
 var _guide: MeshInstance3D
 var _lines := ImmediateMesh.new()
 var _turn_key := -1                       ## Zug, für den schon vorgezielt ist
-var _round := 0
+var _game_no := 0                         ## Partie, bei der man schon an den Tisch geholt wurde
 var _since := 0.0                         ## s seit dem letzten eigenen Stoß
 var _over_t := 0.0
 var _body := -1                           ## was vom eigenen Körper gerade zu sehen ist
@@ -67,7 +67,7 @@ func _ready() -> void:
 	view.sync.updated.connect(_on_updated)
 	if not Args.is_headless():
 		var layer := CanvasLayer.new()
-		layer.layer = 4
+		layer.layer = 5   # wie das HUD: über dem Rauschbild
 		panel = PoolPanel.new(view)
 		layer.add_child(panel)
 		add_child(layer)
@@ -173,13 +173,11 @@ func _exit_tree() -> void:
 ## Anstoß: Wer mitspielt und in der Nähe steht, ist gleich am Tisch.
 func _on_updated() -> void:
 	var game := view.sync.game
-	if game.playing() and game.match_state.round_no != _round:
-		_round = game.match_state.round_no
+	if game.playing() and game.game_no != _game_no:
+		_game_no = game.game_no
 		var b: Blob = view.sync.world.local_blob
 		if game.match_state.has(view.sync.me()) and b and b.global_position.distance_to(view.global_position) < ENTER:
 			enter(b)
-	elif not game.playing():
-		_round = 0 if game.match_state.phase == MatchState.Phase.LOBBY else _round
 	if panel:
 		panel.on_updated()
 
@@ -284,6 +282,8 @@ func _process(delta: float) -> void:
 		if _over_t > OVER_S:
 			leave()
 			return
+	else:
+		_over_t = 0.0
 	if my_turn():
 		_begin_turn()
 		var stick := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
@@ -302,7 +302,7 @@ func _process(delta: float) -> void:
 ## Neuer Zug: Der Queue zeigt schon auf eine eigene Kugel, möglichst eine freie.
 func _begin_turn() -> void:
 	var game := view.sync.game
-	var key := game.match_state.round_no * 10000 + game.shot
+	var key := game.game_no * 1000000 + game.match_state.round_no * 1000 + game.shot
 	if key == _turn_key:
 		return
 	_turn_key = key

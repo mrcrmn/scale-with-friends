@@ -16,6 +16,7 @@ const IDLE_OUT := 2                       ## so oft darf man seinen Zug verschla
 var match_state := MatchState.new(2, 4, TURN_SECONDS)
 var table := PoolTable.new()
 var shot := 0                             ## Nummer des letzten Stoßes in dieser Partie
+var game_no := 0               ## die wievielte Partie an diesem Tisch; match_state.round_no zählt nur Durchgänge darin
 var rolling := false
 var verdict := {}                         ## Wertung des letzten Stoßes (PoolRules.judge) samt "by"
 var pause := 0.0
@@ -146,6 +147,7 @@ func start_bots() -> bool:
 func _begin() -> bool:
 	if not match_state.start():
 		return false
+	game_no += 1
 	table.rack()
 	shot = 0
 	rolling = false
@@ -268,7 +270,7 @@ func _time_up() -> void:
 ## Kompletter Stand. Rollt gerade etwas, steckt der Stoß mit seinem Alter darin: Wer später kommt,
 ## rechnet ihn bis hierher nach.
 func to_dict() -> Dictionary:
-	var d := {"match": match_state.to_dict(), "shot": shot, "verdict": verdict.duplicate(), "pause": pause,
+	var d := {"match": match_state.to_dict(), "shot": shot, "game": game_no, "verdict": verdict.duplicate(), "pause": pause,
 		"table": _before.duplicate() if rolling else table.to_dict()}
 	if rolling:
 		d.rolling = [_angle, _power, table.steps]
@@ -284,6 +286,7 @@ func apply_dict(d: Variant) -> bool:
 		return false
 	match_state.apply_dict(d.match)
 	shot = int(d.get("shot", 0))
+	game_no = int(d.get("game", 0))
 	pause = float(d.get("pause", 0.0))
 	rolling = false
 	var last: Variant = d.get("end")

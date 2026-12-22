@@ -58,7 +58,7 @@ func names(side: int) -> String:
 ## Neuer Stand: ansagen, wie der letzte Stoß ausging.
 func on_updated() -> void:
 	var game := view.sync.game
-	var key := [game.match_state.round_no, game.shot, game.verdict.get("kind", &""), game.match_state.phase, game.match_state.turn]
+	var key := [game.game_no * 1000 + game.match_state.round_no, game.shot, game.verdict.get("kind", &""), game.match_state.phase, game.match_state.turn]
 	if key == _last:
 		return
 	var turned: bool = _last.is_empty() or key[4] != _last[4] or key[0] != _last[0]

@@ -5,7 +5,7 @@ extends Node3D
 
 const WHO := [["Rusty", Color("c98a4b"), &"cap"], ["Lou", Color("5f9c94"), &"beanie"]]
 const SPEED := 2.0
-const ROOM := 1.3                         ## so viel Abstand hält er zu Spielern (m)
+const ROOM := 1.9                         ## so viel Abstand hält er zu Spielern (m)
 
 var visual: BlobVisual
 var id := -1

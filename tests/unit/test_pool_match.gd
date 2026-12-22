@@ -158,3 +158,21 @@ func test_voll_ist_voll() -> void:
 	assert_false(m.join(4))
 	m.start()
 	assert_false(m.join(6), "nicht mitten in der Partie")
+
+
+func test_partien_werden_gezaehlt_nicht_durchgaenge() -> void:
+	var m := _match([1, 2])
+	var first := m.game_no
+	for i in 6:
+		m.shoot(m.current(), m.shot + 1, PI, 0.05)
+		_roll(m)
+		m.pause = 0.0
+	assert_gt(m.match_state.round_no, 1, "mehrere Durchgänge")
+	assert_eq(m.game_no, first, "immer noch dieselbe Partie")
+	m.match_state.finish([1] as Array[int])
+	assert_true(m.start())
+	assert_eq(m.game_no, first + 1, "Revanche ist eine neue Partie")
+	assert_eq(m.current(), 2, "der andere stößt an")
+	var guest := PoolMatch.new()
+	assert_true(guest.apply_dict(m.to_dict()))
+	assert_eq(guest.game_no, m.game_no)

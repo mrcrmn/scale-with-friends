@@ -126,6 +126,7 @@ func _host() -> void:
 	print("POOLTEST %d Stöße, größte Abweichung vor der Korrektur %.3f mm, danach %.3f mm" % [_game().shot, float(_report.drift) * 1000.0, off * 1000.0])
 	if off > 0.0 or float(_report.drift) > SAME or int(_report.shot) != _game().shot:
 		return _finish(false, "Tische liegen nicht gleich")
+	var first := _game().game_no
 	# Schwarz liegt vor der Tasche: Host gewinnt, der Gast will Revanche
 	var me := _pool().me()
 	while _game().current() != me:
@@ -143,11 +144,11 @@ func _host() -> void:
 	if _game().match_state.winners != ([me] as Array[int]):
 		return _finish(false, "der Host sollte gewonnen haben: %s" % _game().verdict)
 	_tell(2)
-	if not await _until(func() -> bool: return _game().playing() and _game().match_state.round_no >= 2):
+	if not await _until(func() -> bool: return _game().playing() and _game().game_no > first):
 		return
 	if _game().current() == me:
 		return _finish(false, "bei der Revanche stößt der andere an")
-	print("POOLTEST Host gewinnt, Revanche läuft (Partie %d)" % _game().match_state.round_no)
+	print("POOLTEST Host gewinnt, Revanche läuft (Partie %d)" % _game().game_no)
 	_tell(3)
 	if not await _until(func() -> bool: return Net.players.size() == 1):
 		return
@@ -228,7 +229,7 @@ func _play() -> bool:
 		if not await _until(func() -> bool: return _game().shot >= number or _my_shot() and _game().shot == number - 1):
 			return false
 		if _my_shot() and _game().shot == number - 1:
-			if not await _strike(SHOTS[i][0], SHOTS[i][1], i % 2 == 0):
+			if not await _strike(SHOTS[i][0], SHOTS[i][1], i < 4):
 				return false
 		elif not Net.is_host():
 			_cheat()
@@ -240,10 +241,15 @@ func _play() -> bool:
 				return false
 			worst = maxf(worst, _pool().drift)
 			_pool().drift = -1.0
+		if number == 4 and not Net.is_host():
+			_pool().view.player.leave()   # zurücktreten: Die Partie darf ihn nicht wieder heranholen
 		if _game().over():
 			break
 	if not Net.is_host():
 		await _wait(0.2)
+		if _pool().view.player.is_on():
+			_finish(false, "nach dem Zurücktreten steht der Gast wieder am Tisch")
+			return false
 		_result.rpc_id(1, {"table": _game().table.to_dict(), "drift": worst, "shot": _game().shot})
 	return true
 
