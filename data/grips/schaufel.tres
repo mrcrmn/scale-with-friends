@@ -9,4 +9,4 @@ at = Vector3(0, 0.33, 0)
 thumb = Vector3(0, 1, 0)
 palm = Vector3(1, 0, 0)
 scale = 0.9
-wrist = Vector3(0, 53, -12)
+wrist = Vector3(9.5, 91, -23.3)

@@ -461,8 +461,8 @@ func _hold_at(amount: float) -> Transform3D:
 	at = at.lerp(HOLD_SIP, sip)
 	var swing := Transform3D()
 	if DigSwing.holds(_item):
-		swing = dig.offset()
-		at = DigSwing.BODY_AT + swing.origin * DigSwing.BODY_REACH
+		swing = dig.at_body()
+		at = swing.origin
 	at += Vector3(0.03, 0.10, 0.0) * _air
 	var shoulder := _shoulder(1, HOLD_TURN)
 	var nod := Basis(Vector3.RIGHT, _hold_nod(amount) * (1.0 - sip))

@@ -103,7 +103,7 @@ func _build() -> void:
 	post.rotation.y = 0.28
 	print_on(post, "head", tr("DIG HERE"), Color("b03a2e"))
 	print_on(post, "line", tr("(or don't)"), Palette.INK)
-	print_on(post, "note", world.finds.note_after(id), Palette.INK)
+	print_on(post, "note", wrapped(world.finds.note_after(id)), Palette.INK)
 	# Boden zum Anvisieren und die Kiste, an der man hängen bleibt
 	var area := Area3D.new()
 	area.collision_layer = SolidBuilder.LAYER

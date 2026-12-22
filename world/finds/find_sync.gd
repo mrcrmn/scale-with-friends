@@ -92,15 +92,15 @@ func note_after(id: StringName) -> String:
 	for k in range(1, n):
 		var s := log.sites[(from + k) % n]
 		if not s.taken:
-			return Fmt.t("Note to self:\nthe next one is\n%s.\n– C.") % FindPlan.spot_text(s.id, s.pos, _places)
-	return Fmt.t("Note to self:\nstop burying\nthings. – C.")
+			return Fmt.t("Next one:\n%s.\n– C.") % FindPlan.spot_text(s.id, s.pos, _places)
+	return Fmt.t("Note to self:\nstop burying things.\n– C.")
 
 
 func _stand_note() -> String:
 	var open := log.open_sites()
 	if open.is_empty():
 		return Fmt.t("All dug up!\nWell done.")
-	return Fmt.t("Carl's old cards:\nstart %s.\nRed X!") % FindPlan.spot_text(open[0].id, open[0].pos, _places)
+	return Fmt.t("Carl's old GPUs:\n%s.\nLook for the X!") % FindPlan.spot_text(open[0].id, open[0].pos, _places)
 
 
 # --- Aufbau ---------------------------------------------------------------------------------------
@@ -223,7 +223,7 @@ func _hit(b: Blob, at: Vector3) -> void:
 		return
 	var colors: Array[Color] = Fx.DUST_SAND if sand else FindSite.SOIL
 	var back := ((b.global_position - at) * Vector3(1, 0, 1)).normalized()
-	var side := back.cross(Vector3.UP)
+	var side := Vector3.UP.cross(back)
 	# Beim Einstich staubt es, beim Hebeln fliegt die Erde über die Schulter
 	Fx.stage.burst(FxParticles.Form.PUFF, 7, at + Vector3.UP * 0.05, {"colors": colors, "dir": Vector3.UP * 0.5, "spread": 0.8,
 		"speed": Vector2(0.5, 1.4), "life": Vector2(0.35, 0.7), "size": Vector2(0.10, 0.22), "ground": at.y, "alpha": 0.75})

@@ -90,18 +90,18 @@ static func where(id: StringName, pos: Vector2, places: Places) -> String:
 	return Fmt.t(DIRECTIONS[posmod(roundi(dir.angle() / (TAU / 8.0)), 8)]) % Fmt.t(NAMES[best.id])
 
 
-## Dasselbe mit dem, woran man die Stelle erkennt, für Carls Zettel: „under a tree\neast of the harbor“.
+## Dasselbe mit dem, woran man die Stelle erkennt, für Carls Zettel: „under a tree, east of the harbor“.
 static func spot_text(id: StringName, pos: Vector2, places: Places) -> String:
 	var at := where(id, pos, places)
 	match id:
 		&"tree":
-			return Fmt.t("under a tree\n%s") % at
+			return Fmt.t("under a tree, %s") % at
 		&"lake":
-			return Fmt.t("by the lake,\n%s") % at
+			return Fmt.t("by the lake, %s") % at
 		&"hill":
-			return Fmt.t("on a rise\n%s") % at
+			return Fmt.t("on a hill, %s") % at
 		&"rack":
-			return Fmt.t("in the desert\n(bring a drill)")
+			return Fmt.t("in the desert, bring a drill")
 	return at
 
 

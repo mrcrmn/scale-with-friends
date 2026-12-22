@@ -40,7 +40,7 @@ func set_note(text: String) -> void:
 	var old := _model.get_node_or_null("Zettel")
 	if old:
 		old.free()
-	var l := FindSpot.print_on(_model, "note", text, Palette.INK)
+	var l := FindSpot.print_on(_model, "note", FindSpot.wrapped(text), Palette.INK)
 	if l:
 		l.name = "Zettel"
 

@@ -28,7 +28,7 @@ var carry_strain := 0.0    ## zittern bei schwerer Last
 var grounded := true
 var gas: GasBoost          ## Lachgas: Maske vors Gesicht, dicke Hände
 var tipsy: Tipsy           ## Glas ansetzen
-var dig: DigSwing          ## Schaufel: Ablauf eines Stichs
+var dig := DigSwing.new()  ## Schaufel: Ablauf eines Stichs
 ## Malhand (BoardHand): 1 = rechte Hand steht bei work_pose am Board, der Arm streckt sich dahin
 var work := 0.0
 var work_pose := Transform3D()
@@ -185,9 +185,9 @@ func _sip_hold(hold: Array) -> Array:
 func _dig_hold(hold: Array) -> Array:
 	if not DigSwing.holds(_held):
 		return hold
-	var swing := dig.offset() if dig else Transform3D()
+	var swing := dig.in_view()
 	var turned := swing.basis * Basis.from_euler((hold[1] as Vector3) * (PI / 180.0))
-	return [DigSwing.VIEW_AT + swing.origin, turned.get_euler() * (180.0 / PI)]
+	return [swing.origin, turned.get_euler() * (180.0 / PI)]
 
 
 func _hold_shaft() -> void:

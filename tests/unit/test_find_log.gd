@@ -107,6 +107,7 @@ func test_stich_hat_genau_einen_treffer_und_endet_in_ruhe() -> void:
 	for i in 60:
 		hits += 1 if swing.step(1.0 / 60.0) else 0
 		if swing.busy():
-			assert_lt(swing.offset().origin.length(), 0.35)
+			assert_lt(swing.in_view().origin.distance_to(DigSwing.VIEW_AT), 0.45)
 	assert_eq(hits, 1)
-	assert_eq(swing.offset(), Transform3D())
+	assert_eq(swing.in_view(), Transform3D(Basis(), DigSwing.VIEW_AT))
+	assert_eq(swing.at_body().origin, DigSwing.BODY_AT)

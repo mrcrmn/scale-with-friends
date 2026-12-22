@@ -151,3 +151,18 @@ static func print_on(model: Node3D, key: String, text: String, color: Color, nor
 	SlotMachineVisual.fit(l, place[3], place[4])
 	model.add_child(l)
 	return l
+
+
+## Zu lange Zeilen umbrechen, damit die Schrift auf einem Zettel groß bleibt.
+static func wrapped(text: String, chars := 17) -> String:
+	var out := PackedStringArray()
+	for line in text.split("\n"):
+		var row := ""
+		for word in line.split(" ", false):
+			if row != "" and row.length() + word.length() + 1 > chars:
+				out.append(row)
+				row = word
+			else:
+				row = word if row == "" else row + " " + word
+		out.append(row)
+	return "\n".join(out)
