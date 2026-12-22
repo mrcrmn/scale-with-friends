@@ -52,9 +52,9 @@ static func _thread_row(os: Control, t: Dictionary, selected: bool) -> Control:
 		UiKit.expand(UiKit.vbox(0, [
 			UiKit.hbox(6, [UiKit.line(t.name), UiKit.mono(t.time_text, 12, UiKit.SOFT)]), preview])),
 		count]))
-	return OsUi.clickable(c, func() -> void:
+	return os.mark(StringName("thread:%s" % t.name), OsUi.clickable(c, func() -> void:
 		Game.feed.open_thread(t.name)
-		os.set_state("msg_sel", t.name), selected)
+		os.set_state("msg_sel", t.name), selected))
 
 
 static func _conversation(d: Dictionary) -> Control:

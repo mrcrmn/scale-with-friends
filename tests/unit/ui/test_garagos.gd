@@ -58,3 +58,23 @@ func test_app_knoepfe_wachsen_ohne_abgeschnitten_zu_werden() -> void:
 		var grown := b.size * (GaragOS.DOCK_HOVER - 1.0) / 2.0
 		var r := Rect2(b.global_position, b.size).grow_individual(grown.x, grown.y, grown.x, grown.y)
 		assert_true((clip as ScrollContainer).get_global_rect().encloses(r), "%s ragt aus der Leiste" % id)
+
+
+## Klamme Kasse im echten Laptop: Der Rahmen führt über das Dock und die Nachricht zum Unterschreiben.
+func test_ueberbrueckung_leuchtet_bis_zur_unterschrift() -> void:
+	var os := _os()
+	var e: Dictionary = Game.sim.funding.watch_cash(0.0, Funding.BRIDGE_AFTER_H)
+	Game.feed.push_events([e])
+	Game._snap_dirty = true
+	os.open(&"shop")
+	assert_eq(os._spot.targets, [os._marks[&"dock:messages"]] as Array[Control])
+	os.state["msg_sel"] = "Jemand anderes"
+	os.open(&"messages")
+	assert_eq(os._spot.targets, [os._marks[&"thread:Auntie Equity"]] as Array[Control], "erst die Nachricht öffnen")
+	os.set_state("msg_sel", "Auntie Equity")
+	assert_eq(os._spot.targets, [os._marks[&"sign"]] as Array[Control])
+	assert_true(os.run(AppCommands.accept_offer()))
+	Game._snap_dirty = true
+	os._refresh(true)
+	assert_does_not_have(os._spot.targets, os._marks[&"dock:messages"], "danach geht es normal weiter")
+	assert_false(os.has_mark(&"sign"))

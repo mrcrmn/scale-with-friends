@@ -63,6 +63,9 @@ static func plan(step: Dictionary, w: Dictionary) -> Dictionary:
 		return _goal(DOOR, "It's getting hot", "Open the garage door to let some air in.", true)
 	if bool(step.get("done", false)):
 		return _goal(NONE, "", "")
+	# Überbrückungsgeld wartet auf eine Antwort; wer etwas trägt, stellt es erst ab
+	if step.get("id", NONE) == &"bridge" and not bool(w.get("carrying_server", false)) and not bool(w.get("carrying_rack_kit", false)):
+		return _goal(LAPTOP, "", String(step.get("body", "")))
 	var n := int(step.get("step", 1))
 	# Umzug: Server zur Halle bringen und dort einbauen
 	if step.get("place", NONE) == &"hall":

@@ -184,3 +184,12 @@ func test_paket_mit_werkzeug_wird_erst_geoeffnet() -> void:
 	assert_string_contains(g.hint, "no knife")
 	g = GoalGuide.plan(_step(2), {"loose": {"tool_parcel": 1, "tool": 1}})
 	assert_eq(g.target, GoalGuide.TOOL, "was schon herumliegt, zuerst")
+
+
+func test_ueberbrueckung_schickt_an_den_laptop() -> void:
+	var step := _step(5, &"messages").merged({"id": &"bridge", "body": "Auntie Equity offers money."})
+	var g := GoalGuide.plan(step, {"loose": {"server_crate": 1}})
+	assert_eq(g.target, GoalGuide.LAPTOP, "auch wenn noch Kisten herumstehen")
+	assert_eq(g.hint, "Auntie Equity offers money.")
+	assert_eq(GoalGuide.plan(step, {"carrying_server": true}).target, GoalGuide.RACK, "wer trägt, stellt erst ab")
+	assert_eq(GoalGuide.plan(step, {"tripped": true}).target, GoalGuide.BREAKER, "ohne Strom geht nichts")

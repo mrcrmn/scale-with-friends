@@ -17,10 +17,26 @@ static func next(snap: Dictionary) -> Dictionary:
 				"done": false, "place": &"", "items": [], "kind": &"", "progress": -1.0, "wait": false}
 			if s.size() > 5:
 				out.merge(s[5], true)
-			return out
+			return _with_offer(snap, out)
 	return {"id": &"done", "step": steps.size(), "total": steps.size(), "title": Fmt.t("v2 is live"),
 		"body": Fmt.t("From garage to business park. Time to scale."), "app": &"models", "done": true,
 		"place": &"", "items": [], "kind": &"", "progress": -1.0, "wait": false}
+
+
+## Offenes Angebot eines Geldgebers. Eine Überbrückung geht vor dem eigentlichen Schritt: Wer sie bekommt,
+## ist seit Stunden klamm und kommt beim Rest sonst nicht weiter. Die Nummer des Schritts bleibt, main ist
+## der Titel des Schritts dahinter, investor sagt, wessen Nachricht man öffnen muss.
+static func _with_offer(snap: Dictionary, out: Dictionary) -> Dictionary:
+	var offer: Dictionary = (snap.get("stats", {}) as Dictionary).get("offer", {})
+	if offer.is_empty():
+		return out
+	out.investor = String(offer.get("investor", ""))
+	if StringName(offer.get("round", &"seed")) == &"bridge":
+		out.merge({"id": &"bridge", "main": out.title, "title": Fmt.t("Money is tight: read the offer"),
+			"body": Fmt.t("%s offers %s for %s of the company. Sign or decline in Messages.") % [out.investor,
+				Fmt.money(float(offer.get("amount", 0.0))), Fmt.percent(float(offer.get("equity", 0.0)))],
+			"app": &"messages", "place": &"", "items": [], "kind": &"", "progress": -1.0, "wait": false}, true)
+	return out
 
 
 ## Angekommene Lieferungen, die noch jemand holen muss, je Ort: [{site, pickup, count, title}].
