@@ -21,8 +21,16 @@ float noise(vec2 p) {
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
-float waves(vec2 p) {
-	return noise(p * 5.0 + vec2(TIME * 0.35, TIME * 0.21)) + 0.5 * noise(p * 11.0 - vec2(TIME * 0.5, -TIME * 0.4));
+// Neigung des Wassers: fünf kleine Wellen quer durcheinander. Glatte Wellen statt Rauschen, sonst
+// faltet sich das Spiegelbild und bekommt ausgefranste Kanten.
+vec2 ripple(vec2 p, vec2 way, float dense, float steep, float speed) {
+	return way * steep * cos(dot(p, way) * dense + TIME * speed);
+}
+
+vec2 lean(vec2 p) {
+	return ripple(p, vec2(0.94, 0.34), 11.0, 0.012, 1.1) + ripple(p, vec2(-0.42, 0.91), 17.0, 0.010, 1.5)
+			+ ripple(p, vec2(0.63, -0.78), 24.0, 0.007, 1.9) + ripple(p, vec2(-0.87, -0.49), 33.0, 0.005, 2.4)
+			+ ripple(p, vec2(0.17, 0.98), 41.0, 0.004, 2.8);
 }
 
 void vertex() {
@@ -31,9 +39,7 @@ void vertex() {
 
 void fragment() {
 	vec2 p = at * radius;
-	const float D = 0.02;
-	float h = waves(p);
-	vec2 slope = vec2(waves(p + vec2(D, 0.0)) - h, waves(p + vec2(0.0, D)) - h) / D * 0.0042;
+	vec2 slope = lean(p);
 	float calm = 1.0 - smoothstep(0.9, 1.0, length(at)) * 0.6;        // am Rand steht das Wasser
 	slope *= calm;
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(-slope.x, 1.0, -slope.y, 0.0)).xyz);

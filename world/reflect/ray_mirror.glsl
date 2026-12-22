@@ -13,7 +13,9 @@ layout(set = 0, binding = 6, std430) restrict readonly buffer Light {
 	vec4 sun_color;          // Farbe, Zahl der Lampen
 	vec4 sky_up;             // Grundlicht des Himmels von oben
 	vec4 sky_down;           // und von unten, Zahl der Abziehbilder
-	vec4 room[4][3];         // Räume: Mitte und Art, halbe Maße, Grundlicht
+	vec4 gloss_up;           // derselbe Himmel für den Glanz matter Flächen, ohne Grundfarbe
+	vec4 gloss_down;
+	vec4 room[4][3];         // Räume: Mitte und Gewicht (0 = keiner), halbe Maße und Übergang, Grundlicht
 	vec4 lamp[24][4];        // Lampen: Ort und Reichweite, Farbe und Abfall, Richtung und Kegel, Schatten
 	vec4 decal[16][4];       // Abziehbilder: drei Zeilen Welt → Bild (-1 bis 1), Farbe, Ebene und Deckkraft
 } light;
@@ -39,7 +41,8 @@ const float PI = 3.14159265;
 const vec2 SPOTS[4] = vec2[](vec2(0.375, 0.125), vec2(0.875, 0.375), vec2(0.125, 0.625), vec2(0.625, 0.875));
 
 vec3 sky_color(vec3 way) {
-	vec2 uv = vec2(fract(atan(way.x, -way.z) / (2.0 * PI)), acos(clamp(way.y, -1.0, 1.0)) / PI);
+	// sky_bake_panorama läuft andersherum als SKY_COORDS
+	vec2 uv = vec2(fract(atan(-way.x, -way.z) / (2.0 * PI)), acos(clamp(way.y, -1.0, 1.0)) / PI);
 	return textureLod(sky, uv, 0.0).rgb;
 }
 
@@ -50,15 +53,16 @@ float open_way(vec3 from, vec3 way, float far) {
 	return hit.color.w < 0.0 ? 1.0 : 0.0;
 }
 
-vec3 ambient(vec3 at, vec3 n) {
-	vec3 c = mix(light.sky_down.rgb, light.sky_up.rgb, n.y * 0.5 + 0.5);
+// Grundlicht am Ort at aus Richtung n; down und up: Himmel von unten und oben
+vec3 around(vec3 at, vec3 n, vec3 down, vec3 up) {
+	vec3 c = mix(down, up, n.y * 0.5 + 0.5);
 	for (int i = 0; i < 4; i++) {
 		vec4 mid = light.room[i][0];
 		if (mid.w > 0.0) {
-			// wie bei ReflectionProbe: zum Rand hin mischt sich das Licht des Himmels dazu
+			// wie bei ReflectionProbe: Stärke (intensity) und Abstand zum Rand mischen den Himmel dazu
 			vec3 inside = clamp((light.room[i][1].xyz - abs(at - mid.xyz)) / max(light.room[i][1].w, 0.01), 0.0, 1.0);
 			float in_room = inside.x * inside.y * inside.z;
-			c = mix(c, light.room[i][2].rgb, in_room * in_room);
+			c = mix(c, light.room[i][2].rgb, in_room * in_room * mid.w);
 		}
 	}
 	return c;
@@ -94,18 +98,22 @@ vec3 decals(vec3 c, vec3 at, vec3 n) {
 	return c;
 }
 
-vec3 lit(vec3 at, vec3 way, Hit h) {
+// blur: kleiner Versatz der Sonne, damit ihre Schatten weich auslaufen wie im Hauptbild
+vec3 lit(vec3 at, vec3 way, Hit h, vec2 blur) {
 	vec3 n = h.normal.xyz;
 	float soft = -h.glow.w;
 	if (h.glow.w > 0.5) {
 		return h.glow.rgb;
 	}
 	vec3 off = at + n * 0.004;
-	vec3 sum = ambient(at, n);
+	vec3 sum = around(at, n, light.sky_down.rgb, light.sky_up.rgb);
+	vec3 raw = light.sun_color.rgb * light.sun_way.w;        // alles Licht ohne Winkel und Schatten, für den Saum
 	float sun = dot(n, light.sun_way.xyz);
 	sun = spread(sun, soft);
 	if (sun > 0.0 && light.sun_way.w > 0.0) {
-		sum += light.sun_color.rgb * light.sun_way.w * sun * open_way(off, light.sun_way.xyz, 200.0);
+		vec3 side = normalize(cross(light.sun_way.xyz, vec3(0.31, 0.17, 0.93)));
+		vec3 to = normalize(light.sun_way.xyz + side * blur.x + cross(side, light.sun_way.xyz) * blur.y);
+		sum += light.sun_color.rgb * light.sun_way.w * sun * open_way(off, to, 200.0);
 	}
 	int lamps = int(light.sun_color.w);
 	for (int i = 0; i < lamps; i++) {
@@ -115,6 +123,7 @@ vec3 lit(vec3 at, vec3 way, Hit h) {
 		if (far >= reach) {
 			continue;
 		}
+		raw += light.lamp[i][1].rgb;
 		to /= far;
 		float angle = dot(n, to);
 		float facing = spread(angle, soft);
@@ -136,14 +145,17 @@ vec3 lit(vec3 at, vec3 way, Hit h) {
 		}
 		sum += light.lamp[i][1].rgb * power * facing;
 	}
-	// heller Saum wie RIM im Spiel
-	float rim = pow(1.0 - clamp(dot(n, -way), 0.0, 1.0), 4.0) * h.normal.w;
-	return decals(h.color.rgb, at, n) * sum * (1.0 + rim) + ambient(at, reflect(way, n)) * sheen(clamp(dot(n, -way), 0.0, 1.0)) + h.glow.rgb;
+	// Heller Saum wie RIM der Engine: hängt nur vom Blick ab und rechnet Licht ohne das 1/PI der matten Fläche
+	bool skin = soft > 0.0 && soft < 0.7;               // Haut: Rauheit 0,62, sonst 0,8 (Palette.mat)
+	float rim = PI * h.normal.w * pow(max(1.0 - max(dot(n, -way), 0.0), 0.0001), skin ? 6.1 : 3.2);
+	vec3 color = decals(h.color.rgb, at, n);
+	return color * (sum + rim * mix(vec3(1.0), color, skin ? 0.6 : 0.8) * raw) + around(at, reflect(way, n), light.gloss_down.rgb, light.gloss_up.rgb) * sheen(clamp(dot(n, -way), 0.0, 1.0)) + h.glow.rgb;
 }
 
 void main() {
 	int rays = int(push.eye.w);
 	vec4 sum = vec4(0.0);
+	float turn = 6.2832 * fract(52.9829189 * fract(dot(vec2(gl_LaunchIDEXT.xy), vec2(0.06711056, 0.00583715))));
 	for (int i = 0; i < rays; i++) {
 		vec2 uv = (vec2(gl_LaunchIDEXT.xy) + (rays == 1 ? vec2(0.5) : SPOTS[i])) / vec2(gl_LaunchSizeEXT.xy);
 		vec3 at = push.corner.xyz + uv.x * push.right.xyz + uv.y * push.down.xyz;
@@ -152,7 +164,8 @@ void main() {
 		traceRayEXT(tlas, gl_RayFlagsOpaqueEXT, 0x01, 0, 0, 0, at, 0.004, way, push.corner.w, 0);
 		Hit h = hit;
 		if (h.color.w >= 0.0) {
-			sum += vec4(lit(at + way * h.color.w, way, h), 1.0);
+			float angle = turn + 1.5708 * float(i);
+			sum += vec4(lit(at + way * h.color.w, way, h, vec2(cos(angle), sin(angle)) * 0.02 * sqrt((float(i) + 0.5) / float(rays))), 1.0);
 		} else if (push.right.w > 0.5) {
 			sum += vec4(sky_color(way), 1.0);
 		}
