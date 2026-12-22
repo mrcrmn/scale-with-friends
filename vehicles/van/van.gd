@@ -203,6 +203,7 @@ func _ready() -> void:
 	add_child(_engine)
 	_engine.mix.shifted.connect(func(up: bool, strength: float) -> void: shifted.emit(up, strength))
 	add_child(_marks)
+	add_child(VanLights.new(self))
 	_mount(_figure, Transform3D(Basis(), DashFigure.SPOT))
 	_mount(nav, Transform3D(Basis.from_euler(DashNav.TILT), DashNav.SPOT))
 	_figure.listen(feel)
