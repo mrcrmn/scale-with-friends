@@ -111,8 +111,6 @@ static func _bridge(cue: Transform3D, back: Vector3, ball: Vector3, size: float)
 	return Transform3D(hand, at - side * BRIDGE_SIDE * size - Vector3.UP * (PoolArms.CUE_R * 0.5 + PALM * size * 0.8))
 
 
-
-
 static func _reach(visual: BlobVisual, arm: BlobArm, i: int, to: Transform3D, k: float, out: Vector3) -> void:
 	arm.position = visual._shoulder(i, BlobVisual.LOAD_TURN * k)
 	arm.basis = Basis()

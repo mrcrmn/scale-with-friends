@@ -59,14 +59,23 @@ static func stand_at(view: PoolView, blob: Blob, at: Vector2) -> void:
 func _ready() -> void:
 	if Net.is_host():
 		world.pool.place_outside(outside(world))
+		multiplayer.peer_connected.connect(_be_patient)
 		_host.call_deferred()
 	else:
+		_be_patient(1)   # noch vor dem nächsten Netztakt, sonst trennt er sich nach dem Laden selbst
 		_guest.call_deferred()
 		# Verbindung weg: Die Welt samt diesem Node verschwindet dann, deshalb gleich beenden
 		var tree := get_tree()
 		Net.session_failed.connect(func(why: String) -> void:
 			print("POOLTEST FEHLER: Verbindung weg (%s)" % why)
 			tree.quit(1))
+
+
+## Der Gast antwortet nicht, während er die Welt baut. Unter Last dauert das länger, als ENet wartet.
+func _be_patient(id: int) -> void:
+	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if enet and enet.get_peer(id):
+		enet.get_peer(id).set_timeout(0, int(WAIT * 1000.0), int(WAIT * 1000.0))
 
 
 func _process(delta: float) -> void:

@@ -8,7 +8,8 @@ Der Dateiname ist der Name in `core/sfx.gd`; `name_2.ogg` usw. sind Varianten, d
 abgewechselt werden. Gibt es einen Namen als `.ogg` und als `.wav`, spielt das Spiel nur die `.ogg`.
 
 Alle `.wav`-Dateien direkt in diesem Ordner sind selbst gerechnet (`tools/build_sfx.py`, keine fremden
-Aufnahmen); neu erzeugen mit `blender -b --factory-startup -P tools/build_sfx.py`. Nur Lachgas
+Aufnahmen); neu erzeugen mit `blender -b --factory-startup -P tools/build_sfx.py`.
+`pool_*.wav` kommt aus `tools/build_pool_sfx.py`. Nur Lachgas
 (gas_hiss, giggle, deflate), Spielautomat (slot_…) und Verkehr (car) erzeugt `core/sfx.gd` beim Start.
 
 | Datei | Paket | Original |

@@ -352,7 +352,8 @@ func _show_cues(delta: float) -> void:
 		_rise = rise if fresh else lerpf(_rise, rise, 1.0 - exp(-delta * 14.0))
 	for i in cues.size():
 		var striking := i == _hit_side and _hit_t < 0.5
-		_lift[i] = move_toward(_lift[i], 1.0 if i == side or striking else 0.0, delta / LIFT_S)
+		var held := striking or i == side and _in_place(who, _lift[i] > 0.5)
+		_lift[i] = move_toward(_lift[i], 1.0 if held else 0.0, delta / LIFT_S)
 		if striking and i != side:
 			# Schnell durch die Stelle, an der die Weiße lag, dann stehen bleiben
 			var t := 1.0 - pow(1.0 - clampf(_hit_t / 0.13, 0.0, 1.0), 2.0)
@@ -369,8 +370,6 @@ func _show_cues(delta: float) -> void:
 			cues[i].transform = cues[i].transform.interpolate_with(rest, 1.0 - exp(-delta * 9.0))
 		else:
 			cues[i].transform = rest
-
-
 
 
 ## Höhe der Kamera von oben: unter der Decke, falls es eine gibt.
@@ -390,6 +389,16 @@ func white() -> Vector3:
 
 func _hit_ball() -> Vector3:
 	return on_cloth(_hit_white)
+
+
+## Steht der Spieler schon so, dass er den Queue greifen kann? Wer ausholt, hat ihn auf jeden Fall.
+func _in_place(who: int, has_it: bool) -> bool:
+	var visual := arms.visual_of(who)
+	if visual == null or _pull > 0.02:
+		return true
+	var at := to_local(visual.global_position)
+	var goal := stand(sync.game.table.pos[PoolTable.WHITE], _angle)
+	return Vector2(at.x, at.z).distance_to(goal) < (1.3 if has_it else 0.6)
 
 
 ## Richtung, in die gerade gezielt wird (geglättet).
@@ -414,8 +423,6 @@ func holder() -> int:
 	if _hit_t < 0.5:
 		return _hit_by
 	return shooter()
-
-
 
 
 # --- Mitmachen ----------------------------------------------------------------------------------

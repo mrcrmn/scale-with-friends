@@ -17,11 +17,11 @@ const SWAY := 0.0062                      ## rad, die eine nüchterne Hand schwa
 const SWAY_POWER := 0.035                 ## Anteil der Stärke
 const AIM_FOV := 58.0
 const WATCH_FOV := 56.0
-const TOP_HALF := Vector2(1.26, 0.76)     ## so viel vom Tisch muss von oben ins Bild
+const TOP_HALF := Vector2(1.26, 0.92)     ## so viel vom Tisch muss von oben ins Bild
 const FLY_OUT := 0.4
 const AFTER := 0.7                        ## s nach dem Stoß, bis die Kamera zurückgeht
 const OVER_S := 3.2                       ## so lange bleibt man nach der Partie am Tisch
-const WALK := 0.55                        ## Anteil des Gehtempos um den Tisch
+const WALK := 0.85                       ## Anteil des Gehtempos um den Tisch
 const ROOM := 1.7                         ## so weit bleibt man beim Zuschauen von dem weg, der stößt (m)
 
 var view: PoolView
