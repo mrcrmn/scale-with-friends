@@ -6,7 +6,7 @@ extends Node3D
 
 const LAMP := Vector3(0.68, 0.72, -2.47)      ## Glas des rechten Scheinwerfers, links gespiegelt
 const COLOR := Color("ffe2b0")
-const ENERGY := 9.0
+const ENERGY := 14.0
 const REACH := 42.0
 const ANGLE := 34.0
 const DOWN := 0.075                           ## rad: Abblendlicht, soll niemandem ins Gesicht leuchten
