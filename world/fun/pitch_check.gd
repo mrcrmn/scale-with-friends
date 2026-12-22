@@ -7,6 +7,7 @@ extends Node
 
 const S := PitchRound.Stage
 const TIMEOUT := 110.0
+const LIMIT := TIMEOUT + 10.0       ## danach ist in jedem Fall Schluss
 
 var world: Node
 var table: PitchTable
@@ -28,6 +29,14 @@ func _ready() -> void:
 		_host.call_deferred()
 	else:
 		_guest.call_deferred()
+
+
+## Zeitsperre außerhalb der Welt: Ein Gast, der nie eine Welt bekommt oder sie mit dem Host verliert, hat
+## keinen PitchCheck mehr und bliebe sonst für immer stehen.
+static func guard(tree: SceneTree) -> void:
+	tree.create_timer(LIMIT).timeout.connect(func() -> void:
+		print("PITCHTEST FEHLER: nach %d s abgebrochen, die Gegenseite fehlt" % LIMIT)
+		tree.quit(1))
 
 
 func _process(delta: float) -> void:

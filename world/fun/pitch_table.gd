@@ -98,6 +98,11 @@ func color_of(peer: int) -> Color:
 	return names[peer][1] if names.has(peer) else Net.player_color(peer)
 
 
+## Steht der eigene Blob so nah, dass er als Zuschauer etwas davon hat?
+func in_sight() -> bool:
+	return place() != null and _far(me(), place()) < AWAY
+
+
 func leaving() -> bool:
 	return _sure > 0.0
 
@@ -389,9 +394,9 @@ func _apply(index: int, view: Dictionary, quiet := false) -> void:
 	if was.get("turn") != view.get("turn"):
 		last_guess = -1
 		_want_pen = draws(me())
-	if not quiet:
+	if not quiet and (plays(me()) or was.get("players", []).has(me()) or in_sight()):
 		fest.react(was)
-	if _lent and (index < 0 or not plays(me())):
+	if _lent and not draws(me()):
 		_return_pen(old)
 	_show_card()
 
@@ -435,7 +440,7 @@ static func _is_pen(it: ItemInstance) -> bool:
 	return it != null and it.data is BoardToolData and not (it.data as BoardToolData).is_wipe()
 
 
-## Nach dem Spiel liegt der geliehene Stift wieder auf der Ablage.
+## Nach dem eigenen Zug liegt der geliehene Stift wieder auf der Ablage, der Nächste braucht ihn.
 func _return_pen(b: Whiteboard) -> void:
 	_lent = false
 	var blob: Blob = world.local_blob
