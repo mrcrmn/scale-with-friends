@@ -331,3 +331,18 @@ func test_a_shut_door_is_solid_and_an_open_one_is_not() -> void:
 	guest.global_position += Vector3(0, 0, 4)
 	await wait_physics_frames(6)
 	assert_false(_fits(house, gap), "jetzt zu")
+
+
+## Beide Uhren zeigen die Spielzeit: um neun steht der kleine Zeiger links, der große oben.
+func test_clocks_show_the_time() -> void:
+	var house := House42.new()
+	add_child_autofree(house)
+	house._turn_clocks(9.0)
+	var small := house._hands[2].transform.basis.y
+	var big := house._hands[3].transform.basis.y
+	assert_almost_eq(small, Vector3.LEFT, Vector3.ONE * 0.01, "neun Uhr")
+	assert_almost_eq(big, Vector3.UP, Vector3.ONE * 0.01, "volle Stunde")
+	house._turn_clocks(15.25)
+	assert_almost_eq(house._hands[3].transform.basis.y, Vector3.RIGHT, Vector3.ONE * 0.01, "Viertel nach")
+	# Die Standuhr im Flur schaut nach +X und geht vor
+	assert_almost_eq(house._hands[0].transform.basis.z, Vector3.RIGHT, Vector3.ONE * 0.01)

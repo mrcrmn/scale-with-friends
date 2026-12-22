@@ -230,9 +230,9 @@ def clock(p):
 
 def gallery(p):
     """Familienfotos an der Flurwand: Doris mit Fernglas, der Enkel, die Katze, das Tal."""
-    def portrait(skin, dress, hair, extra=None):
+    def portrait(skin, dress, hair, low, extra=None):                          # low: Unterkante, dort schneidet der Rahmen ab
         def draw(q):
-            q.ink(circle(0, -0.105, 0.075, 16), dress, 2)
+            q.ink([(0.075 * math.cos(a), max(low, -0.105 + 0.075 * math.sin(a))) for a in (math.tau * k / 24 for k in range(24))], dress, 2)
             q.ink(circle(0, 0.02, 0.052, 18), skin, 3)
             q.ink([(0.058 * math.cos(a), 0.03 + 0.048 * math.sin(a)) for a in (math.pi * k / 10 for k in range(11))], hair, 4)
             for s in (-1, 1):
@@ -261,15 +261,15 @@ def gallery(p):
     def valley(q):
         q.ink(rect(0, 0.04, 0.42, 0.17), "wg_sky", 2)
         q.ink([(-0.21, -0.02), (-0.09, 0.075), (0.0, 0.0), (0.09, 0.055), (0.21, -0.02)], "wg_petrol", 3)
-        q.ink(rect(0, -0.07, 0.42, 0.115), "wg_quilt_d", 4)
-        q.ink([(-0.02, -0.128), (0.05, -0.128), (0.012, -0.04), (0.0, -0.0126), (-0.004, -0.04)], "wg_rug_b", 5)
+        q.ink(rect(0, -0.07, 0.42, 0.115), "wg_sage", 4)
+        q.ink([(-0.02, -0.128), (0.05, -0.128), (0.012, -0.04), (0.0, -0.0126), (-0.004, -0.04)], "wg_ochre", 5)
         q.ink(circle(0.13, 0.085, 0.017, 12), "wg_yellow", 4)
     with p.placed(at(-1.1, 0, 0.47, UP)) as q:                                 # local x = -z
         picture(q, 0.0, 1.86, 0.42, 0.26, "wg_brass", valley)
-        picture(q, -0.44, 1.70, 0.24, 0.32, "wg_walnut", portrait("wg_skin", "wg_quilt_c", "wg_linen", glasses), "wg_quilt_d", 0.02)
-        picture(q, 0.40, 1.72, 0.22, 0.28, "wg_walnut", portrait("wg_skin", "wg_red", "wg_walnut"), "wg_sky")
+        picture(q, -0.44, 1.70, 0.24, 0.32, "wg_walnut", portrait("wg_skin", "wg_blue", "wg_paper", -0.148, glasses), "wg_quilt_d", 0.02)
+        picture(q, 0.40, 1.72, 0.22, 0.28, "wg_walnut", portrait("wg_skin", "wg_red", "wg_walnut", -0.128), "wg_sky")
         picture(q, -0.13, 1.45, 0.2, 0.24, "wg_brass", cat, "wg_petrol")
-        picture(q, 0.17, 1.44, 0.22, 0.26, "wg_pine", rocket, "wg_paper", -0.04)
+        picture(q, 0.15, 1.42, 0.22, 0.26, "wg_pine", rocket, "wg_paper", -0.04)
 
 
 # --- Wohnzimmer ----------------------------------------------------------------------------------------
@@ -1165,7 +1165,7 @@ def brass_bed(p):
     mattress(p, 1.07, 1.98, 0.28, 0.52)
     pillow(p, (0, 0.575, 0.34), (0.78, 0.2, 0.46), "wg_linen", (0.10, 0.03, 0))
     colors = ["wg_quilt_a", "wg_quilt_b", "wg_quilt_c", "wg_quilt_d", "wg_linen"]
-    cover(p, -0.562, 0.562, 0.72, 2.045, 0.524, 0.26, quilt(colors, 5), 9, 9, 2, (True, True, True), out=(0.3, 1.0))
+    cover(p, -0.562, 0.562, 0.72, 2.045, 0.528, 0.26, quilt(colors, 5), 9, 9, 2, (True, True, True), out=(0.3, 1.0))
 
 
 def oak_bed(p):
@@ -1185,7 +1185,7 @@ def oak_bed(p):
     mattress(p, 1.05, 1.98, 0.30, 0.52)
     pillow(p, (0.02, 0.575, 0.34), (0.76, 0.2, 0.45), "wg_paper", (0.10, -0.05, 0))
     # Karierte Wolldecke, zurückgeschlagen: hier ist schon einer aufgestanden
-    cover(p, -0.562, 0.562, 0.86, 2.035, 0.524, 0.22, lambda i, j: "wg_rug_c" if i % 3 == 2 or j % 3 == 2 else "wg_quilt_c", 13, 13, 4, (True, True, True), out=(1.0, 0.1))
+    cover(p, -0.562, 0.562, 0.86, 2.035, 0.528, 0.22, lambda i, j: "wg_rug_c" if i % 3 == 2 or j % 3 == 2 else "wg_quilt_c", 13, 13, 4, (True, True, True), out=(1.0, 0.1))
     p.tube(smooth([(-0.625, 0.41, 0.86), (-0.575, 0.535, 0.86), (-0.25, 0.575, 0.83), (0.1, 0.572, 0.88), (0.50, 0.555, 0.84), (0.548, 0.45, 0.85)], 5), 0.045, "wg_quilt_c", 10, 0.7)
 
 
@@ -1349,7 +1349,7 @@ def pallet_bed(p):
     mattress(p, 1.06, 2.0, 0.146, 0.32, "wg_paper")
     pillow(p, (-0.05, 0.375, 0.32), (0.66, 0.2, 0.42), "wg_quilt_d", (0.10, 0.12, 0))
     # Schlafsack, halb offen
-    cover(p, -0.552, 0.552, 0.66, 2.00, 0.324, 0.10, lambda i, j: "wg_quilt_a" if j % 2 else "wg_sofa", 6, 10, 9, (True, True, False), 0.03)
+    cover(p, -0.552, 0.552, 0.66, 2.00, 0.334, 0.10, lambda i, j: "wg_quilt_a" if j % 2 else "wg_sofa", 6, 10, 9, (True, True, False), 0.03)
     p.tube(smooth([(-0.60, 0.27, 0.68), (-0.54, 0.35, 0.67), (-0.2, 0.385, 0.64), (0.15, 0.40, 0.70), (0.48, 0.375, 0.64), (0.575, 0.30, 0.66)], 5), 0.04, "wg_quilt_b", 10, 0.8)
     with p.placed(at(0.30, 0.0, 2.19, 0.4)) as q:                              # Turnschuh neben dem Bett
         slipper(q, "wg_white", "wg_red")
