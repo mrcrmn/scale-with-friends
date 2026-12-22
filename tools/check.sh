@@ -4,7 +4,7 @@
 #   --quick     überspringt Netzwerk und Ablauf-Test
 #   --parallel  dieselben Prüfungen gleichzeitig statt nacheinander
 # CHECK_LOCK=<ordner> wartet, bis kein anderer Lauf mit demselben Ordner mehr läuft (höchstens 5 min).
-# CHECK_PORT=<n> legt den ersten von drei Ports fest (mehrere Läufe zugleich), sonst zufällig.
+# CHECK_PORT=<n> legt den ersten von fünf Ports fest (mehrere Läufe zugleich), sonst zufällig.
 # CHECK_SHARDS=<n> teilt große Testordner bei --parallel auf so viele Prozesse auf (Standard 5).
 # CHECK_SAVE=<name> gibt dem Ablauf-Test einen eigenen Spielstand (mehrere Läufe zugleich).
 set -u
@@ -109,6 +109,19 @@ check_pitch() {
 	run_pair Pitch "$((PORT + 4))" PITCHTEST "" "warte auf den Gast"
 }
 
+check_fun() {
+	local e a b bad=0
+	step "Bar-Test: Tresen, Dart zu zweit, Beitritt, Spielstand (Port $((PORT + 3)))"
+	run_pair Bar "$((PORT + 3))" BARTEST "--save ${SAVE}_bar" || bad=1
+	"$GODOT" --headless --path . -- --offline --bartest --load "${SAVE}_bar" >"$TMP/bar-load.log" 2>&1 || bad=1
+	e="$(errors_in "$TMP/bar-load.log")"
+	if [ -n "$e" ]; then echo "$e"; bad=1; fi
+	a="$(grep -h "BARTEST Bestmarken" "$TMP/Bar-host.log")"
+	b="$(grep -h "BARTEST Bestmarken" "$TMP/bar-load.log")"
+	if [ -n "$a" ] && [ "$a" = "$b" ]; then echo "Bestmarken nach dem Neuladen gleich"; else echo "Bestmarken nach dem Neuladen anders: '$a' / '$b'"; bad=1; fi
+	return $bad
+}
+
 check_flow() {
 	local line e bad=0
 	step "Ablauf-Test: Kiste, Tragen, Einbau, GPU, Seed-Runde (Port $((PORT + 1)))"
@@ -167,6 +180,7 @@ if [ $PARALLEL -eq 1 ]; then
 		spawn flow check_flow
 		spawn board check_board
 		spawn pitch check_pitch
+		spawn fun check_fun
 	fi
 	for i in "${!PIDS[@]}"; do
 		wait "${PIDS[$i]}" || FAIL=1
@@ -180,6 +194,7 @@ else
 		check_flow || FAIL=1
 		check_board || FAIL=1
 		check_pitch || FAIL=1
+		check_fun || FAIL=1
 	fi
 fi
 

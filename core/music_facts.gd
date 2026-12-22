@@ -4,6 +4,7 @@ extends RefCounted
 ## Krise und ob Musik gerade stört. Leer, solange die Welt noch entsteht. Liest nur, was jeder Rechner ohnehin hat, nichts geht übers Netz.
 
 const CASINO := &"casino"
+const BAR := &"bar"          ## klingt wie das Casino, bis es eigene Kneipenmusik gibt
 const LEAVE_ROOM := 2.5      ## m vor der Wand: erst dann gilt ein Raum als verlassen
 const AROUND_MACHINES := 5.0 ## m um die Spielautomaten zählen als Casino
 const BROKE := 0.2           ## Anteil des Kreditrahmens, unter dem „das Geld ist fast weg“ gilt
@@ -47,7 +48,7 @@ func gather(tree: SceneTree, dt: float) -> Dictionary:
 	var van: Van = blob.vehicle
 	var clock: Variant = world.day_night.clock if world.day_night else null
 	return {
-		"intro": world.has_node("Intro"), "casino": _place == CASINO, "tier": int(_rooms.get(_place, {}).get("tier", 0)),
+		"intro": world.has_node("Intro"), "casino": _place in [CASINO, BAR], "tier": int(_rooms.get(_place, {}).get("tier", 0)),
 		"night": clock != null and clock.is_night(),
 		"seated": van != null, "km_h": van.km_h() if van else 0.0, "crisis": _crisis, "quiet": _quiet(world),
 	}
@@ -69,6 +70,9 @@ static func rooms_of(world: Node, sites: SiteRoster) -> Dictionary:
 		for m in casino.machines:
 			box = box.expand(m.position)
 		out[CASINO] = {"node": casino, "box": box.grow(AROUND_MACHINES), "tier": 0}
+	var bar := world.get("bar") as Bar
+	if bar:
+		out[BAR] = {"node": bar, "box": AABB(Vector3(-Bar.HALF, -1.0, 0.0), Vector3(Bar.HALF * 2.0, Bar.INNER_H + 1.0, Bar.DEPTH)), "tier": 0}
 	return out
 
 

@@ -42,13 +42,15 @@ func _req_drink(id: StringName) -> void:
 
 func _serve(peer: int, id: StringName) -> void:
 	var guest: Blob = world.blobs.get(peer)
-	var bar: Node3D = world.casino
-	if Game.sim == null or guest == null or guest.global_position.distance_to(bar.to_global(BarCounter.MIDDLE)) > BAR_REACH:
+	if Game.sim == null or guest == null:
+		return
+	var bar := BarCounter.serving(get_tree().get_nodes_in_group(BarCounter.GROUP), guest.global_position, BAR_REACH)
+	if bar == null:
 		return
 	var r: Dictionary = Game.sim.order_drink(id)
 	if r.ok:
 		world.sync.give_item(peer, world.make_item(id))
-		world.sync.fx_all(&"sound", bar.to_global(BarCounter.MIDDLE), ["glass", -4.0, 1.0])
+		world.sync.fx_all(&"sound", bar.to_global(bar.middle), ["glass", -4.0, 1.0])
 		Game.send_state()
 	elif peer == me():
 		_refused(r.reason)

@@ -45,6 +45,7 @@ static func start_picture(id: StringName, text: Callable) -> BoardLog:
 	match id:
 		&"garage": s._garage(text)
 		&"hall": s._hall(text)
+		&"bar": s._bar(text)
 	return s.log
 
 
@@ -227,6 +228,27 @@ func _hall(text: Callable) -> void:
 		y += 250.0
 	stroke(PackedVector2Array([Vector2(350, y - 190), Vector2(1010, y - 205)]), RED)
 	_curve_chart(Vector2(1800, 850), Vector2(1080, 850), text.call("Burn rate"), text.call("Time"))
+
+
+## Bar: das Kanban der Stammgäste, wie immer staut es sich in der Mitte.
+func _bar(text: Callable) -> void:
+	var heads: Array[String] = ["To drink", "Drinking", "Drunk"]
+	var cards: Array = [["Water", "One more"], ["Beer 1", "Beer 2", "Beer 3", "Beer 4"], ["The budget"]]
+	var ink: Array[int] = [BLUE, RED, GREEN]
+	for i in 3:
+		var x := 190.0 + 960.0 * i
+		fit(text.call(heads[i]), Vector2(x, 170), 150, 800, BLACK)
+		if i > 0:
+			stroke(PackedVector2Array([Vector2(x - 90, 150), Vector2(x - 84, 1000), Vector2(x - 94, 1840)]), BLACK)
+		var y := 520.0
+		for card: String in cards[i]:
+			stroke(PackedVector2Array([Vector2(x, y) + _shake(6), Vector2(x + 720, y) + _shake(6), Vector2(x + 720, y + 230) + _shake(6),
+				Vector2(x, y + 230) + _shake(6), Vector2(x, y - 6)]), ink[i])
+			fit(text.call(card), Vector2(x + 60, y + 60), 110, 600, ink[i])
+			y += 310.0
+	stroke(PackedVector2Array([Vector2(150, 390), Vector2(1500, 376), Vector2(3040, 392)]), BLACK)
+	arrow(Vector2(930, 1500), Vector2(1080, 1360), RED, 50)
+	fit(text.call("Blocker: legs"), Vector2(190, 1540), 110, 720, RED)
 
 
 ## Achsen, vier Balken und eine Kurve steil nach oben; at links oben, size des ganzen Bilds.

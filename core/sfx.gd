@@ -46,6 +46,7 @@ func _ready() -> void:
 		return tyres[0] * 1.1 + motor * (0.9 + 0.1 * sin(TAU * 9.0 * t))))
 	_make_gas()
 	_make_casino()
+	_make_darts()
 	_make_bar()
 	_make_board()
 	_load_files()
@@ -109,6 +110,15 @@ func _make_gas() -> void:
 		ph[0] = fmod(ph[0] + f / RATE, 1.0)
 		var flap := 1.0 if ph[0] < 0.32 else -0.35
 		return (flap * 0.42 + _noise() * 0.22) * minf(t * 40.0, 1.0) * minf((1.15 - t) * 3.5, 1.0))
+
+
+## Dartpfeil schlägt in die Scheibe: kurzer dumpfer Schlag, dann zittert der Schaft nach.
+func _make_darts() -> void:
+	streams["dart"] = _make(0.30, func(t: float) -> float:
+		var knock := sin(TAU * (150.0 + 260.0 * exp(-t * 90.0)) * t) * exp(-t * 42.0)
+		var fibre := _noise() * exp(-t * 210.0) * 0.8
+		var shaft := sin(TAU * 1180.0 * t) * sin(TAU * 31.0 * t) * exp(-t * 15.0) * 0.10
+		return knock * 0.9 + fibre + shaft)
 
 
 ## Spielautomat: Hebel, Walze rastet ein, Gewinnmelodie, Münzen und das kleine „schade“.

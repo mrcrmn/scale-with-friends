@@ -19,6 +19,10 @@ const HALL := Vector3(-345.0, 0.0, 1.0)
 
 ## Casino „The Lucky Token“ in der Altstadt neben dem Rathaus (Casino.position, Eingang nach -Z)
 const CASINO := Vector3(-41.0, 0.0, 211.5)
+## Bar „The Stand-up“ an der Birch Road (Bar.position, um 90° gedreht: Eingang nach Westen zur Straße)
+const BAR := Vector3(-36.0, 0.0, -44.0)
+## … ihr Grundstück mit Biergarten und Parkplatz (Gehweg und Straße bleiben draußen)
+const BAR_LOT := Rect2(-56.0, -56.0, 32.0, 24.0)
 
 ## Altes Atomkraftwerk hinter dem Umspannwerk (PowerStation.position, Tor nach +X zum Foundry Loop)
 const POWER_STATION := Vector3(-430.0, 0.0, -600.0)
@@ -36,6 +40,7 @@ const RESERVED: Array[Rect2] = [
 	Rect2(CASINO.x - 15.0, CASINO.z - 6.5, 22.0, 17.0),
 	Rect2(-415.0, -35.0, 18.0, 26.0),   # Verleih „Megawatt Mike“, siehe TurbinePlan.YARD
 	STATION_GROUNDS[0], STATION_GROUNDS[1], STATION_GROUNDS[2], STATION_GROUNDS[3],
+	BAR_LOT,
 ]
 ## Sprungschneise „Park & Fly“: Anlauf, Rampe und Landebahn. Hier steht auch kein Baum und keine Laterne.
 const JUMP := Rect2(62.0, 60.0, 16.0, 101.0)
@@ -56,8 +61,6 @@ const PLOTS: Array[Dictionary] = [
 		"access": Vector2(296, 470)},
 	{"id": &"campus", "name": "Desert Campus Site", "zone": &"wueste", "center": Vector2(652, -628), "size": Vector2(150, 100),
 		"access": Vector2(650, -706)},
-	{"id": &"birch_lot", "name": "Birch Road Lot", "zone": &"wohngebiet", "center": Vector2(-38, -44), "size": Vector2(28, 24),
-		"access": Vector2(-64, -44)},
 	{"id": &"terrace_lot", "name": "Terrace Lot", "zone": &"hang_2", "center": Vector2(-34, 129), "size": Vector2(30, 13),
 		"access": Vector2(-34, 142)},
 ]

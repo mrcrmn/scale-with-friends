@@ -19,6 +19,7 @@ var street: Street
 var shop: Shop
 var casino: Casino
 var power_station: PowerStation    ## altes Atomkraftwerk hinter dem Umspannwerk
+var bar: Bar                       ## „The Stand-up“ an der Birch Road
 var van: Van
 var blobs := {}          ## peer_id → Blob
 var props := {}          ## uid → Prop
@@ -37,6 +38,7 @@ var fun: FunSync                   ## Bar und Spiele: Bestellungen zum Host
 var pitch: PitchTable              ## Pitch & Guess an den Whiteboards
 var wreck: BreakSync               ## Umfahren: was am Straßenrand kaputt ist
 var talk: TalkSync                 ## Gespräche mit den Leuten und ihre Bitten
+var darts: DartsSync                ## Dart in der Bar
 var jump: JumpCourse               ## Park & Fly Open: Weitsprung mit dem Van
 var finds: FindSync                ## Schatzsuche: Grabstellen, Wüsten-Rack, Schaufeln
 var cords: RackCords               ## Stromkabel der Racks
@@ -105,6 +107,7 @@ func _ready() -> void:
 	add_child(hall)
 	datacenter = Datacenter.new(self)
 	add_child(datacenter)
+	_build_bar()                       # vor den Whiteboards: Eins hängt dort
 	boards = BoardSync.new(self)
 	add_child(boards)
 	fun = FunSync.new(self)
@@ -115,6 +118,8 @@ func _ready() -> void:
 	add_child(wreck)
 	talk = TalkSync.new(self)
 	add_child(talk)
+	darts = DartsSync.new(self)
+	add_child(darts)
 	add_child(PropRescue.new(self))
 	racks.append(garage.rack)
 	racks.append_array(hall.racks)
@@ -171,6 +176,7 @@ func _ready() -> void:
 		lamps.add_building(garage, PorchLights.GARAGE, ["Outside", "House"])
 		lamps.add_building(hall, PorchLights.HALL, ["Shell"])
 		lamps.add_building(shop, PorchLights.SHOP, ["Shell", "Sign"])
+		lamps.add_building(bar, PorchLights.BAR, ["Outside", "Bulbs"])
 	_build_casino()
 	power_station = PowerStation.new()
 	power_station.position = TownPlan.POWER_STATION + Vector3.UP * ValleyLayout.PLATEAU
@@ -237,6 +243,8 @@ func _ready() -> void:
 		add_child(BoardCheck.new(self))
 	if Args.pitch_test:
 		add_child(PitchCheck.new(self))
+	if Args.bar_test:
+		add_child(BarCheck.new(self))
 	options.world_ready()
 	print("WORLD bereit (%s)" % ("Host" if Net.is_host() else "Gast, warte auf Snapshot"))
 
@@ -302,6 +310,14 @@ func _build_casino() -> void:
 func floor_at(pos: Vector3) -> GroundSurface:
 	var built := datacenter.ground_at(pos)
 	return ground.surface_at(pos) if built == &"" else Surfaces.by_id(built)
+
+
+## Bar „The Stand-up“: Gebäude mit Tresen, Eingang nach Westen zur Birch Road.
+func _build_bar() -> void:
+	bar = Bar.new()
+	bar.transform = Transform3D(Basis(Vector3.UP, PI * 0.5), TownPlan.BAR + Vector3.UP * valley.height(TownPlan.BAR.x, TownPlan.BAR.z))
+	add_child(bar)
+	bar.add_child(BarCounter.new(self, [Bar.COUNTER, Bar.KEEPER_ROOM]))
 
 
 ## Untergrund für die Reifen (Van.Surface).
@@ -429,6 +445,7 @@ func _on_player_left(id: int) -> void:
 		pitch.host_player_left(id)
 		cords.host_player_left(id)
 		turbines.host_player_left(id)
+		darts.host_player_left(id)
 	_remove_blob(id)
 
 

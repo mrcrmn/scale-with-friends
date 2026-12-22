@@ -24,7 +24,7 @@ func _init(w: Node) -> void:
 
 
 func _ready() -> void:
-	enabled = Net.is_host() and (Args.save_name != "" or not (Args.smoke or Args.autotest or Args.board_test or Args.pitch_test))
+	enabled = Net.is_host() and (Args.save_name != "" or not (Args.smoke or Args.autotest or Args.board_test or Args.pitch_test or Args.bar_test))
 	Game.sim_event.connect(func(e: Dictionary) -> void:
 		if e.get("type", &"") == &"new_day":
 			save())
@@ -112,6 +112,7 @@ func capture() -> Dictionary:
 		"house": world.house_sync.snapshot(),
 		"wreck": world.wreck.to_save(),
 		"talk": world.talk.to_save(),
+		"darts": world.darts.to_save(),
 	}
 	d.summary = {"day": Game.sim.clock.day, "cash": Game.sim.ledger.cash}
 	return d
@@ -176,6 +177,7 @@ func apply_world(w: Dictionary) -> void:
 	world.house_sync.apply_snapshot(w.get("house"))
 	world.wreck.apply_save(w.get("wreck"))
 	world.talk.apply_save(w.get("talk"))
+	world.darts.apply_save(w.get("darts"))
 	world.sync.apply_doors(w)
 	world.courier.apply_save(w.get("courier"))   # nach Van und Gegenständen: sucht freie Plätze
 	inventories = (w.get("inventories", {}) as Dictionary).duplicate(true)
