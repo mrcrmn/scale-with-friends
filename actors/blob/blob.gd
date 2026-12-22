@@ -158,6 +158,7 @@ func _make_camera() -> void:
 	viewmodel = Viewmodel.new(color)
 	viewmodel.gas = gas
 	viewmodel.tipsy = tipsy
+	viewmodel.dig = visual.dig
 	viewmodel.body = self
 	camera.add_child(viewmodel)
 
@@ -738,6 +739,8 @@ func use() -> void:
 		return
 	if board_hand and board_hand.takes_use():
 		return   # LMB malt
+	if DigSwing.holds(it):
+		return   # gräbt, siehe FindSync
 	if viewmodel:
 		viewmodel.poke(1.0)
 	if it and it.data is ToolData:

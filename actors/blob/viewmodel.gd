@@ -28,6 +28,7 @@ var carry_strain := 0.0    ## zittern bei schwerer Last
 var grounded := true
 var gas: GasBoost          ## Lachgas: Maske vors Gesicht, dicke Hände
 var tipsy: Tipsy           ## Glas ansetzen
+var dig: DigSwing          ## Schaufel: Ablauf eines Stichs
 ## Malhand (BoardHand): 1 = rechte Hand steht bei work_pose am Board, der Arm streckt sich dahin
 var work := 0.0
 var work_pose := Transform3D()
@@ -160,11 +161,12 @@ func _process(delta: float) -> void:
 	var poke := _poke.step(delta) * 0.04
 	if carry_pose < 1.0 or _load == null:
 		_pose_hand(0, REST, 0.0, Vector3(0, -0.04, 0) - bob + drift, size)
-		_pose_hand(1, _sip_hold(HOLD[_grip.style]) if _grip else REST, _grasp, bob + drift + poke, size)
+		_pose_hand(1, _dig_hold(_sip_hold(HOLD[_grip.style])) if _grip else REST, _grasp, bob + drift + poke, size)
 	if carry_pose > 0.0 and _load:
 		_hold_load(delta)
 	elif _load_grip:
 		_load_grip.let_go()
+	_hold_shaft()
 	_hold_mask(gas.mask_pose() if gas else 0.0)
 	if work > 0.0:
 		_put(1, (_arms[1].transform * _arms[1].hand).interpolate_with(work_pose, work))
@@ -177,6 +179,24 @@ func _sip_hold(hold: Array) -> Array:
 		return hold
 	var turned := Basis(Vector3.RIGHT, SIP_TILT * sip) * Basis.from_euler((hold[1] as Vector3) * (PI / 180.0))
 	return [(hold[0] as Vector3).lerp(SIP_AT, sip), turned.get_euler() * (180.0 / PI)]
+
+
+## Schaufel: beide Hände vor dem Bauch, das Blatt schaut nach vorn; beim Stich holt sie aus.
+func _dig_hold(hold: Array) -> Array:
+	if not DigSwing.holds(_held):
+		return hold
+	var swing := dig.offset() if dig else Transform3D()
+	var turned := swing.basis * Basis.from_euler((hold[1] as Vector3) * (PI / 180.0))
+	return [DigSwing.VIEW_AT + swing.origin, turned.get_euler() * (180.0 / PI)]
+
+
+func _hold_shaft() -> void:
+	var arm := _arms[1]
+	if _grasp <= 0.0 or arm.item == null or not DigSwing.holds(_held):
+		return
+	var hand := DigSwing.left_hand(arm.transform * arm.holder.transform * arm.item.transform)
+	_put(0, (_arms[0].transform * _arms[0].hand).interpolate_with(hand, _grasp))
+	_arms[0].pose_fingers(FingerPose.relaxed().toward(DigSwing.left_grip().fingers, _grasp))
 
 
 ## Hand frei vor der Kamera: leer oder um den Gegenstand geschlossen (grasp 0..1).

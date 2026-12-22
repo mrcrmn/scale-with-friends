@@ -214,6 +214,8 @@ func _loose_props() -> Array[Prop]:
 static func _loose_key(p: Prop) -> StringName:
 	if p.data is ToolData and (p.data as ToolData).tool_kind == &"cutter":
 		return GoalGuide.CUTTER
+	if p.data is ToolData and (p.data as ToolData).tool_kind == &"shovel":
+		return &""   # Schatzsuche, gehört nicht zum Einkauf
 	if p.data is ToolData:
 		return GoalGuide.TOOL
 	if p.data is RackKitData:

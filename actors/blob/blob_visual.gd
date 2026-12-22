@@ -43,6 +43,7 @@ var ragdoll: BlobRagdoll     ## gesetzt: Aussehen folgt den Physikkörpern
 var hat: StringName          ## id aus data/hats/, leer = ohne Hut
 var gas: GasBoost            ## Lachgas: bläht den Blob auf
 var tipsy: Tipsy             ## Rausch: schwankt, schielt und setzt das Glas an
+var dig := DigSwing.new()    ## Schaufel: Ablauf eines Stichs, auch für die Ich-Ansicht
 var board_arm: BoardArm      ## streckt die rechte Hand beim Malen ans Whiteboard
 var model: BlobModel
 var face := BlobMood.new()
@@ -300,6 +301,7 @@ func _process(delta: float) -> void:
 	# Schon hier, die Hände suchen ihre Stelle an der Last in der Welt
 	global_transform = Transform3D(xf.basis.orthonormalized().scaled_local(Vector3.ONE * (SEAT_SIZE if seated else SIZE) * size_factor()), pos)
 	_pose_arms(delta, amount, lean.z)
+	_hold_shaft()
 	_hold_mask()
 	if board_arm:
 		board_arm.pose(delta)
@@ -366,6 +368,18 @@ func _hold_mask() -> void:
 	left.reach_blend(left.transform.affine_inverse() * at, pose, left.basis.inverse() * Vector3(-0.8, -0.3, -0.6))
 	left.pose_fingers(FingerPose.relaxed().toward(grip.fingers, pose))
 	_gear.stretch()
+
+
+## Schaufel: Die linke Hand greift unten an den Stiel.
+func _hold_shaft() -> void:
+	var right := model.arms[1]
+	if _hold <= 0.0 or right.item == null or not DigSwing.holds(_item) or ragdoll or carry_pose > 0.3:
+		return
+	var left := model.arms[0]
+	var at := DigSwing.left_hand(right.transform * right.holder.transform * right.item.transform)
+	left.position = _shoulder(0, HOLD_TURN * _hold)
+	left.reach_blend(left.transform.affine_inverse() * at, _hold, left.basis.inverse() * Vector3(-0.5, -0.4, -0.75))
+	left.pose_fingers(FingerPose.relaxed().toward(DigSwing.left_grip().fingers, _hold))
 
 
 func _drop_gear() -> void:
@@ -445,11 +459,15 @@ func _hold_at(amount: float) -> Transform3D:
 		turn.y += 0.5 * mask
 	var sip := tipsy.sip_pose() if tipsy else 0.0
 	at = at.lerp(HOLD_SIP, sip)
+	var swing := Transform3D()
+	if DigSwing.holds(_item):
+		swing = dig.offset()
+		at = DigSwing.BODY_AT + swing.origin * DigSwing.BODY_REACH
 	at += Vector3(0.03, 0.10, 0.0) * _air
 	var shoulder := _shoulder(1, HOLD_TURN)
 	var nod := Basis(Vector3.RIGHT, _hold_nod(amount) * (1.0 - sip))
 	var tip := Basis(Vector3.RIGHT, SIP_TILT * sip)
-	return Transform3D((nod * tip * Basis.from_euler(turn) * _wrist).scaled(Vector3.ONE * HandShape.get_shape().scale), shoulder + _hold_bob(amount) + nod * (at - shoulder))
+	return Transform3D((nod * tip * swing.basis * Basis.from_euler(turn) * _wrist).scaled(Vector3.ONE * HandShape.get_shape().scale), shoulder + _hold_bob(amount) + nod * (at - shoulder))
 
 
 ## Neigung der haltenden Hand (rad): folgt dem Blick und nickt beim Laufen.

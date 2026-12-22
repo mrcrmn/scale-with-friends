@@ -100,6 +100,8 @@ func blob_ready(xf: Transform3D) -> void:
 		_add_dummy(xf)
 	if Args.whiteboard != "":
 		_after(0.6, _at_the_board)
+	if Args.finds != "":
+		_after(0.5, func() -> void: world.add_child(FindDemo.new(world, Args.finds)))
 
 
 func _give(ids: Array[StringName]) -> void:

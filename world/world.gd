@@ -31,6 +31,7 @@ var options: StartOptions
 var boards: BoardSync              ## Whiteboards in Garage und Halle
 var fun: FunSync                   ## Bar und Spiele: Bestellungen zum Host
 var jump: JumpCourse               ## Park & Fly Open: Weitsprung mit dem Van
+var finds: FindSync                ## Schatzsuche: Grabstellen, Wüsten-Rack, Schaufeln
 var cords: RackCords               ## Stromkabel der Racks
 var deliveries := Deliveries.new()
 var traffic: Traffic               ## Autos auf den Straßen
@@ -149,6 +150,8 @@ func _ready() -> void:
 	var spots := DecorSpots.new(town, nature, street_plan)
 	spots.paving = look.paved
 	add_child(Decor.new(spots, garage, hall))
+	finds = FindSync.new(self, spots, saved_world.get("finds"))   # nach der Deko: nimmt, was frei blieb
+	add_child(finds)
 	Van.ensure_input_actions()
 	van = Van.new()
 	van.name = "Van"
@@ -583,6 +586,7 @@ func report_setup() -> void:
 		for e: Variant in all:
 			if e is Dictionary and ItemDB.get_item(StringName((e as Dictionary).get("id", &""))) is ToolData:
 				tools[StringName(e.id)] = true
+	tools.erase(&"schaufel")   # kauft man nicht, zählt nicht zum Werkzeug des Tutorials
 	var s: Dictionary = Game.sim.setup
 	s.rack = garage.rack.built
 	s.tools = maxi(int(s.get("tools", 0)), tools.size())
