@@ -235,6 +235,11 @@ static func doris_light(hours: float) -> bool:
 	return hours >= day[0] and hours < 7.8 or hours >= 17.5 and hours < day[3]
 
 
+static func doris_awake(hours: float) -> bool:
+	var day: Array = Stories.DORIS.day
+	return hours >= day[0] and hours < day[3]
+
+
 ## Was Doris auf ein Klopfen antwortet; n wählt unter den Sprüchen dieser Tageszeit.
 static func doris_reply(hours: float, n: int) -> String:
 	var lines: Array = DORIS_SAYS[-1][1]

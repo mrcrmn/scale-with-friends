@@ -6,6 +6,7 @@ extends Node3D
 ##
 ## Zustand (state): je Tür aus HousePlan.DOORS ein Bit (offen), danach je Zimmer aus LIT eines (Licht).
 
+const DORIS := "doris"                  ## ihr Schlüssel bei den Gesprächen (TalkSync)
 const FILE := "house42.glb"
 const POLL := 0.25
 const READ := 9.0                        ## bis hier Texte (m)
@@ -31,6 +32,7 @@ static var _shades := {}                 ## Name → [aus, an]
 var state := 0
 var seen := true                         ## echte Zimmer sichtbar? Sonst zeigen die Fenster HousePanes
 var doors: Array[HouseDoor] = []
+var _knocks := 0
 var _inside := Node3D.new()              ## alles, was man nur aus der Nähe zeichnet
 var _plug: MeshInstance3D
 var _lamps := {}                         ## Zimmer → {"light", "mesh", "surface"}
@@ -129,7 +131,8 @@ func place_of(bit: int) -> Vector3:
 	return to_global(HousePlan.SWITCHES[HousePlan.LIT[bit - doors.size()]][0])
 
 
-## An Doris' Tür klopfen: alle hören es, antworten tut sie nur dem, der klopft.
+## An Doris' Tür klopfen: alle hören es. Ist sie wach, redet sie jedes zweite Mal länger durch die Tür
+## (data/dialogs/doris.tres), sonst bekommt nur der eine Antwort, der klopft.
 func knock() -> void:
 	var w := get_tree().get_first_node_in_group("world")
 	if w == null or w.get("sync") == null:
@@ -140,8 +143,12 @@ func knock() -> void:
 			if is_instance_valid(w):
 				w.sync.fx_any(&"sound", at, ["clack", -7.0, 0.62]))
 	var line := HousePlan.doris_reply(_hours(), randi())
+	_knocks += 1
+	var chat := HousePlan.doris_awake(_hours()) and _knocks % 2 == 1 and w.get("talk") != null
 	get_tree().create_timer(1.1).timeout.connect(func() -> void:
-		if is_instance_valid(w) and w.hud:
+		if is_instance_valid(w) and chat and not w.talk.talks.has(DORIS):
+			w.talk.start(DORIS)
+		elif is_instance_valid(w) and w.hud:
 			w.hud.toast(tr(line)))
 
 
@@ -225,6 +232,10 @@ func _build_doors() -> void:
 	knocker.position = HousePlan.DORIS_DOOR
 	knocker.add_child(touch(Vector3(1.08, 2.08, 0.1), Vector3(0, 1.04, 0)))
 	_inside.add_child(knocker)
+	var talker := TalkSpot.new(&"doris", DORIS)
+	talker.position = HousePlan.DORIS_DOOR + Vector3(0, 0, -0.7)   # hinter der Tür: Der Blick trifft zuerst den Klopfer
+	talker.rotation.y = PI                   # Blick in den Flur
+	_inside.add_child(talker)
 
 
 static func _shades_here(mi: GeometryInstance3D) -> void:

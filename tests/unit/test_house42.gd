@@ -248,6 +248,8 @@ func test_doris_answers_at_any_hour_and_sleeps_at_night() -> void:
 	assert_false(HousePlan.doris_light(23.0))
 	assert_false(HousePlan.doris_light(12.0))
 	assert_string_contains(HousePlan.doris_reply(23.5, 0), "asleep")
+	for h in 24:
+		assert_eq(HousePlan.doris_awake(h + 0.1), not HousePlan.doris_reply(h + 0.1, 0).contains("asleep"), "%d Uhr" % h)
 
 
 ## Die Fenster der WG stehen zweimal in der Tabelle (dunkel und hell), Doris' Fenster oben bleiben.
@@ -371,3 +373,53 @@ func test_lamps_only_shade_the_house() -> void:
 	guest.global_position = HousePlan.ORIGIN + Vector3(0, 0.1, 2.0)
 	house._watch_guests()
 	assert_eq(body.layers, 1 | shade)
+
+
+class FakeTalk:
+	var talks := {}
+	var started: Array[String] = []
+
+	func start(key: String) -> void:
+		started.append(key)
+
+
+class FakeHud:
+	var toasts: Array[String] = []
+
+	func toast(text: String, _color := Color.WHITE) -> void:
+		toasts.append(text)
+
+
+class FakeSync:
+	func fx_any(_kind: StringName, _at: Vector3, _args := []) -> void:
+		pass
+
+
+class FakeWorld extends Node:
+	var sync := FakeSync.new()
+	var talk := FakeTalk.new()
+	var hud := FakeHud.new()
+
+
+## Tagsüber redet Doris beim ersten Klopfen länger, beim zweiten ruft sie nur etwas; spricht sie schon
+## mit jemandem, bleibt es auch beim ersten bei einem Satz.
+func test_knocking_starts_the_talk_with_doris() -> void:
+	var before := Game.sim
+	Game.sim = null
+	var w := FakeWorld.new()
+	w.add_to_group("world")
+	add_child_autofree(w)
+	var house := House42.new()
+	add_child_autofree(house)
+	house.knock()
+	await wait_seconds(1.3)
+	assert_eq(w.talk.started, ["doris"] as Array[String])
+	house.knock()
+	await wait_seconds(1.3)
+	assert_eq(w.hud.toasts.size(), 1)
+	w.talk.talks["doris"] = {}
+	house.knock()
+	await wait_seconds(1.3)
+	assert_eq(w.talk.started.size(), 1)
+	assert_eq(w.hud.toasts.size(), 2)
+	Game.sim = before
