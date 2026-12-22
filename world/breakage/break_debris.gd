@@ -12,11 +12,14 @@ const CACHE := 96
 
 var _bodies: Array[Dictionary] = []      ## {"body", "t"}
 var _ready_parts := {}           ## Schlüssel → Array[{"mesh", "box"}]
+var _grip := PhysicsMaterial.new()
 var _tasks := {}                 ## Schlüssel → [Aufgabe, Ergebnis]
 
 
 func _init() -> void:
 	name = "Bruchstuecke"
+	_grip.friction = 0.95
+	_grip.bounce = 0.15
 
 
 func _exit_tree() -> void:
@@ -90,7 +93,9 @@ func burst(p: BreakPiece, velocity: Vector3, nose: Vector3) -> void:
 		body.collision_layer = 0
 		body.collision_mask = HITS
 		body.mass = p.kind.weight
-		body.angular_damp = 0.6
+		body.linear_damp = 0.25
+		body.angular_damp = 1.4
+		body.physics_material_override = _grip
 		var shape := BoxShape3D.new()
 		shape.size = (box.size * 0.86).max(Vector3.ONE * 0.06)
 		var col := CollisionShape3D.new()
@@ -106,7 +111,7 @@ func burst(p: BreakPiece, velocity: Vector3, nose: Vector3) -> void:
 		side.y = 0.0
 		side -= side.project(velocity)
 		var high := clampf(box.get_center().y, 0.3, 2.5)
-		body.linear_velocity = velocity * randf_range(0.95, 1.3) + side.limit_length(1.2) * randf_range(1.0, 3.0) \
+		body.linear_velocity = velocity * randf_range(0.7, 1.15) + side.limit_length(1.2) * randf_range(1.0, 3.0) \
 			+ Vector3.UP * (randf_range(1.6, 3.6) + velocity.length() * 0.12)
 		var roll := Vector3.UP.cross(velocity).normalized() * velocity.length() * 0.5 / high
 		body.angular_velocity = (roll + Vector3(randf_range(-3, 3), randf_range(-4, 4), randf_range(-3, 3))).limit_length(14.0)

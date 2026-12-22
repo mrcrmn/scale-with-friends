@@ -66,6 +66,20 @@ func test_bruchstuecke_sind_geschlossen_und_zeigen_nach_aussen() -> void:
 		assert_eq((a[Mesh.ARRAY_COLOR] as PackedColorArray)[0], Color.RED)
 
 
+func test_lose_latten_werden_eigene_teile() -> void:
+	# Zwei Latten an einem Pfosten in der Mitte: außen hängt nach dem Schnitt nichts mehr zusammen
+	var bits := [_box(Vector3(0.1, 1.0, 0.1))]
+	for y: float in [0.3, 0.7]:
+		var rail := _box(Vector3(3.0, 0.08, 0.06))
+		rail.xf = Transform3D(Basis(), Vector3(0, y, 0))
+		bits.append(rail)
+	assert_eq(BreakShape.shatter(bits, 1).size(), 1, "ungeschnitten ein Teil")
+	var parts := BreakShape.shatter(bits, 3, 5)
+	assert_eq(parts.size(), 3, "nicht mehr als bestellt")
+	assert_gt((parts[0].box as AABB).size.y, 0.9, "das größte ist der Pfosten mit Lattenstummeln")
+	assert_lt((parts[1].box as AABB).size.y, 0.1, "außen eine einzelne Latte")
+
+
 func test_ein_stueck_bleibt_ganz() -> void:
 	assert_eq(BreakShape.shatter([_box()], 1).size(), 1)
 	assert_eq(BreakShape.shatter([], 3).size(), 0)

@@ -5,6 +5,8 @@ extends RefCounted
 
 const KNEE := Vector2(0.12, 0.75)        ## Höhen, zwischen denen sich ein Mast biegt
 const THIN := 0.0005
+const TOUCH := 0.012             ## m: So nah gehören zwei Teile zusammen (Pfosten und Latte)
+const MANY := 160                ## mehr Einzelteile (Laub, Blüten) zerlegt niemand weiter
 
 
 ## Kippt alles starr um den Fuß. lean: Richtung (x, z) mal Winkel.
@@ -59,7 +61,8 @@ static func _spine(pivot: Vector3, lean: Vector2, h: float) -> Vector3:
 # --- Bruchstücke ------------------------------------------------------------------------------
 
 ## Schneidet ein Stück quer zu seiner längsten Seite in count Teile. bits: {"arrays", "xf" (→ Stück),
-## "mat", "tint"}. Jedes Teil: {"box": AABB, "faces": {Material → Mesh-Felder}}, die Ecken ab der Mitte
+## "mat", "tint"}. Was danach lose in der Luft hinge, wird ein eigenes Teil; übrig bleiben die count
+## größten, der Rest geht in den Splittern unter. Jedes Teil: {"box": AABB, "faces": {Material → Mesh-Felder}}, die Ecken ab der Mitte
 ## seiner Box.
 static func shatter(bits: Array, count: int, seed_value := 0) -> Array[Dictionary]:
 	var parts := [{}]                    ## je Teil: Material → {"v", "n", "c", "u"}
@@ -94,8 +97,71 @@ static func shatter(bits: Array, count: int, seed_value := 0) -> Array[Dictionar
 		parts.append(high)
 	var out: Array[Dictionary] = []
 	for faces: Dictionary in parts:
-		if not faces.is_empty():
-			out.append(_centred(faces))
+		for island: Dictionary in _islands(faces):
+			out.append(_centred(island))
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _bulk(a.box) > _bulk(b.box))
+	return out.slice(0, count)
+
+
+static func _bulk(box: AABB) -> float:
+	var s := box.size.max(Vector3.ONE * 0.02)
+	return s.x * s.y * s.z
+
+
+## Zusammenhängende Teile: Dreiecke mit gemeinsamen Ecken, dazu alles, was sich berührt.
+static func _islands(faces: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if faces.is_empty():
+		return out
+	var up := PackedInt32Array()             ## je Ecke ein Vertreter
+	var known := {}                          ## Punkt (gerastert) → Nummer
+	var root := func(i: int) -> int:
+		while up[i] != i:
+			i = up[i]
+		return i
+	var corner := {}                         ## Material → Nummer der ersten Ecke je Dreieck
+	for mat: Variant in faces:
+		var v: PackedVector3Array = faces[mat].v
+		var first := PackedInt32Array()
+		for t in range(0, v.size(), 3):
+			var one := -1
+			for k in 3:
+				var key := Vector3i((v[t + k] * 1000.0).round())
+				if not known.has(key):
+					known[key] = up.size()
+					up.append(up.size())
+				var r: int = root.call(known[key])
+				if one < 0:
+					one = r
+				elif r != one:
+					up[r] = one
+			first.append(one)
+		corner[mat] = first
+	var boxes := {}
+	for mat: Variant in faces:
+		var v: PackedVector3Array = faces[mat].v
+		for i in v.size():
+			var r: int = root.call(corner[mat][i / 3])
+			boxes[r] = (boxes[r] as AABB).expand(v[i]) if boxes.has(r) else AABB(v[i], Vector3.ZERO)
+	var ids := boxes.keys()
+	if ids.size() > MANY:
+		out.append(faces)
+		return out
+	for a in ids.size():
+		for b in range(a + 1, ids.size()):
+			if (boxes[ids[a]] as AABB).grow(TOUCH).intersects(boxes[ids[b]]):
+				up[root.call(ids[b])] = root.call(ids[a])
+	var by := {}
+	for mat: Variant in faces:
+		var from: Dictionary = faces[mat]
+		for t in range(0, (from.v as PackedVector3Array).size(), 3):
+			var island: Dictionary = by.get_or_add(root.call(corner[mat][t / 3]), {})
+			if not island.has(mat):
+				island[mat] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "u": PackedVector2Array()}
+			for k in 3:
+				_push(island[mat], from.v[t + k], from.n[t + k], from.c[t + k], from.u[t + k])
+	for island: Dictionary in by.values():
+		out.append(island)
 	return out
 
 
