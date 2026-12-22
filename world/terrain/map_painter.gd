@@ -112,7 +112,10 @@ static func house_rects(town: TownPlan) -> Array[Rect2]:
 		if lot.kind in TownPlan.LOOSE or lot.kind == &"solar_field":
 			continue
 		rects.append(TownPlan.footprint(lot))
-	rects.append_array(TownPlan.RESERVED)
+	for r in TownPlan.RESERVED:
+		if r not in TownPlan.STATION_GROUNDS:
+			rects.append(r)
+	rects.append_array(PowerStationPlan.buildings())
 	return rects
 
 

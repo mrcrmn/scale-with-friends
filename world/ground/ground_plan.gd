@@ -11,6 +11,8 @@ const SKIRT := Vector2(0.35, 0.7)          ## Breite des Streifens an der Hauswa
 const SKIRT_KINDS := [&"house", &"office", &"cafe", &"diner", &"shack", &"warehouse", &"factory"]
 ## Um diese Gebäude ist der Boden befestigt, so weit
 const YARDS := {&"warehouse": 2.6, &"factory": 4.0, &"containers": 3.0, &"crane": 5.0, &"smokestack": 3.0}
+## Hof des Kraftwerks bis an den Zaun (Welt)
+const STATION_YARD: Array[Rect2] = [Rect2(-480, -641.4, 62, 6), Rect2(-480, -636, 74, 8), Rect2(-480, -628, 93.5, 62), Rect2(-392, -587, 7.4, 14), Rect2(-480, -566, 82, 10)]
 const YARD_RIM := 2.0            ## so weit reicht der Beton über die Flächen der Farbkarte hinaus
 const GARAGE := Rect2(-3.7, -4.2, 7.4, 8.4)
 const HOME := Rect2(-12.7, -5.6, 9.0, 10.0)      ## Wohnhaus Nr. 42
@@ -51,6 +53,7 @@ func _init(plan: TownPlan) -> void:
 	for e: Array in ValleyLayout.PAVED:
 		if e[1] != ValleyLayout.GRAVEL:
 			yards.append((e[0] as Rect2).grow(YARD_RIM))
+	yards.append_array(STATION_YARD)
 	_skirts()
 	_corner_trails()
 	_end_trails()

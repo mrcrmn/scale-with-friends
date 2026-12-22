@@ -16,6 +16,7 @@ const VALUES := {
 	"--seat": "seat", "--trunk": "trunk", "--open": "open", "--perf": "perf", "--drive": "drive", "--bail": "bail",
 	"--minigame": "minigame", "--minigame-bot": "minigame_bot", "--scroll": "scroll", "--train": "train", "--turnkey": "turnkey", "--event": "event", "--weather": "weather", "--hat": "hat",
 	"--music": "music", "--cable": "cable", "--drunk": "drunk", "--finds": "finds", "--grid": "grid", "--datacenter": "datacenter",
+	"--power-station": "power_station",
 }
 
 var host := false
@@ -76,6 +77,7 @@ var traffic := 1.0         ## --traffic <0–2> / --no-traffic: Dichte des Stra�
 var cars := ""             ## --cars [typ]: alle Fahrzeugtypen (bzw. Lackierungen eines Typs) vor der Garage aufstellen
 var music := &""           ## --music <stimmung>: Musik dieser Stimmung erzwingen (MusicDirector.MOODS), „off“ schaltet sie ab
 var cable := ""            ## --cable coil|plugged|hand|box|plug: Startpaket, dazu das Stromkabel des Racks vorführen (CableDemo)
+var power_station := ""      ## --power-station <zustand>[:<0–1>]: Kraftwerk in diesem Zustand zeigen, z. B. running:0.8
 var minigame_bot := -1.0   ## --minigame-bot s: ein Bot mit Können s (0–1) spielt es
 var finds := ""             ## --finds <Stelle>[,dig[,wait]|,<Schritte>]: vor eine Fundstelle stellen (tree, lake, hill, rack, stand), siehe FindDemo
 var spawn := Vector4(INF, 0, 0, 0)   ## --spawn x,y,z[,yaw]: Startpunkt zum Testen (yaw in Grad)
