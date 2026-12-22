@@ -5,6 +5,8 @@
 shader_type spatial;
 render_mode diffuse_lambert_wrap, specular_schlick_ggx;
 
+#include "res://world/power/grid.gdshaderinc"
+
 const int GLASS = 11;                   // Nummer von „light“ in Instances.FIXED
 
 global uniform vec4 weather_wind;        // Ausschlag (1 = wie immer), Zusatzzeit, Neigung in Windrichtung
@@ -34,7 +36,7 @@ void vertex() {
 	NORMAL = normalize(mix(NORMAL, vec3(0.0, 1.0, 0.0), upright));
 	int code = int(UV.x * 16.0);
 	fixed_color = vec4(fixed_colors[code], code == 0 ? 0.0 : 1.0);
-	shine = code == GLASS ? glow : 0.0;
+	shine = code == GLASS ? glow * grid_at((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz) : 0.0;
 	COLOR.rgb = pow(COLOR.rgb, vec3(2.2));      // Palettenfarben sind sRGB
 }
 

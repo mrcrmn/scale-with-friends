@@ -54,7 +54,7 @@ func public_extra() -> Dictionary:
 
 
 func to_dict() -> Dictionary:
-	var d := {"id": id, "kind": kind, "enabled": enabled, "state": state}
+	var d := {"id": id, "kind": kind, "enabled": enabled, "state": state, "output_kw": output_kw, "cost_h": cost_h}
 	d.merge(save_extra())
 	return d
 
@@ -63,6 +63,8 @@ func load_dict(d: Dictionary) -> void:
 	id = StringName(d.get("id", id))
 	enabled = bool(d.get("enabled", true))
 	state = StringName(d.get("state", state))
+	output_kw = float(d.get("output_kw", 0.0))
+	cost_h = float(d.get("cost_h", 0.0))
 	load_extra(d)
 
 

@@ -4,6 +4,7 @@ extends Node3D
 ## Stufe 1 ein Zettel neben dem Tor, Stufe 2 Schilder im Vorgarten von Nr. 42,
 ## Stufe 3 eine kleine Protestgruppe mit Transparent am Rand der Einfahrt.
 ## Zettel, Schilder und Transparent sind Teile aus street.glb, die Texte Label3D mit tr().
+## Haben die Spieler ein Viertel in den Stromausfall getrieben (Footprint.anger), stehen andere Sprüche drauf.
 ## Liest die Stufe aus Game.sim; Gäste spiegeln den Stand, also sehen alle dasselbe.
 
 const SITE := &"garage"
@@ -20,6 +21,8 @@ var _crowd: Node3D
 var _residents: Array[Node3D] = []
 var _models: Array[BlobModel] = []
 var _mood := BlobMood.new()
+var _outage := false
+var _texts: Array[Array] = []       ## [Label3D, Spruch zum Brummen, Spruch zum Stromausfall]
 
 
 func _ready() -> void:
@@ -38,6 +41,7 @@ func _process(delta: float) -> void:
 	if _poll <= 0.0:
 		_poll = POLL_S
 		var s := _read_stage()
+		_reword()
 		if s != stage:
 			_apply(s, true)
 	if _crowd.visible:
@@ -63,6 +67,17 @@ func _read_stage() -> int:
 	return (s.footprint as Footprint).stage
 
 
+## Sprüche nach dem Anlass: das Brummen oder der Stromausfall
+func _reword() -> void:
+	var s := Game.sim.sites.get_site(SITE) if Game.sim else {}
+	var on := s.has("footprint") and (s.footprint as Footprint).anger > 0.1
+	if on == _outage:
+		return
+	_outage = on
+	for t in _texts:
+		(t[0] as Label3D).text = t[2] if on else t[1]
+
+
 func _apply(s: int, animate: bool) -> void:
 	stage = s
 	_show(_note, s >= 1, animate)
@@ -86,7 +101,8 @@ func _build_note() -> Node3D:
 	root.position = Vector3(2.75, 1.55, Garage.INNER.z * 0.5 + Garage.WALL + 0.012)
 	root.rotation.z = -0.06
 	root.add_child(Instances.single(&"note"))
-	_write(root, tr("Dear neighbor,\nthe humming\nkeeps us up.\nPlease!"), 15, Palette.INK, Vector3(-0.02, -0.01, 0.008))
+	_write(root, tr("Dear neighbor,\nthe humming\nkeeps us up.\nPlease!"), 15, Palette.INK, Vector3(-0.02, -0.01, 0.008), false,
+		tr("Dear neighbor,\nmay we have\nour power\nback? Please!"))
 	return root
 
 
@@ -96,27 +112,30 @@ func _build_signs() -> Node3D:
 	root.name = "Signs"
 	var front := -0.6 + 5.0   # Vorderseite des Wohnhauses
 	var spots := [
-		[Vector3(-10.6, 0, front + 2.4), 0.35, tr("My kid dreams\nin 50 Hz"), Color("ffe1dc")],
-		[Vector3(-6.4, 0, front + 3.4), 0.7, tr("Fans off\nafter 10!"), Color("fff0bf")],
-		[Vector3(-8.6, 0, front + 6.2), 0.5, tr("We were here\nfirst"), Color("dcf5e9")],
+		[Vector3(-10.6, 0, front + 2.4), 0.35, tr("My kid dreams\nin 50 Hz"), Color("ffe1dc"), tr("Dinner was\ncold. Again.")],
+		[Vector3(-6.4, 0, front + 3.4), 0.7, tr("Fans off\nafter 10!"), Color("fff0bf"), tr("Honk if you\nhave light")],
+		[Vector3(-8.6, 0, front + 6.2), 0.5, tr("We were here\nfirst"), Color("dcf5e9"), tr("My freezer\nremembers")],
 	]
 	for spot: Array in spots:
 		var sign_root := Node3D.new()
 		sign_root.position = spot[0]
 		sign_root.rotation.y = spot[1]
 		sign_root.add_child(Instances.single(&"yard_sign", spot[3]))
-		_write(sign_root, spot[2], 32, Palette.INK, Vector3(0, 1.3, 0.027))
+		_write(sign_root, spot[2], 32, Palette.INK, Vector3(0, 1.3, 0.027), false, spot[4])
 		root.add_child(sign_root)
 	return root
 
 
-func _write(parent: Node3D, text: String, size: int, color: Color, at: Vector3, back := false) -> void:
+## outage: Spruch nach einem Stromausfall
+func _write(parent: Node3D, text: String, size: int, color: Color, at: Vector3, back := false, outage := "") -> void:
 	var l := Shapes.label(text, size, color)
 	l.outline_size = 0
 	l.double_sided = false
 	l.position = at
 	l.rotation.y = PI if back else 0.0
 	parent.add_child(l)
+	if outage != "":
+		_texts.append([l, text, outage])
 
 
 ## Drei Anwohner mit Protestschildern am Rand der Einfahrt, mit Blick aufs Tor
@@ -124,6 +143,7 @@ func _build_crowd() -> Node3D:
 	var root := Node3D.new()
 	root.name = "Crowd"
 	var texts := [tr("NO HUM\nZONE"), tr("SLEEP IS\nA RIGHT"), tr("UNPLUG\nTHE CLOUD")]
+	var dark := [tr("LIGHTS\nPLEASE"), tr("I COOK BY\nCANDLE"), tr("UNPLUG\nTHE CLOUD")]
 	var spots := [Vector3(-3.4, 0, 9.0), Vector3(-4.4, 0, 10.6), Vector3(-3.3, 0, 12.2)]
 	var door := Vector3(0, 0, Garage.INNER.z * 0.5 + Garage.WALL)
 	for i in spots.size():
@@ -131,7 +151,7 @@ func _build_crowd() -> Node3D:
 		holder.position = spots[i]
 		root.add_child(holder)
 		holder.basis = Basis.looking_at(door - spots[i], Vector3.UP, true)
-		var r := _resident(RESIDENT_COLORS[i % RESIDENT_COLORS.size()], texts[i])
+		var r := _resident(RESIDENT_COLORS[i % RESIDENT_COLORS.size()], texts[i], dark[i])
 		holder.add_child(r)
 		_residents.append(r)
 	# Transparent hinter der Gruppe, von Einfahrt und Straße aus zu lesen
@@ -140,7 +160,8 @@ func _build_crowd() -> Node3D:
 	banner.rotation.y = PI * 0.5 + 0.12
 	banner.add_child(Instances.single(&"banner", Color("ffd3ca")))
 	for back in [false, true]:
-		_write(banner, tr("QUIET NIGHTS\nFOR MAIN STREET"), 52, Color("d1495b"), Vector3(0, 1.28, -0.055 if back else 0.055), back)
+		_write(banner, tr("QUIET NIGHTS\nFOR MAIN STREET"), 52, Color("d1495b"), Vector3(0, 1.28, -0.055 if back else 0.055), back,
+			tr("POWER TO\nTHE PEOPLE"))
 	root.add_child(banner)
 	# Thermoskanne auf dem Rasen: sie bleiben länger
 	var flask := Instances.single(&"thermos", Color("8ec5e8"))
@@ -151,7 +172,7 @@ func _build_crowd() -> Node3D:
 
 
 ## Anwohner mit grimmigem Blick, der ein Schild am Stiel hochhält (Blickrichtung +Z)
-func _resident(color: Color, text: String) -> Node3D:
+func _resident(color: Color, text: String, outage: String) -> Node3D:
 	var r := Node3D.new()
 	var m := BlobModel.new(color)
 	m.rotation.y = PI   # Blobs schauen nach -Z
@@ -164,7 +185,7 @@ func _resident(color: Color, text: String) -> Node3D:
 	sign_root.add_child(Instances.single(&"protest_sign"))
 	# Beschriftung vorn und hinten, damit man sie auch von der Straße aus liest
 	for back in [false, true]:
-		_write(sign_root, text, 22, Color("d1495b"), Vector3(0, 1.3, 0.008 if back else 0.052), back)
+		_write(sign_root, text, 22, Color("d1495b"), Vector3(0, 1.3, 0.008 if back else 0.052), back, outage)
 	r.add_child(sign_root)
 	_grab(m, sign_root)
 	return r

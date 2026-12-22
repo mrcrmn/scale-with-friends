@@ -35,6 +35,7 @@ static func build(sim: GameSim) -> Dictionary:
 			return {"uid": int(d.uid), "kind": d.kind, "name": sim.device_spec(d.item).get("name", ""), "circuit": int(d.circuit), "powered": bool(d.powered)}),
 		"tech": tech(sim),
 		"sites": sim.sites_public().duplicate(true),
+		"valley": ValleyLink.public(sim),
 		"clients": {"leads": sim.clients.leads.duplicate(true), "contracts": sim.clients.contracts.duplicate(true),
 			"signed": sim.clients.signed, "lost": sim.clients.lost, "enabled": sim.clients.enabled},
 	}

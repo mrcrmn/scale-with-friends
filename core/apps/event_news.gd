@@ -16,6 +16,12 @@ const NEIGHBOR_UP := [
 		"A small crowd with homemade signs. They brought a thermos. They plan to stay.",
 		"We're outside. Bring earplugs or come talk. We have tea. Doris"],
 ]
+## Dasselbe, wenn wegen der Spieler ein Viertel dunkel wurde (springt gleich zum Protest)
+const NEIGHBOR_OUTAGE := ["Candlelight protest outside %s",
+	"\"Our freezer is melting so a computer can write poems,\" says one resident. They brought candles, because they had to.",
+	"The whole street is dark, dear. Your place isn't. We can all see it. Doris"]
+## Doris, wenn nicht ihre eigene Straße dunkel ist
+const NEIGHBOR_OUTAGE_AWAY := "No light in %s tonight, dear. My sister lives there. She has your number now. Doris"
 
 var feed: PhoneFeed
 var e: Dictionary      ## das Ereignis
@@ -73,6 +79,21 @@ func write() -> Dictionary:
 		&"hookup_ready":
 			return _good(PhoneFeed.SITES, _t("New grid connection live"),
 				_t("The %s can draw %s now.") % [_t(_str("site_name")), Fmt.kw(float(e.get("kw", 0.0)))])
+		&"grid_tight":
+			return _warn(PhoneFeed.POWER, _t("The lights are flickering"),
+				_t("The valley is close to its limit tonight. Open Power on the laptop before somebody sits in the dark."))
+		&"grid_overload":
+			var district := _t(_str("name"))
+			if _str("from") != "":
+				return _info(PhoneFeed.NEWS, _paper() + _t("Blackout moves on to %s") % district,
+					_t("Lights are back in %s. The substation calls it \"sharing\".") % _t(_str("from")), false)
+			feed.message(PhoneFeed.GRID_OPERATOR, _t("Substation"), t,
+				_t("Good evening. To keep your computers warm we had to switch off %s. Please use less, or bring your own power. Kind regards.") % district)
+			return _alert(PhoneFeed.POWER, _t("%s is dark") % district,
+				_t("Your racks and the town want more than the substation has. The neighbors know whose fault it is."))
+		&"grid_restored":
+			return _good(PhoneFeed.POWER, _t("Lights are back on in %s") % _t(_str("name")),
+				_t("Freezers hum, clocks blink 00:00. They will remember this for a few days."))
 		&"site_rented" when bool(e.get("built", false)):
 			return _good(PhoneFeed.SITES, _t("%s is finished") % _t(_str("name")),
 				_t("Cooling hums, lights are on, bays are empty. Order rack rows in the shop."))
@@ -227,9 +248,10 @@ func write() -> Dictionary:
 			var stage := clampi(_int("stage"), 0, NEIGHBOR_UP.size() - 1)
 			var site_name := _t(_str("site_name"))
 			if bool(e.get("up", true)) and stage > 0:
-				var up: Array = NEIGHBOR_UP[stage]
+				var up: Array = NEIGHBOR_UP[stage] if _str("why") != "outage" else NEIGHBOR_OUTAGE
 				if bool(e.get("main", true)):
-					feed.message(PhoneFeed.NEIGHBOR, _t("Neighbor"), t, _t(up[2]))
+					var away := _str("why") == "outage" and not bool(e.get("home", true))
+					feed.message(PhoneFeed.NEIGHBOR, _t("Neighbor"), t, _t(up[2]) if not away else _t(NEIGHBOR_OUTAGE_AWAY) % _t(_str("district")))
 				return _note(PhoneFeed.NEWS, _paper() + _fill(_t(up[0]), site_name),
 					_fill(_t(up[1]), site_name), [PhoneFeed.INFO, PhoneFeed.INFO, PhoneFeed.WARN, PhoneFeed.ALERT][stage])
 			if stage == 0:

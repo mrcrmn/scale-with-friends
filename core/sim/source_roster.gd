@@ -57,11 +57,15 @@ func public() -> Array:
 
 
 func to_dict() -> Dictionary:
-	return {"sources": sources.map(func(s: PowerSource) -> Dictionary: return s.to_dict())}
+	return {"sources": sources.map(func(s: PowerSource) -> Dictionary: return s.to_dict()),
+		"demand_kw": demand_kw, "own_kw": own_kw, "bought_kw": bought_kw, "surplus_kw": surplus_kw, "cost_h": cost_h}
 
 
 func load_dict(d: Dictionary) -> void:
 	sources.clear()
+	# Gäste rechnen nicht selbst, sie zeigen den zuletzt gespiegelten Stand
+	for key: String in ["demand_kw", "own_kw", "bought_kw", "surplus_kw", "cost_h"]:
+		set(key, float(d.get(key, 0.0)))
 	for raw: Dictionary in d.get("sources", []):
 		var s := make(StringName(raw.get("kind", &"")))
 		if s != null:

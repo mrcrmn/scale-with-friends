@@ -14,7 +14,7 @@ const VALUES := {
 	"--lobby": "steam_lobby", "--screenshot": "screenshot_path", "--shot-at": "shot_at", "--time": "start_hour",
 	"--seat": "seat", "--trunk": "trunk", "--open": "open", "--perf": "perf", "--drive": "drive", "--bail": "bail",
 	"--minigame": "minigame", "--minigame-bot": "minigame_bot", "--scroll": "scroll", "--train": "train", "--turnkey": "turnkey", "--event": "event", "--weather": "weather", "--hat": "hat",
-	"--music": "music", "--cable": "cable", "--drunk": "drunk", "--finds": "finds",
+	"--music": "music", "--cable": "cable", "--drunk": "drunk", "--finds": "finds", "--grid": "grid",
 }
 
 var host := false
@@ -63,6 +63,7 @@ var laptop := ""           ## --laptop [app]: GaragOS auf der Werkbank sofort ö
 var phone := ""            ## --phone [app]: Telefon sofort zücken (ohne app: Startseite)
 var weather := ""          ## --weather <id>: Wetterlage oder Tagesablauf (data/weather/) festhalten, „cycle“ zeigt alle nacheinander (Host/offline)
 var event := ""            ## --event <id>: dieses Ereignis sofort auslösen (Host/offline, zum Prüfen)
+var grid := ""             ## --grid tight|overload|dc|both: Stromnetz des Tals knapp, überlastet, mit laufendem Rechenzentrum (GridDemo, Host/offline)
 var footprint := -1        ## --footprint <0–3>: Nachbarschaft der Garage sofort auf diese Stufe setzen (Host/offline)
 var scroll := 0            ## --scroll px: geöffnete Laptop-App so weit nach unten rollen (Screenshots)
 var hat := ""              ## --hat <id>: Wunschhut (data/hats/); am Dummy auch gesperrte Hüte zum Ansehen
