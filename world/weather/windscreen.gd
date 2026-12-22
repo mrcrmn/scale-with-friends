@@ -6,7 +6,7 @@ extends Node
 
 const GLASS: Array[StringName] = [&"Windscreen", &"GlassDoorL", &"GlassDoorR", &"GlassTailgate"]
 const WIPERS: Array[StringName] = [&"WiperL", &"WiperR"]
-const SWEEP := 1.75               ## rad, von der Ruhelage bis zum Umkehrpunkt
+const SWEEP := 1.45               ## rad, von der Ruhelage bis zum Umkehrpunkt
 ## Neigung der Scheibe wie PROFILE in tools/blender/build_van.py: nach oben und nach außen
 const UP := Vector3(0, 0.8072, 0.5903)
 const OUT := Vector3(0, 0.5903, -0.8072)
@@ -21,7 +21,7 @@ var phase := 0.0                  ## Stand der Wischer 0–TAU, 0 = Ruhelage
 
 var _van: Van
 var _drops: Array[ShaderMaterial] = []
-var _glass: Array[Dictionary] = []   ## {mesh, surface, wet}
+var _glass: Array[Dictionary] = []   ## {mesh, surface, drops, dry}, dry = Überschreibung ohne Regen
 var _shown := false
 var _clock := 0.0
 
@@ -51,9 +51,7 @@ func mount(van: Van) -> void:
 			var plain := mi.get_active_material(i) as BaseMaterial3D
 			if plain == null or plain.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
 				continue   # Gummi und Rahmen
-			var coat := plain.duplicate() as BaseMaterial3D
-			coat.next_pass = drops
-			_glass.append({"mesh": mi, "surface": i, "wet": coat})
+			_glass.append({"mesh": mi, "surface": i, "drops": drops, "dry": null})
 
 
 ## rain: Regen, der den Van gerade trifft (0–1).
@@ -76,7 +74,7 @@ func advance(delta: float, rain: float, eye: Vector3, night: float) -> void:
 	for m in _drops:
 		m.set_shader_parameter(&"wet", wet * lerpf(0.45, 1.0, sqrt(rain)) if rain > 0.02 else wet * 0.45)
 		m.set_shader_parameter(&"clock", _clock)
-		m.set_shader_parameter(&"wipe", phase if wiping else -1.0)
+		m.set_shader_parameter(&"wipe", phase if wiping or phase > 0.0 else -1.0)
 		m.set_shader_parameter(&"night", night)
 
 
@@ -89,5 +87,13 @@ func _show(on: bool) -> void:
 	if on == _shown:
 		return
 	_shown = on
+	# Erst jetzt nachsehen, wie das Glas gerade aussieht: Es kann inzwischen ein anderes sein (z. B. gesprungen)
 	for g in _glass:
-		(g.mesh as MeshInstance3D).set_surface_override_material(g.surface, g.wet if on else null)
+		var mi: MeshInstance3D = g.mesh
+		if not on:
+			mi.set_surface_override_material(g.surface, g.dry)
+			continue
+		g.dry = mi.get_surface_override_material(g.surface)
+		var coat := mi.get_active_material(g.surface).duplicate() as Material
+		coat.next_pass = g.drops
+		mi.set_surface_override_material(g.surface, coat)

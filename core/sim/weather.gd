@@ -7,10 +7,10 @@ extends RefCounted
 ## (DayClock.total_hours); eine Spielstunde dauert 50 s.
 
 ## Werte einer Lage, die beim Wechsel ineinander übergehen
-const FIELDS: Array[StringName] = [&"clouds", &"veil", &"haze", &"sun", &"wind", &"rain", &"storm", &"temp"]
+const FIELDS: Array[StringName] = [&"clouds", &"veil", &"haze", &"sun", &"wind", &"rain", &"storm", &"temp", &"warm"]
 ## Ohne Wetterdaten (Tests, alte Aufrufer) bleibt es schön und temperaturneutral.
 const NEUTRAL := {"id": &"clear", "name": "Sunny", "icon": "weather-sun", "quips": [], "fade_h": 1.0,
-	"clouds": 0.42, "veil": 0.0, "haze": 0.0, "sun": 1.0, "wind": 0.18, "rain": 0.0, "storm": 0.0, "temp": 0.0}
+	"clouds": 0.42, "veil": 0.0, "haze": 0.0, "sun": 1.0, "wind": 0.18, "rain": 0.0, "storm": 0.0, "temp": 0.0, "warm": 0.0}
 
 ## Erster Tag eines neuen Spiels, danach noch so viele Tage nur freundliche Abläufe
 const FIRST_DAY := &"fair"

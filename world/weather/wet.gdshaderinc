@@ -1,7 +1,7 @@
 // Nässe für alles, was Boden oder Wasser ist. Die Werte setzt WeatherView als globale
 // Shader-Parameter; stehen sie auf 0, rechnet hier nichts.
 
-global uniform vec4 weather_ground;                 // Nässe, Pfützen, Regen (je 0-1), frei
+global uniform vec4 weather_ground;                 // Nässe, Pfützen, Regen, Wolkendecke (je 0-1)
 global uniform vec4 weather_roof_at;                // Mitte der Dachkarte (x, z), Kantenlänge nah und fern (0 = keine)
 global uniform sampler2D weather_roof : filter_linear, repeat_enable;       // Höhe des obersten Dachs, siehe ShelterMap
 global uniform sampler2D weather_roof_far : filter_linear, repeat_enable;
@@ -61,15 +61,17 @@ float soak(inout vec3 albedo, inout float rough, inout vec2 lean, vec3 world, fl
 	}
 	// Die Nässe trocknet fleckig ab: Senken bleiben am längsten dunkel
 	float film = smoothstep(0.0, 0.45, weather_ground.x * 1.45 - (1.0 - dip) * 0.45 * (1.0 - weather_ground.z)) * open;
-	float level = weather_ground.y * mix(1.0, 0.45, drink) * smoothstep(0.985, 0.998, up) * open;
-	float edge = 1.0 - level * 0.62;
-	float pool = smoothstep(edge, edge + 0.035, dip) * step(0.02, level);
-	film = max(film, smoothstep(edge - 0.12, edge, dip) * step(0.02, level) * 0.8);
+	float level = weather_ground.y * mix(1.0, 0.5, drink) * smoothstep(0.985, 0.998, up) * open;
+	float edge = 1.0 - level * 0.4;              // bei vollen Pfützen liegt ein Viertel der Straße unter Wasser
+	float pool = smoothstep(edge, edge + 0.03, dip) * step(0.02, level) * mix(1.0, 0.7, drink);
+	film = max(film, smoothstep(edge - 0.1, edge, dip) * step(0.02, level) * 0.85);
 
-	albedo *= mix(1.0, mix(0.6, 0.78, drink), film);
+	// Nasser Stein wird dunkler und satter, heller Beton am stärksten
+	albedo = mix(albedo, mix(pow(albedo, vec3(1.25)) * 0.62, albedo * 0.74, drink), film);
 	rough = mix(rough, mix(0.32, 0.8, drink), film);
-	// Pfütze: weicher heller Rand, innen spiegelt der Himmel
-	albedo = mix(albedo, albedo * vec3(0.62, 0.68, 0.74), pool);
+	// Pfütze: zur Mitte hin tiefer und dunkler, darin spiegelt der Himmel
+	float deep = smoothstep(edge, edge + 0.16, dip) * pool;
+	albedo = mix(albedo, albedo * mix(vec3(0.7, 0.74, 0.78), vec3(0.42, 0.46, 0.5), deep), pool);
 	rough = mix(rough, 0.07, pool);
 	lean = mix(lean * (1.0 - 0.35 * film), rain_rings(world.xz, 3.1, px) * 0.32, pool);
 	return max(mix(0.42, 0.1, drink) * film, 0.6 * pool);

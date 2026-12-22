@@ -143,7 +143,7 @@ static func weather_dict(w: WeatherData) -> Dictionary:
 	return {
 		"id": w.id, "name": w.display_name, "icon": w.icon, "quips": Array(w.quips), "fade_h": w.fade_h,
 		"clouds": w.clouds, "veil": w.veil, "haze": w.haze, "sun": w.sun, "wind": w.wind,
-		"rain": w.rain, "storm": w.storm, "temp": w.temp,
+		"rain": w.rain, "storm": w.storm, "temp": w.temp, "warm": w.warm,
 	}
 
 

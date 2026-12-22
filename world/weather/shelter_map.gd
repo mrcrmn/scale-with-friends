@@ -50,6 +50,11 @@ func update(space: PhysicsDirectSpaceState3D, eye: Vector3, rays: int) -> int:
 	return _todo.size()
 
 
+## Felder, die noch auf ihren Strahl warten.
+func pending() -> int:
+	return _todo.size()
+
+
 ## Alles vergessen, z. B. wenn der Regen neu beginnt (inzwischen kann ein Tor auf sein).
 func forget() -> void:
 	_known.fill(-1)

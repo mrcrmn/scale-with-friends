@@ -20,14 +20,14 @@ varying float strength;
 
 // Höchstes Dach der vier Felder ringsum: lieber einen halben Meter früher trocken als Regen in der Wand
 float roof_over(vec2 at) {
-	vec2 q = at / weather_roof_at.z * float(textureSize(weather_roof, 0).x) - 0.5;
-	ivec2 size = textureSize(weather_roof, 0);
-	ivec2 c = ivec2(floor(q));
+	// Umlauf in Kommazahlen: Der Rest negativer Ganzzahlen ist je Treiber anders (D3D12 regnete so ins Haus)
+	float cells = float(textureSize(weather_roof, 0).x);
+	vec2 c = floor(at / weather_roof_at.z * cells - 0.5);
 	float top = -1000.0;
 	for (int i = 0; i < 4; i++) {
-		ivec2 s = c + ivec2(i & 1, i >> 1);
-		s = ((s % size) + size) % size;
-		top = max(top, texelFetch(weather_roof, s, 0).r);
+		vec2 s = c + vec2(float(i & 1), float(i >> 1));
+		s -= floor(s / cells) * cells;
+		top = max(top, texelFetch(weather_roof, ivec2(s + 0.5), 0).r);
 	}
 	return top;
 }

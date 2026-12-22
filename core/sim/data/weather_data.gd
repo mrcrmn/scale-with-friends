@@ -17,6 +17,8 @@ extends Resource
 @export_range(0.0, 1.0) var veil := 0.0
 ## Dunst 0–1, bei 1 dichter Nebel
 @export_range(0.0, 1.0) var haze := 0.0
+## Hitze 0–1: gelbliches, flirrendes Licht
+@export_range(0.0, 1.0) var warm := 0.0
 ## Wie viel Sonne am Boden ankommt 0–1 (auch für Solarfelder)
 @export_range(0.0, 1.0) var sun := 1.0
 
