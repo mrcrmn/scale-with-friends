@@ -5,8 +5,8 @@ extends Node
 ## der Gast und beide prüfen, ob sie dasselbe sehen.
 
 ## save = eine Turbine am Haken, eine angeschlossen, speichern (mit --save <name>); load = nach --load <name>
-## prüfen, dass beides wieder genau so dasteht
-const MODES: Array[String] = ["test", "save", "load"]
+## prüfen, dass beides wieder genau so dasteht; late = dieselbe Lage beim Host, der Gast kommt später dazu
+const MODES: Array[String] = ["test", "save", "load", "late"]
 const PATIENCE := 14.0
 
 var world: Node
@@ -20,15 +20,18 @@ func _init(w: Node) -> void:
 
 
 func _ready() -> void:
-	match Args.turbine:
-		"save":
+	# Auf einem ausgelasteten Rechner lädt der Gast länger, als ENet auf ein Lebenszeichen wartet
+	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if enet and Net.is_host():
+		multiplayer.peer_connected.connect(func(id: int) -> void: enet.get_peer(id).set_timeout(0, 240000, 240000))
+	match Args.turbine if Net.is_host() else "":
+		"save", "late":
 			TurbineDemo.set_up(world, "towed")
 			var t := TurbineFleet.add(Game.sim, 2)
 			t.at = TurbineSource.pack_pose(TurbinePlan.pad(2))
 			TurbineFleet.plug(Game.sim, t.id, 3)
 		"test":
-			if Net.is_host():
-				TurbineDemo.set_up(world, "yard")
+			TurbineDemo.set_up(world, "yard")
 	_run()
 
 
@@ -38,7 +41,10 @@ func _process(delta: float) -> void:
 
 func _run() -> void:
 	var works: bool = not Net.is_online() or not Net.is_host() or "--alone" in OS.get_cmdline_user_args()
-	if Args.turbine != "test":
+	if Args.turbine == "late" and Net.is_host():
+		await _until("Gast da", func() -> bool: return world.blobs.size() > 1, 200.0)
+		await _until("Gast fertig", func() -> bool: return world.blobs.size() == 1, 60.0)
+	elif Args.turbine != "test":
 		await _stored(Args.turbine == "save")
 	elif Net.is_host() and not works:
 		await _watch()

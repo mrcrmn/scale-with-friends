@@ -8,7 +8,7 @@ extends RefCounted
 
 const FX_SETTINGS := "res://effects/fx_settings.gd"
 const DISTANCE := 7.2
-const TOW_BACK := 4.4                 ## m mehr Abstand mit Anhänger
+const TOW_BACK := 5.6                 ## m mehr Abstand mit Anhänger
 const HEIGHT := 1.1                ## Blickpunkt über den Füßen auf dem Sitz (m)
 const PITCH := -0.3                ## Außenkamera schaut etwas von oben
 const HEAD_LIMIT := Vector3(0.07, 0.05, 0.09)

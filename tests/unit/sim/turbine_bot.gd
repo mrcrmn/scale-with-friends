@@ -12,6 +12,7 @@ var keep_forever := false              ## gibt nie zurück und bestellt keinen N
 var turbine_h := 0.0                   ## Stunden, in denen mindestens eine lief
 var hired := 0
 var fuel_cost := 0.0
+var broke_with_turbine_h := 0.0        ## zahlungsunfähig, während eine gemietet war
 
 
 func _think() -> void:
@@ -61,6 +62,8 @@ func _sample() -> void:
 	super()
 	if TurbineFleet.all(sim.sources).any(func(t: TurbineSource) -> bool: return t.is_running()):
 		turbine_h += SAMPLE_H
+	if not TurbineFleet.all(sim.sources).is_empty() and float(samples.back().available) <= 0.0:
+		broke_with_turbine_h += SAMPLE_H
 
 
 ## Im faulen Weg gräbt niemand am Umspannwerk.
