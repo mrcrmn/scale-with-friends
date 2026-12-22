@@ -114,6 +114,8 @@ func test_pfeil_zeigt_zum_visier() -> void:
 		assert_almost_eq(dir, Vector3(tan(aim.x), tan(aim.y), -1.0).normalized(), Vector3.ONE * 0.01)
 		var rest := at.origin
 		assert_lt(Vector2(rest.x, rest.y).length(), 0.2, "läuft knapp unter dem Auge vorbei")
+		var mark := tan(ArrowFlight.drop_angle(30.0, 1.0)) - tan(aim.y)
+		assert_gt(-rest.y / -rest.z - 0.045, mark, "Saugnapf und Hand verdecken die Marken bis 30 m nicht")
 
 
 # --- Tafel ----------------------------------------------------------------------------------------

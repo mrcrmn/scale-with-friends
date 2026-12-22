@@ -17,7 +17,6 @@ var mode := Mode.FLY
 var hit := {}                  ## wie ArcheryRound.shoot(); beim eigenen Schuss erst die Schätzung
 var sure := true               ## der Host hat bestätigt
 var number := 0                ## eigene Zählung, bis der Host antwortet
-var tempo := 1.0
 var _t := 0.0
 var _from := Vector3.INF       ## Abstand vom Bogen zur Bahn beim Loslassen
 var _wobble := 1.0
@@ -44,10 +43,6 @@ func _ready() -> void:
 func adopt(result: Dictionary) -> void:
 	hit = result
 	sure = true
-
-
-func age() -> float:
-	return _t
 
 
 func _process(dt: float) -> void:

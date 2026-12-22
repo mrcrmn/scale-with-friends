@@ -151,7 +151,7 @@ func _draw_hud() -> void:
 		if world and world.get("jump"):
 			_jump.draw(c, world.jump.readout(), get_process_delta_time())
 		if world and world.get("archery"):
-			_archery.draw(c, world.archery.readout(), get_process_delta_time())
+			_archery.draw(c, world.archery.readout(), get_process_delta_time(), _toasts.size())
 
 
 ## Van hängt fest: Hinweis auf R, beim Halten füllt sich ein Balken darunter.

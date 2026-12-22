@@ -114,7 +114,7 @@ func _play() -> void:
 ## Ein Bild zielen; schießt, sobald voll gespannt ist und das Ziel steht.
 func aim_and_shoot() -> void:
 	var hand := sync.hand
-	if not hand.ready_to_shoot():
+	if hand.bot.is_empty() or not hand.ready_to_shoot():   # die Taste muss erst einmal los sein
 		_aim = -1
 		hand.bot = {"use": false}
 		return

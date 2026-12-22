@@ -3,8 +3,8 @@ extends RefCounted
 ## Bogen in der Ich-Ansicht: locker vor dem Bauch, beim Spannen vor dem Auge. Der Pfeil zeigt dann genau
 ## auf das wandernde Visier (ArcherHand.offset). Wird vom Viewmodel nach den Armen gerufen.
 
-static var LOW := [Vector3(-0.08, -0.33, -0.62), Vector3(0.28, -0.10, -0.55)]   ## Stelle, Drehung (rad) ohne Zug
-const LINE := Vector2(0.018, -0.080)           ## hier läuft der gespannte Pfeil am Auge vorbei
+const LOW := [Vector3(-0.14, -0.32, -0.62), Vector3(0.10, 0.10, -0.75)]     ## Stelle, Drehung (rad) ohne Zug
+const LINE := Vector2(0.052, -0.115)           ## hier läuft der gespannte Pfeil am Auge vorbei; Mitte und Visiermarken bleiben frei
 const GRIP_Z := -0.60
 const CANT := -0.24                            ## so weit neigt sich der Bogen nach rechts
 const FETCH := Vector3(0.36, -0.52, -0.18)     ## Hand holt einen Pfeil aus dem Köcher
@@ -51,6 +51,7 @@ func pose(dt: float, drift: Vector3) -> void:
 	var at := place(up, hand.offset, d.draw)
 	at.origin += drift * (1.0 - 0.8 * up)
 	rig.transform = at
+	rig.fine = 1.0 - 0.75 * up * d.draw         # dicht vor dem Auge verdeckt die Sehne sonst die Ziele
 	rig.set_draw(d.draw)
 	var arms := _view._arms
 	_view._put(0, BowRig.left_hand(at))

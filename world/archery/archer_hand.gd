@@ -23,7 +23,6 @@ var _had := false
 var _locked := false           ## Taste erst loslassen (z. B. nach dem Klick ins Fenster)
 var _captured := false
 var _last_t := 0.0
-var _was_ready := false
 
 
 func _init(b: Blob, s: ArcherySync) -> void:

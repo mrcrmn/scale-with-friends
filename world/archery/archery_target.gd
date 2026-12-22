@@ -18,7 +18,6 @@ var _pop := 0.0                ## Schild hüpft bei neuer Kennzahl
 var _shock := 0.0              ## 1..0 nach einem Treffer
 var _run := 0.0
 var _t := 0.0
-var _prop: Node3D
 
 
 func _init(i: int) -> void:

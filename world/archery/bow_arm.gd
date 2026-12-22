@@ -4,10 +4,11 @@ extends RefCounted
 ## rechts die Sehne vor der Wange. Wird von BlobVisual nach den Armen gerufen; die Maße gelten im
 ## Körper des Blobs (ohne BlobVisual.SIZE).
 
-const TURN := 0.8                              ## so weit dreht er sich beim Zielen zur Seite (rad)
+const TURN := 0.95                             ## so weit dreht er sich beim Zielen zur Seite (rad)
 const LOW := [Vector3(-0.30, 0.50, -0.50), Vector3(-0.5, 0.35, -0.5)]
-static var ANCHOR := Vector3(0.30, 0.80, -0.42)     ## hier landet die Sehne beim Spannen: neben dem Gesicht, der Arm geht außen herum
+const ANCHOR := Vector3(0.30, 0.80, -0.42)     ## hier landet die Sehne beim Spannen: neben dem Gesicht, der Arm geht außen herum
 const FETCH := Vector3(0.46, 0.34, 0.02)
+const WRIST := -0.75                           ## Hand um den Griff gedreht, damit der Unterarm zur Schulter zeigt
 const RAISE := 6.0
 
 var rig: BowRig
@@ -53,7 +54,7 @@ func pose(dt: float) -> void:
 	var at := place(up, turn, _visual.look_pitch, _shown)
 	rig.transform = at
 	rig.set_draw(_shown)
-	_reach(model.arms[0], BowRig.left_hand(at), Vector3(-0.8, 0.0, -0.6))
+	_reach(model.arms[0], BowRig.left_hand(at * Transform3D(Basis(Vector3.UP, WRIST * up), Vector3.ZERO)), Vector3(-0.8, 0.0, -0.6))
 	model.arms[0].pose_fingers(Grips.of_model(BowRig.FILE, &"Bow").fingers)
 	var fetch := Transform3D(Basis.from_euler(Vector3(-0.6, 0.0, -0.5)).scaled(Vector3.ONE * HandShape.get_shape().scale), FETCH)
 	var on := smoothstep(0.0, 1.0, _on)

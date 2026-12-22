@@ -8,9 +8,11 @@ const WIDE := 236.0
 
 var _pop := 0.0
 var _seen := 0
+var _drop := 0.0               ## rutscht unter die Meldungen des HUD
 
 
-func draw(c: Control, d: Dictionary, dt: float) -> void:
+func draw(c: Control, d: Dictionary, dt: float, toasts := 0) -> void:
+	_drop = lerpf(_drop, 46.0 * maxi(toasts - 1, 0), 1.0 - exp(-dt * 12.0))
 	if d.is_empty():
 		return
 	if d.able:
@@ -92,7 +94,7 @@ func _status(c: Control, d: Dictionary) -> void:
 	var fs := 18
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var extra := 22.0 * ArcheryRound.ARROWS + 8.0 if arrows >= 0 else 0.0
-	var r := Rect2(Vector2((c.size.x - w - extra) * 0.5 - 20.0, 104.0), Vector2(w + extra + 40.0, 40.0))
+	var r := Rect2(Vector2((c.size.x - w - extra) * 0.5 - 20.0, 104.0 + _drop), Vector2(w + extra + 40.0, 40.0))
 	c.draw_style_box(UiKit.box(Color(tint, 0.95), 18, 2, UiKit.INK, 3, 0), r)
 	c.draw_string(font, r.position + Vector2(20.0, 26.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.INK)
 	for k in ArcheryRound.ARROWS if arrows >= 0 else 0:

@@ -13,6 +13,7 @@ const STRING := Color("f2ead8")
 
 var arrow: MeshInstance3D
 var draw := 0.0
+var fine := 1.0                ## Dicke der Sehne
 var twang := 0.0               ## s seit dem Loslassen: Die Sehne schwingt nach
 var _limbs: Array[Node3D] = []
 var _cords: Array[MeshInstance3D] = []
@@ -68,7 +69,7 @@ func set_draw(pull: float) -> void:
 		var bend := limb_angle(nock, s)
 		_limbs[i].rotation.x = bend * s
 		var at := tip_at(bend, s)
-		_string(_cords[i], at, nock)
+		_string(_cords[i], at, nock, fine)
 
 
 ## Spitze des oberen (s = 1) oder unteren Wurfarms bei dieser Biegung.
@@ -94,11 +95,11 @@ func limb_angle(nock: Vector3, s: float) -> float:
 	return (low + high) * 0.5
 
 
-static func _string(c: MeshInstance3D, a: Vector3, b: Vector3) -> void:
+static func _string(c: MeshInstance3D, a: Vector3, b: Vector3, wide: float) -> void:
 	var way := b - a
 	var up := way.normalized()
 	var x := up.cross(Vector3.BACK if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
-	c.transform = Transform3D(Basis(x, way, x.cross(up)), (a + b) * 0.5)
+	c.transform = Transform3D(Basis(x * wide, way, x.cross(up) * wide), (a + b) * 0.5)
 
 
 func _process(dt: float) -> void:

@@ -17,7 +17,6 @@ var play := ArcheryRound.new()
 var book := ArcheryBoard.new()                 ## Rekorde; der Host entscheidet, Gäste spiegeln
 var place: ArcheryRange
 var hand: ArcherHand                           ## Bogenhand des eigenen Blobs
-var party := {}                                ## letztes Ergebnis fürs HUD: {"winners", "record"}
 
 var _draws := {}                               ## Peer → Zug der Mitspieler (0..1)
 var _mine: Array[ArrowView] = []               ## eigene Pfeile, die der Host noch nicht bestätigt hat
@@ -388,7 +387,6 @@ func _ended(names: Array, best: int, kind: StringName, state: Dictionary) -> voi
 func _celebrate(names: Array, best: int, kind: StringName) -> void:
 	var blob: Blob = world.local_blob
 	var headline := Fmt.t("%s: %d points") % [" & ".join(names), best]
-	party = {"names": names, "best": best, "kind": kind}
 	if blob == null or blob.global_position.distance_to(place.global_position) > HEAR:
 		if kind == &"record" and world.hud:
 			world.hud.toast(Fmt.t("Archery record – %s") % headline, UiKit.BUTTER)
