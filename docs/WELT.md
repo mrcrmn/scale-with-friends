@@ -239,7 +239,7 @@ Abgesteckt, eben, mit Zufahrt, für spätere Etappen reserviert (`TownPlan.PLOTS
 | `logistics` | Hafen, am Kai | 80 × 50 m |
 | `lakeside` | Westufer des Sees | 36 × 48 m |
 | `campus` | Wüste | 150 × 100 m |
-| `birch_lot`, `terrace_lot`, `market_lot` | Unterstadt, zweite Terrasse, Marktplatz | 28 × 24, 30 × 13, 26 × 28 m |
+| `birch_lot`, `terrace_lot` | Unterstadt, zweite Terrasse | 28 × 24, 30 × 13 m |
 
 ### Aufbau
 
