@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CrateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/crate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"paket"
+display_name = "Parcel"
+description = "Small things from the shop, packed together. Opens by hand."
+category = 2
+color = Color(0.82, 0.66, 0.47, 1)
+weight_kg = 1.5
+size = Vector3(0.34, 0.22, 0.26)
+icon = "package"
+by_hand = true

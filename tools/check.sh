@@ -4,6 +4,8 @@
 #   --quick     überspringt Netzwerk und Ablauf-Test
 #   --parallel  dieselben Prüfungen gleichzeitig statt nacheinander
 # CHECK_LOCK=<ordner> wartet, bis kein anderer Lauf mit demselben Ordner mehr läuft (höchstens 5 min).
+# CHECK_PORT=<n> legt den ersten von drei Ports fest (mehrere Läufe zugleich), sonst zufällig.
+# CHECK_SHARDS=<n> teilt große Testordner bei --parallel auf so viele Prozesse auf (Standard 5).
 # CHECK_SAVE=<name> gibt dem Ablauf-Test einen eigenen Spielstand (mehrere Läufe zugleich).
 set -u
 GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
@@ -27,7 +29,8 @@ for a in "$@"; do
 		--parallel) PARALLEL=1 ;;
 	esac
 done
-PORT=$((25000 + RANDOM % 2000))
+PORT="${CHECK_PORT:-$((25000 + RANDOM % 2000))}"
+SHARDS="${CHECK_SHARDS:-5}"
 
 # Fehlerzeilen finden (GUT-Ausgaben und erwartete Warnungen ausgenommen)
 errors_in() {
@@ -138,7 +141,16 @@ if [ $PARALLEL -eq 1 ]; then
 	# Unit-Tests je Ordner in einem eigenen Prozess (GUT liest ohne -ginclude_subdirs nur den Ordner selbst)
 	while IFS= read -r d; do
 		if ls "$d"/test_*.gd >/dev/null 2>&1; then
-			spawn "gut_$(basename "$d")" check_gut "$(basename "$d")" "-gdir=res://$d"
+			name="$(basename "$d")"
+			if [ "$(ls "$d"/test_*.gd | wc -l)" -le 40 ]; then
+				spawn "gut_$name" check_gut "$name" "-gdir=res://$d"
+			else
+				# Große Ordner reihum auf mehrere Prozesse verteilen
+				for s in $(seq 1 "$SHARDS"); do
+					list="$(ls "$d"/test_*.gd | awk -v n="$SHARDS" -v s="$s" 'NR % n == s % n { printf "%sres://%s", (c++ ? "," : ""), $0 }')"
+					spawn "gut_${name}_$s" check_gut "$name $s von $SHARDS" "-gtest=$list"
+				done
+			fi
 		fi
 	done < <(find tests/unit -type d | sort)
 	if [ $QUICK -eq 0 ]; then

@@ -80,3 +80,100 @@ func test_bestellung_merkt_sich_den_standort() -> void:
 	offer.site = &"hall"
 	assert_eq(b.place(offer, 1, 0.0, _rng()).site, &"hall")
 	assert_eq(b.place(GPU.duplicate(), 1, 0.0, _rng()).site, &"", "ohne Standort: Garage")
+
+
+# --- mit Paketbote in der Welt ---
+
+func _types(events: Array[Dictionary]) -> Array:
+	return events.map(func(e: Dictionary) -> StringName: return e.type)
+
+
+func _with_courier() -> OrderBook:
+	var b := OrderBook.new()
+	b.courier = true
+	return b
+
+
+func test_bote_faehrt_kurz_vor_der_lieferzeit_los() -> void:
+	var b := _with_courier()
+	var o := b.place(GPU.duplicate(), 1, 0.0, null)
+	assert_true(b.step(3.0 - OrderBook.LEAD_H - 0.05).is_empty(), "noch nicht")
+	assert_false(b.is_due(o.id))
+	var e := b.step(3.0 - OrderBook.LEAD_H + 0.01)
+	assert_eq(_types(e), [&"order_due"])
+	assert_eq(e[0].order.id, o.id)
+	assert_true(b.is_due(o.id))
+	assert_true(b.step(3.0).is_empty(), "nur einmal losgeschickt, und angekommen ist noch nichts")
+	assert_eq(o.status, OrderBook.UNTERWEGS)
+
+
+func test_erst_die_uebergabe_zaehlt_als_angekommen() -> void:
+	var b := _with_courier()
+	var o := b.place(GPU.duplicate(), 1, 0.0, null)
+	b.step(2.9)
+	assert_false(b.mark_received(o.id), "liegt noch im Van")
+	assert_true(b.hand_over(o.id))
+	assert_eq(o.status, OrderBook.ANGEKOMMEN)
+	assert_false(b.hand_over(o.id), "zweimal abstellen geht nicht")
+	assert_true(b.step(20.0).is_empty(), "und kommt auch später nicht noch einmal")
+	assert_true(b.mark_received(o.id))
+
+
+func test_kommt_der_bote_nie_gilt_die_ware_trotzdem_als_da() -> void:
+	var b := _with_courier()
+	var o := b.place(GPU.duplicate(), 1, 0.0, null)
+	b.step(2.9)
+	assert_true(b.step(3.0 + OrderBook.GRACE_H - 0.1).is_empty())
+	assert_eq(_types(b.step(3.0 + OrderBook.GRACE_H + 0.1)), [&"order_arrived"])
+	assert_false(b.hand_over(o.id), "dem Boten bleibt nichts mehr zu tun")
+
+
+func test_ein_zeitsprung_verliert_keine_bestellung() -> void:
+	var b := _with_courier()
+	b.place(GPU.duplicate(), 1, 0.0, null)
+	assert_eq(_types(b.step(50.0)), [&"order_due", &"order_arrived"], "alles in einem Schritt")
+
+
+func test_verspaetung_kommt_vor_dem_boten() -> void:
+	var b := _with_courier()
+	var o := b.place(GPU.duplicate(), 1, 0.0, null)
+	o.delay_h = 4.0
+	assert_true(b.step(2.9).is_empty(), "wer sich verspätet, fährt noch nicht los")
+	assert_eq(_types(b.step(3.0)), [&"order_delayed"])
+	assert_true(b.step(6.0).is_empty())
+	assert_eq(_types(b.step(7.0 - OrderBook.LEAD_H + 0.01)), [&"order_due"])
+
+
+func test_abholung_braucht_keinen_boten() -> void:
+	var b := _with_courier()
+	var offer := GPU.duplicate()
+	offer.kind = &"abholung"
+	b.place(offer, 1, 0.0, null)
+	assert_true(b.step(2.9).is_empty())
+	assert_eq(_types(b.step(3.0)), [&"order_arrived"])
+
+
+func test_laden_mitten_in_der_zustellung_schickt_den_boten_neu_los() -> void:
+	var b := _with_courier()
+	var o := b.place(GPU.duplicate(), 1, 0.0, null)
+	b.step(2.9)
+	var d: Dictionary = JSON.parse_string(JSON.stringify(b.to_dict()))
+	assert_false(d.has("courier"), "der Schalter gehört der Welt, nicht dem Spielstand")
+	var c := OrderBook.new()
+	c.courier = true
+	c.load_dict(d)
+	assert_true(c.courier)
+	assert_false(c.is_due(o.id))
+	assert_eq(_types(c.step(3.05)), [&"order_due"])
+	assert_true(c.hand_over(o.id))
+	# Dasselbe ohne Verkehr: die Ware steht einfach da
+	var plain := OrderBook.new()
+	plain.load_dict(d)
+	assert_eq(_types(plain.step(3.05)), [&"order_arrived"])
+
+
+func test_schalter_aus_wie_immer() -> void:
+	var b := OrderBook.new()
+	b.place(GPU.duplicate(), 1, 0.0, null)
+	assert_true(b.step(2.9).is_empty(), "kein order_due")
+	assert_eq(_types(b.step(3.0)), [&"order_arrived"])

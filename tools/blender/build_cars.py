@@ -41,6 +41,9 @@ importlib.reload(ex)
 import cars_special
 
 importlib.reload(cars_special)
+import cars_delivery
+
+importlib.reload(cars_delivery)
 from car_kit import Car, bed_shell, finish, rims, rows
 from car_parts import (BODY, CABIN, CHASSIS, FLOOR, LAYERS, PANELS, SUSPENSION, WHEELS, CarPart, Shell, back_cut, pane_cut,
                        rect, scaled, shift, side_cut, stamp, top_cut)
@@ -964,7 +967,7 @@ def bus():
 
 
 BUILDERS = {"compact": compact, "sedan": sedan, "suv": suv, "roadster": roadster, "pickup": pickup, "truck": truck, "bus": bus,
-            **cars_special.BUILDERS, "wheels": rims}
+            **cars_special.BUILDERS, **cars_delivery.BUILDERS, "wheels": rims}
 
 
 def main():

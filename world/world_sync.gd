@@ -496,6 +496,7 @@ func _req_take(uid: int) -> void:
 		return
 	var p: Prop = world.prop(uid)
 	if p:
+		world.claim_delivery(p)
 		world.remove_prop(p)
 	else:
 		# Jemand war schneller
@@ -882,6 +883,7 @@ func host_send_snapshot(id: int, spawn: Transform3D) -> void:
 		"boards": world.boards.state(),
 		"cords": world.cords.snapshot(),
 		"jump": world.jump.board.to_dict(),
+		"courier": world.courier.snapshot(),
 		"held": held.duplicate(),
 	}
 	_snapshot.rpc_id(id, data)
@@ -913,5 +915,6 @@ func _snapshot(data: Dictionary) -> void:
 	world.boards.apply_state(data.get("boards"))
 	world.cords.apply_snapshot(data.get("cords"))
 	world.jump.apply_board(data.get("jump"))
+	world.courier.apply_snapshot(data.get("courier"))
 	var inv: Variant = data.get("inventory", {})
 	world.on_snapshot(data.spawn, inv if inv is Dictionary else {})

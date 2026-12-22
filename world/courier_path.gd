@@ -1,0 +1,188 @@
+class_name CourierPath
+extends RefCounted
+## Fußweg des Paketboten zwischen Postvan und Tür, ohne Szene: ein Raster über das Grundstück. Mauern,
+## Zäune und Deko stehen fest darin (wall), Van, Blobs und Gegenstände kommen vor jeder Suche neu dazu.
+## Alle Hindernisse sind um den Boten aufgeblasen, er selbst zählt dadurch als Punkt.
+
+const CELL := 0.35
+const MARGIN := 7.0            ## so weit um Start und Ziel darf er ausweichen (m)
+const BODY := 0.5              ## halbe Breite des Boten samt Paket (m)
+const LOOK := 0.1              ## Abstand der Prüfpunkte auf einer Sichtlinie (m)
+const NEAR := 0.45             ## so nah am Ziel gilt ein Weg als angekommen (m)
+
+var size := Vector2i.ZERO
+var origin := Vector2.ZERO     ## Ecke des Rasters in der Welt (x, z)
+var _walls := PackedByteArray()
+var _movers := PackedByteArray()
+var _grid := AStarGrid2D.new()
+
+
+## Raster über alle genannten Punkte mit Platz ringsum.
+func _init(points: PackedVector3Array) -> void:
+	var box := Rect2(_flat(points[0]), Vector2.ZERO)
+	for p in points:
+		box = box.expand(_flat(p))
+	box = box.grow(MARGIN)
+	origin = box.position
+	size = Vector2i((box.size / CELL).ceil())
+	_walls.resize(size.x * size.y)
+	_movers.resize(size.x * size.y)
+	_grid.region = Rect2i(Vector2i.ZERO, size)
+	_grid.cell_size = Vector2.ONE * CELL
+	_grid.offset = origin + Vector2.ONE * CELL * 0.5
+	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	_grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	_grid.update()
+
+
+func count() -> int:
+	return size.x * size.y
+
+
+## Mitte einer Zelle in der Welt (x, z)
+func center(i: int) -> Vector2:
+	return origin + (Vector2(i % size.x, i / size.x) + Vector2.ONE * 0.5) * CELL
+
+
+## Feste Umgebung: Hier steht etwas (schon mit dem Körper des Boten gemessen).
+func wall(i: int, on := true) -> void:
+	_walls[i] = 1 if on else 0
+
+
+func clear_movers() -> void:
+	_movers.fill(0)
+
+
+## Gedrehter Kasten (Van, Kiste), size wie bei AABB in dessen Koordinaten.
+func block_box(xf: Transform3D, box: Vector3, body := BODY) -> void:
+	var half := Vector2(box.x, box.z) * 0.5
+	var x_axis := _flat(xf.basis.x).normalized()
+	var z_axis := _flat(xf.basis.z).normalized()
+	var mid := _flat(xf.origin)
+	_each(mid, half.length() + body, func(p: Vector2) -> bool:
+		var rel := p - mid
+		var out := Vector2(maxf(absf(rel.dot(x_axis)) - half.x, 0.0), maxf(absf(rel.dot(z_axis)) - half.y, 0.0))
+		return out.length() < body)
+
+
+func block_disc(at: Vector3, radius: float, body := BODY) -> void:
+	var mid := _flat(at)
+	_each(mid, radius + body, func(p: Vector2) -> bool: return p.distance_to(mid) < radius + body)
+
+
+func is_free(at: Vector3) -> bool:
+	var c := _cell(_flat(at))
+	return _inside(c) and not _solid(c)
+
+
+## Weg von from nach to als Eckpunkte in der Welt (y bleibt 0, den Boden sucht der Bote selbst).
+## Wer in etwas feststeckt, darf heraus. Ist das Ziel zugestellt, endet der Weg so nah wie möglich davor:
+## reaches() sagt, ob er ankommt. Leer = er kommt gar nicht vom Fleck.
+func find(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var start := _way_out(_clamped(from))
+	var goal := _clamped(to)
+	if start.x < 0:
+		return out
+	for i in count():
+		_grid.set_point_solid(Vector2i(i % size.x, i / size.x), _walls[i] != 0 or _movers[i] != 0)
+	var cells := _grid.get_id_path(start, goal, true)
+	if cells.is_empty():
+		return out
+	var pts := PackedVector2Array([_flat(from)])
+	for c in cells:
+		pts.append(_middle(c))
+	if cells[-1] == goal and is_free(to):
+		pts[-1] = _flat(to)          # genau ans Ziel statt in die Mitte der Zelle
+		if pts.size() == 2 and pts[0].distance_to(pts[1]) < 0.01:
+			pts.resize(1)
+	# Ecken weglassen, solange die Sicht frei ist
+	var i := 0
+	out.append(Vector3(pts[0].x, 0.0, pts[0].y))
+	while i < pts.size() - 1:
+		var j := pts.size() - 1
+		while j > i + 1 and not _sees(pts[i], pts[j]):
+			j -= 1
+		out.append(Vector3(pts[j].x, 0.0, pts[j].y))
+		i = j
+	return out
+
+
+static func reaches(path: PackedVector3Array, to: Vector3) -> bool:
+	return not path.is_empty() and _flat(path[-1]).distance_to(_flat(to)) < NEAR
+
+
+## Ist der Rest des Weges noch frei? Die ersten Schritte zählen nicht, sonst käme er aus einer Ecke nie heraus.
+func is_clear(from: Vector3, rest: PackedVector3Array) -> bool:
+	var a := _flat(from)
+	var walked := 0.0
+	for p in rest:
+		var b := _flat(p)
+		var n := maxi(1, int(ceil(a.distance_to(b) / LOOK)))
+		for i in range(1, n + 1):
+			walked += a.distance_to(b) / n
+			var c := _cell(a.lerp(b, float(i) / n))
+			if walked > CELL * 1.5 and _inside(c) and _solid(c):
+				return false
+		a = b
+	return true
+
+
+## Freie Sicht zwischen zwei Punkten? Ein Startpunkt in einer belegten Zelle sieht nichts.
+func _sees(a: Vector2, b: Vector2) -> bool:
+	var n := maxi(1, int(ceil(a.distance_to(b) / LOOK)))
+	for i in n + 1:
+		if _solid(_cell(a.lerp(b, float(i) / n))):
+			return false
+	return true
+
+
+## Nächste freie Zelle, falls er gerade in einem Hindernis steht. (−1, −1) = ringsum alles voll.
+func _way_out(c: Vector2i) -> Vector2i:
+	if not _solid(c):
+		return c
+	var best := Vector2i(-1, -1)
+	var reach := int(ceil(3.0 / CELL))
+	for dy in range(-reach, reach + 1):
+		for dx in range(-reach, reach + 1):
+			var n := c + Vector2i(dx, dy)
+			if _inside(n) and not _solid(n) and (best.x < 0 or (n - c).length_squared() < (best - c).length_squared()):
+				best = n
+	return best
+
+
+func _each(mid: Vector2, reach: float, covers: Callable) -> void:
+	var a := _cell(mid - Vector2.ONE * reach).clamp(Vector2i.ZERO, size - Vector2i.ONE)
+	var b := _cell(mid + Vector2.ONE * reach).clamp(Vector2i.ZERO, size - Vector2i.ONE)
+	for y in range(a.y, b.y + 1):
+		for x in range(a.x, b.x + 1):
+			if covers.call(_middle(Vector2i(x, y))):
+				_movers[y * size.x + x] = 1
+
+
+func _solid(c: Vector2i) -> bool:
+	if not _inside(c):
+		return true
+	var i := c.y * size.x + c.x
+	return _walls[i] != 0 or _movers[i] != 0
+
+
+func _inside(c: Vector2i) -> bool:
+	return c.x >= 0 and c.y >= 0 and c.x < size.x and c.y < size.y
+
+
+func _cell(p: Vector2) -> Vector2i:
+	return Vector2i(((p - origin) / CELL).floor())
+
+
+func _clamped(p: Vector3) -> Vector2i:
+	return _cell(_flat(p)).clamp(Vector2i.ZERO, size - Vector2i.ONE)
+
+
+func _middle(c: Vector2i) -> Vector2:
+	return origin + (Vector2(c) + Vector2.ONE * 0.5) * CELL
+
+
+static func _flat(p: Vector3) -> Vector2:
+	return Vector2(p.x, p.z)

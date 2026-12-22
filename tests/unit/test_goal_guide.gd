@@ -176,3 +176,11 @@ func test_dunkles_rack_mit_servern_ist_spaeter_dringend() -> void:
 	assert_true(g.urgent)
 	assert_eq(GoalGuide.plan(_step(8, &"bank"), {"rack_plugged": false}).target, GoalGuide.LAPTOP,
 			"ein leeres Rack drängt nicht")
+
+
+func test_paket_mit_werkzeug_wird_erst_geoeffnet() -> void:
+	var g := GoalGuide.plan(_step(2), {"loose": {"tool_parcel": 1, "server_crate": 1}, "arrived": {"title": "x"}})
+	assert_eq(g.target, GoalGuide.TOOL_PARCEL, "geht vor Kiste und Lieferung")
+	assert_string_contains(g.hint, "no knife")
+	g = GoalGuide.plan(_step(2), {"loose": {"tool_parcel": 1, "tool": 1}})
+	assert_eq(g.target, GoalGuide.TOOL, "was schon herumliegt, zuerst")

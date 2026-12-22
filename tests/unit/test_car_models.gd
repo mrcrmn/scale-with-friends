@@ -17,6 +17,7 @@ const OWN := {
 	&"bus": [&"DoorFront", &"DoorMidA", &"DoorMidB"],
 	&"wagon": [&"DoorL", &"DoorR", &"Hood", &"Tailgate", &"RoofBox"],
 	&"camper": [&"DoorL", &"DoorR"],
+	&"postvan": [&"DoorL", &"DoorR", &"DoorSlide", &"DoorBackL", &"DoorBackR", &"Parcels"],
 	&"finback": [&"DoorL", &"DoorR", &"Hood", &"Trunk"],
 	&"robotaxi": [&"Battery", &"Console", &"Sensors", &"Whiskers"],
 	&"garbage": [&"DoorL", &"DoorR", &"Hopper", &"Scoop", &"BinLift", &"Teddy"],
@@ -105,7 +106,7 @@ func test_zubehoer_steht_wie_im_modell() -> void:
 		var c := CarLooks.car(i)
 		var root := (load(ModelLib.DIR + c.file("_lod")) as PackedScene).instantiate()
 		var near := root.find_child("Near", true, false)
-		var names := String((near.get_meta("extras") as Dictionary).accessories).split(",")
+		var names := String((near.get_meta("extras") as Dictionary).accessories).split(",", false)
 		assert_eq(Array(names), c.extras.keys().map(func(k: StringName) -> String: return k), "%s: ein Bit je Teil, in dieser Reihenfolge" % c.id)
 		assert_lte(c.extras.size(), 8, "%s: mehr Zonen gibt es nicht" % c.id)
 		root.free()

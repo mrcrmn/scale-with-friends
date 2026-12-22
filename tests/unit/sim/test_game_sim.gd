@@ -24,6 +24,22 @@ func test_bestellen_kostet_geld_und_kommt_an() -> void:
 	assert_true(s.collect_order(r.order.id).ok)
 
 
+func test_der_bote_uebergibt_und_meldet_es_einmal() -> void:
+	var s := _sim()
+	s.orders.courier = true
+	var r := s.order(&"gpu_verdia")
+	s.take_events()
+	s.step(2.9)
+	assert_eq(Fixture.types(s.take_events()).filter(func(t: StringName) -> bool: return t == &"order_due").size(), 1)
+	assert_false(s.collect_order(r.order.id).ok, "liegt noch im Van")
+	assert_true(s.order_delivered(r.order.id).ok)
+	var e := s.take_events().filter(func(x: Dictionary) -> bool: return x.type == &"order_arrived")
+	assert_eq(e.size(), 1)
+	assert_true(e[0].handed, "steht schon an der Tür")
+	assert_false(s.order_delivered(r.order.id).ok)
+	assert_true(s.collect_order(r.order.id).ok)
+
+
 func test_zu_teuer() -> void:
 	var s := _sim()
 	for i in 4:
