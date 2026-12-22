@@ -9,10 +9,8 @@ extends Node
 ## dunklen Viertel einen Zwilling ohne Leuchten.
 
 const NOWHERE := Vector4(1.0e6, 1.0e6, 1.0e6, 1.0e6)
-const RESCAN := 4.0                 ## s: neu nach Lichtern sehen, solange etwas nicht stimmt
 
 var world: Node
-var _t := 0.0
 var _busy := false
 var _lights: Array[Light3D] = []
 var _areas: Array[StringName] = []
@@ -31,6 +29,7 @@ func _init(game_world: Node) -> void:
 func _ready() -> void:
 	_send(&"", 1.0, &"", 1.0, 1.0)
 	Game.sim_event.connect(_on_event)
+	get_tree().node_added.connect(_on_added)
 	process_priority = 10            # nach den Nodes, die ihre Lampen selbst schalten
 
 
@@ -56,17 +55,16 @@ func _power_of(id: StringName, v: ValleyGrid, rest: float) -> float:
 	return minf(rest, lerpf(0.25, 1.0, up) * GridGlow.flicker(1.0 - up * 0.6, Game.sim.time_h))
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	var v := Game.sim.valley if Game.sim else null
 	if v == null or (v.state == ValleyGrid.OK and v.dark == &"" and v.back == &""):
 		if _busy:
 			_calm()
 		return
-	_t -= delta
-	if not _busy or _t <= 0.0:
-		_t = RESCAN
+	if not _busy:
 		_busy = true
-		_collect()
+		for l: Light3D in _under(&"Light3D"):
+			_watch(l)
 	var rest := GridGlow.flicker(v.strain(), Game.sim.time_h)
 	_send(v.dark, 0.0, v.back, _power_of(v.back, v, rest), rest)
 	if v.dark != _dark:
@@ -114,31 +112,50 @@ static func _box(id: StringName) -> Vector4:
 
 # --- Lichter und leuchtende Teile finden -------------------------------------------------
 
-## Neue Lichter dazunehmen (Welt und Deko entstehen teils später); bekannte behalten ihren Stand.
-func _collect() -> void:
-	var known := {}
-	for l in _lights:
-		known[l] = true
-	for l: Light3D in _under(&"Light3D"):
-		if known.has(l) or l is DirectionalLight3D:
-			continue
-		var at := Vector2(l.global_position.x, l.global_position.z)
-		if GridGlow.is_own(at):
-			continue
-		_lights.append(l)
-		_areas.append(GridGlow.area_of(at))
-		_base.append(l.light_energy)
-		_last.append(l.light_energy)
+func _watch(l: Light3D) -> void:
+	if l is DirectionalLight3D or _lights.has(l):
+		return
+	var at := Vector2(l.global_position.x, l.global_position.z)
+	if GridGlow.is_own(at):
+		return
+	_lights.append(l)
+	_areas.append(GridGlow.area_of(at))
+	_base.append(l.light_energy)
+	_last.append(l.light_energy)
 
 
-## Alle Nodes dieser Klasse in der festen Welt; Fahrzeuge, Figuren und Gegenstände haben eigenen Strom.
+## Welt und Deko bauen manches erst später auf; dann kommt das Licht hier dazu.
+func _on_added(n: Node) -> void:
+	if _busy and n is Light3D:
+		_add_later.call_deferred(n)
+
+
+func _add_later(l: Light3D) -> void:
+	if not _busy or not is_instance_valid(l) or not l.is_inside_tree():
+		return
+	var up: Node = l
+	while up != null and up != world:
+		if _off_grid(up):
+			return
+		up = up.get_parent()
+	if up == world:
+		_watch(l)
+
+
+## Hängt nicht am Netz: Fahrzeuge, Figuren, Gegenstände, eigene Gebäude, Lagerfeuer und Wetter
+static func _off_grid(n: Node) -> bool:
+	return n is PhysicsBody3D and not n is StaticBody3D or n is Traffic or n is CourierService or n is Garage or n is Hall \
+		or n is Casino or n is OutdoorDecor or n is CountryLife or n is WeatherView or n is CanvasLayer
+
+
+## Alle Nodes dieser Klasse in der festen Welt
 func _under(type: StringName) -> Array[Node]:
 	var out: Array[Node] = []
 	var open: Array[Node] = [world]
 	while not open.is_empty():
 		var n: Node = open.pop_back()
 		for c in n.get_children():
-			if c is PhysicsBody3D and not c is StaticBody3D or c is Traffic or c is CourierService or c is Garage or c is Hall or c is Casino or c is CanvasLayer:
+			if _off_grid(c):
 				continue
 			if c.is_class(type):
 				out.append(c)
