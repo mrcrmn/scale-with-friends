@@ -28,6 +28,7 @@ var graph: LaneGraph
 var sim: TrafficSim
 var spawner: TrafficSpawner
 var visuals := {}              ## Auto-id → TrafficVisual
+var duty := {}                 ## Auto-id → [Tür offen, Fahrer draußen]: Postvan beim Ausliefern
 var _started := false
 var _step := 0
 var _time := 0.0
@@ -281,6 +282,8 @@ func _process(delta: float) -> void:
 			v = TrafficVisual.new(c)
 			visuals[c.id] = v
 			add_child(v)
+			if duty.has(c.id):
+				v.serve(duty[c.id][0], duty[c.id][1], true)
 		v.update(graph, c.v * (sim.clock - c.clock + lead), delta, eye, look_dir, dark or _in_tunnel(c), _time)
 		v.react(v.position.distance_to(eye))
 	for id: int in visuals.keys():
@@ -292,6 +295,17 @@ func _process(delta: float) -> void:
 		_share_out(eye, dark)
 	_shine()
 	_sound(delta, eye)
+
+
+## Postvan beim Ausliefern: Schiebetür und Fahrer, auf jedem Rechner. Gemerkt je Auto-id, damit es
+## auch stimmt, wenn das Bild des Autos erst später oder neu entsteht.
+func serve(id: int, open: bool, away: bool) -> void:
+	if open or away:
+		duty[id] = [open, away]
+	else:
+		duty.erase(id)
+	if visuals.has(id):
+		(visuals[id] as TrafficVisual).serve(open, away)
 
 
 func _drop(id: int) -> void:
@@ -318,7 +332,7 @@ func _share_out(eye: Vector3, dark: bool) -> void:
 	for i in near.size():
 		var v := near[i]
 		var d := sqrt(dist[v])
-		var wants := i < DRIVERS and d < (DRIVER_DIST + 6.0 if v.driver else DRIVER_DIST)
+		var wants := i < DRIVERS and not v.away and d < (DRIVER_DIST + 6.0 if v.driver else DRIVER_DIST)
 		if v.driver and not wants:
 			v.remove_driver()
 		elif wants and v.driver == null and not seated:

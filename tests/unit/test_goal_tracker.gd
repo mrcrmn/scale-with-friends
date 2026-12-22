@@ -54,6 +54,17 @@ func test_art_der_teile() -> void:
 		assert_eq(GoalTracker._loose_key(_prop(id, Vector3.ZERO)), want[id], id)
 
 
+func test_paket_mit_werkzeug_hat_einen_eigenen_schluessel() -> void:
+	var p := _prop(&"paket", Vector3(2, 0, 0))
+	assert_eq(GoalTracker._loose_key(p), &"", "leeres Paket ist kein Ziel")
+	p.item.extra = Deliveries.pack([{"id": &"lachgas", "condition": 1.0, "order": 1}]).extra
+	assert_eq(GoalTracker._loose_key(p), &"", "ohne Werkzeug auch nicht")
+	p.item.extra = Deliveries.pack([{"id": &"lachgas", "condition": 1.0, "order": 1},
+		{"id": &"akkuschrauber", "condition": 1.0, "order": 2}]).extra
+	assert_eq(GoalTracker._loose_key(p), GoalGuide.TOOL_PARCEL)
+	assert_eq(int(tracker.facts({}).loose.tool_parcel), 1)
+
+
 func test_lage_zaehlt_die_losen_teile() -> void:
 	_prop(&"gpu_verdia", Vector3.ZERO)
 	_prop(&"gpu_verdia", Vector3.ONE)

@@ -8,6 +8,7 @@ extends Node3D
 const STONE := Color("e2d3bd")
 const STONE_DARK := Color("cbb9a4")
 const COPING := Color("f3ebdf")
+const CREST_WALK := 0.07         ## Höhe des Gehstreifens auf der Staumauer über der Fahrbahn
 const CONCRETE := Color("d5d3dc")
 const CONCRETE_DARK := Color("bab8c8")
 const RAIL := Color("7f86a8")
@@ -281,6 +282,20 @@ func _dam() -> void:
 		while px < x1:
 			b.box(Vector3(px, y + 0.65, o), Vector3(0.8, 1.3, 0.7), COPING, Basis.IDENTITY, false)
 			px += 16.0
+		# An beiden Enden schließt ein kräftigerer Pfosten die Brüstung ab
+		for end: float in [x0 + 0.35, x1 - 0.35]:
+			b.box(Vector3(end, y + 0.55, o), Vector3(1.0, 1.5, 0.9), COPING)
+			b.box(Vector3(end, y + 1.36, o), Vector3(1.2, 0.14, 1.1), CONCRETE, Basis.IDENTITY, false)
+		# Gehstreifen neben der Fahrbahn: liegt über Krone und Wiese, die hier gleich hoch sind
+		var walk: Array[PackedVector3Array] = []
+		for wx: float in [x0 - 0.4, x1 + 0.4]:
+			var strip := PackedVector3Array()
+			for c: Vector2 in [Vector2(3.02, -0.25), Vector2(3.14, CREST_WALK), Vector2(half - 0.3, CREST_WALK), Vector2(half - 0.3, -0.25)]:
+				strip.append(Vector3(wx, y + c.y, z + side * c.x))
+			if side < 0.0:
+				strip.reverse()
+			walk.append(strip)
+		b.loft(walk, COPING)
 	add_child(b.build("Staumauer"))
 
 

@@ -14,7 +14,7 @@ const RISE := 2.51 / 15.0                      ## Steigung der Rampe
 const START := Vector2(70.0, 168.0)            ## Stelle für den vollen Anlauf (--jump)
 const BOARD := Vector2(58.5, 122.0)
 const GATES: Array[Vector2] = [Vector2(63.4, 137.4), Vector2(76.6, 137.4)]
-const SOCK := Vector2(77.4, 116.5)
+const SOCK := Vector2(77.4, 119.4)             ## oben neben der Rampe, die Stützmauer endet bei z = 118
 const EDGE := 7.4                              ## m neben der Mitte stehen Schilder und Fähnchen
 const MARKS: Array[int] = [10, 20, 25, 30, 40, 50]
 const WATCH := 85.0                            ## m um die Rampe: Weiter weg ruht die Messung
@@ -362,7 +362,7 @@ func _solid(parts: Array) -> void:
 	add_child(body)
 
 
-## Vier Leuchtpfeile auf den aufgemalten Pfeilen der Rampe.
+## Vier Leuchtpfeile auf der Rampe.
 func _build_arrows() -> void:
 	var foot := _at(MID)
 	for s in JumpArrows.SPOTS:

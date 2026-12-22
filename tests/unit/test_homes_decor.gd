@@ -86,6 +86,49 @@ func test_stuecke_stehen_frei_und_auf_dem_boden() -> void:
 				assert_false(r.has_point(at), label + " auf gesperrter Fläche")
 
 
+func test_blumenkaesten_haengen_frei() -> void:
+	var boxes := 0
+	for g in plan.gardens:
+		for box in g.pieces.filter(func(p: Dictionary) -> bool: return p.model == &"flower_box"):
+			boxes += 1
+			for p in g.pieces:
+				if p.model in GardenPlan.TALL and box.xf.origin.y - p.xf.origin.y < 2.0:
+					var q: Vector3 = box.xf.affine_inverse() * (p.xf.origin as Vector3)
+					assert_false(absf(q.x) < 0.8 and absf(q.z) < 0.6, "%s steckt im Blumenkasten von %s" % [p.model, g.lot.id])
+	assert_gt(boxes, 40, "es bleiben genug Kästen")
+
+
+func test_auf_den_veranden_waechst_nichts() -> void:
+	var nature := NaturePlan.new(town.layout, town)
+	GardenPlan.new(DecorSpots.new(town, nature)).publish()
+	var porch: Vector2 = FacadePlan.FOOTING[&"porch"]
+	for lot in town.of_kind(&"house"):
+		var facade := StoryPlan.of(town).facades[lot.id] as FacadePlan
+		if facade.has(&"porch"):
+			for x: float in [-0.48, 0.0, 0.48]:
+				for out: float in [0.1, 0.5, 0.95]:
+					var p := StreetPlan._before(lot, facade.door_x + x * porch.x, out * porch.y)
+					assert_true(nature.is_covered(p), "Gras in der Veranda von Nr. %d bei %s" % [facade.home.number, p])
+
+
+## Die Katze im Vorgarten sitzt frei, auch die Schubkarre rückt für sie zur Seite.
+func test_katzen_im_vorgarten_sitzen_frei() -> void:
+	var cats := 0
+	for g in plan.gardens:
+		var facade := StoryPlan.of(town).facades[g.lot.id] as FacadePlan
+		for r in facade.ground:
+			if not r.size.is_equal_approx(Vector2(0.6, 0.6)):
+				continue
+			cats += 1
+			var at := StreetPlan._before(g.lot, r.get_center().x, r.get_center().y)
+			for p in g.pieces:
+				if GardenPlan.SIZE.has(p.model):
+					var size: Rect2 = GardenPlan.SIZE[p.model]
+					var local: Vector3 = p.xf.affine_inverse() * Vector3(at.x, p.xf.origin.y, at.y)
+					assert_false(size.grow(0.15).has_point(Vector2(local.x, local.z)), "%s auf der Katze bei %s" % [p.model, at])
+	assert_gt(cats, 0, "mindestens eine Katze im Rasen")
+
+
 func test_planung_ist_reproduzierbar() -> void:
 	var again := GardenPlan.new(DecorSpots.new(town))
 	for i in plan.gardens.size():

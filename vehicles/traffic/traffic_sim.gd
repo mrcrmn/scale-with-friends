@@ -27,6 +27,9 @@ const BRAKE_LIGHT := -0.7
 const WORK_SPEED := 13.0       ## Arbeitshalte nur im Ort (Tempo 50 und weniger)
 const WORK_BEFORE := 45.0      ## m Abstand zur nächsten Kreuzung …
 const WORK_AFTER := 30.0       ## … zur vorigen und zu Einfahrten und Tunneln
+const PULL_OVER := 24.0        ## so weit vor seinem Halt zieht der Paketbote an den Rand
+const PASS_PARKED := 1.5       ## an einem haltenden Paketboten fahren alle schnell vorbei
+const STOP_EARLY := 4.0        ## s vor einem Hindernis kurz vor dem Ziel: dann hält er eben hier
 
 ## Hindernis auf oder neben der Straße
 class Obstacle:
@@ -35,6 +38,7 @@ class Obstacle:
 	var radius := 0.5
 	var vehicle := false       ## Fahrzeug eines Spielers: bekommt an Einmündungen Vorfahrt
 	var walker := false        ## Blob: darf am Überweg hinüber
+	var parked := false        ## Teil eines haltenden Paketboten
 
 	func _init(p := Vector3.ZERO, r := 0.5, velocity := Vector3.ZERO, is_vehicle := false) -> void:
 		pos = p
@@ -56,6 +60,7 @@ var _claimed := {}             ## Verbindung → Anzahl der Autos, die sie beleg
 # Ergebnis der Hindernissuche
 var _hit_gap := INF
 var _hit_speed := 0.0
+var _hit_parked := false       ## das Hindernis ist ein haltender Paketbote
 
 
 func _init(g: LaneGraph, seed_value := 1) -> void:
@@ -78,6 +83,25 @@ func add(type: int, look_seed: int, lane: int, s: float, v := -1.0) -> TrafficCa
 	cars.append(c)
 	index()
 	return c
+
+
+## Ein Auto mit Auftrag: fährt den ganzen Weg aus ErrandRoute und hält an dessen Ende am Rand.
+## Dort bleibt es stehen, bis dismiss() es weiterschickt.
+func send(type: int, look_seed: int, trip: ErrandRoute.Trip, stop: ErrandRoute.Stop) -> TrafficCar:
+	var c := add(type, look_seed, trip.lane, trip.s)
+	c.errand = TrafficCar.Errand.COMING
+	c.stop_lane = stop.lane
+	c.stop_s = stop.s
+	c.route = trip.route.duplicate()
+	_plan(c)
+	return c
+
+
+## Auftrag erledigt oder abgebrochen: Er fährt im Verkehr davon und verschwindet, sobald niemand hinsieht.
+func dismiss(c: TrafficCar) -> void:
+	c.errand = TrafficCar.Errand.LEAVING
+	c.hazard = 0.0
+	c.still = 0.0
 
 
 func remove(c: TrafficCar) -> void:
@@ -144,6 +168,8 @@ func _drive(c: TrafficCar, dt: float) -> void:
 		acc = minf(acc, _idm(c, _hit_gap, _hit_speed, OBSTACLE_GAP, c.data.headway, c.data.brake))
 	if c.data.work_every > 0.0:
 		acc = minf(acc, _work(c, dt))
+	if c.errand == TrafficCar.Errand.COMING or c.errand == TrafficCar.Errand.STOPPED:
+		acc = minf(acc, _run_errand(c))
 	if c.hazard > 0.0:
 		acc = -BRAKE_HARD                  # Schreck nach einem Rempler
 	c.v = maxf(0.0, c.v + acc * dt)
@@ -187,8 +213,9 @@ func _idm(c: TrafficCar, gap: float, other: float, stand: float, headway := HEAD
 func _leader(c: TrafficCar) -> Array:
 	var best := INF
 	var other: TrafficCar = null
+	# Einem haltenden Paketboten folgt niemand: er zählt als Hindernis, an dem man vorbeifährt
 	for o: TrafficCar in _on_lane.get(c.lane, []):
-		if o != c and (o.s > c.s or (o.s == c.s and o.id < c.id)) and o.s - c.s < best:
+		if o != c and not o.is_parked() and (o.s > c.s or (o.s == c.s and o.id < c.id)) and o.s - c.s < best:
 			best = o.s - c.s
 			other = o
 	var here := graph.lanes[c.lane]
@@ -202,7 +229,7 @@ func _leader(c: TrafficCar) -> Array:
 					other = o
 	for n in here.next:
 		for o: TrafficCar in _on_lane.get(n, []):
-			if o != c and o.s - o.data.tail() < maxf(0.5, graph.lanes[n].split) and rest + o.s < best:
+			if o != c and not o.is_parked() and o.s - o.data.tail() < maxf(0.5, graph.lanes[n].split) and rest + o.s < best:
 				best = rest + o.s
 				other = o
 	# Reißverschluss: Wer vor uns in dieselbe Spur mündet, gehört schon zur Schlange
@@ -217,9 +244,14 @@ func _leader(c: TrafficCar) -> Array:
 		if best < INF or rest > 70.0:
 			break
 		var list: Array = _on_lane.get(n, [])
-		if not list.is_empty() and list.back() != c:
-			best = rest + list.back().s
-			other = list.back()
+		var last: TrafficCar = null
+		for i in range(list.size() - 1, -1, -1):
+			if not list[i].is_parked():
+				last = list[i]
+				break
+		if last != null and last != c:
+			best = rest + last.s
+			other = last
 		rest += graph.lanes[n].length
 	if other == null:
 		return [INF, 0.0]
@@ -292,6 +324,12 @@ func _at_junction(c: TrafficCar, lead: Array) -> float:
 		if c.still > REROUTE_AFTER and here.id == c.lane and here.next.size() > 1:
 			_begging.erase(way.id)         # dort geht es nicht weiter: woanders lang
 			c.still = YIELD_MAX * 0.5
+			if c.errand == TrafficCar.Errand.COMING:
+				var other_way := ErrandRoute.detour(graph, c.lane, c.stop_lane, c.data, c.route[0])
+				if other_way.is_empty():
+					return stop            # es gibt nur diesen Weg
+				c.route = other_way
+				return stop
 			c.route.clear()
 			_plan(c)
 	return stop
@@ -310,7 +348,7 @@ func _is_green(c: TrafficCar, here: LaneGraph.Lane, rest: float) -> bool:
 func _someone_waits_ahead(c: TrafficCar, here: LaneGraph.Lane) -> bool:
 	for id: int in [c.lane, here.id]:
 		for o: TrafficCar in _on_lane.get(id, []):
-			if o != c and (id != c.lane or o.s > c.s) and (o.claims.is_empty() or (id == here.id and not o.route[0] in o.claims)):
+			if o != c and not o.is_parked() and (id != c.lane or o.s > c.s) and (o.claims.is_empty() or (id == here.id and not o.route[0] in o.claims)):
 				return true
 	return false
 
@@ -447,6 +485,7 @@ func _release(k: int) -> void:
 ## das Auto daran vorbeikommt.
 func _obstacles_ahead(c: TrafficCar) -> bool:
 	_hit_gap = INF
+	_hit_parked = false
 	var near: Array[Obstacle] = []
 	for o in obstacles:
 		var rel := o.pos - c.pos
@@ -455,6 +494,8 @@ func _obstacles_ahead(c: TrafficCar) -> bool:
 	for o in cars:
 		if o != c and o.passing and o.fwd.dot(c.fwd) < 0.0 and o.pos.distance_squared_to(c.pos) < LOOK * LOOK:
 			near.append(Obstacle.new(o.pos + o.fwd * -1.0, o.data.width * 0.5 + 0.2, o.fwd * o.v))
+		elif o != c and o.is_parked() and o.pos.distance_squared_to(c.pos) < LOOK * LOOK:
+			_add_parked(o, near)
 	if near.is_empty():
 		c.off_goal = 0.0
 		c.passing = false
@@ -489,6 +530,7 @@ func _obstacles_ahead(c: TrafficCar) -> bool:
 				if gap < _hit_gap:
 					_hit_gap = gap
 					_hit_speed = o.vel.dot(dir)
+					_hit_parked = o.parked
 		a = b
 		d += PROBE
 	var goal := _free_offset(bans, left, right)
@@ -502,6 +544,17 @@ func _obstacles_ahead(c: TrafficCar) -> bool:
 		elif goal != INF and _hit_gap > 0.5:
 			return false                   # schert gerade aus: langsam weiter
 	return _hit_gap < INF
+
+
+## Der haltende Paketbote als Reihe von Kreisen, so breit wie sein Wagen.
+static func _add_parked(o: TrafficCar, near: Array[Obstacle]) -> void:
+	var r := o.data.width * 0.5
+	var x := o.data.nose() - r
+	while x > -o.data.tail():
+		var spot := Obstacle.new(o.pos + o.fwd * x, r)
+		spot.parked = true
+		near.append(spot)
+		x -= r
 
 
 ## Kleinster Versatz zwischen -left und right, der kein Hindernis trifft (INF = keiner).
@@ -535,10 +588,11 @@ func _patience(c: TrafficCar, blocked: bool, dt: float) -> void:
 		c.honk_in = 0.0
 	c.waited += dt
 	c.honk_in -= dt
-	if c.waited >= HONK_AFTER and c.honk_in <= 0.0 and c.waited < 40.0:
+	var polite := _hit_parked and c.waited < PASS_ANYWAY      # der Paketbote braucht eben einen Moment
+	if c.waited >= HONK_AFTER and c.honk_in <= 0.0 and c.waited < 40.0 and not polite:
 		c.honks += 1
 		c.honk_in = rng.randf_range(3.5, 7.0)
-	if c.waited > PASS_AFTER and not c.passing and _oncoming_free(c):
+	if c.waited > (PASS_PARKED if _hit_parked else PASS_AFTER) and not c.passing and _oncoming_free(c):
 		c.passing = true
 
 
@@ -595,6 +649,35 @@ func _may_work(here: LaneGraph.Lane, c: TrafficCar, stop: float) -> bool:
 		if stop > z.x - WORK_AFTER and stop < z.y + WORK_AFTER:
 			return false
 	return true
+
+
+# --- Auftrag --------------------------------------------------------------------------
+
+## Der Paketbote: vor dem Ziel an den Rand ziehen, halten, warten bis dismiss().
+func _run_errand(c: TrafficCar) -> float:
+	if c.errand == TrafficCar.Errand.STOPPED:
+		c.off_goal = c.off
+		c.passing = false
+		c.still = 0.0
+		c.hazard = maxf(c.hazard, 0.5)     # Warnblinker, und hält ihn fest
+		return 0.0
+	if c.lane != c.stop_lane:
+		if c.stop_lane not in c.route:
+			dismiss(c)                     # vom Weg abgekommen
+		return INF
+	var rest := c.stop_s - c.s
+	if rest < -3.0:
+		dismiss(c)
+		return INF
+	var here := graph.lanes[c.lane]
+	var stuck := c.waited > STOP_EARLY and rest < PULL_OVER and ErrandRoute.is_free(here, c.s, c.data)
+	if stuck or (rest < 2.5 and c.v < 0.1):
+		c.errand = TrafficCar.Errand.STOPPED
+		c.hazard = 0.5
+		return 0.0
+	if rest < PULL_OVER and not c.passing and _hit_gap == INF:
+		c.off_goal = maxf(0.0, here.width * 0.5 - here.offset - c.data.width * 0.5 - 0.05)
+	return _idm(c, rest + GAP, 0.0, GAP)
 
 
 ## Ein Spielerfahrzeug hat das Auto gerammt: stehen bleiben und warnen.

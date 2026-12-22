@@ -58,6 +58,14 @@ const SIZE := {
 	&"wind_chime": Rect2(-0.09, -0.1, 0.46, 0.2),
 }
 
+## Höher als die Fensterbank im Erdgeschoss
+const TALL: Array[StringName] = [&"flamingo", &"sunflowers", &"stone_lantern", &"wind_chime", &"bird_house", &"weather_station"]
+const BOX := Vector2(0.95, 0.75)          ## so nah vor einem Blumenkasten (längs, quer) stören sie
+
+## Darunter wächst der Rasen weiter; unter allem anderen nicht (NaturePlan.cover)
+const OPEN_BELOW: Array[StringName] = [&"trampoline", &"clothesline", &"string_lights", &"step_stones", &"picnic_table", &"pavilion",
+	&"hoop", &"tyre_swing", &"treehouse", &"slide", &"porch_swing", &"chalk", &"stake_sign", &"no_hum_sign", &"bird_house", &"wind_chime"]
+
 ## Kleine Figuren und Geräte etwas größer als in echt, damit man sie von der Straße aus erkennt
 const SCALE := {&"gnome": 1.35, &"gnome_coder": 1.35, &"flamingo": 1.25, &"watering_can": 1.25, &"ball": 1.2, &"tricycle": 1.2,
 	&"cooler": 1.15, &"sunflowers": 1.1, &"flower_bed": 1.1, &"stone_lantern": 1.15, &"grill": 1.15, &"pumpkins": 1.2, &"moped": 1.1,
@@ -85,6 +93,7 @@ var gardens: Array[Dictionary] = []
 var _blocked: Array[Rect2] = []  ## Flächen, die der Karte gehören (Garage, Händler, Park …)
 var _areas := {}                 ## Zelle → Array[{"c", "h", "u", "owner", "ground"}]
 var _circles: Array[Vector3] = []        ## belegte Plätze für publish()
+var _covers: Array[Dictionary] = []      ## Flächen ohne Gras, auch für publish()
 var _look := 0                   ## Nummer der laufenden Abfrage, damit _around() nichts doppelt liefert
 var _rng := RandomNumberGenerator.new()
 
@@ -180,6 +189,7 @@ func _garden(index: int, lot: Dictionary, type: StringName) -> Dictionary:
 	if g.road_gap < ROAD_GAP:
 		_narrow(g)
 	_extras(g)
+	_clear_boxes(g)
 	return g
 
 
@@ -206,6 +216,24 @@ func _at_the_door(g: Dictionary) -> void:
 			if walls[Vector3i(0, f, i)] in SILLS:
 				var p := _add(g, &"flower_box", -g.hw + TownPlan.MODULE * (i + 0.5), 0.02, 0.0, _color(g, &"flower_box"))
 				p.xf.origin.y = float(lot.height) + f * 3.0 + 0.88
+
+
+## Unter einem Blumenkasten im Erdgeschoss steht nichts Hohes: Sonst steckte der Flamingo mit dem
+## Schnabel in den Geranien. Der Kasten weicht, das Stück bleibt.
+func _clear_boxes(g: Dictionary) -> void:
+	var tall: Array[Vector3] = []
+	for p: Dictionary in g.pieces:
+		if TALL.has(p.model):
+			tall.append(p.xf.origin)
+	var left: Array[Dictionary] = []
+	left.assign((g.pieces as Array[Dictionary]).filter(func(p: Dictionary) -> bool:
+		if p.model != &"flower_box" or p.xf.origin.y > float(g.lot.height) + 2.0:
+			return true
+		var inv: Transform3D = p.xf.affine_inverse()
+		return not tall.any(func(at: Vector3) -> bool:
+			var q := inv * at
+			return absf(q.x) < BOX.x and absf(q.z) < BOX.y)))
+	g.pieces = left
 
 
 func _family(g: Dictionary) -> void:
@@ -430,6 +458,7 @@ func _mower(g: Dictionary, x: float, out: float, half: Vector2, center: StringNa
 	if not _fits(g, a, &"loop", g.road_gap):
 		return false
 	_claim(a)
+	_covers.append(a)                                      # frisch gemäht
 	_add(g, center, x, out, 0.0, _color(g, center))
 	_add(g, &"mower_dock", x, out - half.y - 0.72, 0.0, _color(g, &"mower_dock"))
 	var path := PackedVector3Array()
@@ -481,6 +510,8 @@ func _put(g: Dictionary, model: StringName, x: float, out: float, turn: float, s
 			if _fits(g, area, model, g.road_gap if not on_drive else SIDEWALK, on_drive):
 				area.ground = model == &"chalk"
 				_claim(area)
+				if model not in OPEN_BELOW:
+					_covers.append(area)
 				_add(g, model, px, po, turn, _color(g, model, shade))
 				if model == &"stone_lantern":
 					(g.lights as Array[Vector3]).append(g.pieces[-1].xf.origin + Vector3.UP * 0.62)
@@ -638,11 +669,14 @@ func _claim(a: Dictionary) -> void:
 			_circles.append(Vector3(a.c.x, a.c.y, r) + (Vector3(along.x, along.y, 0.0) * lerpf(-reach, reach, float(k) / float(n - 1)) if n > 1 else Vector3.ZERO))
 
 
-## Belegte Plätze an andere Deko melden. Erst am Ende, sonst stünden sich die eigenen Stücke im Weg.
+## Belegte Plätze an andere Deko und an die Wiese melden. Erst am Ende, sonst stünden sich die eigenen Stücke im Weg.
 func publish() -> void:
 	for c in _circles:
 		spots.claim(Vector2(c.x, c.y), c.z)
+	for a in _covers:
+		spots.cover(a.c, a.h, a.u)
 	_circles.clear()
+	_covers.clear()
 
 
 func _around(a: Dictionary) -> Array[Dictionary]:
@@ -686,8 +720,11 @@ func _block_lot(lot: Dictionary, owner: int) -> void:
 	yard.yard = true
 	_claim(yard)
 	# Veranda, Gerüst und was sonst zur Fassade gehört (world/life), dazu die Plätze der Bewohner
-	for r in (StoryPlan.of(town).facades[lot.id] as FacadePlan).footing():
+	var facade := StoryPlan.of(town).facades[lot.id] as FacadePlan
+	for r in facade.footing():
 		_strip(g, r.get_center().x, r.get_center().y, r.size)
+	for r in facade.ground:
+		_covers.append(_area_of(g, Rect2(r.size * -0.5, r.size), r.get_center().x, r.get_center().y, 0.0))
 
 
 ## Auffahrten und Wege gehören keinem Garten; auf der eigenen Auffahrt darf trotzdem etwas stehen.

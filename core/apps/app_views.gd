@@ -206,6 +206,8 @@ static func order_row(o: Dictionary, now: float, st: Dictionary) -> Dictionary:
 			status_text = (_t("Ready for pickup in %s") if pickup else _t("Arrives in %s")) % Fmt.duration(maxf(left, 0.0))
 			var span := maxf(float(o.eta_h) - float(o.placed_h), 0.01)
 			progress = clampf((now - float(o.placed_h)) / span, 0.0, 1.0)
+			if left <= OrderBook.ARRIVING_H and not pickup and StringName(o.kind) != TurnkeyFloor.KIND:
+				status_text = _t("Arriving now")
 			if o.delay_told:
 				status_text = _t("Delayed") + " · " + status_text
 				level = WARN

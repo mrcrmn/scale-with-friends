@@ -237,7 +237,14 @@ func _put(gi: int, model: StringName, x: float, z: float, yaw := 0.0, color := C
 	var xf := spots.ground(to_world(g.pos, g.yaw, Vector2(x, z)), float(g.yaw) + yaw)
 	xf.origin.y += lift
 	items.append({"model": model, "xf": xf, "solid": solid, "color": color, "group": gi})
+	if solid != Vector3.ZERO and lift == 0.0:
+		_cover(xf, Vector2(solid.x, solid.z))
 	return xf
+
+
+## Unter diesem Teil wächst kein Gras.
+func _cover(xf: Transform3D, size: Vector2) -> void:
+	spots.cover(Vector2(xf.origin.x, xf.origin.z), size * 0.5, Vector2(xf.basis.x.x, xf.basis.x.z).normalized())
 
 
 ## Kollision an einem aufgestellten Teil: Mitte und Maße in dessen Koordinaten.
@@ -633,6 +640,7 @@ func _playground() -> void:
 	blocks.append({"xf": slide * Transform3D(Basis(Vector3.RIGHT, 0.06), Vector3(0, 0.23, -2.15)), "size": Vector3(0.72, 0.10, 0.95)})
 	blocks.append({"xf": slide * Transform3D(Basis(Vector3.RIGHT, -0.86), Vector3(0, 0.66, 1.52)), "size": Vector3(0.6, 0.08, 1.75)})
 	var sand := _put(gi, &"sandkasten", 0.7, 3.0, 0.0, Color("e9a23b"))
+	_cover(sand, Vector2(2.65, 2.65))
 	for s: float in [-1.0, 1.0]:
 		_wall(sand, Vector3(s * 1.24, 0.09, 0), Vector3(0.17, 0.20, 2.6))
 		_wall(sand, Vector3(0, 0.09, s * 1.24), Vector3(2.6, 0.20, 0.17))

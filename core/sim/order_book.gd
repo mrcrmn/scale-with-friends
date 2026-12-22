@@ -11,6 +11,11 @@ const DAMAGE_CHANCE := 0.05
 const WRONG_CHANCE := 0.05
 ## Zuschlag auf die Lieferzeit, wenn nichts mehr auf Lager ist
 const BACKORDER_H := 12.0
+## So viele Spielstunden vor der Lieferzeit fährt der Paketbote los (0,7 h sind 35 s), und so lange
+## danach gilt die Ware spätestens als geliefert, falls er nie ankommt
+const LEAD_H := 0.7
+const GRACE_H := 3.0
+const ARRIVING_H := 0.15   ## ab hier heißt es im Laptop „Arriving now“ (ohne Bote ist das nur ein kurzer Moment)
 
 const UNTERWEGS := &"unterwegs"
 const ANGEKOMMEN := &"angekommen"   ## an der Haustür bzw. abholbereit
@@ -20,7 +25,11 @@ const RETOURE := &"retoure"
 var orders: Array = []
 ## Die ersten Bestellungen kommen immer heil und pünktlich (Einstieg)
 var safe_left := 6   ## die Einkäufe des Tutorials (Werkzeug, Rack, Server, GPU) gehen nie schief
+## true: Pakete bringt ein Bote in der Welt. Dann meldet step() order_due, wenn er losfahren soll, und
+## die Bestellung gilt erst mit hand_over() als angekommen. Schaltet die Welt ein, nie gespeichert.
+var courier := false
 var _next_id := 1
+var _due := {}   ## Bestell-ids, für die der Bote schon losgeschickt ist (nach dem Laden fährt er neu los)
 
 
 ## Legt eine Bestellung an (bezahlt wird vorher von der Simulation).
@@ -56,11 +65,22 @@ func place(offer: Dictionary, qty: int, now: float, rng: RandomNumberGenerator, 
 	return o
 
 
-## Prüft Lieferungen. Gibt Ereignisse zurück (order_delayed, order_arrived).
+## Prüft Lieferungen. Gibt Ereignisse zurück (order_delayed, order_due, order_arrived).
 func step(now: float) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	for o: Dictionary in orders:
-		if o.status != UNTERWEGS or now < float(o.eta_h):
+		if o.status != UNTERWEGS:
+			continue
+		var late: bool = float(o.delay_h) > 0.0 and not o.delay_told
+		if courier and o.kind == &"paket" and not late:
+			if now < float(o.eta_h) - LEAD_H:
+				continue
+			if not _due.has(o.id):
+				_due[o.id] = true
+				events.append({"type": &"order_due", "order": o})
+			if now < float(o.eta_h) + GRACE_H:
+				continue
+		if now < float(o.eta_h):
 			continue
 		if float(o.delay_h) > 0.0 and not o.delay_told:
 			o.delay_told = true
@@ -70,6 +90,20 @@ func step(now: float) -> Array[Dictionary]:
 		o.status = ANGEKOMMEN
 		events.append({"type": &"order_arrived", "order": o})
 	return events
+
+
+## Der Bote hat das Paket abgestellt. false = die Bestellung ist gar nicht mehr unterwegs.
+func hand_over(id: int) -> bool:
+	var o := get_order(id)
+	if o.is_empty() or o.status != UNTERWEGS:
+		return false
+	o.status = ANGEKOMMEN
+	return true
+
+
+## Ist der Bote mit dieser Bestellung schon unterwegs?
+func is_due(id: int) -> bool:
+	return _due.has(id)
 
 
 func get_order(id: int) -> Dictionary:
@@ -121,6 +155,7 @@ func to_dict() -> Dictionary:
 
 func load_dict(d: Dictionary) -> void:
 	orders.clear()
+	_due.clear()
 	for o: Dictionary in d.get("orders", []):
 		var c := o.duplicate()
 		c.id = int(c.id)

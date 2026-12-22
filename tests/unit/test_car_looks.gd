@@ -21,7 +21,7 @@ func _index(id: StringName) -> int:
 func test_typen_in_fester_reihenfolge() -> void:
 	var ids := CarLooks.cars().map(func(c: CarData) -> StringName: return c.id)
 	assert_eq(ids, [&"compact", &"sedan", &"suv", &"roadster", &"pickup", &"truck", &"bus",
-		&"wagon", &"camper", &"finback", &"robotaxi", &"garbage", &"tow"])
+		&"wagon", &"camper", &"finback", &"robotaxi", &"garbage", &"tow", &"postvan"])
 
 
 func test_alle_lacke_und_felgen_gibt_es() -> void:
@@ -90,6 +90,8 @@ func test_grosse_autos_meiden_schmale_strassen() -> void:
 func test_nie_zweimal_dasselbe_auto_hintereinander() -> void:
 	var rng := _rng()
 	for i in CarLooks.cars().size():
+		if CarLooks.variants(i) == 1:
+			continue                               # der Postvan sieht immer gleich aus
 		var few := CarLooks.variants(i) < 6            # wenige Farben: nur der direkte Vorgänger zählt
 		var recent: Array[String] = []
 		for _k in 200:
@@ -182,7 +184,9 @@ func test_gebrauchsspuren_bleiben_im_rahmen() -> void:
 func test_jeder_typ_hat_genug_varianten() -> void:
 	for i in CarLooks.cars().size():
 		gut.p("%s: %d Farbkombinationen" % [CarLooks.car(i).id, CarLooks.variants(i)])
-		assert_gte(CarLooks.variants(i), 4, "%s" % CarLooks.car(i).id)
+		# Wer nur auf Bestellung kommt (der Postvan), trägt immer dieselbe Firmenfarbe
+		var least := 4 if CarLooks.car(i).frequency > 0.0 else 1
+		assert_gte(CarLooks.variants(i), least, "%s" % CarLooks.car(i).id)
 
 
 func test_gewichte_null_ergeben_keine_wahl() -> void:

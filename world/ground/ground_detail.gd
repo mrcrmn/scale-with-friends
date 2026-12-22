@@ -6,7 +6,9 @@ extends Node3D
 
 const TILE := 160.0
 const STEP := 1.6
-const SKIRT_LIFT := 0.014
+const SKIRT_LIFT := 0.024        ## knapp unter den Wegen, aber über deren Saum: sonst klafft daneben ein Grasspalt
+const FRAY := 0.46               ## so weit bleibt der Saum über dem Gelände; sonst schneidet es die Fransen gerade ab
+const HEM := 0.58                ## und hier endet er: paved.gdshader franst Kies und Erde bis 0,53 m aus
 const MARK_LIFT := 0.005
 
 var plan: GroundPlan
@@ -143,7 +145,8 @@ func _skirt(sk: Dictionary) -> void:
 		var b := corners[(i + 1) % 4]
 		var along := (b - a).normalized()
 		var out := Vector2(along.y, -along.x)
-		var n := ceili(a.distance_to(b) / 2.5)
+		# An einem angebauten Haus bricht der Streifen ab: dort dichter, damit er bis an dessen Wand reicht
+		var n := ceili(a.distance_to(b) / (0.25 if sk.has("cut") else 2.5))
 		for k in n + 1:
 			_skirt_row(g, sk, a.lerp(b, float(k) / n), out)
 		# Um die Ecke
@@ -160,13 +163,20 @@ func _skirt_row(g: GroundMesh, sk: Dictionary, at: Vector2, out: Vector2) -> voi
 	var norms := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var edge := PackedVector2Array()
-	for o: float in [-0.08, wide, wide + WayPlan.MARGIN]:
+	for o: float in [-0.08, wide, wide + FRAY, wide + HEM]:
 		var p := at + out * o
-		pts.append(Vector3(p.x, probe.height(p.x, p.y) + (SKIRT_LIFT if o <= wide else -WayPlan.SINK), p.y))
+		pts.append(Vector3(p.x, probe.height(p.x, p.y) + _hem(o - wide, SKIRT_LIFT), p.y))
 		norms.append(probe.normal(p.x, p.y))
 		uv.append(p)
 		edge.append(Vector2(wide - o, GroundMesh.FAR))
 	g.row(pts, norms, uv, edge, out)
+
+
+## Höhe über dem Gelände, over = Abstand über den Rand hinaus.
+static func _hem(over: float, lift: float) -> float:
+	if over <= 0.001:
+		return lift
+	return lift * 0.6 if over <= FRAY + 0.001 else -WayPlan.SINK
 
 
 func _trail(tr: Dictionary) -> void:
@@ -187,9 +197,9 @@ func _trail(tr: Dictionary) -> void:
 		var uv := PackedVector2Array()
 		var edge := PackedVector2Array()
 		var half: float = tr.half
-		for u: float in [-half - WayPlan.MARGIN, -half, 0.0, half, half + WayPlan.MARGIN]:
+		for u: float in [-half - HEM, -half - FRAY, -half, 0.0, half, half + FRAY, half + HEM]:
 			var p := line[i] + across * u
-			pts.append(Vector3(p.x, probe.height(p.x, p.y) + (GroundPlan.TRAIL_LIFT if absf(u) <= half else -WayPlan.SINK), p.y))
+			pts.append(Vector3(p.x, probe.height(p.x, p.y) + _hem(absf(u) - half, GroundPlan.TRAIL_LIFT), p.y))
 			norms.append(probe.normal(p.x, p.y))
 			uv.append(Vector2(u, way))
 			# Zum Ende hin wird der Pfad schmaler und verliert sich

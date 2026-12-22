@@ -92,6 +92,15 @@ func wanted(spot_count: int) -> int:
 	return mini(int(round(spot_count * SPOT_STEP / LANE_PER_CAR * density * rush(hour))), int(MAX_CARS * maxf(1.0, density)))
 
 
+## Schickt ein Auto mit Auftrag los (Paketbote): ungesehen, in der Nähe seines Ziels und mit Platz
+## ringsum. null = gerade geht das nirgends, gleich noch einmal versuchen. trips: ErrandRoute.trips().
+func send(type: int, trips: Array[ErrandRoute.Trip], stop: ErrandRoute.Stop) -> TrafficCar:
+	for t in trips:
+		if unseen(t.pos, viewers) and _has_room(sim.graph.lanes[t.lane], t.s, t.pos):
+			return sim.send(type, 0, t, stop)
+	return null
+
+
 ## Beim Start: alle Autos auf einmal, nur nicht direkt um die Spieler und in freien Einfahrten.
 func fill() -> void:
 	var all := spots()
@@ -115,6 +124,8 @@ func tick() -> void:
 	var target := wanted(all.size())
 	for i in range(sim.cars.size() - 1, -1, -1):
 		var c := sim.cars[i]
+		if _on_duty(c):
+			continue
 		if _gone(c) or (sim.cars.size() > target + 2 and unseen(c.pos, viewers)):
 			sim.remove(c)
 	if sim.cars.size() >= target or all.is_empty():
@@ -125,6 +136,11 @@ func tick() -> void:
 			return
 
 
+## Der Paketbote verschwindet nie, solange er noch etwas zuzustellen hat.
+static func _on_duty(c: TrafficCar) -> bool:
+	return c.errand == TrafficCar.Errand.COMING or c.errand == TrafficCar.Errand.STOPPED
+
+
 func _gone(c: TrafficCar) -> bool:
 	var nearest := INF
 	for w in viewers:
@@ -132,7 +148,7 @@ func _gone(c: TrafficCar) -> bool:
 	if nearest > GONE:
 		return true
 	var lane := sim.graph.lanes[c.lane]
-	var done := c.still > 60.0 or lane.uturn or (lane.dead_end and lane.length - c.s < 40.0)
+	var done := c.errand == TrafficCar.Errand.LEAVING or c.still > 60.0 or lane.uturn or (lane.dead_end and lane.length - c.s < 40.0)
 	return done and unseen(c.pos, viewers)
 
 
@@ -141,12 +157,8 @@ func _try_spawn(e: Array) -> bool:
 	for z in lane.clear:
 		if e[1] > z.x - 8.0 and e[1] < z.y + 8.0:
 			return false
-	for c in sim.cars:
-		if c.pos.distance_squared_to(e[2]) < ROOM * ROOM and (c.lane == lane.id or c.fwd.dot(lane.heading(e[1])) > 0.0):
-			return false
-	for o in sim.obstacles:
-		if o.pos.distance_squared_to(e[2]) < 400.0:
-			return false
+	if not _has_room(lane, e[1], e[2]):
+		return false
 	var driving := {}
 	for c in sim.cars:
 		driving[c.type] = driving.get(c.type, 0) + 1
@@ -164,4 +176,15 @@ func _try_spawn(e: Array) -> bool:
 	if _recent_looks.size() > RECENT:
 		_recent_looks.pop_front()
 	sim.add(type, look_seed, lane.id, e[1])
+	return true
+
+
+## Kein Auto derselben Richtung und kein Hindernis in der Nähe?
+func _has_room(lane: LaneGraph.Lane, s: float, at: Vector3) -> bool:
+	for c in sim.cars:
+		if c.pos.distance_squared_to(at) < ROOM * ROOM and (c.lane == lane.id or c.fwd.dot(lane.heading(s)) > 0.0):
+			return false
+	for o in sim.obstacles:
+		if o.pos.distance_squared_to(at) < 400.0:
+			return false
 	return true

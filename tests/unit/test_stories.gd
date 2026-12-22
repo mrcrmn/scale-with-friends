@@ -176,6 +176,28 @@ func test_doors_and_ways_stay_clear() -> void:
 
 
 ## Enge Gasse: Nichts steht vor der Wand auf dem Boden, der Weg gehört den Leuten.
+func test_residents_stand_clear_of_porch_and_sign() -> void:
+	var checked := 0
+	for id: StringName in _plan.facades:
+		var facade: FacadePlan = _plan.facades[id]
+		var blocks: Array[Rect2] = []
+		for piece in facade.pieces:
+			if piece.model in [&"porch", &"estate_sign"]:
+				var foot: Vector2 = FacadePlan.FOOTING[piece.model]
+				var at: Vector3 = piece.xf.origin
+				var out := at.z - facade.front(0, 0).origin.z
+				blocks.append(Rect2(at.x - foot.x * 0.5, 0.0 if piece.model == &"porch" else out - foot.y * 0.5, foot.x, foot.y))
+		for act: Array in facade.home.data.acts:
+			if not facade.spots.has(act[4]) or act[4] in [&"porch", &"porch2", &"door"]:
+				continue
+			var at: Vector3 = facade.spots[act[4]].at
+			for r in blocks:
+				checked += 1
+				var p := Vector2(at.x, at.z)
+				assert_gt(p.distance_to(p.clamp(r.position, r.end)), 0.24, "%s: %s steht frei" % [facade.home.story, act[4]])
+	assert_gt(checked, 5)
+
+
 func test_tight_streets_keep_the_pavement_free() -> void:
 	for id: StringName in Stories.TABLE:
 		for floors in [1, 2]:

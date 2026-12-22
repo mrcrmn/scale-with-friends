@@ -92,6 +92,88 @@ func test_nichts_steht_in_gebaeuden() -> void:
 			assert_false(TownPlan.footprint(lot).grow(-0.05).has_point(_at(it)), "%s in %s" % [it.piece, lot.id])
 
 
+## Auch die Krone gehört zum Baum: In den Gassen der Altstadt darf sie nicht in Fassade oder Balkon ragen.
+func test_baumkronen_stecken_nicht_in_haeusern() -> void:
+	var slim := 0
+	for it in plan.of_piece(&"tree_round") + plan.of_piece(NaturePlan.BIRCH):
+		var crown := 0.0
+		for v in Kit.mesh(it.piece).get_faces():
+			crown = maxf(crown, Vector2(v.x, v.z).length())
+		crown *= float(it.scale)
+		slim += int(it.get("slim", false))
+		for lot in town.lots:
+			assert_false(TownPlan.footprint(lot).grow(crown).has_point(_at(it)) and _wall(lot, _at(it)) < crown,
+				"%s (Krone %.2f m) in %s bei %s" % [it.piece, crown, lot.id, it.pos])
+	assert_gt(slim, 2, "wo es eng ist, stehen schmale Bäume")
+
+
+func test_strassenmoebel_halten_abstand_zu_laternen() -> void:
+	for p in Landmarks.lantern_spots(town):
+		for it in plan.items:
+			if it.kind in [&"tree_round", NaturePlan.BIRCH, &"bench", &"litter", &"mailbox", &"hydrant", &"lamp"]:
+				assert_gt(_at(it).distance_to(p), 0.6, "%s an der Laterne %s" % [it.piece, p])
+
+
+func test_parklaternen_stehen_frei() -> void:
+	var spots := Landmarks.lantern_spots(town)
+	assert_gt(spots.size(), 30)
+	for p in spots:
+		for lot in town.lots:
+			assert_gt(_wall(lot, p), 0.75, "Laterne %s an %s" % [p, lot.id])
+		assert_false(layout.roads.on_road(p.x, p.y, 0.3), "Laterne %s auf der Straße" % p)
+		for m in Landmarks._corner_masts(town):
+			assert_gt(m.distance_to(p), 1.4, "Laterne %s am Schildmast %s" % [p, m])
+
+
+func test_bewohner_stehen_nicht_in_laternen_und_moebeln() -> void:
+	var stories := StoryPlan.of(town)
+	for p in Landmarks.lantern_spots(town):
+		assert_false(stories.on_walk(town, p, 0.8), "Laterne %s auf dem Weg eines Bewohners" % p)
+	for p in plan.posts:
+		assert_false(stories.on_walk(town, Vector2(p.x, p.y), 0.4), "Schild %s auf dem Weg eines Bewohners" % p)
+	for it in plan.items:
+		if it.kind in [&"tree_round", NaturePlan.BIRCH, &"bench", &"litter", &"hydrant", &"lamp"]:
+			assert_false(stories.on_walk(town, _at(it), 0.5), "%s bei %s auf dem Weg eines Bewohners" % [it.piece, _at(it)])
+
+
+func test_zaun_und_hecke_enden_an_der_veranda() -> void:
+	var porch: Vector2 = FacadePlan.FOOTING[&"porch"]
+	var seen := 0
+	for lot in town.of_kind(&"house"):
+		var facade := StoryPlan.of(town).facades[lot.id] as FacadePlan
+		if not facade.has(&"porch"):
+			continue
+		seen += 1
+		var house := Transform3D(Basis(Vector3.UP, float(lot.yaw)), Vector3(lot.pos.x, 0, lot.pos.y)).affine_inverse()
+		for box in plan.solids:
+			if not box.has("size") or absf(float(box.size.y) - 0.9) > 0.01:
+				continue
+			var on_house: Transform3D = house * (box.xf as Transform3D)
+			for i in 21:
+				var p := on_house * Vector3(lerpf(-0.5, 0.5, i / 20.0) * float(box.size.x), 0, 0)
+				var out := p.z - float(lot.size.y) * 0.5
+				assert_false(absf(p.x - facade.door_x) < porch.x * 0.5 and out > 0.0 and out < porch.y,
+					"Einfassung in der Veranda von Nr. %d bei %.2f/%.2f" % [facade.home.number, p.x, out])
+	assert_gt(seen, 3, "Häuser mit Veranda")
+
+
+func test_wege_der_bewohner_wie_im_haus() -> void:
+	# Weltkarte und Haussystem meinen denselben Platz
+	var stories := StoryPlan.of(town)
+	for lot in town.of_kind(&"house").slice(0, 12):
+		var facade: FacadePlan = stories.facades[lot.id]
+		if stories.walks(lot).is_empty():
+			continue                             # hier geht nie jemand hinaus
+		var door := facade.front(facade.door_x, 0.0, 0.5).origin
+		var there := Transform3D(Basis(Vector3.UP, float(lot.yaw)), Vector3(lot.pos.x, 0, lot.pos.y)) * door
+		assert_true(stories.on_walk(town, Vector2(there.x, there.z), 0.1), "Weg vor der Haustür von %s" % lot.id)
+
+
+func _wall(lot: Dictionary, p: Vector2) -> float:
+	var r := TownPlan.footprint(lot)
+	return p.distance_to(p.clamp(r.position, r.end))
+
+
 func test_leitplanken_nur_wo_es_abwaerts_geht() -> void:
 	for it in plan.of_piece(&"guardrail"):
 		var p := _at(it)

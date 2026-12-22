@@ -7,6 +7,9 @@ const AHEAD := 3               ## so viele Spuren voraus steht der Weg fest
 const BEHIND := 5
 const HAZARD_TIME := 4.0
 
+## Auftrag eines Autos mit Ziel (Paketbote): fährt hin, hält am Straßenrand, fährt weg
+enum Errand { NONE, COMING, STOPPED, LEAVING }
+
 var id := 0
 var type := 0                  ## Index in CarLooks.cars()
 var look_seed := 0
@@ -37,6 +40,9 @@ var zebra_wait := 0.0          ## hält so lange für Fußgänger
 var honk_in := 0.0
 var work_in := INF             ## Zeit bis zum nächsten Arbeitshalt (Müllwagen)
 var work_at := -1.0            ## dort hält er auf dieser Spur (−1 = gerade kein Halt)
+var errand := Errand.NONE
+var stop_lane := -1            ## dort hält der Paketbote …
+var stop_s := 0.0              ## … und an dieser Stelle
 var pos := Vector3.ZERO        ## Vorderachse in der Welt
 var fwd := Vector3.FORWARD
 
@@ -52,6 +58,11 @@ func _init(car_type: int, seed_value: int) -> void:
 
 func length() -> float:
 	return data.length()
+
+
+## Hält gerade am Straßenrand, weil dort jemand ein Paket bringt?
+func is_parked() -> bool:
+	return errand == Errand.STOPPED
 
 
 ## Punkt auf dem Weg, d Meter vor der Vorderachse (negativ: dahinter).

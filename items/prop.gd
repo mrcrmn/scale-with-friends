@@ -101,10 +101,17 @@ func hold_target() -> Vector3:
 	return sum / maxf(holds.size(), 1)
 
 
+## Paket mit Kleinteilen: E macht es auf, ohne Messer und ohne es erst hochzunehmen.
+func opens_by_hand() -> bool:
+	return data is CrateData and (data as CrateData).by_hand
+
+
 func interaction_prompt(blob: Node) -> String:
 	if is_large():
 		if blob.carried == self:
 			return ""
+		if opens_by_hand():
+			return "" if blob.carried else tr("E: Open (%s)") % tr(data.display_name)
 		var text := tr("E: Carry (%s, %d kg)") % [tr(data.display_name), roundi(data.weight_kg)]
 		if is_carried():
 			text = tr("E: Help carry (%s)") % tr(data.display_name)

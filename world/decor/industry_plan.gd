@@ -120,7 +120,7 @@ func _init(free_spots: DecorSpots, seed_value := 77) -> void:
 	layout = town.layout
 	_rng.seed = seed_value
 	_variants = Variants.new(seed_value)
-	_keep = _keep_clear()
+	_keep = keep_clear(town)
 	for zone in ZONES:
 		if not layout.flat(zone).is_empty():
 			_building_site(zone)
@@ -161,9 +161,9 @@ func clusters() -> Array[Array]:
 # --- Freihalten ---------------------------------------------------------------------------------
 
 ## Zufahrten vor Toren und Türen; dazu Flächen, die der Stadtplan für später freihält.
-func _keep_clear() -> Array[Rect2]:
+static func keep_clear(plan: TownPlan) -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	for lot in town.lots:
+	for lot in plan.lots:
 		var half := 0.0
 		match lot.kind:
 			&"warehouse", &"factory", &"substation":

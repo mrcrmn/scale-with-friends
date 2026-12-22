@@ -10,6 +10,7 @@ const INNER := Vector3(7.0, 2.8, 8.0)    ## lichte Maße
 const WALL := 0.2
 const DOOR_WIDTH := 3.4
 const WALL_COLOR := Color("efe4d6")
+const PARCEL_SPOT := Vector3(1.2, 0.0, 5.6) ## hier stellt der Kurier Pakete ab (lokal, vor dem Tor)
 const FLOOR_COLOR := Color("cfc8bd")
 const SHELL_FILE := "garage.glb"
 const INTERIOR_FILE := "interior.glb"

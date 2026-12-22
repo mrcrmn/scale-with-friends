@@ -225,11 +225,11 @@ class Car:
         p.box(hit + out * d, (w, 0.115, 0.02), "plate", 0.008)
 
 
-def finish(c, name):
-    """Einzelteile und Verkehrsmodell exportieren."""
+def finish(c, name, doors=()):
+    """Einzelteile und Verkehrsmodell exportieren. doors: Türen, die sich im Verkehr bewegen („Door“)."""
     result = c.stage.finish()
     print("CAR", name, {k: v for k, v in result.items() if k != "tris"})
-    bake(name, c.extras)
+    bake(name, c.extras, doors)
 
 
 # --- Verkehrsmodell --------------------------------------------------------------------------------
@@ -341,12 +341,14 @@ def triangles(bm):
     return sum(len(f.verts) - 2 for f in bm.faces)
 
 
-def bake(name, extras):
-    """Verkehrsmodell aus den Bauteilen: „Near“ ohne Räder, „Far“ mit groben Rädern in einem Stück."""
+def bake(name, extras, doors=()):
+    """Verkehrsmodell aus den Bauteilen: „Near“ ohne Räder, „Far“ mit groben Rädern in einem Stück,
+    „Door“ mit den beweglichen Türen (samt ihren Scheiben) in Fahrzeugkoordinaten."""
     if bpy.context.window:
         bpy.context.window.scene = lib.STAGE.scene     # nur dort wirken Modifikatoren
     parts = list(lib.PARTS.values())
-    near = outside(join([world_mesh(p) for p in parts if p.layer not in (CHASSIS, SUSPENSION, WHEELS) or p.name == "Exhaust"]), sphere(90, -0.28))
+    loose = [p for p in parts if p.name in doors or getattr(p, "parent", None) in doors]
+    near = outside(join([world_mesh(p) for p in parts if p not in loose and (p.layer not in (CHASSIS, SUSPENSION, WHEELS) or p.name == "Exhaust")]), sphere(90, -0.28))
     least, small = 0.075, 40
     while True:
         far = []
@@ -361,6 +363,8 @@ def bake(name, extras):
     stage = lib.Stage("SWF_%sLod" % name.capitalize(), "cars/%s_lod.glb" % name, name.capitalize() + "Lod")
     slotted("Near", near, 32.0, False)["accessories"] = ",".join(extras)
     slotted("Far", far, 40.0, True)
+    if loose:
+        slotted("Door", join([world_mesh(p) for p in loose]), 32.0, False)
     lod(stage, name)
 
 
