@@ -22,6 +22,7 @@ const STATUS := &"status"
 const NEWS := &"news"
 const SITES := &"sites"
 const CLIENTS := &"clients"
+const POWER := &"power"
 
 const INFO := &"info"
 const GOOD := &"good"
@@ -35,6 +36,8 @@ const REALTOR := "Brick & Mortgage Lettings"
 ## Nachbarin aus dem Haus nebenan und die Lokalzeitung (Fußabdruck)
 const NEIGHBOR := "Doris (No. 42)"
 const LOCAL_PAPER := "Cul-de-Sac Courier"
+## Umspannwerk (Stromnetz des Tals)
+const GRID_OPERATOR := "Valley Grid Co."
 
 var items: Array = []
 ## contact → {"name", "role", "messages": [...], "unread": int}

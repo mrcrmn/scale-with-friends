@@ -9,8 +9,8 @@ signal close_requested
 const SIZE := Vector2i(1280, 800)
 ## Neuaufbau höchstens so oft (Sekunden echt), und nur wenn sich die Anzeige geändert hat
 const REFRESH_S := 1.0
-## App-Leiste: Knopfhöhe und Abstand. 12 Apps passen so unter die Topbar (10 + 12·58 + 11·4 + 4 < 756).
-const DOCK_BUTTON := 58
+## App-Leiste: Knopfhöhe und Abstand. 13 Apps passen so unter die Topbar (10 + 13·53 + 12·4 + 4 < 756).
+const DOCK_BUTTON := 53
 const DOCK_GAP := 4
 ## So weit wächst ein App-Knopf beim Überfahren
 const DOCK_HOVER := 1.06
@@ -27,6 +27,7 @@ const SitesApp := preload("res://ui/garagos/apps/sites_app.gd")
 const ClientsApp := preload("res://ui/garagos/apps/clients_app.gd")
 const MessagesApp := preload("res://ui/garagos/apps/messages_app.gd")
 const BrandApp := preload("res://ui/garagos/apps/brand_app.gd")
+const PowerApp := preload("res://ui/garagos/apps/power_app.gd")
 
 ## Spalten der App-Tabelle: Name, Icon, Titel, Untertitel, Icon-Farbe, Skript, Feed-App für Badges
 enum { ID, ICON, TITLE, SUBTITLE, COLOR, SCRIPT, FEED }
@@ -40,6 +41,7 @@ var apps: Array = [
 	[&"team", "app-team", "Team", "Hire people who believe in you", UiKit.MINT_BG, TeamApp, PhoneFeed.TEAM],
 	[&"research", "app-research", "Research", "Unlock better models", UiKit.BUTTER_BG, ResearchApp, PhoneFeed.RESEARCH],
 	[&"sites", "app-realestate", "Property", "Rent more space, move your racks", UiKit.LILAC_BG, SitesApp, PhoneFeed.SITES],
+	[&"power", "power", "Power", "The valley's grid and what you take from it", UiKit.BUTTER_BG, PowerApp, PhoneFeed.POWER],
 	[&"clients", "app-clients", "Clients", "Company contracts with an SLA", UiKit.SKY_BG, ClientsApp, PhoneFeed.CLIENTS],
 	[&"bank", "app-bank", "Bank", "Money in, money out, runway", UiKit.MINT_BG, BankApp, PhoneFeed.BANK],
 	[&"messages", "app-mail", "Messages", "Investors, suppliers, family", UiKit.SKY_BG, MessagesApp, PhoneFeed.MESSAGES],
