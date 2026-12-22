@@ -5,6 +5,7 @@ extends RefCounted
 
 const GARAGE := "res://data/sites/garage.tres"
 const TECH := "res://data/tech/tech_tree.tres"
+const VALLEY := "res://data/grid/valley.tres"
 ## Konkurrenten (feste Liste, damit es auch im Export ohne Verzeichnis-Scan geht)
 const RIVALS := ["res://data/rivals/closedai.tres", "res://data/rivals/cheapseek.tres",
 	"res://data/rivals/misanthropic.tres", "res://data/rivals/grokk.tres"]
@@ -64,7 +65,16 @@ static func from_site(site: SiteData, seed := 1, tech_path := TECH, extra: Array
 		"backup_power": site.backup_power, "events": events(),
 		"catalog": catalog, "hardware": hardware, "models": models, "candidates": candidates,
 		"rivals": rivals(), "sites": sites, "benchmarks": benchmarks(),
+		"valley": valley(load(VALLEY) as ValleyGridData),
 	}
+
+
+## Stromnetz des Tals für ValleyGrid
+static func valley(v: ValleyGridData) -> Dictionary:
+	return {"capacity_kw": v.capacity_kw, "town_night_kw": v.town_night_kw, "town_day_kw": v.town_day_kw,
+		"town_evening_kw": v.town_evening_kw, "evening_hour": v.evening_hour, "evening_width_h": v.evening_width_h,
+		"cut_share": v.cut_share, "day_swing": v.day_swing,
+		"districts": range(v.districts.size()).map(func(i: int) -> Dictionary: return {"id": v.districts[i], "name": v.district_names[i]})}
 
 
 static func _add_catalog(entries: Array[CatalogEntry], site_id: StringName, catalog: Array, hardware: Dictionary) -> void:

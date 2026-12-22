@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ValleyGridData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/valley_grid_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+capacity_kw = 4000.0
+town_night_kw = 1400.0
+town_day_kw = 2100.0
+town_evening_kw = 3300.0
+evening_hour = 19.5
+evening_width_h = 2.0
+cut_share = 0.2
+districts = Array[StringName]([&"residential", &"old_town", &"business", &"harbor", &"industrial"])
+district_names = PackedStringArray("Main Street", "Old Town", "Business Park", "Harbor", "Industrial Park")
+day_swing = 0.15

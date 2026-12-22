@@ -55,6 +55,7 @@ var market := InferenceMarket.new()
 var rivals := RivalMarket.new()
 ## Zufalls- und Story-Ereignisse (Hitzewelle, Netzausfall …)
 var events := WorldEvents.new()
+var valley := ValleyGrid.new()   ## Stromnetz des Tals, geteilt mit der Stadt (Anbindung: ValleyLink)
 var staff := Staff.new()
 var orders := OrderBook.new()
 var funding := Funding.new()
@@ -133,6 +134,7 @@ func _init(config: Dictionary = {}) -> void:
 		int(config.get("seed", 1)))
 	events = WorldEvents.new(config.get("events", []), int(config.get("seed", 1)))
 	events.enabled = bool(config.get("events_enabled", true))
+	valley = ValleyGrid.new(config.get("valley", {}), int(config.get("seed", 1)))
 	clients = EnterpriseBook.new(int(config.get("seed", 1)))
 	_sync_refs()
 	_apply_tech()
@@ -162,6 +164,7 @@ func _substep(dt: float) -> void:
 		_new_day()
 	_step_power(dt)
 	_step_events()
+	ValleyLink.step(self, dt)
 	_step_compute(dt)
 	_step_team(dt)
 	_step_climate(dt)
@@ -307,7 +310,9 @@ func _step_climate(dt: float) -> void:
 			_emit({"type": &"overheat" if cool.critical else &"cooled_down", "temp": cool.temp, "site": s.id, "site_name": s.name})
 		kwh += (s.grid as PowerGrid).total_kw * dt * ECON_SCALE
 		_step_footprint(s, dt)
-	ledger.book(-kwh * power_price(), &"strom", "Electricity", time_h)
+	ledger.book(-kwh * ValleyLink.grid_share(self) * power_price(), &"strom", "Electricity", time_h)
+	if valley.made_cost > 0.0:
+		ledger.book(-valley.made_cost * dt * ECON_SCALE, &"strom", "Own power", time_h)
 	ledger.book(-sites.rent_per_hour() * dt * ECON_SCALE, &"miete", "Rent", time_h)
 
 
@@ -480,9 +485,9 @@ func _gpu_buyout(release: Dictionary) -> void:
 		_emit({"type": &"rival_gpu_buyout", "rival": release.rival, "name": release.name, "count": taken, "all": share >= 1.0})
 
 
-## Strompreis jetzt (Tageskurve mal Ereignisse wie Hitzewelle).
+## Strompreis jetzt (Tageskurve mal Ereignisse wie Hitzewelle; Großkunden zahlen den Tagesmarkt).
 func power_price() -> float:
-	return PowerGrid.price_at(clock.hours) * events.factor(&"power_price")
+	return PowerGrid.price_at(clock.hours) * events.factor(&"power_price") * ValleyLink.price_factor(self)
 
 
 # --- Ereignisse ------------------------------------------------------------------
@@ -914,7 +919,7 @@ func order_hookup(id: StringName) -> Dictionary:
 	var up := hookup.next()
 	if not ledger.spend(float(up.cost), &"bau", "Grid connection: %s" % s.name, time_h):
 		return _fail("Not enough money")
-	hookup.order(time_h)
+	hookup.order(time_h, ValleyLink.wait_factor(self, id))
 	_emit({"type": &"hookup_ordered", "site": id, "site_name": s.name, "kw": up.kw, "hours": hookup.ready_h - time_h})
 	return {"ok": true}
 
@@ -1298,7 +1303,7 @@ func to_dict() -> Dictionary:
 		"sites": sites.to_dict(), "events": events.to_dict(), "gone": _gone.keys(),
 		"brand": brand.to_dict(), "setup": setup.duplicate(), "clients": clients.to_dict(),
 		"slots": slots.to_dict(), "coin": coin.to_dict(), "bench": bench.to_dict(),
-		"floor_racks": floor_racks.to_dict(),
+		"floor_racks": floor_racks.to_dict(), "valley": valley.to_dict(),
 	}
 
 
@@ -1323,6 +1328,7 @@ func load_dict(d: Dictionary) -> void:
 	slots.load_dict(d.get("slots", {}))
 	coin.load_dict(d.get("coin", {}))
 	brand.load_dict(d.get("brand", {}))
+	valley.load_dict(d.get("valley", {}))
 	setup = (d.get("setup", {}) as Dictionary).duplicate()
 	var t: Dictionary = d.get("training", {})
 	training = TrainingRun.from_dict(t) if not t.is_empty() else null
