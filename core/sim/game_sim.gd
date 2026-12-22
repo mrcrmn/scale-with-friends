@@ -211,6 +211,7 @@ func _step_sources(dt: float) -> void:
 	for s: Dictionary in sites.rented():
 		need += (s.grid as PowerGrid).total_kw
 	sources.step(dt, need, {"time_h": time_h, "hour": clock.hours, "sun": sun_share(), "wind": wind_share(), "price_kwh": power_price()})
+	PlantDeal.watch(self)
 
 
 ## Verteilt die Rechenleistung auf Firmenkunden, Markt, Training und Forschung (jeder Standort
