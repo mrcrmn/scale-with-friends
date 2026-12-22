@@ -58,7 +58,8 @@ func push_events(events: Array) -> Array:
 ## Nachrichten-Ereignisse legen zusätzlich eine Chat-Nachricht an.
 func from_event(e: Dictionary) -> Dictionary:
 	var rival := String(e.get("type", &"")).begins_with("rival_")
-	var news := RivalNews.new(self, e) if rival else EventNews.new(self, e)
+	var town := String(e.get("type", &"")).begins_with("town_")
+	var news := RivalNews.new(self, e) if rival else (TownNews.new(self, e) if town else EventNews.new(self, e))
 	return news.write()
 
 

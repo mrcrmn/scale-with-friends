@@ -59,6 +59,7 @@ var income_h := 0.0                 ## € je Spielstunde, ohne ECON_SCALE
 var town_kw := 0.0
 var share := 0.0                    ## geglätteter Anteil am Bedarf der Stadt
 var stage := 0
+var best_stage := 0                 ## höchste Stufe bisher: Dank und Vorstellung gibt es nur beim ersten Mal
 var trust := 0.5                    ## Vertrauen der Stadt 0–1
 var sold_kwh := 0.0                 ## seit Spielbeginn
 var powered_h := -1.0               ## seit wann das ganze Tal an euch hängt (erstes Mal), −1 = noch nie
@@ -199,7 +200,8 @@ func _step_stage(now: float, evs: Array[Dictionary]) -> void:
 		return
 	var up := s > stage
 	stage = s
-	evs.append({"type": &"town_stage", "stage": s, "up": up, "share": share})
+	evs.append({"type": &"town_stage", "stage": s, "up": up, "first": s > best_stage, "share": share})
+	best_stage = maxi(best_stage, s)
 	if up and next_plea_h < 0.0:
 		next_plea_h = now + FIRST_PLEA_H
 	if s >= ALL_OF_IT and powered_h < 0.0:
@@ -295,6 +297,8 @@ func _plea_event(type: StringName, id: StringName, extra: Dictionary) -> Diction
 	var p: Dictionary = pleas.get(id, {})
 	var e := {"type": type, "id": id, "title": String(p.get("title", "")), "urgent": bool(p.get("urgent", false)),
 		"text": String(p.get("text" if type == &"town_plea" else "%s_text" % extra.answer, ""))}
+	if type == &"town_answer" and StringName(extra.answer) != SILENT:
+		e.reply = String(p.get("%s_label" % extra.answer, ""))
 	e.merge(extra)
 	return e
 
@@ -355,10 +359,14 @@ func flip_switch(now: float) -> bool:
 	return true
 
 
-## Zum Prüfen (--town-stage): Anteil sofort setzen
-func force_stage(s: int) -> void:
-	s = clampi(s, 0, stage_at.size())
-	share = minf(stage_at[s - 1] * 1.05, 1.0) if s > 0 else 0.0
+## Zum Prüfen (--town-stage): Anteil und Stufe sofort setzen, ohne die Meldungen dazwischen. Ab ALL_OF_IT
+## wartet die Feier, eine Stufe darüber ist der Schalter schon umgelegt.
+func force_stage(s: int, now := 0.0) -> void:
+	stage = clampi(s, 0, stage_at.size())
+	best_stage = maxi(best_stage, stage)
+	share = minf(stage_at[stage - 1] * 1.05, 1.0) if stage > 0 else 0.0
+	powered_h = now if s >= ALL_OF_IT else -1.0
+	switched_h = now if s > ALL_OF_IT else -1.0
 
 
 # --- Speichern -------------------------------------------------------------------------
@@ -368,7 +376,7 @@ const PLAIN: Array[String] = ["sold_kw", "contract_kw", "wasted_kw", "spot_price
 
 
 func to_dict() -> Dictionary:
-	var d := {"line": line.to_dict(), "stage": stage, "contract": contract.duplicate(), "plea": plea.duplicate(),
+	var d := {"line": line.to_dict(), "stage": stage, "best_stage": best_stage, "contract": contract.duplicate(), "plea": plea.duplicate(),
 		"promise": promise.duplicate(), "asked": asked.duplicate(), "rng": str(_rng.state)}   # als Text: JSON kürzt große Zahlen
 	for key in PLAIN:
 		d[key] = get(key)
@@ -378,6 +386,7 @@ func to_dict() -> Dictionary:
 func load_dict(d: Dictionary) -> void:
 	line.load_dict(d.get("line", {}))
 	stage = clampi(int(d.get("stage", 0)), 0, stage_at.size())
+	best_stage = maxi(int(d.get("best_stage", 0)), stage)
 	contract = (d.get("contract", {}) as Dictionary).duplicate()
 	plea = (d.get("plea", {}) as Dictionary).duplicate()
 	if not plea.is_empty() and not pleas.has(StringName(plea.get("id", &""))):

@@ -1,7 +1,7 @@
 class_name PowerPleaData
 extends Resource
 ## Eine Bitte des Bürgermeisters an den Stromlieferanten des Tals: ein Anruf, zwei Antworten, kleine Folgen.
-## Regeln: PowerMarket. {company} im Text wird durch den Firmennamen ersetzt.
+## Regeln: PowerMarket.
 
 @export var id: StringName
 ## Überschrift in App und Meldung

@@ -44,12 +44,13 @@ static func wholesale(sim: GameSim) -> float:
 static func _react(sim: GameSim, e: Dictionary) -> void:
 	match e.type:
 		&"town_stage":
-			if bool(e.up):
+			if bool(e.up) and bool(e.first):
 				_mood(sim, STAGE_MOOD)
 		&"town_answer":
 			_mood(sim, float(e.get("mood", 0.0)))
 		&"town_penalty":
 			e.penalty = float(e.penalty) * GameSim.ECON_SCALE
+	e.company = sim.brand.company
 	sim._emit(e)
 
 
@@ -90,7 +91,7 @@ static func command(sim: GameSim, what: StringName, value: float) -> Dictionary:
 		SWITCH:
 			if not m.flip_switch(sim.time_h):
 				return sim._fail("Nothing to switch on yet")
-			sim._emit({"type": &"town_switch", "share": m.share})
+			_react(sim, {"type": &"town_switch", "share": m.share})
 			return {"ok": true}
 	return sim._fail("Unknown command")
 
@@ -137,6 +138,23 @@ static func force_surplus(sim: GameSim, kw: float) -> void:
 	var m := sim.power_market
 	while m.line.kw() < kw and not m.line.next().is_empty():
 		m.line.level += 1
+
+
+## Startargumente --surplus, --town-stage und --plea; negative Werte bzw. leer = nicht angegeben.
+static func apply_args(sim: GameSim, surplus: float, town_stage: int, plea: StringName) -> void:
+	if sim == null:
+		return
+	var m := sim.power_market
+	if surplus >= 0.0:
+		force_surplus(sim, surplus)
+	if town_stage >= 0:
+		if surplus < 0.0:
+			force_surplus(sim, sim.valley.evening_kw * m.stage_at[clampi(town_stage, 1, m.stage_at.size()) - 1] * 1.2 if town_stage > 0 else 0.0)
+		m.force_stage(town_stage, sim.time_h)
+	if m.pleas.has(plea):
+		sim._emit(m.ask(plea, sim.time_h))
+	elif plea != &"":
+		push_warning("--plea %s: unbekannt" % plea)
 
 
 # --- Anzeige ---------------------------------------------------------------------------

@@ -15,6 +15,7 @@ const VALUES := {
 	"--seat": "seat", "--trunk": "trunk", "--open": "open", "--perf": "perf", "--drive": "drive", "--bail": "bail",
 	"--minigame": "minigame", "--minigame-bot": "minigame_bot", "--scroll": "scroll", "--train": "train", "--turnkey": "turnkey", "--event": "event", "--weather": "weather", "--hat": "hat",
 	"--music": "music", "--cable": "cable", "--drunk": "drunk",
+	"--surplus": "surplus", "--town-stage": "town_stage", "--plea": "plea",
 }
 
 var host := false
@@ -62,6 +63,9 @@ var phone := ""            ## --phone [app]: Telefon sofort zücken (ohne app: S
 var weather := ""          ## --weather <id>: Wetterlage oder Tagesablauf (data/weather/) festhalten, „cycle“ zeigt alle nacheinander (Host/offline)
 var event := ""            ## --event <id>: dieses Ereignis sofort auslösen (Host/offline, zum Prüfen)
 var footprint := -1        ## --footprint <0–3>: Nachbarschaft der Garage sofort auf diese Stufe setzen (Host/offline)
+var surplus := -1.0        ## --surplus <kW>: Testquelle, die den Verbrauch deckt und so viel übrig lässt (Host/offline)
+var town_stage := -1       ## --town-stage <0–5>: so viel der Stadt hängt schon an euch; 4 = Feier wartet, 5 = Schalter ist umgelegt (Host/offline)
+var plea := ""             ## --plea <id>: diese Bitte des Bürgermeisters sofort stellen (data/power/pleas/, Host/offline)
 var scroll := 0            ## --scroll px: geöffnete Laptop-App so weit nach unten rollen (Screenshots)
 var hat := ""              ## --hat <id>: Wunschhut (data/hats/); am Dummy auch gesperrte Hüte zum Ansehen
 var wardrobe := false      ## --wardrobe: Kleiderschrank sofort öffnen

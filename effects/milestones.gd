@@ -30,6 +30,12 @@ const EVENTS := {
 	&"model_released": {"tier": Tier.HUGE, "sound": "fanfare_huge", "kicker": "MODEL RELEASED", "color": &"CORAL"},
 	&"seed_closed": {"tier": Tier.HUGE, "sound": "fanfare_huge", "kicker": "SEED ROUND CLOSED", "color": &"MINT"},
 	&"series_a_closed": {"tier": Tier.HUGE, "sound": "fanfare_huge", "kicker": "SERIES A CLOSED", "color": &"BUTTER"},
+	&"town_line_ordered": {"tier": Tier.MEDIUM, "sound": "stamp", "stamp": "ORDERED"},
+	&"town_line_ready": {"tier": Tier.MEDIUM, "sound": "spin_up", "stamp": "MORE POWER"},
+	&"town_contract": {"tier": Tier.MEDIUM, "sound": "stamp", "stamp": "SIGNED"},
+	&"town_plea": {"tier": Tier.SMALL, "sound": "ui_notify"},
+	&"town_powered": {"tier": Tier.HUGE, "sound": "fanfare_huge", "kicker": "THE WHOLE VALLEY RUNS ON", "color": &"BUTTER"},
+	&"town_switch": {"tier": Tier.HUGE, "sound": "fanfare_huge", "kicker": "LET THERE BE LIGHT", "color": &"BUTTER"},
 	&"seed_offer": {"tier": Tier.MEDIUM, "sound": "sparkle"},
 	&"series_a_offer": {"tier": Tier.MEDIUM, "sound": "sparkle"},
 	&"bridge_offer": {"tier": Tier.MEDIUM, "sound": "sparkle"},
@@ -40,12 +46,17 @@ const EVENTS := {
 	&"blackout": {"tier": Tier.MEDIUM, "sound": "power_down", "bad": true},
 	&"contract_lost": {"tier": Tier.SMALL, "sound": "fail", "bad": true},
 	&"release_scandal": {"tier": Tier.SMALL, "sound": "fail", "bad": true},
+	&"town_penalty": {"tier": Tier.SMALL, "sound": "fail", "bad": true},
+	&"town_contract_lost": {"tier": Tier.MEDIUM, "sound": "power_down", "bad": true},
 	&"overdrawn": {"tier": Tier.MEDIUM, "sound": "alarm", "bad": true},
 	&"staff_poached": {"tier": Tier.SMALL, "sound": "fail", "bad": true},
 }
 
 ## Selbst gebaut statt gemietet: das Rechenzentrum ist fertig
 const BUILT := {"tier": Tier.HUGE, "sound": "fanfare_huge", "kicker": "DATA CENTER ONLINE", "color": &"SKY"}
+
+## Zum ersten Mal hängt ein größeres Stück der Stadt an eurem Strom
+const TOWN_STAGE := {"tier": Tier.BIG, "sound": "fanfare", "kicker": "POWERING THE TOWN", "color": &"MINT"}
 
 
 ## Eintrag zum Ereignis oder {} (nichts Besonderes). Abgelehnte Runden zählen als Rückschlag.
@@ -55,6 +66,8 @@ static func of(event: Dictionary) -> Dictionary:
 		return {"tier": Tier.SMALL, "sound": "fail", "bad": true}
 	if type == &"site_rented" and bool(event.get("built", false)):
 		return BUILT
+	if type == &"town_stage" and bool(event.get("first", false)) and int(event.get("stage", 0)) < PowerMarket.ALL_OF_IT:
+		return TOWN_STAGE   # das ganze Tal feiert town_powered
 	return EVENTS.get(type, {})
 
 
@@ -65,6 +78,10 @@ static func headline(event: Dictionary) -> String:
 			return "+" + Fmt.money_short(float(event.get("amount", 0.0)))
 		&"contract_signed":
 			return String(event.get("company", ""))
+		&"town_powered", &"town_switch":
+			return String(event.get("company", ""))
+		&"town_stage":
+			return Fmt.t("%s of the valley") % Fmt.percent(float(event.get("share", 0.0)))
 		&"street_party", &"site_rented":
 			return String(event.get("site_name", event.get("name", "")))
 	return String(event.get("name", ""))
