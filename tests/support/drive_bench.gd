@@ -524,6 +524,42 @@ func hill(grade: float, loaded := false, seconds := 6.0) -> Dictionary:
 	return out
 
 
+## Der Fahrer springt bei diesem Tempo ab: Wie lange und wie weit rollt der leere Van noch, und steht er
+## danach? grade > 0 = bergab, < 0 = bergauf (0.08 = 8 %). free: Park & Fly lässt ihn rollen.
+func abandoned(kmh: float, grade := 0.0, loaded := false, free := false) -> Dictionary:
+	if grade != 0.0:
+		clear()
+		ribbon(900.0, func(s: float) -> float: return -s * grade)
+	await fresh(Vector3(0, 0.05 - 40.0 * grade, -40), 0.0, loaded)
+	if grade != 0.0:
+		van.global_transform = Transform3D(Basis(Vector3.RIGHT, -atan(grade)), Vector3(0, 0.05 - 40.0 * grade, -40))
+		await hold(0.5)
+	await roll_at(kmh)
+	van.free_roll = free
+	var from := van.global_position
+	var v0 := flat_speed()
+	var rest := pitch()
+	var out := {"time": INF, "dist": 0.0, "dive": 0.0, "jolt": 0.0}
+	var last := [v0]
+	await run(20.0, func(_t: float) -> Dictionary: return {}, func(t: float) -> bool:
+		var v := flat_speed()
+		out.dive = maxf(out.dive, absf(pitch() - rest))
+		out.jolt = maxf(out.jolt, absf(v - float(last[0])) / TICK / G)
+		last[0] = v
+		if v < 0.1 and out.time == INF:
+			out.time = t
+		return out.time < INF and t > out.time + 1.0)
+	out.dist = from.distance_to(van.global_position)
+	var stood := van.global_position
+	await run(3.0, func(_t: float) -> Dictionary: return {})
+	out.creep = stood.distance_to(van.global_position)
+	out.speed = flat_speed() * 3.6
+	if grade != 0.0:
+		clear()
+		ground()
+	return out
+
+
 ## Kosten eines Physikschritts des Vans in Mikrosekunden (Mittel).
 func cost(steps := 600) -> float:
 	await fresh()

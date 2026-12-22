@@ -113,6 +113,7 @@ func capture() -> Dictionary:
 		"wreck": world.wreck.to_save(),
 		"talk": world.talk.to_save(),
 		"darts": world.darts.to_save(),
+		"damage": world.damage.to_save(),
 	}
 	d.summary = {"day": Game.sim.clock.day, "cash": Game.sim.ledger.cash}
 	return d
@@ -178,6 +179,7 @@ func apply_world(w: Dictionary) -> void:
 	world.wreck.apply_save(w.get("wreck"))
 	world.talk.apply_save(w.get("talk"))
 	world.darts.apply_save(w.get("darts"))
+	world.damage.apply_save(w.get("damage"))
 	world.sync.apply_doors(w)
 	world.courier.apply_save(w.get("courier"))   # nach Van und Gegenständen: sucht freie Plätze
 	inventories = (w.get("inventories", {}) as Dictionary).duplicate(true)

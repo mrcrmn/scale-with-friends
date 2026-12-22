@@ -81,6 +81,10 @@ extends Resource
 ## So schnell baut sich der Bremsdruck auf (je Sekunde): kein Ruck beim Antippen von S.
 @export var brake_rise := 6.5
 @export var abs_enabled := true
+## Niemand am Steuer: So stark (m/s²) bremst er von selbst bis zum Stand, bergab um das Gefälle mehr,
+## und baut den Druck in park_soft Sekunden auf. 2,2 heißt: aus 15 km/h steht er nach zwei Sekunden.
+@export var park_brake := 2.2
+@export var park_soft := 0.3
 
 @export_group("Handbremse und Drift")
 @export var handbrake_torque := 1200.0

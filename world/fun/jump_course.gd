@@ -85,6 +85,7 @@ func _physics_process(dt: float) -> void:
 			meter.reset()
 			arrows.reset()
 			_grease(van, false)
+			van.free_roll = false
 		return
 	_awake = true
 	if xf.origin.distance_to(_seen) > JOLT:
@@ -109,9 +110,22 @@ func _physics_process(dt: float) -> void:
 		_result = {}
 		Sfx.play("whoosh", xf.origin, -4.0, 0.9)
 	_grease(van, meter.phase >= JumpMeter.Phase.AIR)
+	van.free_roll = lets_roll(meter.phase, xf, van.speed)
 	if done and van.simulating:
 		world.fun.report_jump(meter.result)
 	_tip_over(van, dt)
+
+
+## Ohne Fahrer bremst der Van von selbst. Wer im Anlauf, auf der Rampe oder in der Luft abspringt, soll
+## trotzdem seinen Sprung bekommen: Bis er gewertet ist, rollt der Van frei. Zu langsam zählt nicht.
+static func lets_roll(phase: int, xf: Transform3D, speed: float) -> bool:
+	return phase >= JumpMeter.Phase.AIR or speed > JumpMeter.MIN_SPEED and (phase == JumpMeter.Phase.READY or _comes(xf))
+
+
+## Fährt der Van gerade auf die Rampe zu?
+static func _comes(xf: Transform3D) -> bool:
+	var p := xf.origin
+	return absf(p.x - MID.x) < 6.0 and p.z > RAMP.position.y and p.z < START.y + 6.0 and -xf.basis.z.z < -0.6
 
 
 ## Glatte Karosserie nur während des Sprungs; sonst bleibt der Van beim Umkippen liegen wie gewohnt.
@@ -305,10 +319,7 @@ func _write(id: StringName) -> void:
 ## Pfeile laufen als Lauflicht, solange der Van anfährt; gezündete bleiben hell. Die Schranke wird grün.
 func _show_lamps() -> void:
 	var van: Van = world.van
-	var coming := false
-	if _awake and van:
-		var p := van.global_position
-		coming = absf(p.x - MID.x) < 6.0 and p.z > RAMP.position.y and p.z < START.y + 6.0 and -van.global_basis.z.z < -0.6
+	var coming := _awake and van != null and _comes(van.global_transform)
 	for i in _arrow_lamps.size():
 		var on := arrows.lit[i] or coming and arrows.hits == 0 and int(_t * 7.0) % 4 == i
 		if on != _arrow_on[i]:

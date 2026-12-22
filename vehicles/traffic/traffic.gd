@@ -284,6 +284,7 @@ func _process(delta: float) -> void:
 			add_child(v)
 			if duty.has(c.id):
 				v.serve(duty[c.id][0], duty[c.id][1], true)
+			world.damage.dress(v)
 		v.update(graph, c.v * (sim.clock - c.clock + lead), delta, eye, look_dir, dark or _in_tunnel(c), _time)
 		v.react(v.position.distance_to(eye))
 	for id: int in visuals.keys():
@@ -311,6 +312,7 @@ func serve(id: int, open: bool, away: bool) -> void:
 func _drop(id: int) -> void:
 	(visuals[id] as TrafficVisual).queue_free()
 	visuals.erase(id)
+	world.damage.forget(id)
 
 
 func _in_tunnel(c: TrafficCar) -> bool:

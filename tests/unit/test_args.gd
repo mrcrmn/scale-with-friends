@@ -46,7 +46,7 @@ func test_werte_mit_passendem_typ() -> void:
 		"--grid overload": ["grid", "overload"], "--datacenter 0.4": ["datacenter", 0.4],
 		"--power-station running:0.8": ["power_station", "running:0.8"],
 		"--ram bin": ["ram", &"bin"],
-		"--talk cats:ee1": ["talk", "cats:ee1"], "--favor all": ["favor", &"all"]}
+		"--talk cats:ee1": ["talk", "cats:ee1"], "--favor all": ["favor", &"all"], "--damage 0.7": ["damage", 0.7]}
 	for line: String in want:
 		var got: Variant = _args(line).get(want[line][0])
 		assert_eq(got, want[line][1], line)

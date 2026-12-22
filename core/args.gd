@@ -19,7 +19,7 @@ const VALUES := {
 	"--music": "music", "--cable": "cable", "--drunk": "drunk", "--finds": "finds", "--grid": "grid", "--datacenter": "datacenter",
 	"--power-station": "power_station",
 	"--ram": "ram",
-	"--talk": "talk", "--favor": "favor",
+	"--talk": "talk", "--favor": "favor", "--damage": "damage",
 }
 
 var host := false
@@ -58,6 +58,7 @@ var drive := 0.0           ## --drive t: Van fährt mit Gas t (0–1) von selbst
 var perf := 0.0            ## --perf s: s Sekunden Frame-Zeiten messen, Zusammenfassung ausgeben, beenden
 var trunk := ""            ## --trunk open|closed: Heckklappe des Vans beim Start (Host/offline)
 var open := ""             ## --open trunk,slide,hood|all: Klappen des Vans beim Start öffnen (Host/offline)
+var damage := 0.0          ## --damage <0–1>: Van und Verkehrsautos so stark verbeult (Host/offline), mit --cars auch die Aufstellung
 var explode := 0.0         ## --explode <0–1>: Van in der Explosionsansicht zeigen
 var turbine := ""           ## --turbine yard|towed|pad|cable|fuel|run: Gasturbinen in dieser Lage (TurbineDemo, Host/offline)
 var jump := false          ## --jump: Van am Anfang der Sprungschanze, man sitzt am Steuer (Host/offline); mit --drive springt er von selbst

@@ -15,6 +15,7 @@ const DOOR_BACK := 1.12        ## … dann so weit nach hinten
 const DOOR_TIME := 0.9
 
 static var _meshes := {}       ## "typ/Name" → Mesh
+static var _raw := {}          ## Mesh → ausgelesene Flächen (nur Typen, die schon einen Unfall hatten)
 
 var car: TrafficCar
 var look: CarLook
@@ -23,6 +24,12 @@ var hull := Node3D.new()       ## federt; Räder bleiben auf der Straße
 var body: AnimatableBody3D     ## nur in der Nähe
 var driver: BlobModel
 var speed := 0.0               ## für Ton und Räder
+var pace := 0.0                ## Tempo, klingt nach einem Rempler kurz nach (VanDamage: wie hart war es?)
+var _skin: DentSkin            ## erst nach dem ersten Treffer
+var _hurt: CarDamage
+var _job := -1                 ## Netzverfeinerung im Nebenfaden
+var _again := false
+var _signs: Array = []         ## [Schriftzug, Ruhelage, halbe Größe]
 var _near := MeshInstance3D.new()
 var _far := MeshInstance3D.new()
 var _wheels: Array[MeshInstance3D] = []
@@ -148,6 +155,7 @@ func update(g: LaneGraph, ahead: float, delta: float, eye: Vector3, look_dir: Ve
 		return                             # in der Ferne genügt jedes zweite Bild
 	transform = pose(g, ahead) if d < DETAIL or first else _far_pose(g, ahead)
 	speed = car.v
+	pace = maxf(car.v, pace - 30.0 * delta)
 	_set_lamps(headlights, time)
 	_far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if d < SHADOW_FAR else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	close.visible = d < NEAR + MARGIN * 2.0
@@ -190,6 +198,11 @@ func _roll_wheels(g: LaneGraph, ahead: float, delta: float) -> void:
 	var local := basis.inverse() * to
 	var want := clampf(atan2(-local.x, -local.z) + (car.off_rear - car.off) * 0.25, -0.65, 0.65)
 	_steer = lerpf(_steer, want, 1.0 - exp(-9.0 * delta))
+	place_wheels()
+
+
+func place_wheels() -> void:
+	var data := car.data
 	var scaling := Vector3(data.wheel_half, data.wheel_radius, data.wheel_radius)
 	for i in 4:
 		var left := i % 2 == 0
@@ -311,6 +324,68 @@ func _box(size: Vector3, at: Vector3) -> void:
 	cs.shape = box
 	cs.position = at
 	body.add_child(cs)
+
+
+# --- Schäden ----------------------------------------------------------------------------------
+
+## Beulen und Kratzer zeigen (DamageSync). Erst jetzt bekommt das Auto eigene Materialien; die Netze
+## verfeinert ein Nebenfaden rund um die Treffer.
+func show_damage(d: CarDamage) -> void:
+	_hurt = d
+	if _skin == null:
+		_skin = DentSkin.new()
+		for mi: MeshInstance3D in [_near, _far, _door]:
+			if mi:
+				for i in mi.mesh.get_surface_count():
+					mi.set_surface_override_material(i, _skin.of(mi.mesh.surface_get_material(i)))
+		var text := hull.get_node_or_null("Text")
+		for t: MeshInstance3D in (text.get_children() if text else []):
+			var size := t.mesh.get_aabb().size * t.scale
+			_signs.append([t, t.transform, Vector2(size.x, size.y) * 0.5])
+	_skin.show(d)
+	for e: Array in _signs:
+		(e[0] as Node3D).transform = d.lay(e[1], e[2])
+	_reshape()
+
+
+func _reshape() -> void:
+	if _job >= 0:
+		_again = true
+		return
+	_again = false
+	var work := []
+	for mi: MeshInstance3D in [_near, _door]:
+		if mi:
+			var whole := mesh(car.data, "Near" if mi == _near else "Door")
+			if not _raw.has(whole):
+				_raw[whole] = MeshShaping.read(whole)
+			work.append([mi, _raw[whole]])
+	_job = WorkerThreadPool.add_task(_refine.bind(work, DentSkin.reach(_hurt)), false, "Dellen im Verkehrsauto")
+
+
+func _refine(work: Array, balls: PackedVector4Array) -> void:
+	var out := []
+	for e: Array in work:
+		out.append([e[0], MeshShaping.refine(e[1], balls)])
+	_refined.call_deferred(out)
+
+
+func _refined(out: Array) -> void:
+	if _job >= 0:
+		WorkerThreadPool.wait_for_task_completion(_job)
+	_job = -1
+	if not is_inside_tree():
+		return
+	for e: Array in out:
+		(e[0] as MeshInstance3D).mesh = MeshShaping.build(e[1])
+	if _again:
+		_reshape()
+
+
+func _exit_tree() -> void:
+	if _job >= 0:
+		WorkerThreadPool.wait_for_task_completion(_job)
+		_job = -1
 
 
 ## Hupen oder Rempler seit dem letzten Bild? Spielt den Ton und wackelt.

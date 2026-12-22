@@ -57,6 +57,9 @@ func _parts(b: Node3D) -> Array:
 		["kuppe", [["Kuppe 50", b.crest.bind(50.0)], ["Kuppe 80", b.crest.bind(80.0)], ["Kuppe 80 beladen", b.crest.bind(80.0, true)]]],
 		["steigung", [["Steigung 8 %", b.hill.bind(0.08)], ["Steigung 8 % beladen", b.hill.bind(0.08, true)],
 			["Steigung 18 % beladen", b.hill.bind(0.18, true)]]],
+		["aussteigen", [["Ohne Fahrer 5", b.abandoned.bind(5.0)], ["Ohne Fahrer 15", b.abandoned.bind(15.0)], ["Ohne Fahrer 15 beladen", b.abandoned.bind(15.0, 0.0, true)],
+			["Ohne Fahrer 50", b.abandoned.bind(50.0)], ["Ohne Fahrer 15, 8 % bergab", b.abandoned.bind(15.0, 0.08)],
+			["Ohne Fahrer 15, 18 % bergab", b.abandoned.bind(15.0, 0.18)], ["Ohne Fahrer 15, 18 % bergauf", b.abandoned.bind(15.0, -0.18)]]],
 		["belag", _surfaces(b)],
 		["kosten", [["µs je Schritt", b.cost]]],
 	]
