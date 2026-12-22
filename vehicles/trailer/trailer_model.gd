@@ -202,7 +202,7 @@ func _heat() -> void:
 	_smoke.visibility_range_end = 420.0
 	_air_mat = ShaderMaterial.new()
 	_air_mat.shader = load("res://vehicles/trailer/shimmer.gdshader")
-	_air_mat.render_priority = 1
+	_air_mat.render_priority = -1       # zeigt das Bild ohne Durchsichtiges, also vor dem Rauch zeichnen, sonst verschluckt es ihn
 	var quad := QuadMesh.new()
 	quad.size = Vector2(2.6, 4.2)
 	quad.center_offset = Vector3(0, 2.0, 0)

@@ -51,6 +51,7 @@ static func set_up(world: Node, what: String) -> void:
 static func _fill_house(sim: GameSim) -> void:
 	var id := &"airow_monolith"
 	var data := load("res://data/hardware/%s.tres" % id) as HardwareData
+	sim.set_allocation(0.0, 0.0, 0.0, 1.0)         # ohne Modell rechnen sie sonst nichts und ziehen kaum Strom
 	for i in 12:
 		if data == null or sim.floor_racks.free_spots(0, TurbineFleet.SITE) <= 0:
 			return
