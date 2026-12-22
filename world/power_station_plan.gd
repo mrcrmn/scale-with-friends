@@ -27,7 +27,7 @@ const VENTS: Array[Vector3] = [Vector3(-10, 17, 30), Vector3(-2, 17, 30), Vector
 
 ## Zaun: Linienzüge (x, z). Im Westen schließt das Umspannwerk die Lücke.
 const FENCE: Array[Array] = [
-	[Vector2(44, 14.4), Vector2(44, 0), Vector2(32, -30), Vector2(16, -42), Vector2(-50, -42), Vector2(-50, -19.6)],
+	[Vector2(44, 14.4), Vector2(44, 0), Vector2(32, -29), Vector2(17, -37), Vector2(6, -41.4), Vector2(-50, -41.4), Vector2(-50, -19.6)],
 	[Vector2(-50, 19.6), Vector2(-50, 44), Vector2(32.4, 44), Vector2(33.2, 34.2), Vector2(44, 32.2), Vector2(44, 25.6)],
 ]
 const PANEL := 3.0
@@ -183,8 +183,8 @@ static func _hall(o: Array[Dictionary]) -> void:
 	for s: Array in [[-13.0, 28.95, 15.0, 29.05], [6.6, 34.95, 15.0, 35.05], [-13.0, 34.95, 5.2, 35.05], [14.85, 28.95, 14.95, 35.05], [-12.95, 28.95, -12.85, 35.05]]:
 		_span(o, Vector3(s[0], 0.9, s[1]), Vector3(s[2], 1.85, s[3]))
 	_put(o, Vector3(-10.35, 2.5, 32), Vector3(3.7, 3.2, 2.7))
-	for x: float in [-4.45, 2.55]:
-		_put(o, Vector3(x, 2.8, 32), Vector3(5.9, 3.8, 4.5))
+	for x: float in [-4.45, 2.45]:
+		_put(o, Vector3(x, 2.8, 32), Vector3(5.7, 3.8, 4.5))
 	_put(o, Vector3(9.6, 2.8, 32), Vector3(5.8, 3.9, 3.3))
 	_put(o, Vector3(13.9, 2.0, 32), Vector3(1.4, 2.8, 1.6))
 	_put(o, Vector3(1.0, 2.6, 32), Vector3(28.0, 0.7, 0.8))                       # Welle
@@ -196,7 +196,7 @@ static func _hall(o: Array[Dictionary]) -> void:
 	_put(o, Vector3(11.6, 0.6, 39.05), Vector3(3.0, 1.2, 1.0))
 	_put(o, Vector3(17.9, 1.2, 39.0), Vector3(3.9, 2.4, 0.9))
 	_round(o, Vector3(-15.4, 0, 38.5), 1.05, 0.95)
-	_put(o, Vector3(18.2, 1.1, 20.85), Vector3(4.2, 2.2, 0.9))                    # Schaltschränke
+	_put(o, Vector3(19.0, 1.1, 20.85), Vector3(4.2, 2.2, 0.9))                    # Schaltschränke
 	_put(o, Vector3(-11.6, 1.1, 20.85), Vector3(4.2, 2.2, 0.9))
 	# Treppe und Podest zum Leitstand
 	_ramp(o, Vector3(15.0, 0.0, 21.2), Vector3(7.4, UPPER, 21.2), 1.5)
