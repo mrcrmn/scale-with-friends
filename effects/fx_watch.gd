@@ -43,9 +43,9 @@ func _ready() -> void:
 	for rack: Rack in world.racks:
 		_racks[rack] = {"devices": _devices(rack), "on": _powered(rack), "ever": false}
 		rack.model.changed.connect(_on_rack_changed.bind(rack))
-	for door: GarageDoor in [world.garage.door, world.hall.door]:
+	for door: GarageDoor in [world.garage.door, world.hall.door, world.datacenter.door]:
 		_doors[door] = {"amount": door._amount, "moving": false}
-	for b: Node3D in [world.garage, world.hall]:
+	for b: Node3D in [world.garage, world.hall, world.datacenter]:
 		_trips[b.breaker] = 0
 	# Motor mit am Weltregler hängen lassen
 	var engine := AudioServer.get_bus_index(&"VanEngine")

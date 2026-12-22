@@ -1090,6 +1090,21 @@ def helmets(p):
         soft(p, (x, 0.04, 0.35), (0.115, 0.08, 0.26), "land_soil", 0.03)
 
 
+def helmet():
+    """Bauhelm für die Leute auf der Baustelle; Ursprung zwischen den Füßen des Blobs, Blick nach -z."""
+    p = lib.Part("Helmet")
+    y, r = 0.985, 0.348                                       # Rand und Kopfumfang dort
+    turned(p, [(r + 0.012, 0.0), (r + 0.016, 0.06), (r - 0.03, 0.16), (r - 0.12, 0.235), (r - 0.22, 0.268), (0.0, 0.276)], "ind_yellow", (0, y, 0), 28)
+    turned(p, [(r - 0.02, -0.012), (r + 0.045, -0.008), (r + 0.05, 0.006), (r + 0.012, 0.022)], "ind_yellow", (0, y, 0), 28)
+    soft(p, (0, y + 0.0, -r - 0.05), (0.4, 0.022, 0.16), "ind_yellow", 0.01, seg=2)
+    for x, w in ((0.0, 0.06), (-0.12, 0.035), (0.12, 0.035)):   # Rippen über den Scheitel
+        for i in range(9):
+            a = math.pi * (i + 0.5) / 9
+            soft(p, (x, y + 0.02 + math.sin(a) * 0.248, -math.cos(a) * (r - 0.02)), (w, 0.03, 0.12), "ind_yellow", 0.01, (a - math.pi * 0.5, 0, 0))
+    soft(p, (0, y + 0.1, -r + 0.005), (0.14, 0.08, 0.02), "dc_brand", 0.008, (0.2, 0, 0))
+    p.build(SOFT)
+
+
 def leftovers(p):
     for i in range(2):
         soft(p, (0, 0.06 + i * 0.14, 0), (1.2, 0.1, 0.8), "land_plank", 0.012)
@@ -1647,6 +1662,7 @@ fittings()
 fence()
 extras()
 pole()
+helmet()
 site_ground()
 site_fence()
 site_board()

@@ -57,7 +57,7 @@ func _decides() -> bool:
 
 ## Standort mit eigenem Tor und eigenen Sicherungen?
 static func _known_site(site: StringName) -> bool:
-	return site == &"garage" or site == Hall.SITE
+	return site in [&"garage", Hall.SITE, Datacenter.SITE]
 
 
 ## Letzter bekannter Zustand eines fremd simulierten Gegenstands
@@ -627,7 +627,7 @@ func apply_racks(d: Dictionary) -> void:
 
 ## Tore je Standort; alte Daten kennen nur "door" (Garage).
 func doors_dict() -> Dictionary:
-	return {"garage": world.garage.door.open, "hall": world.hall.door.open}
+	return {"garage": world.garage.door.open, "hall": world.hall.door.open, "datacenter": world.datacenter.door.open}
 
 
 func apply_doors(d: Dictionary, instant := true) -> void:

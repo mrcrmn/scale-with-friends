@@ -36,6 +36,8 @@ func _physics_process(delta: float) -> void:
 	var strips: Array = world.garage.strips_global()
 	if world.hall and sim.sites.is_rented(Hall.SITE):
 		strips.append_array(world.hall.strips_global())
+	if world.datacenter and sim.sites.is_rented(Datacenter.SITE):
+		strips.append_array(world.datacenter.strips_global())
 	var seen := {}
 	for uid: int in world.props:
 		var p: Prop = world.props[uid]

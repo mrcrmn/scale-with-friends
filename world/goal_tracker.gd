@@ -152,6 +152,8 @@ func _resolve(target: StringName) -> Vector3:
 		GoalGuide.HALL:
 			var h: Hall = world.hall
 			return h.door.switch_position() + Vector3.UP * 0.25 if h and h.door else Vector3.INF
+		GoalGuide.DATACENTER:
+			return world.datacenter.goal_point() if world.datacenter else Vector3.INF
 		GoalGuide.PARCEL:
 			return _site_point(_arrived(Game.snapshot()).get("site", &"garage"))
 		GoalGuide.PICKUP:
@@ -244,6 +246,8 @@ func _site_point(site: StringName) -> Vector3:
 		&"shop":
 			var s: Shop = world.shop
 			return s.global_transform * (s.zone_center + Vector3.UP * 1.2) if s else Vector3.INF
+		Datacenter.SITE:
+			return world.datacenter.global_transform * Datacenter.PARCEL_SPOT + Vector3.UP * 0.9 if world.datacenter else Vector3.INF
 		&"hall":
 			var h: Hall = world.hall
 			return h.global_transform * Hall.PARCEL_SPOT + Vector3.UP * 0.9 if h else Vector3.INF

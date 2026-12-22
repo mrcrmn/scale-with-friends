@@ -10,6 +10,7 @@ const VAN_START := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.12, 10.6))
 var day_night: DayNight
 var garage: Garage
 var hall: Hall
+var datacenter: Datacenter           ## erst Bauplatz, dann Baustelle, dann Gebäude neben dem Umspannwerk
 ## Alle Racks der Welt: [0] Garage, danach die Racks der Halle (Index = Netz- und Spielstand-Nummer)
 var racks: Array[Rack] = []
 var street: Street
@@ -89,6 +90,8 @@ func _ready() -> void:
 	hall = Hall.new()
 	hall.turnkey.world = self
 	add_child(hall)
+	datacenter = Datacenter.new(self)
+	add_child(datacenter)
 	boards = BoardSync.new(self)
 	add_child(boards)
 	fun = FunSync.new(self)
@@ -132,7 +135,9 @@ func _ready() -> void:
 		add_child(lamps)
 		scenery.lamps = lamps
 	add_child(scenery)
-	add_child(Landmarks.new(valley, town, day_night.clock))
+	var marks := Landmarks.new(valley, town, day_night.clock)
+	add_child(marks)
+	datacenter.claim_plot(marks.plots.get(Datacenter.SITE, []))
 	var nature := NaturePlan.new(valley, town)
 	add_child(Nature.new(nature, ground))
 	if not Args.is_headless():
@@ -152,7 +157,7 @@ func _ready() -> void:
 	Van.ensure_input_actions()
 	van = Van.new()
 	van.name = "Van"
-	van.surface_provider = ground.surface_at
+	van.surface_provider = floor_at
 	van.dip_provider = ground.dip
 	add_child(van)
 	van.global_transform = VAN_START
@@ -260,9 +265,15 @@ func _build_casino() -> void:
 	casino.add_child(BarCounter.new(self))
 
 
+## Belag an einem Weltpunkt; auf dem Gelände des Rechenzentrums hängt er vom Baufortschritt ab.
+func floor_at(pos: Vector3) -> GroundSurface:
+	var built := datacenter.ground_at(pos)
+	return ground.surface_at(pos) if built == &"" else Surfaces.by_id(built)
+
+
 ## Untergrund für die Reifen (Van.Surface).
 func surface_at(pos: Vector3, _collider: Object = null) -> int:
-	match ground.surface_at(pos).id:
+	match floor_at(pos).id:
 		&"sand":
 			return Van.Surface.SAND
 		&"grass", &"earth", &"gravel":
@@ -604,13 +615,13 @@ func _sync_rack_sim() -> void:
 		RackSimBridge.sync_all(entries, Game.sim)
 
 
-## Gebäude eines Standorts (Garage oder Halle) für Sicherungskasten, Tor und Licht.
+## Gebäude eines Standorts (Garage, Halle, Rechenzentrum) für Sicherungskasten, Tor und Licht.
 func building_of(site: StringName) -> Node3D:
-	return hall if site == Hall.SITE else garage
+	return hall if site == Hall.SITE else datacenter if site == Datacenter.SITE else garage
 
 
 func door_of(site: StringName) -> GarageDoor:
-	return hall.door if site == Hall.SITE else garage.door
+	return building_of(site).door
 
 
 ## Alle geflogenen Sicherungen eines Standorts wieder einschalten (vom Host angestoßen).
@@ -641,6 +652,8 @@ func _on_sim_event(e: Dictionary) -> void:
 			var what := tr("Main breaker") if c < 0 else EventNews.breaker_name(e)
 			if bool(e.get("blackout", false)):
 				hud.toast(tr("Grid outage! The main breaker is out. Reset it at the breaker box."), Palette.LED_RED)
+			elif b == datacenter:
+				hud.toast(tr("%s tripped in the data center! Reset it at the breaker box.") % what, Palette.LED_RED)
 			elif b == hall:
 				hud.toast(tr("%s tripped in the hall! Reset it at the breaker box.") % what, Palette.LED_RED)
 			else:
@@ -648,6 +661,8 @@ func _on_sim_event(e: Dictionary) -> void:
 		&"overheat":
 			if StringName(e.get("site", &"garage")) == Hall.SITE:
 				hud.toast(tr("The hall is overheating. Open the hall door or add cooling."), Palette.LED_RED)
+			elif StringName(e.get("site", &"garage")) == Datacenter.SITE:
+				hud.toast(tr("The data center is overheating. Check the breakers and open the gate."), Palette.LED_RED)
 			else:
 				hud.toast(tr("The rack is overheating. Open the door or add cooling."), Palette.LED_RED)
 		&"training_done":
@@ -693,6 +708,8 @@ func place_load(piece: Dictionary, xf: Transform3D) -> void:
 func parcel_place(site: StringName) -> Transform3D:
 	if site == Hall.SITE:
 		return hall.global_transform * Transform3D(Basis(), Hall.PARCEL_SPOT * Vector3(1, 0, 1))
+	if site == Datacenter.SITE:
+		return datacenter.global_transform * Transform3D(Basis(), Datacenter.PARCEL_SPOT * Vector3(1, 0, 1))
 	return garage.global_transform * Transform3D(Basis(), Garage.PARCEL_SPOT)
 
 

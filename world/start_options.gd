@@ -65,6 +65,8 @@ func world_ready() -> void:
 		_after(1.5, _train)
 	if Args.turnkey != "" and Net.is_host():
 		_turnkey(Args.turnkey)
+	if Args.datacenter >= 0.0 and Net.is_host():
+		_datacenter(clampf(Args.datacenter, 0.0, 1.0))
 	if Args.cable != "":
 		world.add_child(CableDemo.new(world, Args.cable))
 	if Args.pause:
@@ -207,6 +209,35 @@ func _turnkey(what: String) -> void:
 	if what == "unpack":
 		_after(6.0, func() -> void: Game.command(AppCommands.turnkey(0, TurnkeyFloor.UNPACK)))
 		_after(9.0, func() -> void: Game.command(AppCommands.turnkey(0, TurnkeyFloor.POWER)))
+
+
+## --datacenter: Bezahlt und so weit gebaut. 1 = fertig, der Anschluss ausgebaut, Reihen in jedem Zustand:
+## zwei Drittel laufen (eine mit defekten Einschüben), dahinter ausgepackte und verpackte, der Rest ist frei.
+func _datacenter(built: float) -> void:
+	var sim := Game.sim
+	sim.funding.seed_done = true
+	sim.funding.series_a_done = true
+	sim.tech.done[&"liquid_cooling"] = true
+	sim.ledger.cash += 20000000.0
+	sim.rent_site(Datacenter.SITE)
+	var s := sim.sites.get_site(Datacenter.SITE)
+	s.ready_h = sim.time_h + float(s.build_h) * (1.0 - built)
+	if built < 1.0:
+		return
+	sim.sites.rent(Datacenter.SITE)
+	(s.hookup as Hookup).level = 3
+	(s.grid as PowerGrid).site_kw = (s.hookup as Hookup).kw()
+	var models: Array[StringName] = [&"airow_colony", &"airow_pizzeria", &"airow_superpodcast", &"airow_monolith"]
+	for i in 17:
+		var id := models[(i + i / 4) % 4]
+		var data := load("res://data/hardware/%s.tres" % id) as HardwareData
+		var spot := sim.floor_racks.place(id, data.display_name, float(data.price), Datacenter.SITE)
+		if i < 14:
+			sim.turnkey_action(spot, TurnkeyFloor.UNPACK)
+		if i < 12:
+			sim.turnkey_action(spot, TurnkeyFloor.POWER)
+	for t in 2:
+		sim.pool.gpus[TurnkeyFloor.uid_of(int(TurnkeyFloor.spots_at(Datacenter.SITE)[4])) + 1 + t].failed = true
 
 
 ## --train: Das erste Modell trainiert schon und steht bei diesem Anteil; bei 1 ist es fertig und das Zeugnis erscheint.

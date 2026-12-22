@@ -66,6 +66,7 @@ const TELESCOPES := [Vector3(41, 259.6, 180), Vector3(56, 259.6, 180), Vector3(-
 var layout: ValleyLayout
 var town: TownPlan
 var clock: DayClock             ## Uhrzeit für Turmuhr und Leuchtfeuer (null = steht)
+var plots := {}                 ## Bauplatz → Knoten der Absteckung; sie verschwindet, sobald dort gebaut wird
 var _rotors: Array[Node3D] = []
 var _beam: Node3D
 var _hands: Array[Node3D] = []       ## abwechselnd Stunden- und Minutenzeiger
@@ -426,6 +427,7 @@ func _text(parent: Node3D, text: String, at: Vector3, size: int, color: Color) -
 
 ## Abgesteckter Bauplatz: Pflöcke mit Schnur, Schild an der Zufahrt.
 func _plot(p: Dictionary) -> void:
+	var before := get_child_count()
 	var r := TownPlan.plot_rect(p).grow(-0.5)
 	var b := SolidBuilder.new()
 	var corners := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
@@ -445,6 +447,7 @@ func _plot(p: Dictionary) -> void:
 	var to := (Vector2(p.access) - Vector2(p.center)).normalized()
 	var edge := Vector2(p.center) + Vector2(to.x * p.size.x, to.y * p.size.y) * 0.5 + to.orthogonal() * 5.0
 	_sign({"pos": edge, "yaw": rad_to_deg(atan2(to.x, to.y)), "text": "%s\n%s" % [tr(p.name), tr("Reserved for growth")]})
+	plots[p.id] = get_children().slice(before)
 
 
 # --- Wasser abseits von See und Fluss ---------------------------------------------------------
