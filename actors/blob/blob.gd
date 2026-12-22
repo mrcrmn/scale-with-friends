@@ -60,6 +60,7 @@ var prompt := ""               ## Hinweistext fürs HUD
 
 var visual: BlobVisual
 var board_hand: BoardHand      ## nur beim eigenen Blob: Malen am Whiteboard
+var archer: ArcherHand         ## nur beim eigenen Blob: Bogen spannen und zielen
 var plug: RackCord             ## nur beim eigenen Blob: Stecker in der Hand, sonst null
 var darts: DartHand            ## nur beim eigenen Blob: Pfeil in der Hand, solange er wirft
 var sleep := BlobSleep.new()    ## im Bett: Haltung, Kamera, Decke und Mütze
@@ -217,6 +218,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var turn := carry.turn_factor() if carry else 1.0
 		var slow := board_hand.look_factor() if board_hand else 1.0   # ruhige Hand beim Malen
 		slow *= darts.look_factor() if darts else 1.0
+		slow *= archer.look_factor() if archer else 1.0
 		var dx := -rel.x * MOUSE_SENS * turn * slow
 		var dy := -rel.y * MOUSE_SENS * slow
 		_look(dx, dy)
@@ -277,6 +279,8 @@ func _pad_look(delta: float) -> void:
 		v *= board_hand.look_factor()
 	if darts:
 		v *= darts.look_factor()
+	if archer:
+		v *= archer.look_factor()
 	var turn := carry.turn_factor() if carry else 1.0
 	_look(-v.x * PAD_LOOK * turn * delta, -v.y * PAD_LOOK * 0.7 * delta)
 
@@ -714,6 +718,8 @@ func _update_cutting(delta: float) -> void:
 
 ## F: Getragenes absetzen, sonst das gewählte Werkzeug vor sich fallen lassen.
 func drop() -> void:
+	if archer and archer.put_down():
+		return
 	if plug:
 		plug.release()
 		return
@@ -735,6 +741,8 @@ func drop() -> void:
 
 ## Linke Maustaste: Getragenes werfen, sonst mit dem Werkzeug zustoßen.
 func use() -> void:
+	if archer and archer.takes_use():
+		return   # LMB spannt den Bogen
 	if carried:
 		var m := carried.mass
 		let_go(9.0 * clampf(1.0 - m / (40.0 * gas.strength()), 0.12, 1.0))
@@ -944,6 +952,8 @@ func _process(delta: float) -> void:
 	camera.global_transform = _first_person_transform(delta)
 	var flat := Vector2(velocity.x, velocity.z).length()
 	var want_fov := (SPRINT_FOV if _sprinting and flat > BlobMotor.WALK_SPEED * 0.9 else FOV) + gas.level * GAS_FOV
+	if archer:
+		want_fov = archer.fov(want_fov)
 	camera.fov = lerpf(camera.fov, want_fov, 1.0 - exp(-delta * 6.0))
 	viewmodel.bob_amount = clampf(flat / BlobMotor.WALK_SPEED, 0.0, 1.5)
 	viewmodel.grounded = is_on_floor()

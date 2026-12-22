@@ -32,6 +32,7 @@ var dig := DigSwing.new()  ## Schaufel: Ablauf eines Stichs
 ## Malhand (BoardHand): 1 = rechte Hand steht bei work_pose am Board, der Arm streckt sich dahin
 var work := 0.0
 var work_pose := Transform3D()
+var bow: BowView             ## Bogen in beiden Händen (Bogenplatz)
 var body: Node3D           ## der eigene Blob; seine Schultern bestimmen den Griff an großen Lasten
 
 var _arms: Array[BlobArm] = []
@@ -170,6 +171,8 @@ func _process(delta: float) -> void:
 	_hold_mask(gas.mask_pose() if gas else 0.0)
 	if work > 0.0:
 		_put(1, (_arms[1].transform * _arms[1].hand).interpolate_with(work_pose, work))
+	if bow:
+		bow.pose(delta, bob + drift)
 
 
 ## Handhaltung beim Trinken: Das Glas kommt vor den Mund und kippt zum Gesicht.

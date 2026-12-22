@@ -22,6 +22,7 @@ func _init(layout: ValleyLayout, town: TownPlan) -> void:
 	_add(&"casino", "The Lucky Token", Vector2(TownPlan.CASINO.x, TownPlan.CASINO.z), PIN, "money", false)
 	_add(&"datacenter", "Data Center", Vector2(DatacenterPlan.ORIGIN.x, DatacenterPlan.ORIGIN.z), PIN, "server", false)
 	_add(&"bar", "The Stand-up", Vector2(TownPlan.BAR.x, TownPlan.BAR.z), PIN, "beer", false)
+	_add(&"archery", "Moving Targets", Vector2(TownPlan.ARCHERY.x, TownPlan.ARCHERY.z), PIN, "archery", true)
 	for lot in town.of_kind(&"cafe"):
 		_add(&"cafe", "Bean There", lot.pos, PIN, "waypoint", false)
 	for lot in town.of_kind(&"diner"):

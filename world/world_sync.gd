@@ -893,6 +893,7 @@ func host_send_snapshot(id: int, spawn: Transform3D) -> void:
 		"jump": world.jump.board.to_dict(),
 		"talk": world.talk.snapshot(),
 		"darts": world.darts.snapshot(),
+		"archery": world.archery.snapshot(),
 		"courier": world.courier.snapshot(),
 		"finds": world.finds.snapshot(),
 		"house": world.house_sync.snapshot(),
@@ -933,6 +934,7 @@ func _snapshot(data: Dictionary) -> void:
 	world.jump.apply_board(data.get("jump"))
 	world.talk.apply_snapshot(data.get("talk"))
 	world.darts.apply_snapshot(data.get("darts"))
+	world.archery.apply_snapshot(data.get("archery"))
 	world.courier.apply_snapshot(data.get("courier"))
 	world.finds.apply_snapshot(data.get("finds"))
 	world.house_sync.apply_snapshot(data.get("house"))

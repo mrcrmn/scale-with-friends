@@ -39,6 +39,7 @@ const SITES := [
 	{"id": &"datacenter", "kind": Kind.YARD, "at": Vector2(DatacenterPlan.ORIGIN.x, DatacenterPlan.ORIGIN.z + DatacenterPlan.LOT.end.y), "front": Vector2(0, 1), "half": 6.2, "flare": 2.0, "surface": &"asphalt_patched", "age": 0.45},
 	{"id": &"power_station", "kind": Kind.DRIVE, "at": Vector2(TownPlan.POWER_STATION.x + 44.0, TownPlan.POWER_STATION.z + 20.0), "front": Vector2(1, 0), "half": 3.7, "flare": 1.4, "surface": &"asphalt_old", "age": 0.85},
 	{"id": &"bar", "kind": Kind.YARD, "at": Vector2(TownPlan.BAR.x - 2.4, TownPlan.BAR.z), "front": Vector2(-1, 0), "half": 4.9, "flare": 0.9, "surface": &"gravel", "age": 0.8},
+	{"id": &"archery", "kind": Kind.YARD, "at": Vector2(TownPlan.ARCHERY.x - 13.0, TownPlan.ARCHERY.z), "front": Vector2(-1, 0), "half": 3.4, "flare": 1.4, "surface": &"gravel", "age": 0.7},
 ]
 ## Trittsteine von der Einfahrt zur Haustür von Nr. 42. Sie beginnen genau am Rand der Einfahrt und
 ## im rechten Winkel dazu: Beide Beläge liegen gleich hoch, jede Überlappung würde flimmern.

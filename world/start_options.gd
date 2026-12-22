@@ -142,6 +142,8 @@ func blob_ready(xf: Transform3D) -> void:
 		_go_to_bed()
 	if Args.reactor != "" or Args.reactor_bot >= 0.0:
 		ReactorDemo.begin(world, Args.reactor)
+	if Args.archery != "":
+		_after(0.5, func() -> void: world.add_child(ArcheryBot.new(world, Args.archery)))
 
 
 func _give(ids: Array[StringName]) -> void:
@@ -239,7 +241,7 @@ func _add_dummy(xf: Transform3D) -> void:
 		d.set_look(Palette.blob(2), StringName(Args.hat))
 	blob.look_pitch = -0.25
 	# Nach kurzer Zeit einen Server in die Hände legen: zeigt Tragepose und Durchhängen
-	if Net.is_host() and not Args.gas and Args.drunk < 0 and Args.sleep == "":
+	if Net.is_host() and not Args.gas and Args.drunk < 0 and Args.sleep == "" and Args.archery == "":
 		_after(1.0, func() -> void:
 			blob.pick_up(world.spawn_prop(world.make_item(&"server_racklord_2u"), Transform3D(Basis(), blob.hold_point()))))
 

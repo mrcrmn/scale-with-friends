@@ -8,7 +8,7 @@ const FLAGS := {
 	"--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
 	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test", "--pitchtest": "pitch_test", "--navi": "navi", "--pause": "pause", "--jump": "jump",
 	"--bartest": "bar_test",
-	"--sleeptest": "sleep_test", "--pooltest": "pool_test", "--reactor-test": "reactor_test",
+	"--sleeptest": "sleep_test", "--pooltest": "pool_test", "--reactor-test": "reactor_test", "--archerytest": "archery_test",
 }
 ## Option mit einem Wert → Variable (deren Typ bestimmt die Umwandlung)
 const VALUES := {
@@ -70,6 +70,8 @@ var explode := 0.0         ## --explode <0–1>: Van in der Explosionsansicht ze
 var turbine := ""           ## --turbine yard|towed|pad|cable|fuel|run: Gasturbinen in dieser Lage (TurbineDemo, Host/offline)
 var jump := false          ## --jump: Van am Anfang der Sprungschanze, man sitzt am Steuer (Host/offline); mit --drive springt er von selbst
 var ram := &""              ## --ram <modell|art>: Van fährt mit Anlauf das nächste Stück dieser Art um (Host/offline oder Gast am Steuer)
+var archery := ""           ## --archery [play|draw|zoom|bot|watch]: mit Bogen am Schießstand beginnen; „bot“ schießt eine Partie, „watch“ sieht dem Dummy zu
+var archery_test := false   ## --archerytest: Host und Gast schießen eine Partie und vergleichen (check.sh)
 var navi := false          ## --navi: mit --seat die Kamera ans Navi heranholen (wie Tab)
 var train := -1.0           ## --train <0–1>: Training sofort bis zu diesem Anteil (HUD und Zeugnis prüfen, Host/offline)
 var turnkey := ""           ## --turnkey full|mix|crate|unpack: gemietete Halle mit fertigen Racks (Host/offline)
@@ -158,6 +160,9 @@ func parse(a: PackedStringArray) -> void:
 				"--reactor":
 					takes = v != "" and not v.begins_with("--")
 					reactor = v if takes else "start"
+				"--archery":
+					takes = v != "" and not v.begins_with("--")
+					archery = v if takes else "play"
 				"--no-traffic":
 					takes = false
 					traffic = 0.0

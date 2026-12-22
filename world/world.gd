@@ -43,6 +43,7 @@ var darts: DartsSync                ## Dart in der Bar
 var pool: PoolSync                 ## Billard: Partie, Bots und Netz; der Tisch steht in der Bar
 var jump: JumpCourse               ## Park & Fly Open: Weitsprung mit dem Van
 var finds: FindSync                ## Schatzsuche: Grabstellen, Wüsten-Rack, Schaufeln
+var archery: ArcherySync            ## „Moving Targets“ am See: Bogenplatz
 var cords: RackCords               ## Stromkabel der Racks
 var turbines: TurbineSync          ## Gasturbinen auf Anhängern, Verleih und Tankanlage
 var deliveries := Deliveries.new()
@@ -217,10 +218,12 @@ func _ready() -> void:
 	van.refresh_authority()
 	add_child(WeatherView.new(self))
 	add_child(ValleyLights.new(self))
-	add_child(TownPower.new(self, spots))
+	add_child(TownPower.new(self, decor_spots))
 	jump = JumpCourse.new(self)
 	add_child(jump)
 	add_child(RenewablesWorld.new(self))
+	archery = ArcherySync.new(self)
+	add_child(archery)
 	options = StartOptions.new(self)
 	add_child(options)
 	traffic = Traffic.new(self)
@@ -273,6 +276,8 @@ func _ready() -> void:
 		add_child(PoolCheck.new(self))
 	if Args.reactor_test:
 		add_child(ReactorCheck.new(self))
+	if Args.archery_test:
+		add_child(ArcheryCheck.new(self))
 	options.world_ready()
 	print("WORLD bereit (%s)" % ("Host" if Net.is_host() else "Gast, warte auf Snapshot"))
 

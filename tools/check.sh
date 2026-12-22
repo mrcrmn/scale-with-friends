@@ -1,3 +1,4 @@
+		check_archery || FAIL=1
 #!/usr/bin/env bash
 # Prüft das Projekt headless: Import, Start ohne Fehler, Unit-Tests, Netzwerk.
 # Aufruf: tools/check.sh [--quick] [--parallel]
@@ -132,6 +133,12 @@ check_pool() {
 	run_pair Billard "$((PORT + 6))" POOLTEST ""
 }
 
+# Port 16: abseits der fortlaufend vergebenen, damit neue Prüfungen sich nicht in die Quere kommen
+check_archery() {
+	step "Bogenplatz-Test: Partie zu zweit, Beitritt, Rekorde, Aussteigen (Port $((PORT + 16)))"
+	run_pair Bogenplatz "$((PORT + 16))" ARCHERYTEST ""
+}
+
 check_flow() {
 	local line e bad=0
 	step "Ablauf-Test: Kiste, Tragen, Einbau, GPU, Seed-Runde (Port $((PORT + 1)))"
@@ -193,6 +200,7 @@ if [ $PARALLEL -eq 1 ]; then
 		spawn fun check_fun
 		spawn sleep check_sleep
 		spawn pool check_pool
+		spawn archery check_archery
 	fi
 	for i in "${!PIDS[@]}"; do
 		wait "${PIDS[$i]}" || FAIL=1

@@ -31,6 +31,9 @@ const STATION_GROUNDS: Array[Rect2] = [
 	Rect2(-480.0, -612.9, 94.0, 46.9), Rect2(-480.0, -566.0, 83.0, 10.0), Rect2(-450.9, -640.0, 7.8, 27.1), Rect2(-416.9, -636.0, 18.0, 23.1),
 ]
 
+## Bogenplatz „Moving Targets“ am Westufer: Mitte der Schießlinie, geschossen wird nach +X zum See
+const ARCHERY := Vector3(331.0, 1.0, 470.0)
+
 ## Flächen, die nicht bebaut werden (x, z, Breite, Tiefe): Garage mit Nachbarhaus und Hecke,
 ## Hof der Gewerbehalle, Händler mit Parkplatz, Casino mit Vorplatz und Parkplatz, Gelände des Kraftwerks.
 const RESERVED: Array[Rect2] = [
@@ -41,12 +44,14 @@ const RESERVED: Array[Rect2] = [
 	Rect2(-415.0, -35.0, 18.0, 26.0),   # Verleih „Megawatt Mike“, siehe TurbinePlan.YARD
 	STATION_GROUNDS[0], STATION_GROUNDS[1], STATION_GROUNDS[2], STATION_GROUNDS[3],
 	BAR_LOT,
+	Rect2(ARCHERY.x - 5.6, ARCHERY.z - 4.7, 6.0, 9.4),      ## Unterstand am Bogenplatz
 ]
 ## Sprungschneise „Park & Fly“: Anlauf, Rampe und Landebahn. Hier steht auch kein Baum und keine Laterne.
 const JUMP := Rect2(62.0, 60.0, 16.0, 101.0)
 ## Freie Flächen in der Stadt: Achse der Freitreppen, Marktplatz, Aussicht, Sprungschneise
 const OPEN: Array[Rect2] = [
 	Rect2(-1.0, 23.0, 6.0, 181.0), Rect2(-24.0, 204.0, 48.0, 22.0), Rect2(26.0, 244.0, 44.0, 18.0), JUMP,
+	Rect2(ARCHERY.x - 17.0, ARCHERY.z - 24.0, 52.0, 48.0),      ## Bogenplatz bis ans Wasser
 ]
 const PARK := Rect2(38.0, -72.0, 56.0, 40.0)      ## Bäume ja, Häuser nein
 
@@ -57,8 +62,6 @@ const PLOTS: Array[Dictionary] = [
 		"access": Vector2(-448, -474)},
 	{"id": &"logistics", "name": "Logistics Hub Site", "zone": &"hafen", "center": Vector2(560, 713), "size": Vector2(80, 50),
 		"access": Vector2(560, 672)},
-	{"id": &"lakeside", "name": "Lakeside Site", "zone": &"ufer", "center": Vector2(334, 470), "size": Vector2(36, 48),
-		"access": Vector2(296, 470)},
 	{"id": &"campus", "name": "Desert Campus Site", "zone": &"wueste", "center": Vector2(652, -628), "size": Vector2(150, 100),
 		"access": Vector2(650, -706)},
 	{"id": &"terrace_lot", "name": "Terrace Lot", "zone": &"hang_2", "center": Vector2(-34, 129), "size": Vector2(30, 13),
