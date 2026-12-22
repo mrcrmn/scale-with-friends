@@ -110,3 +110,49 @@ func test_nearest_surfaces_win() -> void:
 	assert_eq(ReflectChoice.pick(list, 1), [2] as Array[int])
 	assert_eq(ReflectChoice.pick(list, 4), [2, 0] as Array[int])
 	assert_eq(ReflectChoice.pick([], 1), [] as Array[int])
+
+
+# --- Einstellung ---------------------------------------------------------------------------------
+
+func test_choice_is_saved_and_unknown_words_fall_back() -> void:
+	const FILE := "user://_test_reflect.cfg"
+	var s := FxSettings.new()
+	assert_eq(s.reflections, ReflectChoice.DEFAULT)
+	s.reflections = ReflectChoice.Mode.RAYTRACED
+	s.write(FILE)
+	var back := FxSettings.new()
+	back.read(FILE)
+	assert_eq(back.reflections, ReflectChoice.Mode.RAYTRACED, "der Wunsch bleibt, auch wenn der Treiber ihn heute nicht kann")
+	var file := ConfigFile.new()
+	file.set_value("fx", "reflections", "holodeck")
+	file.save(FILE)
+	back.read(FILE)
+	assert_eq(back.reflections, ReflectChoice.DEFAULT)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(FILE))
+
+
+func test_panel_offers_raytracing_only_when_the_driver_can() -> void:
+	var before := FxSettings.shared().reflections
+	var panel := FxPanel.new()
+	add_child(panel)
+	var can := Reflections.can_trace()
+	assert_false(can, "ohne Grafikkarte kein Raytracing")
+	assert_eq(panel._choices.size(), 3)
+	assert_true((panel._choices[ReflectChoice.Mode.RAYTRACED] as Button).disabled)
+	assert_ne((panel._choices[ReflectChoice.Mode.RAYTRACED] as Button).tooltip_text, "", "mit Grund")
+	assert_false((panel._choices[ReflectChoice.Mode.SIMPLE] as Button).disabled)
+	panel._reflect(ReflectChoice.Mode.OFF)
+	assert_eq(FxSettings.shared().reflections, ReflectChoice.Mode.OFF)
+	assert_eq(panel._choices.size(), 3, "Knöpfe neu gezeichnet")
+	FxSettings.shared().reflections = before
+	panel.free()
+
+
+func test_pool_lies_flat_and_faces_up() -> void:
+	var pool := PoolWater.new(Transform3D(Basis(Vector3.UP, 0.7), Vector3(3, 1, 2)))
+	add_child_autofree(pool)
+	var at := pool.surface.plane()
+	assert_almost_eq(at.basis.z, Vector3.UP, Vector3.ONE * 0.001)
+	assert_almost_eq(at.origin.y, 1.0 + PoolWater.LEVEL, 0.001)
+	assert_gt(at.basis.determinant(), 0.0, "nicht gespiegelt")
+	assert_almost_eq(pool.surface.size.x, PoolWater.RADIUS * 2.0, 0.001)
