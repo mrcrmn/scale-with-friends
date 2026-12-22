@@ -49,6 +49,7 @@ func _start(items: Array, speed := 13.0) -> void:
 	_stage.add_child(Instances.merged(items, Vector3.ZERO, Instances.material()))
 	_stage.van = Van.new()
 	_stage.add_child(_stage.van)
+	_stage.van.free_roll = true               # ohne Fahrer bremst er sonst von selbst
 	_stage.van.global_position = Vector3(0, 0.1, 0)
 	_wreck.van_struck.connect(func(p: Vector3, d: Vector3, k: float) -> void: _hits.append([p, d, k]))
 	await wait_physics_frames(60)

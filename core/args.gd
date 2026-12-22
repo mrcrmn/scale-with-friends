@@ -8,7 +8,7 @@ const FLAGS := {
 	"--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
 	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test", "--pitchtest": "pitch_test", "--navi": "navi", "--pause": "pause", "--jump": "jump",
 	"--bartest": "bar_test",
-	"--sleeptest": "sleep_test",
+	"--sleeptest": "sleep_test", "--pooltest": "pool_test",
 }
 ## Option mit einem Wert → Variable (deren Typ bestimmt die Umwandlung)
 const VALUES := {
@@ -47,6 +47,8 @@ var pitch := ""              ## --pitch [guess|draw|hall]: Pitch & Guess mit ein
 var pitch_test := false      ## --pitchtest: Partie mit Host und Gast, der mittendrin dazukommt (check.sh)
 var bar := ""                ## --bar [beer|darts|aim|pool]: in der Bar beginnen; beer bestellt, bei darts wirft ein Bot, bei aim zielt er nur
 var bar_test := false        ## --bartest: Host und Gast bestellen und spielen Dart, vergleichen, laden neu (check.sh)
+var pool := ""               ## --pool [play|top|bots]: am Billardtisch in der Bar beginnen; play spielt sofort gegen einen Stammgast
+var pool_test := false       ## --pooltest: Host und Gast spielen Billard und vergleichen die Endpositionen (check.sh)
 var plain := false           ## --plain: ohne Oberflächenstruktur und Decals (Vergleich, Leistung messen)
 var dummy := false           ## Test-Blob vor die Kamera stellen (Aussehen prüfen)
 var flop := false            ## eigener Blob fällt nach kurzer Zeit als Ragdoll um (Kamera prüfen)
@@ -139,6 +141,9 @@ func parse(a: PackedStringArray) -> void:
 				"--bar":
 					takes = v != "" and not v.begins_with("--")
 					bar = v if takes else "door"
+				"--pool":
+					takes = v != "" and not v.begins_with("--")
+					pool = v if takes else "table"
 				"--no-traffic":
 					takes = false
 					traffic = 0.0

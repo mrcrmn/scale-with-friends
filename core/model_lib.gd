@@ -29,6 +29,7 @@ const SURFACES := {
 	"bar_oak": &"wood", "bar_oak_b": &"wood", "bar_oak_c": &"wood", "bar_walnut": &"wood",
 	"bar_plaster": &"plaster", "bar_ceiling": &"plaster", "bar_stone": &"concrete", "bar_tin": &"metal",
 	"bar_roof": &"tiles",
+	"pool_patch": &"fabric",
 }
 
 static var _mats := {}
@@ -434,6 +435,29 @@ static func material(blender_name: String) -> StandardMaterial3D:
 		"wg_frost": m = Palette.mat(Color("dfe6dc"))
 		"wg_glass": m = Palette.mat(Color(0.875, 0.933, 0.941, 0.13))
 		# (Ende WG in Nr. 42)
+		# --- Billard
+		"pool_cloth": m = surface(Palette.mat(Color("25634f")), &"fabric", false, 0.055)
+		"pool_worn": m = Palette.mat(Color("35705c"))
+		"pool_patch": m = Palette.mat(Color("2b5a70"))
+		"pool_wood": m = _shiny(Color("744630"), 0.0, 0.42)
+		"pool_side": m = _shiny(Color("8f3f3a"), 0.0, 0.5)
+		"pool_dark": m = _shiny(Color("4a2e25"), 0.0, 0.5)
+		"pool_brass": m = _shiny(Color("c99b4a"), 0.7, 0.38)
+		"pool_leather": m = _shiny(Color("3a2c2a"), 0.0, 0.6)
+		"pool_ivory": m = _shiny(Color("f3e8cc"), 0.0, 0.16)
+		"pool_amber": m = _shiny(Color("ee9a1e"), 0.0, 0.16)
+		"pool_blue": m = _shiny(Color("2459a8"), 0.0, 0.16)
+		"pool_black": m = _shiny(Color("1d1c22"), 0.0, 0.14)
+		"pool_dot": m = _shiny(Color("c8362f"), 0.0, 0.2)
+		"pool_chalk": m = Palette.mat(Color("3f83c4"))
+		"pool_maple": m = _shiny(Color("dcb277"), 0.0, 0.35)
+		"pool_wrap": m = Palette.mat(Color("2c2b36"))
+		"pool_tape": m = Palette.mat(Color("d9d4c4"))
+		"pool_shade": m = _shiny(Color("2c5a45"), 0.0, 0.3)
+		"pool_shade_red": m = _shiny(Color("9a3630"), 0.0, 0.3)
+		"pool_inside": m = Palette.mat(Color("ffe9bd"), 0.9)
+		"pool_bulb": m = Palette.mat(Color("ffd98a"), 2.2)
+		# (Ende Billard)
 		# --- KI-Racks. ai_led, ai_glow_… und ai_stain_… sind eigene Materialien: je Schrank über ModelLib.paint(teil, {name: material}) tauschen
 		"ai_led": m = Palette.mat(Color("1fd873"), 0.8).duplicate()
 		"ai_glow_hive": m = Palette.mat(Color("ffb01f"), 0.7).duplicate()

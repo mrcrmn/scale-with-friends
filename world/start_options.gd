@@ -117,6 +117,8 @@ func blob_ready(xf: Transform3D) -> void:
 		world.add_child(TalkDemo.new(world))
 	if Args.dummy:
 		_add_dummy(xf)
+	if Args.pool != "":
+		_after(1.0, func() -> void: PoolCheck.show(world, Args.pool))
 	if Args.whiteboard != "":
 		_after(0.6, _at_the_board)
 	if Args.pitch != "" and Net.is_host():

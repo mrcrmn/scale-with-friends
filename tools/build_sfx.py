@@ -904,5 +904,6 @@ def main():
             print("Blatt %d: %s" % (page // 32 + 1, ", ".join(names[page:page + 32])))
 
 
-main()
-sys.stdout.flush()
+if __name__ == "__main__":
+    main()
+    sys.stdout.flush()

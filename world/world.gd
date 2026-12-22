@@ -39,6 +39,7 @@ var pitch: PitchTable              ## Pitch & Guess an den Whiteboards
 var wreck: BreakSync               ## Umfahren: was am Straßenrand kaputt ist
 var talk: TalkSync                 ## Gespräche mit den Leuten und ihre Bitten
 var darts: DartsSync                ## Dart in der Bar
+var pool: PoolSync                 ## Billard: Partie, Bots und Netz; der Tisch steht in der Bar
 var jump: JumpCourse               ## Park & Fly Open: Weitsprung mit dem Van
 var finds: FindSync                ## Schatzsuche: Grabstellen, Wüsten-Rack, Schaufeln
 var cords: RackCords               ## Stromkabel der Racks
@@ -125,6 +126,9 @@ func _ready() -> void:
 	add_child(talk)
 	darts = DartsSync.new(self)
 	add_child(darts)
+	pool = PoolSync.new(self)
+	add_child(pool)
+	pool.place(bar.inside(), Bar.POOL, Bar.INNER_H)
 	add_child(PropRescue.new(self))
 	damage = DamageSync.new(self)
 	add_child(damage)
@@ -258,6 +262,8 @@ func _ready() -> void:
 		add_child(BarCheck.new(self))
 	if Args.sleep_test:
 		add_child(SleepCheck.new(self))
+	if Args.pool_test:
+		add_child(PoolCheck.new(self))
 	options.world_ready()
 	print("WORLD bereit (%s)" % ("Host" if Net.is_host() else "Gast, warte auf Snapshot"))
 
