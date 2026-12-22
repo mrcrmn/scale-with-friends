@@ -8,6 +8,7 @@ const ITEM := &"mop"
 const TABLE_S := 0.32            ## so lange schrubbt man an einem ganz verstaubten Tisch
 const DUSTY := 0.04              ## darunter gilt ein Tisch als blank
 const HEAD := Vector3(0, 0.495, -0.076)      ## Wischfläche im Modell (Unterteil „Slide“ eingeschoben)
+const HEAD_HALF := 0.05          ## halbe Höhe des Kopfes samt Gummilippe, längs zum Stiel
 const GRIP_Y := -0.23            ## hier greift die Hand (wie in data/grips/mop.tres)
 const HAND := Vector3(0.23, -0.27, -0.42)    ## Hand in Kamerakoordinaten
 const SLIDE_MAX := 0.62          ## so weit fährt der Teleskopstiel aus
@@ -27,6 +28,7 @@ var _puff := 0.0
 var _combo := Combo.new(COMBO_S, 12)
 var _pose := Transform3D()
 var _slide := 0.0
+var _spot := Vector3.ZERO        ## Mitte des Kopfes auf dem Glas (m auf dem Tisch), läuft weich hinterher
 var _await := false              ## Wischer ist bestellt und soll gleich in die Hand
 
 
@@ -77,7 +79,6 @@ func _process(delta: float) -> void:
 		_key = Vector2i(-1, -1)
 		if _work > 0.0:
 			_work = move_toward(_work, 0.0, delta / 0.2)
-			_slide = move_toward(_slide, 0.0, delta * 3.0)
 			_show(blob)
 
 
@@ -118,33 +119,40 @@ func _reach(blob: Blob, row: SolarRow, delta: float) -> void:
 	var local := glass.affine_inverse() * blob.focus_point
 	local.y = 0.0
 	local.z = clampf(local.z + sin(_scrub) * SWING, -1.35, 1.3)
+	# Geglättet wird nur der Punkt auf dem Glas. Hinkte der Stiel nach, tauchte der Kopf ins Paneel
+	_spot = local if _work <= 0.0 else _spot.lerp(local, 1.0 - exp(-22.0 * delta))
 	var cam := blob.camera.global_transform.affine_inverse()
-	var normal := (cam.basis * glass.basis.y).normalized()
-	# Je steiler der Stiel steht, desto weiter muss der Kopf vom Glas weg, sonst taucht eine Kante ein
-	local.y = 0.012 + 0.055 * absf((cam * (glass * local) - HAND).normalized().dot(normal))
-	var spot := cam * (glass * local)
-	# Der Stiel zeigt von der Hand zum Glas; was fehlt, fährt aus
-	var along := spot - HAND
-	var need := along.length() - (HEAD.y - GRIP_Y)
-	var up := along.normalized()
-	var hand := HAND if need >= 0.0 else spot - up * (HEAD.y - GRIP_Y)
-	_slide = lerpf(_slide, clampf(need, 0.0, SLIDE_MAX), 1.0 - exp(-22.0 * delta))
-	var back := (normal - up * normal.dot(up)).normalized()       # +Z des Wischers zeigt vom Glas weg
-	var basis := Basis(up.cross(back), up, back)
+	var lay := lay_on(cam * (glass * _spot), (cam.basis * glass.basis.y).normalized())
+	_slide = lay.slide
 	var held := blob.viewmodel.held_pose()
-	var turn := basis * held.basis.orthonormalized().inverse()
-	if _work > 0.0:
-		turn = _pose.basis.slerp(turn.orthonormalized(), 1.0 - exp(-20.0 * delta))
+	var turn: Basis = lay.basis * held.basis.orthonormalized().inverse()
 	var size := held.basis.x.length()
-	_pose = Transform3D(turn, hand - turn * (held * Vector3(0, GRIP_Y / maxf(size, 0.01), 0)))
+	_pose = Transform3D(turn, lay.hand - turn * (held * Vector3(0, GRIP_Y / maxf(size, 0.01), 0)))
 	_work = move_toward(_work, 1.0, delta / 0.14)
 	_show(blob)
 
 
+## Haltung, bei der die Wischfläche an diesem Punkt auf dem Glas aufliegt (alles in Kamerakoordinaten):
+## `hand` Ort der Hand, `basis` Lage des Wischers (Stiel +Y, Rücken +Z), `slide` Auszug des Stiels.
+static func lay_on(spot: Vector3, normal: Vector3) -> Dictionary:
+	var axis := spot                 # hier läuft der Stiel durch den Kopf, eine Handbreit über dem Glas
+	var up := Vector3.UP
+	var back := normal
+	for i in 4:
+		up = (axis - HAND).normalized()
+		back = (normal - up * normal.dot(up)).normalized()
+		# Der Kopf ist so schräg wie der Stiel: Er steht auf einer Kante, die Mitte liegt etwas höher
+		axis = spot + normal * (0.006 + HEAD_HALF * absf(up.dot(normal))) - back * HEAD.z
+	var short := HEAD.y - GRIP_Y
+	var need := (axis - HAND).length() - short
+	return {"hand": HAND if need >= 0.0 else axis - up * short, "basis": Basis(up.cross(back), up, back), "slide": clampf(need, 0.0, SLIDE_MAX)}
+
+
 func _show(blob: Blob) -> void:
-	blob.viewmodel.work = smoothstep(0.0, 1.0, _work)
+	var weight := smoothstep(0.0, 1.0, _work)
+	blob.viewmodel.work = weight
 	blob.viewmodel.work_pose = _pose
 	var item := blob.viewmodel.held()
 	var slide := item.find_child("Slide*", true, false) as Node3D if item else null
 	if slide:
-		slide.position.y = _slide
+		slide.position.y = _slide * weight

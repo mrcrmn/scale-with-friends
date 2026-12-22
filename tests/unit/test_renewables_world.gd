@@ -129,3 +129,20 @@ func test_every_model_exists() -> void:
 		assert_true(ModelShelf.has(SolarFarm.FILE, id), String(id))
 	for id: StringName in [&"SolarPanel", &"TurbineRotor"]:
 		assert_true(ModelShelf.has("town.glb", id), String(id))
+
+
+func test_wiper_lies_on_the_glass() -> void:
+	# Paneel 28° geneigt vor der Kamera, Augen gut einen halben Meter darüber: Der Kopf liegt auf, ohne einzutauchen
+	var glass := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(RenewablesPlan.TILT)), Vector3(0, -0.75, -1.35))
+	for x: float in [-0.4, 0.0, 0.5]:
+		for z: float in [-0.5, 0.0, 0.5, 0.9]:
+			var lay := MopHand.lay_on(glass * Vector3(x, 0, z), glass.basis.y)
+			if lay.slide >= MopHand.SLIDE_MAX:
+				continue                 # so weit reicht der Stiel nicht
+			var pose := Transform3D(lay.basis, lay.hand)
+			var low := INF
+			for side: float in [-0.19, 0.19]:
+				for edge: float in [-MopHand.HEAD_HALF, MopHand.HEAD_HALF]:
+					var corner := Vector3(side, MopHand.HEAD.y - MopHand.GRIP_Y + lay.slide + edge, MopHand.HEAD.z)
+					low = minf(low, (glass.affine_inverse() * (pose * corner)).y)
+			assert_between(low, -0.004, 0.03, "tiefste Kante bei %.1f/%.1f" % [x, z])
