@@ -305,6 +305,16 @@ func _push_mouse(ev: InputEventMouse) -> void:
 	Input.set_default_cursor_shape(hovered.mouse_default_cursor_shape if hovered else Input.CURSOR_ARROW)
 
 
+## Zwei Finger auf dem Trackpad (Mac): wie die Maus an die Stelle unter dem Zeiger schicken.
+func _push_gesture(ev: InputEventGesture) -> void:
+	var p: Variant = _to_os(ev.position)
+	if p == null:
+		return
+	var e := ev.duplicate() as InputEventGesture
+	e.position = p
+	viewport.push_input(e, true)
+
+
 func _input(ev: InputEvent) -> void:
 	if user == null:
 		return
@@ -321,6 +331,10 @@ func _input(ev: InputEvent) -> void:
 	elif ev is InputEventMouse:
 		if _docked:
 			_push_mouse(ev)
+		get_viewport().set_input_as_handled()
+	elif ev is InputEventGesture:
+		if _docked:
+			_push_gesture(ev)
 		get_viewport().set_input_as_handled()
 	elif ev is InputEventKey:
 		viewport.push_input(ev)

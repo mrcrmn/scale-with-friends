@@ -194,3 +194,12 @@ func test_beim_ersten_training_lockt_die_schatzsuche() -> void:
 	assert_eq(GoalGuide.plan(step, {"finds": 0}).title, "", "alles gefunden: der Schritt selbst")
 	step.wait = false
 	assert_eq(GoalGuide.plan(step, {"finds": 4}).title, "", "ohne Rechenleistung geht der Regler vor")
+
+
+func test_ueberbrueckung_schickt_an_den_laptop() -> void:
+	var step := _step(5, &"messages").merged({"id": &"bridge", "body": "Auntie Equity offers money."})
+	var g := GoalGuide.plan(step, {"loose": {"server_crate": 1}})
+	assert_eq(g.target, GoalGuide.LAPTOP, "auch wenn noch Kisten herumstehen")
+	assert_eq(g.hint, "Auntie Equity offers money.")
+	assert_eq(GoalGuide.plan(step, {"carrying_server": true}).target, GoalGuide.RACK, "wer trägt, stellt erst ab")
+	assert_eq(GoalGuide.plan(step, {"tripped": true}).target, GoalGuide.BREAKER, "ohne Strom geht nichts")

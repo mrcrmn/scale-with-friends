@@ -22,6 +22,7 @@ var _ground := NAN
 var _visual: BlobVisual          ## bewegt sich wie die Spieler-Blobs: Schritte, Arme, Blick
 var _load: Node3D
 var _board: Node3D               ## Klemmbrett unter dem Arm
+var _body := CourierBody.new()
 
 
 ## Bote in Dienstkleidung, auch am Steuer seines Vans
@@ -48,6 +49,8 @@ func _ready() -> void:
 	_visual.model.wear(cap())
 	_board = Shapes.at(Shapes.box(Vector3(0.18, 0.24, 0.02), Palette.CREAM, 0.01), Vector3(0.4, 0.42, -0.06), Vector3(0, PI * 0.5, 0))
 	_visual.model.pivot.add_child(_board)
+	_body.position = global_position
+	add_child(_body)
 
 
 ## Neuer Weg, ersetzt den laufenden. Der erste Punkt ist, wo der Bote beim Host gerade steht.
@@ -108,13 +111,18 @@ func ring(seconds: float, bell: bool) -> void:
 		Sfx.play("bell", global_position + Vector3.UP * 1.5, 0.0, 1.0)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	# Boden unter den Füßen: Gelände, Hof und Rampen sind verschieden hoch
 	var from := global_position + Vector3.UP * (STEP_UP if not is_nan(_ground) else 3.0)
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 6.0, 1)
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if hit:
 		_ground = hit.position.y
+	var here: Array[Vector3] = []
+	for b: Blob in get_tree().get_nodes_in_group("blobs"):
+		if b.local:
+			here.append(b.ragdoll_body.torso.global_position if b.is_ragdoll() and b.ragdoll_body else b.global_position)
+	_body.follow(global_position, here, delta)
 
 
 func _process(delta: float) -> void:

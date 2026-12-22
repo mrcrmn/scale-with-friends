@@ -29,6 +29,8 @@ func _ready() -> void:
 		corners[p.corner].append(p)
 		for s: Array in YardPlan.SOLIDS.get(p.model, []):
 			block((p.xf as Transform3D).translated_local(s[0]), s[1])
+		if YardPlan.FEET.has(p.model) and not YardPlan.SOLIDS.has(p.model):
+			spots.mark_low(p.xf, YardPlan.FEET[p.model])
 		var foot := YardPlan.footprint(p)
 		if not foot.is_empty():
 			spots.claim(foot.c, (foot.h as Vector2).length())

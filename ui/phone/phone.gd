@@ -23,6 +23,7 @@ const APPS := [
 var screen := &"home"
 var world: Node          ## für die Karte (setzt PhoneOverlay)
 var map_zoom := 1
+var map_look := Vector2.INF   ## von Hand verschobene Karte, INF = folgt dem eigenen Blob
 var thread := ""
 
 var _body: VBoxContainer
@@ -60,6 +61,7 @@ func open(id: StringName, contact := "") -> void:
 		Sfx.play("ui_tab", null, -12.0)
 	screen = id
 	thread = contact
+	map_look = Vector2.INF
 	var a := _app(id)
 	if not a.is_empty() and Game.feed and a[FEED] != &"":
 		Game.feed.mark_app_read(a[FEED])
@@ -167,7 +169,7 @@ func _data(snap: Dictionary) -> Dictionary:
 		&"weather":
 			return ForecastView.build(Game.sim)
 		&"map":
-			return {"zoom": map_zoom, "legend": MapView.legend(MapView.collect(world))}
+			return {"zoom": map_zoom, "moved": map_look != Vector2.INF, "legend": MapView.legend(MapView.collect(world))}
 		&"news":
 			return {"market": AppViews.market(snap),
 				"items": Game.feed.view(st, PhoneFeed.NEWS).slice(0, MAX_NOTES) if Game.feed else []}
@@ -384,14 +386,21 @@ func _build_map(d: Dictionary) -> void:
 	var view := MapView.new()
 	view.world = world
 	view.zoom_i = int(d.zoom)
+	view.look = map_look
 	view.custom_minimum_size = Vector2(350, 350)
 	view.zoom_changed.connect(func(i: int) -> void: map_zoom = i)
+	view.moved.connect(func(to: Vector2) -> void:
+		_dirty = _dirty or map_look == Vector2.INF   # der Knopf zurück zu mir erscheint
+		map_look = to)
+	var side: Control = UiKit.button(Fmt.t("Back to me"), &"secondary", "", 36, open.bind(&"map")) if d.moved \
+		else UiKit.label(Fmt.t("Drag to move, scroll to zoom"), 13, UiKit.SOFT)
+	side.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	var frame := UiKit.framed(UiKit.box(UiKit.PAPER, 18, 2, UiKit.INK, 0, 0), view)
 	frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	_show([frame, UiKit.hbox(8, [
 		UiKit.button("−", &"secondary", "", 36, func() -> void: view.set_zoom(view.zoom_i - 1)),
 		UiKit.button("+", &"secondary", "", 36, func() -> void: view.set_zoom(view.zoom_i + 1)),
-		UiKit.expand(OsUi.right(UiKit.label(Fmt.t("Scroll to zoom"), 13, UiKit.SOFT)))])])
+		side])])
 	for row: Dictionary in d.legend:
 		_show([UiKit.hbox(10, [UiKit.icon_tile(row.icon, row.bg, 30, 15), UiKit.line(row.title, 14),
 			UiKit.mono(row.dist_text, 13, UiKit.SOFT)])])

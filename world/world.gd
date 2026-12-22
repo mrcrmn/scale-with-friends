@@ -39,6 +39,7 @@ var cords: RackCords               ## Stromkabel der Racks
 var deliveries := Deliveries.new()
 var traffic: Traffic               ## Autos auf den Straßen
 var courier: CourierService        ## Paketbote mit Postvan
+var decor_spots: DecorSpots        ## wo draußen Deko steht
 var valley := ValleyLayout.new()   ## Karte von Valley County (Höhen, Bodenarten)
 var town: TownPlan                 ## Händler, Halle und Kulisse je Zone
 var places: Places                 ## benannte Orte (Karte, Wegweiser)
@@ -156,10 +157,10 @@ func _ready() -> void:
 		lamps.add_building(hall, PorchLights.HALL, ["Shell"])
 		lamps.add_building(shop, PorchLights.SHOP, ["Shell", "Sign"])
 	_build_casino()
-	var spots := DecorSpots.new(town, nature, street_plan)
-	spots.paving = look.paved
-	add_child(Decor.new(spots, garage, hall))
-	finds = FindSync.new(self, spots, saved_world.get("finds"))   # nach der Deko: nimmt, was frei blieb
+	decor_spots = DecorSpots.new(town, nature, street_plan)
+	decor_spots.paving = look.paved
+	add_child(Decor.new(decor_spots, garage, hall))
+	finds = FindSync.new(self, decor_spots, saved_world.get("finds"))   # nach der Deko: nimmt, was frei blieb
 	add_child(finds)
 	Van.ensure_input_actions()
 	van = Van.new()

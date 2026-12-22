@@ -42,7 +42,7 @@ func refresh() -> void:
 	if _last_step > 0 and n > _last_step:
 		step_done.emit(_last_title)
 	_last_step = n
-	_last_title = String(step.get("title", ""))
+	_last_title = String(step.get("main", step.get("title", "")))
 	goal = GoalGuide.plan(step, facts(snap))
 	point = _resolve(goal.get("target", GoalGuide.NONE))
 	var me: Blob = world.local_blob

@@ -56,3 +56,29 @@ func test_dringendes_geht_vor() -> void:
 func test_nach_dem_letzten_schritt_ist_die_leiste_leer() -> void:
 	assert_eq(LaptopGuide.plan({"done": true}, {}), {})
 	assert_eq(LaptopGuide.plan({}, {}), {})
+
+
+## Überbrückungsangebot: erst in die Nachrichten, dort zur richtigen Nachricht und zum Unterschreiben.
+func test_ueberbrueckung_fuehrt_zu_messages() -> void:
+	var snap := {"stats": {"offer": {"round": &"bridge", "investor": "Auntie Equity", "amount": 12000.0, "equity": 0.05}}}
+	var plain := GoalSteps.next({"stats": {}})
+	var step := GoalSteps.next(snap)
+	assert_eq(step.id, &"bridge")
+	assert_eq(step.app, &"messages")
+	assert_eq(step.step, plain.step, "die Zählung der Schritte bleibt")
+	assert_eq(step.main, plain.title)
+	assert_eq(step.items, [], "der Einkauf wartet")
+	assert_string_contains(step.body, "€12,000")
+	assert_string_contains(step.body, "5%")
+	assert_eq(LaptopGuide.plan(step, {"app": &"shop"}).marks, [&"dock:messages"])
+	var g := LaptopGuide.plan(step, {"app": &"messages"})
+	assert_eq(g.marks, [&"sign"])
+	assert_eq(g.fallback, &"thread:Auntie Equity", "ist ein anderer Verlauf offen, leuchtet die Nachricht")
+	assert_true(LaptopGuide.plan(step, {"app": &"messages", "goal": {"urgent": true}}).close, "Strom und Hitze gehen vor")
+
+
+## Seed und Series A sind selbst ein Schritt: Das Angebot ändert dort nur, welche Nachricht leuchtet.
+func test_andere_angebote_verdraengen_den_schritt_nicht() -> void:
+	var step := GoalSteps.next({"stats": {"offer": {"round": &"seed", "investor": "Henrike Hebel", "amount": 1.0, "equity": 0.1}}})
+	assert_ne(step.id, &"bridge")
+	assert_eq(step.investor, "Henrike Hebel")

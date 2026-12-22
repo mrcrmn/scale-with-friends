@@ -9,6 +9,7 @@ extends RefCounted
 const MARKS := {
 	&"train": &"train", &"checkpoint": &"training_share", &"release": &"release",
 	&"hire": &"hire", &"seed": &"sign", &"hall": &"rent", &"datacenter": &"rent", &"clients": &"sign_client", &"series_a": &"sign",
+	&"bridge": &"sign",
 }
 ## Schritte, bei denen es in der Garage weitergeht, nicht am Laptop
 const HANDS_ON := [&"collect", &"install", &"move", &"row_power"]
@@ -42,6 +43,9 @@ static func plan(step: Dictionary, view: Dictionary) -> Dictionary:
 		return _shopping(out, step, view)
 	if MARKS.has(id):
 		out.marks = [MARKS[id]]
+	# Ist noch ein anderer Verlauf offen, gibt es den Knopf zum Unterschreiben nicht: erst die Nachricht öffnen
+	if String(step.get("investor", "")) != "":
+		out.fallback = StringName("thread:%s" % step.investor)
 	return out
 
 

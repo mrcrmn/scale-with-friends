@@ -20,6 +20,8 @@ const TALL: Array[StringName] = [&"trampoline", &"slide", &"hoop", &"pavilion", 
 const TIPPING := {&"gnome": [0.10, 1.45], &"flamingo": [0.06, 1.38]}
 const ALPHA: Array[String] = ["home_glass", "home_net", "glass"]
 const GLOW: Array[String] = ["home_bulb", "light", "led"]
+## Darüber geht man hinweg oder darunter hindurch
+const UNDERFOOT: Array[StringName] = [&"chalk", &"step_stones", &"wind_chime"]
 ## Kollisionskästen je Modell: [Mitte, Maße] in dessen Koordinaten
 const SOLIDS := {
 	&"bird_house": [[Vector3(0, 0.9, 0), Vector3(0.12, 1.8, 0.12)]],
@@ -151,6 +153,8 @@ func _draw_garden(pieces: Array[Dictionary], step: float) -> void:
 			xf.origin.y += step
 		for box: Array in SOLIDS.get(model, []):
 			block(xf * Transform3D(Basis(), box[0]), box[1])
+		if not SOLIDS.has(model) and GardenPlan.SIZE.has(model) and model not in UNDERFOOT:
+			spots.mark_low(xf, GardenPlan.SIZE[model])
 		if TIPPING.has(model):
 			_add_toy(p)
 			continue
