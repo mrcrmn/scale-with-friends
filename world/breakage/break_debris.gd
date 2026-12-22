@@ -11,7 +11,7 @@ const HITS := 1 | 8              ## prallen gegen Welt und Fahrzeuge
 const CACHE := 96
 
 var _bodies: Array[Dictionary] = []      ## {"body", "t"}
-var _ready_parts := {}           ## Schlüssel → Array[{"mesh", "box"}]
+var _ready_parts := {}           ## Schlüssel → Array[{"mesh", "box", "shape"}]
 var _grip := PhysicsMaterial.new()
 var _tasks := {}                 ## Schlüssel → [Aufgabe, Ergebnis]
 
@@ -78,7 +78,9 @@ func _finish(key: int) -> void:
 		for mat: Material in part.faces:
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part.faces[mat])
 			mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
-		out.append({"mesh": mesh, "box": part.box})
+		var shape := ConvexPolygonShape3D.new()
+		shape.points = part.hull
+		out.append({"mesh": mesh, "box": part.box, "shape": shape})
 	_tasks.erase(key)
 	if _ready_parts.size() >= CACHE:
 		_ready_parts.erase(_ready_parts.keys()[0])
@@ -96,10 +98,8 @@ func burst(p: BreakPiece, velocity: Vector3, nose: Vector3) -> void:
 		body.linear_damp = 0.25
 		body.angular_damp = 1.4
 		body.physics_material_override = _grip
-		var shape := BoxShape3D.new()
-		shape.size = (box.size * 0.86).max(Vector3.ONE * 0.06)
 		var col := CollisionShape3D.new()
-		col.shape = shape
+		col.shape = part.shape
 		body.add_child(col)
 		var mi := MeshInstance3D.new()
 		mi.mesh = part.mesh

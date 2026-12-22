@@ -78,6 +78,13 @@ func test_lose_latten_werden_eigene_teile() -> void:
 	assert_eq(parts.size(), 3, "nicht mehr als bestellt")
 	assert_gt((parts[0].box as AABB).size.y, 0.9, "das größte ist der Pfosten mit Lattenstummeln")
 	assert_lt((parts[1].box as AABB).size.y, 0.1, "außen eine einzelne Latte")
+	for p in parts:
+		var box := (p.box as AABB)
+		var hull := AABB((p.hull as PackedVector3Array)[0], Vector3.ZERO)
+		for v: Vector3 in p.hull:
+			hull = hull.expand(v)
+		assert_between((p.hull as PackedVector3Array).size(), 4, 52)
+		assert_almost_eq(hull.size, box.size.max(Vector3.ONE * BreakShape.THICK), Vector3.ONE * 0.03, "Hülle um das Teil")
 
 
 func test_ein_stueck_bleibt_ganz() -> void:

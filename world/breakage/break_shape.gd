@@ -5,6 +5,7 @@ extends RefCounted
 
 const KNEE := Vector2(0.12, 0.75)        ## Höhen, zwischen denen sich ein Mast biegt
 const THIN := 0.0005
+const THICK := 0.08              ## m: dünner rechnet die Physik kein Bruchstück
 const TOUCH := 0.012             ## m: So nah gehören zwei Teile zusammen (Pfosten und Latte)
 const MANY := 160                ## mehr Einzelteile (Laub, Blüten) zerlegt niemand weiter
 
@@ -181,7 +182,41 @@ static func _centred(faces: Dictionary) -> Dictionary:
 		arrays[Mesh.ARRAY_COLOR] = faces[mat].c
 		arrays[Mesh.ARRAY_TEX_UV] = faces[mat].u
 		ready[mat] = arrays
-	return {"box": hull, "faces": ready}
+	return {"box": hull, "faces": ready, "hull": _outline(ready, hull.size)}
+
+
+## Die äußersten Ecken in 26 Richtungen (um die Mitte): Damit kippt ein Pfosten mit Leine um, statt wie ein
+## Kasten stehen zu bleiben. Flaches bekommt etwas Dicke, sonst hat es keinen Rauminhalt.
+static func _outline(faces: Dictionary, size: Vector3) -> PackedVector3Array:
+	var points := {}
+	for mat: Variant in faces:
+		for v: Vector3 in faces[mat][Mesh.ARRAY_VERTEX]:
+			points[v.snappedf(0.01)] = true
+	var found := {}
+	for x in range(-1, 2):
+		for y in range(-1, 2):
+			for z in range(-1, 2):
+				var way := Vector3(x, y, z)
+				if way == Vector3.ZERO:
+					continue
+				var far := -INF
+				var best := Vector3.ZERO
+				for v: Vector3 in points:
+					var d := way.dot(v)
+					if d > far:
+						far = d
+						best = v
+				found[best] = true
+	for axis in 3:
+		if size[axis] < THICK:
+			var wide := {}
+			for v: Vector3 in found:
+				for side: float in [-0.5, 0.5]:
+					var w := v
+					w[axis] = side * THICK
+					wide[w] = true
+			found = wide
+	return PackedVector3Array(found.keys())
 
 
 ## Einzelne Dreiecke ohne Index, Ecken in den Koordinaten des Stücks.

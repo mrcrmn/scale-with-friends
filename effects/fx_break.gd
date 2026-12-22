@@ -67,14 +67,24 @@ static func _sparks(stage: FxStage, at: Vector3, dir: Vector3, k: float, ground:
 	stage.flash(at, Color("ffc27a"), 2.0 + k * 2.0, 5.0, 0.18)
 
 
-## Fontäne aus dem Rohr, die langsam versiegt.
+## Fontäne aus dem Rohr, die langsam versiegt. In kleinen Stößen nach und nach: Vorab gestreute Teilchen
+## würde der Staub der Räder aus dem Vorrat verdrängen.
 static func _jet(stage: FxStage, foot: Vector3) -> void:
-	const PARTS := 6
-	for i in PARTS:
-		var push := 1.0 - 0.55 * i / PARTS
-		var when := {"delay": i * JET / PARTS, "over": JET / PARTS, "ground": foot.y, "colors": SPRAY, "dir": Vector3.UP}
-		stage.burst(FxParticles.Form.PUFF, 17 - i, foot + Vector3.UP * 0.25, when.merged({"spread": 0.09, "speed": Vector2(9.0, 13.0) * push,
-			"gravity": 3.0, "life": Vector2(0.8, 1.2), "size": Vector2(0.22, 0.48)}))
-		stage.burst(FxParticles.Form.DOT, 18 - i * 2, foot + Vector3.UP * 0.25, when.merged({"spread": 0.2, "speed": Vector2(6.0, 9.5) * push, "gravity": 9.8,
-			"life": Vector2(1.2, 1.9), "size": Vector2(0.05, 0.1)}))
+	const BEAT := 0.1
+	var parts := int(JET / BEAT)
+	var tween := stage.create_tween()
+	for i in parts:
+		tween.tween_callback(_squirt.bind(stage, foot, 1.0 - 0.6 * i / parts, BEAT))
+		tween.tween_interval(BEAT)
 	Sfx.play("hydrant_spray", foot, -3.0)
+
+
+static func _squirt(stage: FxStage, foot: Vector3, push: float, time: float) -> void:
+	var from := foot + Vector3.UP * 0.2
+	var same := {"over": time, "ground": foot.y, "colors": SPRAY, "dir": Vector3.UP}
+	stage.burst(FxParticles.Form.PUFF, 4, from, same.merged({"spread": 0.07, "speed": Vector2(9.0, 14.0) * push,
+		"gravity": 4.0, "life": Vector2(0.8, 1.2), "size": Vector2(0.3, 0.6)}))
+	stage.burst(FxParticles.Form.CARD, 3, from, same.merged({"spread": 0.16, "speed": Vector2(6.5, 9.0) * push, "gravity": 9.8,
+		"life": Vector2(1.3, 1.9), "size": Vector2(0.04, 0.08)}))
+	stage.burst(FxParticles.Form.DOT, 4, from, same.merged({"spread": 0.2, "speed": Vector2(6.0, 9.0) * push, "gravity": 9.8,
+		"life": Vector2(1.2, 1.8), "size": Vector2(0.05, 0.1)}))
