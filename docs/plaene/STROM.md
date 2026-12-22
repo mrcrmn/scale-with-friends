@@ -1,6 +1,6 @@
 # Rechenzentrum und Strom fürs ganze Tal
 
-Stand und Reihenfolge stehen in `docs/TODO.md`.
+Stand und Reihenfolge stehen in `docs/TODO.md`, umgesetzte Etappen tragen ein ✅.
 
 **Ziel:** Nach der Halle geht es weiter, und Strom wird das große Thema: erst knapp, dann selbst gemacht, am Ende verkauft.
 Jede Etappe ist für sich spielbar. Alle Zahlen sind Startwerte, die ein Bot-Lauf nachstellt.
@@ -11,19 +11,19 @@ Jede Etappe ist für sich spielbar. Alle Zahlen sind Startwerte, die ein Bot-Lau
 - Der Betrieb ist zu sehen und zu hören: Dampf, drehende Räder, Lichter bei Nacht, Brummen. Neue Leitungen führen zum Umspannwerk.
 - Jedes Kraftwerk erscheint auf Karte und Navi, mit eurem Firmenlogo am Tor.
 
-## Etappe 1: Rechenzentrum
+## Etappe 1: Rechenzentrum ✅
 - Steht auf dem reservierten Bauplatz neben dem Umspannwerk. Frei ab Series A und Forschung „Liquid Cooling“.
 - Begehbares Gebäude mit 24 Stellplätzen, Trafo, Kühlanlage und Leitstand; der Bau dauert ein paar Spieltage und ist von außen zu sehen.
 - Neu im Shop: ganze Rack-Reihen (etwa 125 kW), sonst wären 5 MW nie auszulasten.
 - Der Anschluss startet bei 500 kW und wächst in Schritten bis 5 MW.
 
-## Etappe 2: Das Tal hat nur begrenzt Strom
+## Etappe 2: Das Tal hat nur begrenzt Strom ✅
 - Stadt und Spieler teilen sich ein Netz mit fester Leistung. Abends braucht die Stadt mehr, dann bleibt weniger für euch.
 - Wird es eng, flackern Laternen und Fenster. Bei Überlast wird ein Viertel dunkel, und die Nachbarn protestieren.
 - Mehr Anschluss gibt es am Umspannwerk gegen Geld und Wartezeit. Beliebte Firmen warten kürzer.
 - Neue Laptop-App „Power“: Verbrauch, Netz der Stadt, eigene Erzeugung, Strompreis des Tages.
 
-## Etappe 3: Gasturbinen auf Anhängern
+## Etappe 3: Gasturbinen auf Anhängern ✅
 - Sofort Strom (500 kW je Stück), aber laut, teuer und „nur vorübergehend“.
 - Man zieht sie mit dem Van zum Rechenzentrum, schließt sie an und tankt sie nach. Der Van bekommt dafür eine Anhängerkupplung.
 - Sie bleiben neben dem Rechenzentrum stehen, mit Abgasfahne und flimmernder Luft, solange sie laufen.
@@ -35,6 +35,7 @@ Jede Etappe ist für sich spielbar. Alle Zahlen sind Startwerte, die ein Bot-Lau
 - Batterien speichern den Mittag für den Abend. Training lässt sich auf günstige Stunden legen.
 
 ## Etappe 5: Altes Kraftwerk wieder hochfahren
+Stand: Das Kraftwerk steht mit allen Zuständen (Ruine, Baustelle, Betrieb, Hochfahren, Notabschaltung).
 - Die Kühltürme hinter dem Umspannwerk bekommen ein Kraftwerk mit Leitstand (10 MW).
 - Erst steht dort eine verfallene, begehbare Ruine, dann eine Baustelle mit Gerüst und Kran, am Ende das restaurierte Werk.
 - Läuft es, steigen aus den Kühltürmen Dampfwolken auf, die man im ganzen Tal sieht. Bei einer Notabschaltung reißen sie ab.

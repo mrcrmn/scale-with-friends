@@ -1,6 +1,6 @@
 # Feierabend im Tal: Bar, Bogenplatz und Minispiele
 
-Bier und Rausch sowie Park & Fly Open (Schritt 1 und 2) sind fertig, offen ist ab Schritt 3. Stand und Reihenfolge stehen in `docs/TODO.md`.
+Stand und Reihenfolge stehen in `docs/TODO.md`, umgesetzte Etappen tragen im Abschnitt „5. Etappen“ ein ✅.
 
 **Ziel:** Neue Orte und Minispiele für 1 bis 4 Freunde, unabhängig vom Stromplan. Jeder Schritt ist für sich spielbar.
 
@@ -146,23 +146,23 @@ Kennzeichnung: **[G]** im Code oder in den Docs gelesen, **[R]** von mir gerechn
 **0 – Vorarbeit ohne Berührung bestehender Dateien:** alle Logikklassen aus Abschnitt 2–4 mit Tests (`test_tipsy`, `test_match_state`, `test_dart_board`, `test_pool_table`, `test_archery_round`, `test_jump_meter`, `test_pitch_round`, `sim/test_bar_tab`) und Blender-Skripte mit eigenen GLBs.
 - Prüfen: `tools/check.sh --quick`.
 
-**1 – Bier und Rausch im Casino**
+**1 – Bier und Rausch im Casino** ✅
 - Neu: `drink_data.gd`, `data/items/beer.tres`, `data/grips/beer.tres`, Overlay und Shader, `fun_sync.gd`, Bedienfläche am Tresen (Muster `world/slot_machine.gd`).
 - Geändert: `blob.gd`, `van.gd`, `world_sync.gd`, `world.gd`, `casino.gd`, `ledger.gd`, `game_sim.gd`, `app_views.gd`, `fx_settings.gd`, `fx_panel.gd`.
 - Modelle: Bierglas, Kaffeebecher, Wasserglas.
 - Start: `--drunk <0–3>`, kombinierbar mit `--seat 0`, `--gas`, `--dummy`.
 - Fertig, wenn jede Stufe allein und beim Mitspieler sichtbar ist und der Regler wirkt.
 
-**2 – Park & Fly Open**
+**2 – Park & Fly Open** ✅
 - Neu: `world/fun/jump_course.gd` (Lichtschranke, Tafel). Geändert: `world_saver.gd` für Rekorde (107–108 und 142–165, je eine Zeile).
 - Modell: Anzeigetafel. Start: `--jump` (Van vor der Rampe).
 
-**3 – Bar mit Dart**
+**3 – Bar mit Dart** ✅
 - Neu: `world/bar.gd`, `tools/blender/build_bar.py` → `assets/models/bar.glb`, `test_bar_place.gd` und `test_bar_models.gd` (Vorlage `test_casino_place.gd`).
 - Geändert: Kartendateien aus Abschnitt 1, `world.gd`, `core/key_help.gd` (RMB), `core/music_facts.gd` (Barmusik).
 - Start: `--bar [beer|darts|pool]`. Zusätzlich `check_fun` mit `--bartest` in `tools/check.sh` (Host und Gast wie `check_board` bei Zeile 87, Port +3).
 
-**4 – Pitch & Guess**
+**4 – Pitch & Guess** ✅
 - Neu: `world/fun/pitch_table.gd`, Wortliste als Daten. Geändert: eine Zeile in `board_sync.gd`. Start: `--pitch`.
 
 **5 – Billard**

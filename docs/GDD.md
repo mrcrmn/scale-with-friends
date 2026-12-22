@@ -10,7 +10,7 @@ Dec 18, 2026 · @Marco Reimann
 | --- | --- |
 | Genre | Koop-Tycoon / Aufbausimulation mit Physik-Chaos |
 | Engine | Godot 4.x |
-| Spieler | 1–4, nur Koop, online über Peer-to-Peer (Host + Gäste) |
+| Spieler | 1–4, Koop (in Minispielen auch gegeneinander, nur um die Ehre), online über Peer-to-Peer (Host + Gäste) |
 | Plattform | PC, ausschließlich über Steam |
 | Perspektive | First-Person; kurz Third-Person bei Ragdoll-Momenten und im Customizing; Management über In-Game-Laptop |
 | Ton | Bissige Satire mit Sticheleien gegen die echten KI-Labs (über Parodienamen) |
@@ -37,7 +37,7 @@ Die Welt ist eine zusammenhängende, stilisierte Region von etwa 2 × 2 km („V
 
 ### Zonen der Karte
 
-- **Wohngebiet:** Start-Garage, Nachbarn als NPC-Blobs, die sich über Lüfterlärm beschweren. Jedes Haus hat erkennbare Bewohner: Familien, Gartenfreunde, Grillfans, Bastler, Technikfans und Ruhesuchende („No humming“). Mähroboter drehen tagsüber ihre Runden, abends leuchten Lichterketten, Gartenzwerge und Flamingos lassen sich umrennen. Vor Nr. 42 steht das Planschbecken der Kühlungsforschung.
+- **Wohngebiet:** Start-Garage, Nachbarn als NPC-Blobs, die sich über Lüfterlärm beschweren. Jedes Haus hat erkennbare Bewohner: Familien, Gartenfreunde, Grillfans, Bastler, Technikfans und Ruhesuchende („No humming“). Mähroboter drehen tagsüber ihre Runden, abends leuchten Lichterketten, Gartenzwerge und Flamingos lassen sich umrennen. Vor Nr. 42 steht das Planschbecken der Kühlungsforschung. In Nr. 42 neben der Garage wohnt das Team in einer WG: Doris hat das Erdgeschoss möbliert vermietet und lebt oben. Flur, Wohnzimmer, Küche, Bad und zwei Schlafzimmer mit zusammen vier Betten, eins davon ein Rennwagenbett.
 - **Gewerbegebiet:** leerstehende Hallen zum Mieten, Elektronikhändler, Café als Treffpunkt.
 - **Industriegebiet und Umspannwerk:** große Parzellen mit Netzanschluss bis in den Megawatt-Bereich.
 - **Logistikzentrum und Hafen:** hier kommen Großlieferungen an und müssen abgeholt werden.
@@ -64,7 +64,7 @@ Ein Grundstück wird erst nutzbar, wenn es in mehreren Schritten erschlossen ist
 | Campus | Stadtrand / Wüste | 50 MW | mehrere Hallen | Series C |
 | Hyperscale | Wüste + eigenes Kraftwerk | 500 MW+ | frei ausbaubar | End-Game |
 
-Die Werte sind Startwerte fürs Balancing.
+Die Werte sind Startwerte fürs Balancing. Das Rechenzentrum wächst sichtbar auf seinem Bauplatz neben dem Umspannwerk (Baugrube, Stahl, Wände, Dach, Außenanlagen), am Tor steht das Firmenlogo in den Firmenfarben.
 
 ### Fahrzeuge
 
@@ -81,20 +81,35 @@ Ladung ist physikalisch simuliert: Wer zu schnell fährt oder nicht festzurrt, v
 
 **Fahren:** Der Van ist gutmütig, aber spürbar schwer: Er nickt, wankt und wird mit voller Ladung träge. Die Lenkung ist im Ort flink und auf der Landstraße ruhig. Mit der Handbremse driftet er, und wer ihn sauber abfängt, macht dem Wackelblob am Armaturenbrett eine Freude. Stille Hilfen (Gegenlenken, Berganfahren, ABS) helfen Einsteigern. Schotter, Gras und Sand rutschen und bremsen schlechter.
 
+**Unfälle:** Schilder, Zäune, Mülltonnen, Briefkästen und Aufsteller brechen, wenn der Van schnell genug ist, Laternen und Ampeln biegen sich, Bäume, Häuser und Leitplanken halten. Das kostet etwas Tempo; wer es übertreibt, bekommt eine spitze Nachricht vom Rathaus. Nach einem Spieltag steht alles wieder, sobald niemand hinsieht. Am Van und an allen Autos bleiben Beulen, Kratzer und Glasrisse; Stoßstangen, Spiegel und Kennzeichen hängen erst lose und fallen dann ab. Das Fahren ändert sich dadurch nicht. Ausgebeult wird am Werkzeugwagen an der Garage oder an der Tankstelle, gegen Bargeld (Kratzer etwa 30 €, rundum Schrott 200 bis 600 €).
 ### Lebendige Welt
 
-- **Nachbarschaft mit Geschichten:** Jedes Haus gehört jemandem, und man erkennt in fünf Sekunden, wem: am Vorgarten, an der Fassade, am Türschild und an dem, was die Bewohner gerade tun. Lichter, Fernseher und Wege folgen der Spieluhr. Wer in Hörweite der Garage wohnt, zeigt seinen Ärger ab der passenden Nachbarschaftsstufe am eigenen Haus. Bewohner sind Kulisse und beeinflussen den Spielablauf nicht.
+- **Nachbarschaft mit Geschichten:** Jedes Haus gehört jemandem, und man erkennt in fünf Sekunden, wem: am Vorgarten, an der Fassade, am Türschild und an dem, was die Bewohner gerade tun. Lichter, Fernseher und Wege folgen der Spieluhr. Wer in Hörweite der Garage wohnt, zeigt seinen Ärger ab der passenden Nachbarschaftsstufe am eigenen Haus. Mit allen Leuten kann man sprechen. Jeder hat ein paar Sätze, passend zu Haushalt, Tageszeit und Ärger über die Garage. Fünf Nachbarn bitten um einen Gefallen und bedanken sich mit Geld, Dingen für den Anfang oder einer sehr guten Bewerbung. Mindestens zwei Bitten sind zu Fuß während des ersten Trainings zu schaffen.
 - **Verkehr:** Auf den Straßen fahren Blobs in 14 Fahrzeugtypen. Sie bremsen und hupen für Spieler; wer angefahren wird, plumpst um, mehr passiert nicht. Der Verkehr erzählt die Tageszeit: Morgens hält die Müllabfuhr „Heap & Sons“ am Straßenrand, nachmittags fahren Familienkombis, abends Heckflossen-Coupés, nachts die Robotaxis von „Pardon“, die sich für alles entschuldigen. Gepäck, Beulen, Schmutz und Aufkleber sorgen dafür, dass kaum zwei Autos gleich aussehen.
-- **Orte zum Anhalten:** Vor Blitzbyte campen Blobs für den nächsten Kartenverkauf, daneben tanzt ein Schlauchmann. Im Café Bean There wechseln die Startup-Witze auf der Kreidetafel, das Mesa Diner lockt mit Leuchtreklame. Foodtruck, Bauernmarkt, Flohmarkt und Zeitungskästen mit den aktuellen Schlagzeilen stehen entlang der Straßen. Alles ist Kulisse; Automaten und Foodtruck eignen sich später für kleine Käufe.
+- **Orte zum Anhalten:** Vor Blitzbyte campen Blobs für den nächsten Kartenverkauf, daneben tanzt ein Schlauchmann. Im Café Bean There wechseln die Startup-Witze auf der Kreidetafel, das Mesa Diner lockt mit Leuchtreklame. Foodtruck, Bauernmarkt, Flohmarkt und Zeitungskästen mit den aktuellen Schlagzeilen stehen entlang der Straßen. Im Café kauft man im Gespräch Kuchen, der Rest ist Kulisse; Automaten und Foodtruck eignen sich später für kleine Käufe.
 - **Satire am Rand:** Brunnen „The Cloud“, Denkmal „The Founder“ (Moved fast. Broke this plaza.), Glasfaser-Baustelle seit 2019, Wahlplakate mit KI-Kandidat.
 - **Entdecken:** Entlang der Landstraßen gibt es etwa alle 120–240 m etwas zu sehen, dazu fünf versteckte Fundstücke, je einmal pro Welt. Am Seesteg steht eine Pegellatte: Später soll der See durch Kühlwasser sinken und die Tretboote auf Grund setzen.
+- **Carls Grafikkarten:** „Crypto Carl“ hat alte Grafikkarten im Tal versteckt: drei Grabstellen (unter einem Baum, am See, auf einer Anhöhe) und ein Mining-Rack in der Wüste. Wo genau, wechselt je Spielstand zwischen bis zu fünf Plätzen; Zettel an den Stellen führen von einer zur nächsten, und die Nachbarn erzählen Gerüchte. Vier Schaufeln stehen am Schaufelständer neben der Einfahrt, für das Rack reicht der Akkuschrauber. Jede Karte gibt es einmal je Spielstand, gebraucht und aus der Einsteigerklasse: zusammen höchstens 24 CE und 4.000 € Neuwert. Das spart am Anfang Geld, ersetzt aber keinen Einkauf, und einen Server muss man immer kaufen.
 - **Geschichten am Weg:** Abseits der Stadt stehen kleine Szenen, die vom Scheitern und Weitermachen erzählen: ein Friedhof für Start-ups („Exit Strategy“), eine Krypto-Mine, die keine sein will, ein Gründerbus an Tag 412 ohne Umsatz, ein Glasfasergraben, der zu früh aufhört. Dazwischen Weiden, Hofladen und Weinberg. Jede Szene steht auf der heutigen Karte einmal; Tiere und Roboter leben nach der Weltuhr, also bei allen gleich.
 - **Verkehrsregeln:** Autos halten an Rot und Stoppschildern, ordnen sich zum Abbiegen ein und richten sich nach den Tempolimits. Für Spieler hat eine rote Ampel keine Folgen außer dem Verkehr, der gerade Grün hat.
 - **Straßen mit Geschichte:** Geflickter Asphalt, verwaschene Linien, Risse mit Gras und ab und zu ein Schlagloch, das den Van durchrüttelt, aber nie umwirft. Schotter und Sand fahren sich spürbar anders als frischer Asphalt.
 - **Nichts wirkt gestempelt:** Bäume, Steine, Zäune, Laternen und Gartendeko gibt es in mehreren Formen, Zuständen und Farben, passend zum Ort.
-- **The Lucky Token:** kleines Casino mit Bar und drei Spielautomaten (GPU Fever, Unicorn Rush, Burn Rate) neben dem Rathaus. Gespielt wird nur mit dem Geld der Firma, der Erwartungswert ist 0,99 je Einsatz: Auf Dauer verliert man langsam, mit Glück rettet ein Dreh die Runway. Am Tresen gibt es Bier, Kaffee und Wasser auf Firmenkosten. Bier bringt keinen Bonus: Die Sicht schwankt, der Blob torkelt, der Van zieht zur Seite, und wer es übertreibt, kippt um. Kaffee und Wasser machen wieder nüchtern.
+- **The Lucky Token:** kleines Casino mit Bar und drei Spielautomaten (GPU Fever, Unicorn Rush, Burn Rate) neben dem Rathaus. Gespielt wird nur mit dem Geld der Firma, der Erwartungswert ist 0,99 je Einsatz: Auf Dauer verliert man langsam, mit Glück rettet ein Dreh die Runway. Am Tresen gibt es Bier, Kaffee und Wasser auf Firmenkosten. Bier bringt der Firma nichts: Die Sicht schwankt, der Blob torkelt, der Van zieht zur Seite, und wer es übertreibt, kippt um. Kaffee und Wasser machen wieder nüchtern.
 - **Park & Fly Open:** Van-Weitsprung an der Sprungrampe auf der zweiten Terrasse. Es gibt nichts zu bedienen: Wer mit Anlauf durch die Lichtschranke fährt, springt mit. Pfeile auf der Rampe geben Schwung, eine Fallblatt-Tafel zeigt letzten Sprung, Tagesrekord und Rekord mit Namen, ein Fähnchen steckt an der Bestweite. Überschläge und unterwegs verlorene Kollegen geben Zusatzmeter. Kein Geld, kein Bonus, nur Ehre; die Rekorde stehen im Spielstand.
+- **Bar „The Stand-up“:** Kneipe an der Birch Road, früher das Büro eines Startups, das sich so oft gedreht hat, bis nur noch die Theke übrig war. Getränke gehen auf die Firma. Dart 301 für 1 bis 4 Spieler: genau auf 0, überworfen zählt nicht, nach zehn Runden gewinnt der niedrigste Stand. Wer in der Bahn steht, bekommt den Pfeil ab, gezählt wird trotzdem. Leicht angetrunken schwankt die Hand weniger, betrunken mehr.
+- **Pitch & Guess** am Whiteboard, zwei bis vier Spieler: Einer malt 75 Sekunden einen Begriff aus der Startup-Welt, die anderen wählen aus sechs. Schnelles Raten bringt 100 bis 40 Punkte, der zweite und letzte Versuch die Hälfte, der Zeichner bekommt den Schnitt der Ratenden. Zu dritt und zu viert malt jeder zweimal, zu zweit dreimal. Zu zweit haben dadurch beide immer gleich viele Punkte und spielen gemeinsam um das Urteil der Investoren: „Back to the garage“, „Seed money“, „Series A“ oder „Unicorn“. Kein Geld, kein Bonus.
 
+### Wetter
+
+- Neun Lagen: klar, wolkig, windig, bedeckt, Niesel, Regen, Gewitter, Nebel, Hitze. Jeder Tag folgt einem von acht Abläufen (z. B. „Gewitter am Abend“), das Telefon zeigt die Vorhersage.
+- Alle Spieler sehen dasselbe Wetter: Es folgt aus Startwert und Uhrzeit des Hosts.
+- Wirkung: Außentemperatur (Kühlung), Haftung des Vans auf nasser Straße (Asphalt 15 % weniger), Sonnen- und Windanteil für eigene Kraftwerke. Unter Dach und im Tunnel bleibt es trocken.
+- Blitze lassen in Garage und Halle kurz das Licht zucken. Ein Blitz ist ein einziger Puls ohne Flackern, die Stärke lässt sich im Menü einstellen.
+
+### Schlafen
+
+- Ab 20 Uhr kann man sich hinlegen: auf das Sofa oder ein Feldbett in der Garage oder in ein Bett in Nr. 42. Liegen alle, springt die Zeit bis 7 Uhr; Training, Umsatz, Strom, Lieferungen und Ereignisse laufen dabei wirklich weiter.
+- Wer aufsteht oder dazukommt, hält den Zeitraffer an. Überhitzung und Stromausfall wecken alle. Morgens ist man nüchtern. Tagsüber schlafen geht nicht.
 ## Infrastruktur: Räume, Racks, Kühlung, Strom
 
 Jedes Rack braucht drei Dinge, damit es Compute liefert: einen Stellplatz, genug Strom und genug Kühlung. Fehlt eines davon, drosselt die Hardware, fällt aus oder fängt im schlimmsten Fall Feuer.
@@ -120,9 +135,16 @@ Strom fließt als Kette: Netzanschluss → Trafo → Hauptverteilung → USV →
 | USV und Batterien | überbrückt Netzausfälle, schützt laufende Trainings | Gewerbehalle |
 | Dieselgenerator | Notstrom, muss betankt werden | Rechenzentrum |
 | Solarpark und Großspeicher | günstiger Strom tagsüber, Imagebonus | Campus |
+| Gasturbinen auf Anhängern | teure und laute Übergangslösung, bis der Netzausbau fertig ist | Rechenzentrum |
 | Eigenes Kraftwerk | Endstufe, unabhängig vom Strompreis | Hyperscale |
 
 Strompreise schwanken im Tagesverlauf und bei Events. Ein Teil der Strategie ist, Trainingsläufe in günstige Stunden zu legen.
+
+### Strom im Tal
+
+- **Begrenztes Netz:** Das Tal hat 4 MW. Die Stadt braucht nachts 1,4, tags 2,1 und abends um 19:30 Uhr 3,4 MW, den Rest bekommt die Firma. Ab 92 % Auslastung flackern die Lichter, über 100 % wird ein Viertel dunkel und wandert alle 4 Stunden weiter. Folge ist Ärger der Nachbarn, der in 48 Stunden verfliegt und nur die Wartezeit auf mehr Anschluss verlängert (0,7- bis 1,75-fach). Großkunden zahlen Tagespreise mit Aufschlag bei Knappheit. In der App „Power“ wählt man, wer bei Knappheit Vorrang hat.
+- **Gasturbinen:** Reicht der Netzanschluss des Rechenzentrums nicht und dauert der Ausbau, mietet man bei „Megawatt Mike“ bis zu vier Gasturbinen auf Anhängern (500 kW je Stück, 90.000 € Miete am Tag oder 900.000 € Kauf, Sprit gut doppelt so teuer wie Netzstrom, ein Tank hält bei Volllast einen Tag). Man holt sie mit dem Van, stellt sie auf den Generator Yard, steckt das Kabel ein und tankt nach. Sie springen nur für das ein, was das Netz nicht schafft, und ihr Lärm ärgert die Nachbarn.
+- **Kraftwerk „Valley Atomic“:** Das stillgelegte Werk hinter dem Umspannwerk ist die Landmarke des Tals. Die Dampfwolken der Kühltürme sieht man bis ins Wohngebiet; reißen sie ab, weiß jeder, dass die Notabschaltung kam. Satire: abgebrannte Token im Zwischenlager, Druckbehälter HYPE, Notknopf TOUCH GRASS.
 
 ### Kühlung
 
@@ -475,6 +497,7 @@ Ein Spieler hostet die Firma, bis zu drei Freunde treten bei; es gibt keine eige
 | Ragdolls | betroffener Spieler | grobe Pose synchronisiert, Feinbewegung lokal (rein kosmetisch) |
 | Minigames | ausführender Spieler | nur Start, Ergebnis und Qualität; Koop-Minigames mit geteiltem Zustand |
 | Platzierung von Racks und Geräten | Host prüft und bestätigt | Anfrage, Bestätigung, Spawn bei allen |
+| Schlafen (wer liegt, Zeitsprung, Wecken) | Host | Betten als Liste bei jeder Änderung und beim Beitritt; Beginn und Ende der Nacht als RPC, den Zeitraffer zeigt jeder Rechner selbst |
 
 ### Zusammenarbeit
 
@@ -647,12 +670,12 @@ Der erste spielbare Meilenstein ist die komplette Garagen-Phase im Koop für zwe
 | Thema | Entscheidung |
 | --- | --- |
 | Spielerzahl | maximal 4 |
-| Zeit | läuft im Koop durchgehend weiter, kein Pausieren oder Beschleunigen |
+| Zeit | läuft im Koop durchgehend weiter, kein Pausieren oder Beschleunigen; einzige Ausnahme ist die Nacht, wenn alle schlafen |
 | Ton | sehr satirisch, mit Sticheleien gegen die echten KI-Labs über Parodienamen |
 | Geschäftsmodell | Kauf auf Steam, keine In-Game-Käufe |
 | Plattform | nur PC über Steam |
 | Spielende | offen, kein festes Kampagnenende |
-| Modus | nur Koop, kein PvP |
+| Modus | Koop; in Minispielen dürfen Freunde gegeneinander spielen, aber nur um die Ehre |
 | Gewichtung | Fahren und Bauen nehmen die meiste Spielzeit ein; Management am Laptop und Smartphone bleibt kurz |
 
 Folge der Gewichtung: Entscheidungen wie Preise, Compute-Verteilung oder Einstellungen sollen sich in wenigen Klicks erledigen lassen, damit die Gruppe schnell wieder unterwegs ist. Neue Inhalte gehen bevorzugt in Fahrzeuge, Bauteile, Werkzeuge und Minigames.

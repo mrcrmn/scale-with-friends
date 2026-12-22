@@ -8,6 +8,8 @@ Ergänzt den Abschnitt „Architektur“ in `CLAUDE.md` um alles, was mit der be
 - **Plätze draußen** vergibt `DecorSpots`, nie feste Weltkoordinaten. Neben Brücken, Tunneln und steilen Böschungen steht nichts.
 - **Farben und Material:** Alles läuft durch `Palette.mat()`. Matte Deko teilt sich `Kit.material("tint")` mit Farben an den Ecken; Struktur wie Putz oder Holz bekommen nur Gebäudeteile (`Kit.facade()`).
 - **Wenige Zeichenaufrufe:** Stehendes wird je Gruppe verschmolzen (`city_bake.gd`, `shops_batch.gd`, `hall_group.gd`, `merged_mesh.gd`, `outdoor_mesh.gd`). Diese Bausteine ähneln sich und sollen später zu einem werden.
+- **Netze verschmelzen:** Was draußen steht und umfahren werden kann, geht über `BreakMark.append()` und `BreakMark.seal()`, sonst weiß niemand mehr, welche Ecken zu welchem Stück gehören.
+- **Nie zwei Farben in derselben Ebene:** Deckungsgleiche Flächen flimmern. `FaceOverlap.find()` (`tests/support/face_overlap.gd`) sucht sie; geprüft werden `power.glb` (`test_power_models.gd`), Rückseiten, Mauern, Hof und Casino-Fassade (`test_decor_overlap.gd`).
 - **Modelle** entstehen aus `tools/blender/build_*.py`. Nach Änderungen Skript laufen lassen und die `.glb` einchecken.
 
 ## Startargumente zum Prüfen
@@ -17,6 +19,8 @@ Ergänzt den Abschnitt „Architektur“ in `CLAUDE.md` um alles, was mit der be
 | `--offline` | Welt ohne Netzwerk laden |
 | `--no-traffic`, `--traffic <0–2>` | Verkehr aus bzw. Dichte (1 = normal). Für Messungen mit `--drive` immer `--no-traffic`: Der Autopilot bremst nicht für Autos |
 | `--cars [typ]` | alle 13 Fahrzeugtypen aufstellen, mit Typ acht Lackierungen davon (freie Sicht: `--spawn -190,0.1,19,0`) |
+| `--damage <0–1>` | Van und Verkehrsautos so stark verbeult, auch in der Aufstellung, z. B. `--cars compact --damage 0.8 --spawn -190,0.1,19,0` |
+| `--ram <modell\|art>[,…]` | der Van fährt mit Anlauf das nächste Stück um, mehrere nacheinander (`--ram hydrant,post,mailbox`), auch beim Gast. Mit `--screenshot` ohne `--carcam` schaut eine Kamera von der Seite zu, `--drive` bestimmt das Gas nach dem Treffer. `--ram zusehen` schreibt nur mit, was kaputt ist (zweiter Spieler) |
 | `--tune <a=1,b=2>` | Fahrwerte des Vans ändern, Namen in `vehicles/van/van_tuning.gd` |
 | `--music <stimmung>` | Musik dieser Stimmung erzwingen, `off` schaltet sie ab. Headless und in den Prüfungen spielt nie Musik, bei Screenshots nur mit diesem Argument |
 | `--fx-demo [name]` | alle Effekte der Reihe nach vorführen oder nur einen (Namen in `effects/fx_demo.gd`) |
@@ -25,14 +29,51 @@ Ergänzt den Abschnitt „Architektur“ in `CLAUDE.md` um alles, was mit der be
 | `--minigame <geräte-id>` | auch einzelne Geräte, z. B. `--minigame server_octet_4u` |
 | `--whiteboard [draw\|full\|wipe\|clear\|tray\|hold\|hall]` | am Whiteboard beginnen, ein Bot malt oder wischt |
 | `--boardtest` | Host und Gast malen und wischen gleichzeitig und vergleichen (Teil von `tools/check.sh`) |
+| `--bartest` | Host und Gast in der Bar: Tresen, Dart, Beitritt, Bestmarken nach dem Laden (Teil von `tools/check.sh`) |
+| `--pitchtest` | Pitch & Guess zu zweit: Beitritt mitten im Zug, der Begriff bleibt geheim, das alte Bild kommt zurück (Teil von `tools/check.sh`). `--pitch` mit `--screenshot` lässt auch den eigenen Blob von selbst spielen |
+| `--sleeptest` | Host und Gast schlafen zwei Nächte: besetztes Sofa, Aufstehen mitten in der Nacht, Stromausfall (Teil von `tools/check.sh`) |
+| `--talk <a>:<Tasten>,find,<b>:<Tasten>` | mehrere Gespräche nacheinander, `find` sammelt ein, was gesucht wird, z. B. `--talk cats:eee1e,find,cats:eee`. Jeder Satz erscheint als `TALK …`, auch headless und als Gast. Bewohner sind nur zu ihren Zeiten draußen (`Stories.TABLE`, „acts“); mit `--save` wird am Ende gespeichert |
+| `--finds <Stelle>[,dig[,wait]\|,<Schritte>]` | `wait` wartet mit dem Fund auf einen Mitspieler, eine Zahl setzt den Fortschritt (0–8 Stiche bzw. 0–4 Schrauben, nur Host), mit `--dummy` gräbt der Test-Blob mit. Gibt den Stand als `FINDS …` aus |
+| `--turbine test\|save\|load\|late` | prüft die Gasturbinen ohne Eingaben, mit Exit-Code: `test` spielt Ankuppeln, Fahren, Abstellen, Anschließen und Tanken durch (offline oder mit `--host`/`--join`), `save` und `load` mit `--save` bzw. `--load <name>`, `late` das späte Beitreten |
+| `--datacenter 1` | drinnen ansehen: `--spawn -448,12.2,-517,0` (Gasse) |
 
 Zusätzliche Tasten: F10 stellt Ton und Effekte ein. Am Whiteboard nimmt E an der Ablage Stift oder Schwamm und steckt ihn zurück, LMB halten malt oder wischt, E mit dem Schwamm auf der Fläche halten wischt alles.
 
+## Prüfwerkzeuge
+
+Ergänzend zu `tools/check.sh`. Bilder und Bildzeiten brauchen ein Fenster, der Rest läuft mit `--headless`.
+
+| Aufruf | Zweck |
+| --- | --- |
+| `$GODOT --headless --path . -s tools/balance_check.gd -- --save vorher.json` | Balancing: Bot spielt mehrere Seeds und Spielweisen zugleich, Tabelle mit Meilensteinen, tiefstem Kassenstand und Leerlauf beim ersten Training. `--against <datei>` vergleicht, auch mit dem Ordner eines anderen Arbeitsverzeichnisses. Kurven zeigt `tools/measure_balance.gd` |
+| `$GODOT --headless --path . -s tools/measure_turbines.gd -- --style normal --seed 1 --hours 760` | Kampagnen-Bot ohne Turbinen, mit ihnen als Brücke und auf die faule Art (einige Minuten) |
+| `$GODOT --path . -s tools/weather_review.gd -- --offline --no-steam --no-intro --size 1280,720 --out <ordner> --shots all:13:street,storm!:22:road --sheet 3` | Wetterbilder `<lage>:<stunde>:<ort>` in einem Lauf (Orte in `tools/weather_sheet.gd`, `!` löst einen Blitz aus). `--ab clear,rain --at street:13` misst stattdessen die Bildzeit der Lagen im Wechsel; nur die Unterschiede zählen |
+| `tools/weather_pair.sh [port] [lage]` | Wetter bei Host, Gast, spätem Gast und nach dem Laden vergleichen |
+| `$GODOT --path . -s tools/courier_check.gd -- --offline --starter --no-intro --measure` | eine Lieferung mit Bote und Postvan von Anfang bis Ende; weitere Optionen stehen im Kopf der Datei. Mit Gast den zweiten Lauf erst starten, wenn der Host „NET Host auf Port“ meldet |
+| `$GODOT --headless --fixed-fps 120 --path . -s tools/tow_bench.gd` | Fahrwerte mit Anhänger, Grenzen in `test_trailer.gd`; Strecken fährt `tools/drive_test.gd … --trailer` |
+| `tools/drive_bench.gd`, `tools/ground_check.gd`, `tools/grip_review.gd` | siehe „Van und Verkehr“, „Boden“ und „Griffe“ |
+
+## Zeichenebenen
+
+Belegte Ebenen für Netze und Lichter, damit sich niemand in die Quere kommt:
+
+| Ebene | Wofür |
+| --- | --- |
+| 1 | alles Übliche |
+| 11–16 | Möbel je Zimmer in Nr. 42 (`House42.LAYER`), Schatten nur im eigenen Zimmer |
+| 17 | `House42.SHADE_LAYER`: was im Lampenlicht der WG Schatten wirft (Wände, Türen, Blobs im Haus) |
+| 18, 19 | `DatacenterLife.HOUSE_LAYER` (Schattennetz der Halle) und `ACTOR_LAYER` (Blobs und Van) |
+| 20 | Nebel von Sky3D |
 ## Van und Verkehr
 
 - **Fahrverhalten:** alle Stellschrauben mit Erklärung in `vehicles/van/van_tuning.gd`. `steering_model.gd` Lenkung, `cargo_load.gd` Gewicht der Ladung, `van_feel.gd` was man spürt, `van_cam.gd` Kameras, `skid_marks.gd` Reifenspuren, `dash_figure.gd` Wackelblob. Den Belag liest nur `Van._read_ground()`; `surface_provider` bekommt eine Position und liefert eine Zahl oder eine Resource mit `grip`, `roll`, `bump`.
 - **Messen:** `$GODOT --headless --fixed-fps 120 --path . -s tools/drive_bench.gd` (Prüfstand, mit `-- --only bremsen,kreis` in Teilen); Grenzen in `tests/unit/test_van_handling.gd`. `$GODOT --headless --fixed-fps 60 --path . -s tools/drive_test.gd -- "garage>harbor!" --cargo` fährt Strecken der Karte ab, `-- climb` alle Steigungen.
 - **Ladung** im fahrenden Van geht relativ zum Laderaum übers Netz (`world/world_sync.gd`), sonst wandert sie bei Mitspielern.
+- **Ohne Fahrer** bremst der Van sanft bis zum Stand und hält auch am Hang (`park_brake`, `park_soft` in `van_tuning.gd`, `Van._park_torque()`). Über „Park & Fly“ rollt er frei weiter (`free_roll`, gesetzt von `world/fun/jump_course.gd`). Messen: Prüfstand mit `-- --only aussteigen`.
+- **Schäden** (`vehicles/damage/`): Die Trefferliste hält höchstens 10 Treffer, nahe verschmelzen; wer den Van rechnet, meldet, der Host trägt ein. Netze aus Blender sind für Dellen zu grob, deshalb teilt `MeshShaping.refine` im Nebenfaden nur die Kanten rund um einen Treffer. `dents.gdshaderinc` malt Dellen, Kratzer und Risse für `dented_panel`, `dented_glass` und `car_paint`, dieselben Maße stehen in `CarDamage`. Heile Autos behalten ihr gemeinsames Material, verbeulte bekommen eine eigene Fassung (`DentSkin`). Wer eine Scheibe kurz mit einem anderen Material belegt, nimmt `DentSkin.twin()`: So sieht man Risse auch unter Regentropfen (`world/weather/windscreen.gd`).
+- **Kosten der Schäden** (1280 × 720, RTX 3080, Median GPU): 28 heile Autos 1,63 ms, alle 28 schwer verbeult 2,31 ms; Van nah heil 2,33 ms, verbeult 2,51 ms.
+- **Umfahren** (`world/breakage/`): Bruchstücke (`break_debris.gd`) rechnet jeder für sich. Sie liegen in keiner Kollisionsebene, deshalb bemerken Van, Verkehr und Paketbote sie nicht. Nachzügler und Spielstand bekommen das Buch des Hosts (`break_log.gd`). Der Van bekommt je nach Gewicht des Stücks eine Beule (`BreakHit.dent()`); beim Fahrer meldet `world.wreck.van_struck(point, direction, strength)` jeden Treffer. Effekte `effects/fx_break.gd`, Klänge `tools/build_break_sfx.py`.
+- **Anhänger** (`vehicles/trailer/trailer.gd`): Knickwinkel als eigene Drehung, Räder federn. Gerechnet wird nur beim Fahrer, alle anderen folgen dem gesendeten Winkel.
 - **Verkehrsautos** (`vehicles/cars/`): 14 Typen in `data/cars/*.tres`, Lacke in `data/paints/*.tres`. Das Aussehen folgt allein aus Typ und Seed (`car_looks.gd`), Schmutz, Beulen und Muster malt `car_paint.gdshader`. Modelle aus `build_cars.py`, `cars_special.py` und `cars_delivery.py` (Postvan) (einzeln mit `--only wagon,tow`), Bausteine in `car_kit.py`, `car_parts.py`, `car_extras.py`. Zubehör steht in `extras` in derselben Reihenfolge wie die `c.extra()`-Aufrufe in Blender. Tagesplan, Höchstzahl, Abstand und Arbeitshalt sind Werte in der `.tres`. Das Netzformat fasst 16 Typen.
 - **Verkehr** (`vehicles/traffic/`): `lane_graph.gd` baut Spuren nur aus `RoadNetwork`, `traffic_sim.gd` fährt, `traffic_spawner.gd` verteilt (ohne Szene). `traffic.gd` rechnet beim Host und schickt 15 Byte je Auto fünfmal je Sekunde; `traffic_visual.gd` zeichnet. Einen Wagen mit Ziel schickt `traffic_spawner.send()` los (Weg aus `errand_route.gd`); so kommt der Postvan, siehe „Lieferung“ in `CLAUDE.md`.
 
@@ -43,6 +84,21 @@ Zusätzliche Tasten: F10 stellt Ton und Effekte ein. Am Whiteboard nimmt E an de
 - **Neue Geschichte:** Eintrag in `Stories.TABLE` und Zweig in `facade_plan.gd`, Modelle in `build_stories.py`.
 - **Gärten:** `world/decor/garden_plan.gd` und `homes_decor.gd`, siehe `CLAUDE.md`.
 
+## Nr. 42 und Schlafen
+
+- **Haus:** `world/house_sync.gd` hält ein Bit je Tür und Lampe, auch im Spielstand. `world.house.beds()` liefert die vier Bettplätze, `world.house.bed_exit(i)` den Platz zum Aufstehen. Einrichtung in `house42_rooms.py`, Bausteine in `house42_kit.py`. Weiter weg als 26 m zeigt `house_panes.gd` flache Zimmer in den Fenstern; viele kleine Farbflächen fasst `HouseMesh.bake()` je Oberfläche zusammen.
+- **Doris** ist nur über ihre Tür zu sprechen: Ist sie wach, startet jedes zweite Anklopfen das Gespräch `doris`, sonst kommt eine kurze Antwort.
+- **Schlafen** (`world/sleep/`): `sleep_roster.gd` entscheidet, wer liegt, wer zählt und was weckt, `sleep_lapse.gd` den Zeitraffer, `sleep_report.gd` die Zahlen der Karte am Morgen. `blob_sleep.gd` legt den Blob hin (Decke, Mütze, Kamera), `cot_plan.gd` und `cot_stand.gd` stellen die Feldbetten auf, `sleep_view.gd` mit `night_window.gdshader` zeigt den Blick aus dem Fenster, `ui/sleep/` Lider, Uhr und Karte. Modelle: `sleep.glb` aus `build_sleep.py`; die Maße des liegenden Körpers stehen dort und in `blob_sleep.gd`.
+
+## Gespräche und Gefallen
+
+- **Dialoge:** `DialogData` mit Sätzen nach Uhrzeit, Ärger-Stufe und Bedingung. Bewohner heißen wie ihre Geschichte, Leute an Läden `<Ort>_<Tätigkeit>`, in der Stadt `city_<Rolle>`. Gefallen (`FavorData`) stehen als feste Liste in `FavorBook.FILES`.
+- **Ablauf** (`core/talk/`): `conversation.gd` Sätze und Antworten, `favor_book.gd` Stand der Gefallen, `favor_views.gd` Telefon und Karte. Der Host führt jedes Gespräch und schickt allen nur den aktuellen Satz (englischer Schlüssel und Werte, übersetzt wird auf jedem Rechner).
+- **Uhr:** Bewohner folgen weiter aus der Spieluhr. `TalkClock` hält nur die Uhr der angesprochenen Person an und lässt sie danach 3,5-mal so schnell aufholen, ohne Nachricht und ohne Sprung.
+- **Übergabe:** Der Host fragt den Träger (`_hand_over`), der nimmt den Gegenstand aus der Tasche und bestätigt, erst dann gibt es den Dank.
+- **Bedingte Sätze:** `kind = HINT` und `need = &"name"` im Dialog, die Bedingung mit `world.talk.conditions[&"name"] = func() -> bool: …` anmelden (eingebaut: `training`, `released`). Der Host prüft sie.
+- **Figuren:** `spot.facing(…)` dreht eine Figur zum Spieler. Barkeeper im Casino und Wirt der Bar (`landlord`) schließt `TalkSync._attach_keeper` an. Verkauft wird im Gespräch (`wares` im Dialog `cafe_serve`), gebucht als `cafe`; Kuchen aus `build_treats.py` → `treats.glb`.
+- **Katze Nr. 11** ist die Katze aus dem Körbchen in der Garage (Gruppe `FavorFind.PET`): Solange der Gefallen läuft, ist das Körbchen leer und sie sitzt auf dem Rack (`world/talk/favor_find.gd`).
 ## Varianten
 
 `world/variants/` sucht für alles, was oft vorkommt, Form, Farbe und Größe aus (fest aus Platz und Seed, Nachbarn verschieden, je Umgebung gewichtet). Planer rufen als **letzten** Schritt `Variants.dress()` (Bausatzteile) oder `disguise()` (Deko: `look` wird gezeichnet, `model` behält Maße und Kollision). Neue Variante: Modell in `build_variants.py` oder `build_variants_props.py` und Eintrag in `data/variants/<familie>.tres`. Seltene Formen in der Natur brauchen `far` (Grundform in der Ferne), sonst kosten sie Zeichenaufrufe.
@@ -53,8 +109,10 @@ Zusätzliche Tasten: F10 stellt Ton und Effekte ein. Am Whiteboard nimmt E an de
 - **Läden und Stände** (`shops_plan.gd`, `shops_decor.gd`, `shops_life.gd`): Rahmen je Ort mit +Z zur Straße und +X nach rechts. Neue Modelle in `BUILD` der jeweiligen `shops_*.py` eintragen, höchstens 8.000 Dreiecke.
 - **Freizeit und Natur** (`outdoor_plan.gd`, `outdoor_decor.gd`, `outdoor_life.gd`, `outdoor_motion.gd`): Schauplätze in `KINDS`, Fundstücke in `FINDS`; ein neuer Schauplatz braucht dort einen Eintrag und in `outdoor_decor.gd` seine Funktion `_<id>`.
 - **Industrie und Kühlung** (`industry_plan.gd`, `industry_decor.gd`, `cooling_decor.gd`, `tech_decor.gd`): Höfe, Kühltürme, Notstrom.
+- **Rückseiten, Mauern, Parkplätze, Höfe:** `backs_plan.gd` und `backs_decor.gd` Rückseiten von Halle, Händler und Casino, angegeben je Wand als Abstand nach rechts, von der Wand weg und Höhe. `walls_plan.gd` und `walls_decor.gd` Stützmauern (ein Netz je Mauerfeld, Maße aus `RoadStructures.WALLS`) und Staumauer. `parking_plan.gd` und `parking_decor.gd` Stellplätze auf den Pflasterflächen (`ValleyLayout.PAVED`) mit Autos aus dem Verkehr. `yard_plan.gd` und `yard_decor.gd` Außenwände der Garage und Garten hinter Nr. 42. Modelle aus `build_backs.py`, `build_walls.py`, `build_yard.py` und `build_substation.py`. Strahler über Schildern (`SignLamps`) schalten mit den übrigen Außenlampen (`PorchLights.ON` bis `OFF`).
 - **Land und Landstraße** (`country_plan.gd`, `country_decor.gd`, `country_life.gd`): Szenen in `SCENES` und `ORDER`, je Szene eine Funktion `_<id>` mit ihren Teilen und bei Bedarf `_more_<id>` für Bewegung, Licht und Boden. Neue Teile brauchen ein Maß in `SIZES` (oder `RUNS`, wenn sie dem Gelände folgen). Modelle aus `build_country_decor.py`, höchstens 8.000 Dreiecke. Die Gruppe sucht als letzte und hält Abstand zu Brücken, Tunneln, Böschungen und fremden Szenen; `test_country_decor.gd` prüft das. Ausgetretenen Boden malt `_patch(…, &"earth")` mit dem Material der Wege (`DecorSpots.paving`).
 - **Bauwerke der Karte:** `world/landmarks.gd` (Rathaus, Leuchtturm, Staudamm und Ähnliches), `world/road_structures.gd` (Brücken, Tunnel, Mauern, Treppen), Modelle aus `build_town.py`.
+- **Funde** (`world/finds/`): Plätze rechnet jeder Rechner selbst aus Seed und Karte, übers Netz gehen nur Stiche, Schrauben und Entnahmen. Der Host zählt höchstens einen Stich je Spieler alle 0,4 s, mehrere Spieler graben gemeinsam schneller. Die Karte bekommt, wer zuerst E drückt; ist die Hotbar voll, liegt sie vor den Füßen. `world.finds.places()` nennt Orte und Hinweise, `world.finds.hint(n)` einen fertigen Satz; bei jedem zweiten Besuch erzählt ihn ein Bewohner als Gerücht (`TalkSync.rumor_for`). Schwung beim Graben: `actors/blob/dig_swing.gd`, Modelle aus `build_finds.py`.
 - **Klang im Tunnel:** `world/terrain/tunnel_tube.gd` rechnet, wie tief ein Punkt in der Röhre steckt, `world/tunnel_air.gd` blendet danach einen Hall auf dem Bus „World“ ein und aus. Der direkte Klang bleibt unverändert; es zählt, wo die Kamera steht.
 
 ## Boden
@@ -66,6 +124,13 @@ Zusätzliche Tasten: F10 stellt Ton und Effekte ein. Am Whiteboard nimmt E an de
 - **Markierungen:** `JunctionPlan.lines(road)` baut die Liste, `RoadBuilder._draw_lines()` malt sie. Wo Schotter auf Asphalt trifft, legt `_spill()` den Auslauf darüber.
 - **Prüfen:** `test_ground_plan.gd`, im Prüfstand `tools/drive_bench.gd` das Manöver `schlagloch`. `$GODOT --headless --path . -s tools/ground_check.gd -- --host --no-steam` meldet, wo Gelände durch Straße oder Gehweg ragt.
 
+## Wetter
+
+- **Darstellung** (`world/weather/`): `weather_view.gd` verteilt die Lage an `sky_weather.gd` (Himmel, Dunst, Licht; von `DayNight` aufgerufen), `rain.gd` (Regen und Spritzer), `lightning.gd`, `weather_sound.gd` und `windscreen.gd` (Tropfen und Wischer am Van). Die Haftung bekommt der Van über `van.wet_grip`. Übertragen und gespeichert werden nur Startwert, Hitzewelle und Nässe; eine mit `--weather` festgehaltene Lage kommt nie in den Spielstand.
+- **Was trocken bleibt**, messen zwei `ShelterMap`s (nah und fern) mit Strahlen von oben auf Kollisionsebene 1. Ein neues Haus braucht dafür nur ein Dach mit Kollision.
+- **Globale Shader-Werte:** `weather_ground` = Nässe, Pfützen, Regen, Wolkendecke (je 0–1); `weather_wind` = Ausschlag (1 = normal), Zusatzzeit, Neigung, vierter Wert frei; `weather_roof`, `weather_roof_far` und `weather_roof_at` = Dachkarten.
+- **Wischer:** `WiperL` und `WiperR` sind eigene Teile mit Ursprung am Gelenk, ihre Länge steht auch als `REACH` in `windscreen.gdshader`.
+- **Klänge** `assets/audio/weather/` erzeugt `tools/build_weather_sound.py` (in Blender, `-- --check` misst Pegel, Naht und Übersteuern).
 ## Kreuzungen
 
 - **Planung** (`world/terrain/`, ohne Nodes): `junction_plan.gd` legt je Kreuzung Art, Vorfahrt, Spuren, Breite und Ecken fest, `road_marks.gd` die Linien, `signal_plan.gd` die Ampelphasen aus der Spieluhr, `sign_plan.gd` die Verkehrszeichen. Host und Gast rechnen dasselbe, übertragen wird nichts.
@@ -89,14 +154,30 @@ Zusätzliche Tasten: F10 stellt Ton und Effekte ein. Am Whiteboard nimmt E an de
 - **Grafikkarten:** `build_gpus.py` (Gaming) mit `gpu_enterprise.py` (Rechenzentrum) und `gpu_parts.py`. `enterprise = true` in `data/catalog/gpus.tres` gibt im Shop das Etikett. Beschreibungen höchstens etwa 90 Zeichen.
 - **Werkzeugstufen:** Baumarkt, Profi und Industrie als eigene `.tres` in `data/tools/` (`tier`, `speed_factor`), Modelle aus `build_tools.py`.
 
+## Strom und Rechenzentrum
+
+- **Netz des Tals** (`ValleyGrid`): Texte der App „Power“ in `core/apps/power_view.gd`. Neue leuchtende Dinge der Stadt brauchen nichts weiter, solange sie Light3D oder Materialien mit Emission nutzen; Ausnahmen mit eigenem Aggregat stehen in `GridGlow.OWN`.
+- **Rechenzentrum:** Baustufen `STAGES`, Teile je Stufe `PARTS` und `SITE_PARTS`, Kollision `SOLIDS`, Anhängerplätze `TRAILER_PADS` und Anschluss `FEED_POINT` in `world/datacenter_plan.gd`. Betrieb und Baustellenleben in `datacenter_life.gd`, Leute in `datacenter_crew.gd`, Logo, Bauschild und Lagetafel in `datacenter_signs.gd`. Die Materialien `dc_brand` und `dc_brand2` nehmen die Firmenfarben an. Bilder: `build_datacenter.py -- --bilder <ordner> [name …]`.
+- **Schatten in der Halle** wirft nur das unsichtbare Schattennetz (`DatacenterLife.CASTERS` und `DatacenterPlan.shell()`), dazu an der nächsten Lampe Blobs und Van. Jede Bewegung in Reichweite ließe sonst die Schattenwürfel aller vier Lampen neu zeichnen.
+- **Gasturbinen** (`world/turbines/`): `turbine_sync.gd` Netz (Knoten „Turbines“), `turbine_unit.gd` ein Stück, `turbine_line.gd` Kabel und Schlauch auf der Federtrommel (Unterklasse von `RackCord`), `fuel_station.gd` Zapfstelle, `turbine_yard.gd` Verleih, `turbine_plan.gd` alle Plätze. Karte im Laptop `ui/garagos/apps/power_turbines.gd`, Texte `core/apps/turbine_view.gd`. Modelle aus `build_turbines.py`, Klang aus `tools/build_turbine_sound.py` (beide in Blender).
+- **Kraftwerk „Valley Atomic“:** Maße, Kollision, Zaun und Gerüst in `power_station_plan.gd`, Farben und Zustände in `power_station_look.gd`, Schriften in `power_station_signs.gd`, Klang in `power_station_sound.gd` (Schleifen aus `tools/build_power_station_sound.py`). Alle Teile teilen sich einen Shader mit der Farbnummer im UV, alt und neu mischt der Regler `fresh` je Bauabschnitt. `test_power_station.gd` läuft alle Wege in Ruine, Baustelle und Betrieb ab.
 ## Casino
 
 `world/casino.gd` (Raum, Licht, Kollision, Barkeeper) steht auf `TownPlan.CASINO`, `casino/slot_machine_visual.gd` animiert einen Automaten und kennt keine Regeln: `spin(stops, win)` bekommt das fertige Ergebnis vom Host. Modelle aus `build_casino.py`. `casino/baked_mesh.gd` fasst Farbflächen zusammen; Teile, die ihr Material wechseln, davon ausnehmen.
 
+## Bar und Minispiele
+
+- **Bar „The Stand-up“** (`world/bar.gd`): Modell aus `bar_house.py`, `bar_room.py` und `bar_darts.py` → `bar.glb`. `BarCounter` nimmt die Kästen für Theke und Barkeeper; der Host bedient am nächsten Tresen in Reichweite (`BarCounter.serving`). Drittes Whiteboard: `Bar.BOARD`.
+- **Dart** (`minigames/darts/`): `dart_board.gd` Felder, `dart_match.gd` 301 auf `MatchState`, `dart_aim.gd` Schwanken und Atem, `dart_lane.gd` Bahn und Flug, `dart_records.gd` Bestmarken. In der Welt `darts_corner.gd` Bild, `dart_hand.gd` Wurfhand, `dart_item.gd` Pfeil in der Hand (kein Gegenstand im Inventar), `dart_bot.gd` Bot, HUD `ui/dart_readout.gd`. Der Host prüft Zug, Abstand und Takt; Tafel und Scheibe zeigen den Stand erst, wenn der Pfeil angekommen ist. Die Ringe stehen in `dart_board.gd` und `bar_darts.py`, ein Test vergleicht sie.
+- **Pitch & Guess** (`minigames/pitch/`, `world/fun/`): je Thema mindestens acht Begriffe mit höchstens 20 Zeichen (`PitchDeck`), Skizzen des Bots in `pitch_sketches.gd`. Läuft an jedem Board aus `BoardSync.boards`; `Whiteboard.artist` sagt, wer gerade malen darf, `PitchTable.original()` liefert dem Spielstand das alte Bild. `pitch_fest.gd` Klang und Konfetti, `pitch_ghost.gd` macht den Zeichner vor dem Board durchscheinend, Karte `ui/pitch_card.gd`.
 ## Oberflächen
 
 Struktur (Putz, Holz, Beton, Metall, Stoff) liegt als graue, nahtlose Kachel in `assets/surfaces/` (erzeugt von `tools/build_surfaces.gd`) und als `SurfaceData` in `data/finishes/`. `ModelLib.surface()` legt sie über die Farbe eines Materials. Gebrauchsspuren sind Abziehbilder aus `assets/decals/`, gesetzt über `world/decor/wear.gd`.
 
+## Paketbote und Rollen
+
+- **Bote:** hält den eigenen Blob auf und schiebt ihn, gibt aber nach, wenn man mit dem Rücken zu Wand oder Auto steht. Deko ohne Kollision macht seinen Weg teuer statt zu (`CourierPath.soften`); neue Stücke ohne Kasten in `SOLIDS` melden `HomesDecor` und `YardDecor` von selbst. Zurück steigt er an der ersten erreichbaren Tür ein (`world/courier_exit.gd`); kommt er nirgends hin, verschwindet er erst, wenn niemand hinsieht.
+- **Rollen:** `ui/kit/wheel_scroll.gd` versteht Mausrad, feine Räder unter Windows und Trackpad-Gesten vom Mac, waagerecht, sobald `horizontal_scroll_mode` an ist. Gesten im Laptop reicht `world/laptop.gd` weiter. Die Karte (`ui/phone/map_view.gd`) verschiebt man mit zwei Fingern oder gedrückter Maus.
 ## Effekte, Klang, Musik
 
 - **Effekte** (`effects/`): auslösen mit einer Zeile `Fx.…` (`fx.gd`), Bausteine in `fx_stage.gd`, Teilchen in `fx_particles.gd`, Bildschirmebene `fx_overlay.gd`. `fx_watch.gd` erkennt Schritte, Aufprall, Rack, Tore und Strom aus gespiegelten Zuständen, ohne Netzbefehle. Wie groß ein Ereignis gefeiert wird, steht in `milestones.gd`. Effekte ändern nie den Spielzustand; headless gibt es sie nicht.
