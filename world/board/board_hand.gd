@@ -184,7 +184,7 @@ func _look(_tool: BoardToolData) -> void:
 		aim = Vector2(hit.x, hit.y) if hit.z < KEEP_REACH else Vector2.INF
 		return
 	var b := blob.focus as Whiteboard if is_instance_valid(blob.focus) else null
-	if b == null or not b.on_face(blob.focus_point):
+	if b == null or not b.on_face(blob.focus_point) or not b.free_for(boards.me()):
 		_leave()
 		return
 	if b != board:

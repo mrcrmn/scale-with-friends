@@ -65,12 +65,16 @@ check_gut() {
 	return $bad
 }
 
-# Host und Gast starten. $1 Name der Logs, $2 Port, $3 Stichwort, $4 Zusatz für den Host
+# Host und Gast starten. $1 Name der Logs, $2 Port, $3 Stichwort, $4 Zusatz für den Host,
+# $5 Worte im Log des Hosts, auf die der Gast mit dem Beitritt wartet
 run_pair() {
 	local name="$1" port="$2" mark="$3" extra="$4" hp hrc crc e bad=0
 	"$GODOT" --headless --path . -- --host --port "$port" "--$(echo "$mark" | tr "A-Z" "a-z")" $extra >"$TMP/$name-host.log" 2>&1 &
 	hp=$!
 	sleep 1.5
+	if [ -n "${5:-}" ]; then
+		for _ in $(seq 1 120); do grep -q "$5" "$TMP/$name-host.log" && break; sleep 0.5; done
+	fi
 	"$GODOT" --headless --path . -- --join 127.0.0.1 --port "$port" "--$(echo "$mark" | tr "A-Z" "a-z")" >"$TMP/$name-client.log" 2>&1
 	crc=$?
 	wait $hp
@@ -98,6 +102,11 @@ check_board() {
 	b="$(grep -h "BOARDTEST Summe" "$TMP/board-load.log")"
 	if [ -n "$a" ] && [ "$a" = "$b" ]; then echo "Bild nach dem Neuladen gleich"; else echo "Bild nach dem Neuladen anders: '$a' / '$b'"; bad=1; fi
 	return $bad
+}
+
+check_pitch() {
+	step "Pitch & Guess: Beitritt mitten im Zug, Begriff bleibt geheim, altes Bild kommt zurück (Port $((PORT + 4)))"
+	run_pair Pitch "$((PORT + 4))" PITCHTEST "" "warte auf den Gast"
 }
 
 check_flow() {
@@ -157,6 +166,7 @@ if [ $PARALLEL -eq 1 ]; then
 		spawn smoke check_smoke
 		spawn flow check_flow
 		spawn board check_board
+		spawn pitch check_pitch
 	fi
 	for i in "${!PIDS[@]}"; do
 		wait "${PIDS[$i]}" || FAIL=1
@@ -169,6 +179,7 @@ else
 		check_smoke || FAIL=1
 		check_flow || FAIL=1
 		check_board || FAIL=1
+		check_pitch || FAIL=1
 	fi
 fi
 

@@ -6,7 +6,7 @@ const FLAGS := {
 	"--host": "host", "--steam": "steam", "--no-steam": "no_steam", "--offline": "offline", "--smoke": "smoke",
 	"--autotest": "autotest", "--tools": "tools", "--dummy": "dummy", "--flop": "flop", "--kit": "kit",
 	"--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
-	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test", "--navi": "navi", "--pause": "pause", "--jump": "jump",
+	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test", "--pitchtest": "pitch_test", "--navi": "navi", "--pause": "pause", "--jump": "jump",
 }
 ## Option mit einem Wert → Variable (deren Typ bestimmt die Umwandlung)
 const VALUES := {
@@ -35,6 +35,8 @@ var gas := false          ## --gas: Lachgasflasche in der Hand, nach kurzer Zeit
 var drunk := -1           ## --drunk <0–3>: Bier in der Hand und diese Rauschstufe, nach 2 s ein Schluck
 var whiteboard := ""         ## --whiteboard [draw|full|wipe|clear|tray|hold|hall]: am Board beginnen, ein Bot malt
 var board_test := false      ## --boardtest: Host und Gast malen und wischen gleichzeitig, vergleichen, laden neu (check.sh)
+var pitch := ""              ## --pitch [guess|draw|hall]: Pitch & Guess mit einem Bot, er malt zuerst oder man selbst
+var pitch_test := false      ## --pitchtest: Partie mit Host und Gast, der mittendrin dazukommt (check.sh)
 var plain := false           ## --plain: ohne Oberflächenstruktur und Decals (Vergleich, Leistung messen)
 var dummy := false           ## Test-Blob vor die Kamera stellen (Aussehen prüfen)
 var flop := false            ## eigener Blob fällt nach kurzer Zeit als Ragdoll um (Kamera prüfen)
@@ -111,6 +113,9 @@ func parse(a: PackedStringArray) -> void:
 				"--whiteboard":
 					takes = v != "" and not v.begins_with("--")
 					whiteboard = v if takes else "draw"
+				"--pitch":
+					takes = v != "" and not v.begins_with("--")
+					pitch = v if takes else "guess"
 				"--no-traffic":
 					takes = false
 					traffic = 0.0

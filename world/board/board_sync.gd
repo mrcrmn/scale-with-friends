@@ -136,7 +136,7 @@ func _req_ink(board: int, number: int, data: PackedByteArray) -> void:
 func _host_ink(peer: int, b: Whiteboard, p: BoardLog.Piece, number: int) -> void:
 	if p.begins():
 		_close(peer)
-	var verdict := gate.admit(peer, b.index, b.feed.log, p, _held(peer), b.to_board(_eye(peer)))
+	var verdict := gate.admit(peer, b.index, b.feed.log, p, _held(peer), b.to_board(_eye(peer))) if b.free_for(peer) else BoardGate.Verdict.REFUSED
 	if verdict != BoardGate.Verdict.OK:
 		_close(peer)
 		var reason := REASON_FULL if verdict == BoardGate.Verdict.FULL else 0
@@ -195,6 +195,11 @@ func _close(peer: int) -> void:
 	_apply_ink(b, peer, 0, [p] as Array[BoardLog.Piece])
 
 
+## Zeit ist um (Host): Was der Zeichner gerade malt, endet hier.
+func end_stroke(peer: int) -> void:
+	_close(peer)
+
+
 ## Mitspieler beim Malen: Arm zum Strich, Geräusch nach Tempo.
 func _show_stroke(b: Whiteboard, author: int, pieces: Array[BoardLog.Piece]) -> void:
 	var arm := _arm(author)
@@ -251,8 +256,13 @@ func _req_wipe(board: int) -> void:
 func _host_wipe(peer: int, b: Whiteboard) -> void:
 	var eye := b.to_board(_eye(peer))
 	var near := eye.distance_to(Vector3(clampf(eye.x, 0, Whiteboard.FACE.x), clampf(eye.y, 0, Whiteboard.FACE.y), 0))
-	if not (BoardLog.WIPE in _held(peer)) or eye.z < 0.0 or near > BoardGate.REACH or b.sweeping():
+	if not (BoardLog.WIPE in _held(peer)) or eye.z < 0.0 or near > BoardGate.REACH or b.sweeping() or not b.free_for(peer):
 		return
+	clean(b, peer)
+
+
+## Board für alle leeren; geprüft ist schon (Host).
+func clean(b: Whiteboard, peer: int) -> void:
 	gate.board_cleared(b.index)
 	_stamp[b.index] += 1
 	_tidy_at[b.index] = TIDY_FROM

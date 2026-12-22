@@ -24,7 +24,7 @@ func _init(w: Node) -> void:
 
 
 func _ready() -> void:
-	enabled = Net.is_host() and (Args.save_name != "" or not (Args.smoke or Args.autotest or Args.board_test))
+	enabled = Net.is_host() and (Args.save_name != "" or not (Args.smoke or Args.autotest or Args.board_test or Args.pitch_test))
 	Game.sim_event.connect(func(e: Dictionary) -> void:
 		if e.get("type", &"") == &"new_day":
 			save())
@@ -105,7 +105,7 @@ func capture() -> Dictionary:
 		"courier": world.courier.to_save(),
 		"inventories": inv,
 		"layout": TownPlan.LAYOUT_VERSION,
-		"boards": world.boards.state(),
+		"boards": world.pitch.original(world.boards.state()),
 		"cords": world.cords.to_save(),
 		"jump": world.jump.board.to_dict(),
 	}

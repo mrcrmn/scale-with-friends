@@ -15,6 +15,8 @@ func _ready() -> void:
 	Net.session_started.connect(_on_session_started)
 	Net.session_failed.connect(_on_session_failed)
 	Net.steam.join_requested.connect(_on_steam_join)
+	if Args.pitch_test:
+		PitchCheck.guard(get_tree())
 	if Args.screenshot_path != "":
 		_shot_timer = Args.shot_at if Args.shot_at > 0.0 else (6.0 if Args.autotest == false else 14.0)
 	if Args.wants_direct_start():
@@ -112,7 +114,8 @@ func _on_leave(quit: bool) -> void:
 func _on_session_failed(reason: String) -> void:
 	push_warning("Sitzung: " + reason)
 	print("NET Fehler: ", reason)
-	if Args.smoke or Args.autotest:
+	# Prüfläufe enden mit der Welt: Ihre eigene Zeitsperre ginge mit ihr verloren
+	if Args.smoke or Args.autotest or Args.board_test or Args.pitch_test:
 		get_tree().quit(1)
 		return
 	if world:
