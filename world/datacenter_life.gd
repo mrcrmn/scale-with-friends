@@ -9,7 +9,7 @@ const LAMP := 1.9
 const LAMP_RANGE := 15.0
 ## Nur was auf diesen Ebenen liegt, wirft Schatten der Hallenlampen. Ohne das zählt der wehende Rasen
 ## ringsum als Werfer, und alle vier Schattenwürfel werden in jedem Bild neu gezeichnet (4000 Aufrufe).
-const HOUSE_LAYER := 1 << 19      ## das Gebäude: steht still, einmal zeichnen genügt
+const HOUSE_LAYER := 1 << 17      ## das Gebäude: steht still, einmal zeichnen genügt (1 << 19 gehört dem Nebel von Sky3D)
 const ACTOR_LAYER := 1 << 18      ## Blobs und Van: nur für die Lampe, unter der man gerade steht
 const LAMP_SWITCH := 2.5          ## m, die eine andere Lampe näher sein muss, bevor sie übernimmt
 const WORK_FROM := 7.0            ## Arbeitszeit auf der Baustelle

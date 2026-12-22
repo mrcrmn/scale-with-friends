@@ -224,3 +224,10 @@ func test_schatten_der_naechsten_lampe() -> void:
 		assert_eq(DatacenterLife.near_lamp(DatacenterLife.LAMPS[i] * Vector3(1, 0, 1), -1), i)
 	assert_eq(DatacenterLife.near_lamp(Vector3(-0.5, 0, 5), 3), 3, "in der Gasse springt der Schatten nicht hin und her")
 	assert_eq(DatacenterLife.near_lamp(Vector3(-6.0, 0, 5), 3), 2)
+
+
+## Der Nebel von Sky3D bewegt sich immer: Teilt er sich eine Ebene mit dem Gebäude, zeichnen die Lampen in jedem Bild neu.
+func test_schattenebenen_gehoeren_nur_dem_rechenzentrum() -> void:
+	var fog: int = (load("res://addons/sky_3d/src/SkyDome.gd") as Script).get_property_default_value("fog_layers")
+	assert_gt(fog, 0)
+	assert_eq(fog & (DatacenterLife.HOUSE_LAYER | DatacenterLife.ACTOR_LAYER), 0)
