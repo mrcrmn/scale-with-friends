@@ -17,17 +17,17 @@ const SHADER := preload("res://world/plant_wind.gdshader")
 ##   hold     Kasten im Modell, in dem alles steht
 const RULES := {
 	# Bäume: Der Stamm biegt sich ab calm mit, sonst rutschte die Krone von ihm herunter
-	"tree": {"bend": 0.05, "calm": 1.4, "flutter": 0.03},
-	"tree_apple": {"bend": 0.048, "calm": 1.1, "flutter": 0.028},
-	"tree_birch": {"bend": 0.058, "calm": 1.2, "flutter": 0.036},
-	"tree_dead": {"bend": 0.014, "calm": 1.0},
-	"tree_hollow": {"bend": 0.034, "calm": 2.0, "flutter": 0.03},
-	"tree_pine": {"bend": 0.032, "calm": 0.8, "flutter": 0.018},
-	"tree_pine_young": {"bend": 0.05, "calm": 0.3, "flutter": 0.018},
-	"tree_round": {"bend": 0.05, "calm": 1.5, "flutter": 0.03},
-	"tree_staked": {"bend": 0.055, "calm": 1.6, "flutter": 0.03},       # Pfähle enden bei 1,6 m
-	"tree_tall": {"bend": 0.048, "calm": 1.2, "flutter": 0.034},
-	"tree_young": {"bend": 0.06, "calm": 0.9, "flutter": 0.03},
+	"tree": {"bend": 0.065, "calm": 1.4, "flutter": 0.03},
+	"tree_apple": {"bend": 0.06, "calm": 1.1, "flutter": 0.028},
+	"tree_birch": {"bend": 0.075, "calm": 1.2, "flutter": 0.036},
+	"tree_dead": {"bend": 0.017, "calm": 1.0},
+	"tree_hollow": {"bend": 0.042, "calm": 2.0, "flutter": 0.03},
+	"tree_pine": {"bend": 0.042, "calm": 0.8, "flutter": 0.018},
+	"tree_pine_young": {"bend": 0.065, "calm": 0.3, "flutter": 0.018},
+	"tree_round": {"bend": 0.065, "calm": 1.5, "flutter": 0.03},
+	"tree_staked": {"bend": 0.07, "calm": 1.6, "flutter": 0.03},       # Pfähle enden bei 1,6 m
+	"tree_tall": {"bend": 0.06, "calm": 1.2, "flutter": 0.034},
+	"tree_young": {"bend": 0.075, "calm": 0.9, "flutter": 0.03},
 	# Büsche, Hecken, Schilf
 	"bush": {"bend": 0.06, "calm": 0.05, "flutter": 0.02},
 	"bush_broom": {"bend": 0.09, "calm": 0.05, "flutter": 0.014},
