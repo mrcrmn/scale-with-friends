@@ -6,6 +6,8 @@ extends Area3D
 const MODEL := &"cat_loaf"
 const COAT := Color("e0a25c")
 const TAIL_S := 3.4              ## s je Atemzug
+const EDGE := 0.27               ## so weit vorn liegt sie auf dem Rack (m), sonst sähe man sie von unten nicht
+const BESIDE := 1.0              ## ohne Rack: vor dem abgeklebten Platz
 
 var talk: TalkSync
 var favor: FavorData
@@ -22,9 +24,9 @@ func _init(sync: TalkSync, f: FavorData) -> void:
 	monitoring = false
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(0.7, 0.55, 0.7)
+	shape.size = Vector3(0.75, 0.8, 0.85)     # ragt vorn über die Kante, damit der Blick von unten sie trifft
 	col.shape = shape
-	col.position.y = 0.25
+	col.position = Vector3(0.0, 0.1, 0.07)
 	add_child(col)
 	add_child(_cat)
 
@@ -41,13 +43,13 @@ func _ready() -> void:
 	_update()
 
 
-## Oben auf dem Rack; steht noch keins, wartet sie davor auf dem Boden.
+## Oben auf dem Rack; steht noch keins, wartet sie davor auf dem Boden (der Platz fängt sonst den Blick ab).
 static func place(world: Node, _id: StringName) -> Transform3D:
 	var rack: Rack = world.garage.rack
 	var at := rack.global_transform
 	if not rack.built:
-		return at * Transform3D(Basis(Vector3.UP, 0.4), Vector3.ZERO)
-	return at * Transform3D(Basis(Vector3.UP, 0.35), Vector3(0.0, Rack.HEIGHT, 0.0))
+		return at * Transform3D(Basis(), Vector3(0.0, 0.0, BESIDE))
+	return at * Transform3D(Basis(), Vector3(0.0, Rack.HEIGHT, EDGE))
 
 
 func _update() -> void:
