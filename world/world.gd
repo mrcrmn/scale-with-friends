@@ -44,6 +44,7 @@ var _next_uid := 1
 ## Pausenmenü: Sitzung verlassen (quit = Spiel ganz beenden)
 signal leave_requested(quit: bool)
 
+var looks: LookSwitch    ## Grafik-Look: F9, F10-Fenster, --look
 var lamps: PorchLights   ## Außenlampen, headless null
 var _pickups := 0
 var _setup_t := 0.0                ## bis zur nächsten Meldung an die Simulation (report_setup)
@@ -75,7 +76,10 @@ func _ready() -> void:
 	add_child(sync)
 	saver = WorldSaver.new(self)
 	add_child(saver)
+	looks = LookSwitch.new(self)   # vor allem Sichtbaren: Der gewählte Look übersetzt die Shader so nur einmal
+	add_child(looks)
 	day_night = DayNight.new()
+	day_night.look = looks.data
 	day_night.name = "DayNight"
 	add_child(day_night)
 	_clip_target.name = "GelaendeZiel"

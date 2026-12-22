@@ -1,11 +1,14 @@
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled, depth_draw_never;
+
+#include "res://world/look/shaders/look.gdshaderinc"
 // Regen aus der Wolke: Tropfen laufen an festen Fäden hinunter. UV.y = Höhe in Metern, COLOR.r = Zufall.
 
 uniform vec3 tint : source_color = vec3(0.70, 0.86, 0.93);
 varying float seed;
 
 void vertex() {
+	LOOK_VERTEX(VERTEX)
 	seed = COLOR.r;
 }
 
@@ -17,4 +20,7 @@ void fragment() {
 	ALBEDO = tint;
 	ALPHA = drop * round * 0.85;
 	ROUGHNESS = 0.2;
+	LOOK_FRAGMENT(LOOK_WATER)
 }
+
+LOOK_LIGHT

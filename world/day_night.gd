@@ -25,6 +25,7 @@ const HORIZON_NIGHT := Color(0.3, 0.36, 0.5)
 
 var clock := DayClock.new(9.0, 20.0)
 var sky: Sky3D
+var look := LookData.new()   ## Licht und Farben des Looks; die leere Fassung ändert nichts
 var _accum := 0.0
 
 
@@ -48,8 +49,6 @@ func _ready() -> void:
 func _style() -> void:
 	sky.tonemap_exposure = EXPOSURE
 	sky.sky_contribution = 0.6   # Rest in Sonnenfarbe, sonst sind alle Schatten blau
-	sky.sun_energy = 2.3
-	sky.moon_energy = 0.35
 	sky.cloud_intensity = 0.7
 	sky.ambient_energy = AMBIENT_DAY
 	sky.night_ambient_boost = true
@@ -57,15 +56,12 @@ func _style() -> void:
 	if sky.sky:
 		var dome: SkyDome = sky.sky
 		dome.ground_color = Color(0.55, 0.62, 0.5)
-		dome.atm_day_tint = Color(0.88, 0.93, 1.0)
 		dome.atm_horizon_light_tint = HORIZON
 		dome.atm_darkness = 0.3
-		dome.sun_light_color = Color(1.0, 0.965, 0.9)
-		dome.cumulus_coverage = 0.5
-		dome.cirrus_coverage = 0.4
 		# Sky3D-Nebel bleibt aus: Er liegt als Bildschirm-Quad über allem (auch über dem
 		# Wasser). Den Dunst in der Ferne macht der Tiefennebel der Umgebung (_haze).
 		dome.fog_visible = false
+	_tint()
 	_grade()
 	_haze()
 	# Ort und Datum: Mitteldeutschland Anfang Juni (Sommerzeit), Sonne ca. 5–21:30 Uhr
@@ -87,6 +83,30 @@ func _style() -> void:
 		sky.sun.directional_shadow_fade_start = 0.85
 
 
+## Anderer Look (LookSwitch): dieselben Werte, mit seinen Faktoren neu gesetzt.
+func use_look(data: LookData) -> void:
+	look = data
+	if sky == null:
+		return
+	_tint()
+	_grade()
+	_haze()
+	if sky.sky:
+		sky.sky.sun_horizon_light_color = Color.BLACK   # _follow_sun setzt die Farben sicher neu
+	_push_time()
+
+
+## Kraft und Farbe von Sonne, Mond, Himmel und Wolken.
+func _tint() -> void:
+	sky.sun_energy = 2.3 * look.sun
+	sky.moon_energy = 0.35 * look.moon
+	if sky.sky:
+		sky.sky.atm_day_tint = Color(0.88, 0.93, 1.0) * look.sky_tint
+		sky.sky.sun_light_color = Color(1.0, 0.965, 0.9) * look.sun_tint
+		sky.sky.cumulus_coverage = 0.5 * look.clouds
+		sky.sky.cirrus_coverage = 0.4 * look.veil
+
+
 ## Bildstimmung: filmische Tonwerte und Umgebungsverdeckung (dunkle Ecken unter Möbeln, Autos, Bäumen).
 func _grade() -> void:
 	var env := sky.environment
@@ -94,14 +114,14 @@ func _grade() -> void:
 		return
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_white = 6.0
-	env.tonemap_agx_contrast = 1.3
+	env.tonemap_agx_contrast = 1.3 * look.contrast
 	env.ssao_enabled = true
-	env.ssao_radius = 0.9
-	env.ssao_intensity = 1.8
+	env.ssao_radius = 0.9 * look.corner_radius
+	env.ssao_intensity = 1.8 * look.corners
 	env.ssao_power = 1.5
-	env.ssao_light_affect = 0.1
+	env.ssao_light_affect = 0.1 * look.corners_in_sun
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.12
+	env.adjustment_saturation = 1.12 * look.saturation
 
 
 ## Dunst in der Ferne: Tiefennebel ab 180 m, der die Farbe des Himmels annimmt (Luftperspektive),
@@ -112,11 +132,11 @@ func _haze() -> void:
 		return
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_light_color = Color(0.78, 0.86, 0.96)
+	env.fog_light_color = Color(0.78, 0.86, 0.96) * look.haze_tint
 	env.fog_light_energy = 1.0
 	env.fog_density = 1.0
-	env.fog_depth_begin = 180.0
-	env.fog_depth_end = 2000.0
+	env.fog_depth_begin = 180.0 * look.haze_begin
+	env.fog_depth_end = 2000.0 * look.haze_end
 	env.fog_depth_curve = 1.1
 	env.fog_aerial_perspective = 0.75
 	env.fog_sky_affect = 0.0
@@ -146,13 +166,13 @@ func _follow_sun() -> void:
 		return
 	var height := sky.sun.global_basis.z.normalized().y
 	var night := night_amount(height)
-	var light := DUSK.lerp(NIGHT, night)
+	var light := DUSK.lerp(NIGHT, night) * look.dusk_tint
 	if not light.is_equal_approx(sky.sky.sun_horizon_light_color):
 		sky.sky.sun_horizon_light_color = light
 		sky.sky.atm_horizon_light_tint = HORIZON.lerp(HORIZON_NIGHT, night)
 	var noon := noon_amount(height)
-	sky.ambient_energy = lerpf(lerpf(AMBIENT_DAY, AMBIENT_NOON, noon), AMBIENT_NIGHT, night)
-	sky.tonemap_exposure = lerpf(EXPOSURE, EXPOSURE_NOON, noon)
+	sky.ambient_energy = lerpf(lerpf(AMBIENT_DAY, AMBIENT_NOON, noon) * look.ambient, AMBIENT_NIGHT * look.ambient_night, night)
+	sky.tonemap_exposure = lerpf(EXPOSURE, EXPOSURE_NOON, noon) * lerpf(look.exposure, look.exposure_night, night)
 	if sky.environment:
 		sky.environment.fog_light_energy = lerpf(1.0, HAZE_NIGHT, night)
 

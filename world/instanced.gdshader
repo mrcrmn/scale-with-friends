@@ -5,6 +5,8 @@
 shader_type spatial;
 render_mode diffuse_lambert_wrap, specular_schlick_ggx;
 
+#include "res://world/look/shaders/look.gdshaderinc"
+
 const int GLASS = 11;                   // Nummer von „light“ in Instances.FIXED
 
 uniform vec3 fixed_colors[16] : source_color;
@@ -19,6 +21,7 @@ varying flat vec4 fixed_color;
 varying flat float shine;
 
 void vertex() {
+	LOOK_VERTEX(VERTEX)
 	if (sway > 0.0) {
 		vec3 root = MODEL_MATRIX[3].xyz;
 		mat3 turn = mat3(MODEL_MATRIX);
@@ -41,4 +44,7 @@ void fragment() {
 	SPECULAR = 0.35 * (1.0 - upright);
 	RIM = 0.1 * (1.0 - upright);
 	RIM_TINT = 0.8;
+	LOOK_FRAGMENT(sway > 0.0 || upright > 0.0 ? LOOK_LEAF : LOOK_SOLID)
 }
+
+LOOK_LIGHT

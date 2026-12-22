@@ -14,7 +14,7 @@ const VALUES := {
 	"--lobby": "steam_lobby", "--screenshot": "screenshot_path", "--shot-at": "shot_at", "--time": "start_hour",
 	"--seat": "seat", "--trunk": "trunk", "--open": "open", "--perf": "perf", "--drive": "drive", "--bail": "bail",
 	"--minigame": "minigame", "--minigame-bot": "minigame_bot", "--scroll": "scroll", "--train": "train", "--turnkey": "turnkey", "--event": "event", "--hat": "hat",
-	"--music": "music", "--cable": "cable", "--drunk": "drunk",
+	"--music": "music", "--cable": "cable", "--drunk": "drunk", "--look": "look",
 }
 
 var host := false
@@ -68,6 +68,7 @@ var friends := false       ## --friends: Freundesliste zum Einladen sofort öffn
 var traffic := 1.0         ## --traffic <0–2> / --no-traffic: Dichte des Straßenverkehrs (1 = normal)
 var cars := ""             ## --cars [typ]: alle Fahrzeugtypen (bzw. Lackierungen eines Typs) vor der Garage aufstellen
 var music := &""           ## --music <stimmung>: Musik dieser Stimmung erzwingen (MusicDirector.MOODS), „off“ schaltet sie ab
+var look := &""            ## --look <id>: Grafik-Look für diesen Start (LookData, data/looks/), z. B. comic; wird nicht gespeichert
 var cable := ""            ## --cable coil|plugged|hand|box|plug: Startpaket, dazu das Stromkabel des Racks vorführen (CableDemo)
 var minigame_bot := -1.0   ## --minigame-bot s: ein Bot mit Können s (0–1) spielt es
 var spawn := Vector4(INF, 0, 0, 0)   ## --spawn x,y,z[,yaw]: Startpunkt zum Testen (yaw in Grad)

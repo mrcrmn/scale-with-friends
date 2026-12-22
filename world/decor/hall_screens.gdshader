@@ -3,6 +3,8 @@ shader_type spatial;
 // 0 Code, 1 Hockeyschläger-Kurve, 2 Balken, 3 Chat, 4 Videocall, 5 springendes Logo, 6 „99 %“, 7 Kaffee
 render_mode shadows_disabled;
 
+#include "res://world/look/shaders/look.gdshaderinc"
+
 uniform float glow = 0.85;
 
 varying flat float v_kind;
@@ -10,6 +12,7 @@ varying flat float v_seed;
 varying flat float v_aspect;
 
 void vertex() {
+	LOOK_VERTEX(VERTEX)
 	v_kind = floor(UV2.x);
 	v_seed = fract(UV2.x);
 	v_aspect = UV2.y;
@@ -207,4 +210,7 @@ void fragment() {
 	EMISSION = col * glow;
 	ROUGHNESS = 0.25;
 	SPECULAR = 0.4;
+	LOOK_FRAGMENT(LOOK_CALM)
 }
+
+LOOK_LIGHT

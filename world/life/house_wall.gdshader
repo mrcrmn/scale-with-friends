@@ -5,6 +5,7 @@
 shader_type spatial;
 render_mode specular_schlick_ggx;
 
+#include "res://world/look/shaders/look.gdshaderinc"
 #include "life.gdshaderinc"
 
 varying vec3 at;
@@ -17,6 +18,7 @@ uniform float plaster_lift = 0.0;       // Ausgleich der Helligkeit; 0 = ohne ge
 const float PLASTER_TILE = 5.0;
 
 void vertex() {
+	LOOK_VERTEX(VERTEX)
 	at = VERTEX;
 	vec4 custom = INSTANCE_CUSTOM;
 	look = vec4(floor(custom.w), fract(custom.w), fract(MODEL_MATRIX[3].x * 0.137 + MODEL_MATRIX[3].z * 0.291), 0.0);
@@ -73,4 +75,7 @@ void fragment() {
 	SPECULAR = 0.35;
 	RIM = 0.1;
 	RIM_TINT = 0.8;
+	LOOK_FRAGMENT(LOOK_SOLID)
 }
+
+LOOK_LIGHT

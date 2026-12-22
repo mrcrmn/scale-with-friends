@@ -7,6 +7,7 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
+#include "res://world/look/shaders/look.gdshaderinc"
 #include "res://world/ground/ground.gdshaderinc"
 
 const int KINDS = 16;
@@ -31,6 +32,7 @@ varying float v_lane;
 varying flat int v_kind;
 
 void vertex() {
+	LOOK_VERTEX(VERTEX)
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_across = TANGENT;
 	v_kind = int(COLOR.r * 32.0);
@@ -204,4 +206,7 @@ void fragment() {
 	vec3 up = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	up = normalize(up + vec3(o.lean.x, 0.0, o.lean.y) * near);
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
+	LOOK_FRAGMENT(LOOK_GROUND)
 }
+
+LOOK_LIGHT

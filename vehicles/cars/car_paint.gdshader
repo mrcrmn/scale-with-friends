@@ -6,6 +6,8 @@ shader_type spatial;
 // (Meter, -Z vorn), ihre Kanten sind deshalb aus jeder Entfernung sauber.
 render_mode diffuse_lambert_wrap, specular_schlick_ggx;
 
+#include "res://world/look/shaders/look.gdshaderinc"
+
 const int PAINT = 0;
 const int PAINT2 = 1;
 const int RIM_SLOT = 2;
@@ -141,6 +143,7 @@ vec2 pattern(int kind, vec3 p, bool box) {
 }
 
 void vertex() {
+	LOOK_VERTEX(VERTEX)
 	slot = slot_fixed >= 0 ? slot_fixed : int(UV.x * 32.0);
 	zone = slot_fixed >= 0 ? int(part.w + 0.5) : int(UV.y * 16.0);
 	pos = VERTEX + part.xyz;
@@ -219,4 +222,7 @@ void fragment() {
 	SPECULAR = mix(0.3, 0.55, gloss);
 	RIM = 0.35;
 	RIM_TINT = 0.6;
+	LOOK_FRAGMENT(LOOK_SOLID)
 }
+
+LOOK_LIGHT

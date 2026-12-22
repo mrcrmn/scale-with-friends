@@ -4,6 +4,7 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx, skip_vertex_transform;
 
+#include "res://world/look/shaders/look.gdshaderinc"
 #include "res://world/ground/ground.gdshaderinc"
 
 #define MAX_REGIONS 1024
@@ -151,6 +152,7 @@ void vertex() {
 	VERTEX = (VIEW_MATRIX * vec4(v_vertex, 1.0)).xyz;
 
 	NORMAL = normalize((VIEW_MATRIX * vec4(v_normal, 0.0)).xyz);
+	LOOK_VERTEX_WORLD(v_vertex, v_normal)
 }
 
 
@@ -162,4 +164,7 @@ void fragment() {
 	ROUGHNESS = o.rough;
 	SPECULAR = shine(o.rough);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(normalize(v_normal) + vec3(o.lean.x, 0.0, o.lean.y) * near), 0.0)).xyz);
+	LOOK_FRAGMENT(LOOK_GROUND)
 }
+
+LOOK_LIGHT

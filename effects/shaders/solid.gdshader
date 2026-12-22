@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode skip_vertex_transform, cull_disabled, specular_schlick_ggx;
+
+#include "res://world/look/shaders/look.gdshaderinc"
 // Feste Teilchen: Konfetti, Münzen, Pappfetzen, Sterne. Sie blenden nicht aus, sie schrumpfen.
 
 #include "flight.gdshaderinc"
@@ -15,6 +17,7 @@ uniform float glow = 0.0;
 varying flat vec3 tint;
 
 void vertex() {
+	LOOK_VERTEX(VERTEX)
 	Flight f = fly(MODEL_MATRIX, radius);
 	tint = COLOR.rgb;
 	if (!f.live) {
@@ -44,4 +47,7 @@ void fragment() {
 	SPECULAR = 0.35;
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 	EMISSION = tint * glow;
+	LOOK_FRAGMENT(LOOK_SOLID)
 }
+
+LOOK_LIGHT

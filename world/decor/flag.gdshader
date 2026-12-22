@@ -2,6 +2,8 @@ shader_type spatial;
 // Fahnentuch: weht vom Mast weg, am Mast (Kurve wie flag_pole in tools/blender/shops_store.py) fest.
 render_mode cull_disabled;
 
+#include "res://world/look/shaders/look.gdshaderinc"
+
 uniform vec3 color : source_color = vec3(1.0);
 uniform float phase = 0.0;
 
@@ -12,6 +14,7 @@ float wave(vec2 p, float t) {
 }
 
 void vertex() {
+	LOOK_VERTEX(VERTEX)
 	float t = TIME + phase;
 	vec2 p = VERTEX.xy;
 	float w = wave(p, t);
@@ -26,4 +29,7 @@ void fragment() {
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.25;
 	BACKLIGHT = color * 0.25;
+	LOOK_FRAGMENT(LOOK_SOLID)
 }
+
+LOOK_LIGHT

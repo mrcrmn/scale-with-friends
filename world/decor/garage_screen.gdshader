@@ -3,6 +3,8 @@ shader_type spatial;
 // Rechnet nur aus UV und Zeit, in groben Pixeln und Schritten wie damals.
 render_mode shadows_disabled;
 
+#include "res://world/look/shaders/look.gdshaderinc"
+
 uniform int game = 0;
 uniform float power : hint_range(0.0, 1.0) = 1.0;
 uniform vec3 ink : source_color = vec3(0.62, 0.95, 0.80);
@@ -59,6 +61,10 @@ vec3 invaders(vec2 p, float t) {
 	return c;
 }
 
+void vertex() {
+	LOOK_VERTEX(VERTEX)
+}
+
 void fragment() {
 	// Leicht gewölbtes Bild
 	vec2 uv = UV * 2.0 - 1.0;
@@ -73,4 +79,7 @@ void fragment() {
 	ROUGHNESS = 0.55;
 	SPECULAR = 0.15;
 	EMISSION = c * line * edge * roll * power * 1.5;
+	LOOK_FRAGMENT(LOOK_CALM)
 }
+
+LOOK_LIGHT

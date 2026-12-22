@@ -7,6 +7,7 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, diffuse_burley, specular_schlick_ggx;
 
+#include "res://world/look/shaders/look.gdshaderinc"
 #include "res://world/ground/ground.gdshaderinc"
 
 uniform vec3 paint_color = vec3(0.7, 0.68, 0.62);
@@ -41,6 +42,7 @@ varying flat int v_kind;
 varying flat vec3 v_look;                           // Stärke, Zufall, Abnutzung
 
 void vertex() {
+	LOOK_VERTEX(VERTEX)
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_right = TANGENT;
 	v_kind = int(COLOR.r * 32.0);
@@ -228,4 +230,7 @@ void fragment() {
 	SPECULAR = shine(rough);
 	vec3 up = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz + vec3(lean.x, 0.0, lean.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
+	LOOK_FRAGMENT(LOOK_GROUND)
 }
+
+LOOK_LIGHT

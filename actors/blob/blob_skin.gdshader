@@ -4,6 +4,8 @@ shader_type spatial;
 // Die Maße gehören zu tools/blender/build_blob.py.
 render_mode diffuse_lambert_wrap, specular_schlick_ggx;
 
+#include "res://world/look/shaders/look.gdshaderinc"
+
 uniform vec4 base : source_color = vec4(1.0, 0.6, 0.63, 1.0);
 uniform vec4 tummy : source_color = vec4(1.0, 0.8, 0.82, 1.0);
 uniform vec4 blush : source_color = vec4(1.0, 0.45, 0.52, 1.0);
@@ -13,6 +15,7 @@ instance uniform vec4 part = vec4(0.0, 0.6, 0.0, 0.0);
 varying vec3 pos;
 
 void vertex() {
+	LOOK_VERTEX(VERTEX)
 	pos = VERTEX + part.xyz;
 }
 
@@ -30,4 +33,7 @@ void fragment() {
 	SPECULAR = 0.35;
 	RIM = 0.18;
 	RIM_TINT = 0.6;
+	LOOK_FRAGMENT(LOOK_SKIN)
 }
+
+LOOK_LIGHT

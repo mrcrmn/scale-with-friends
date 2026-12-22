@@ -4,12 +4,15 @@
 shader_type spatial;
 render_mode depth_draw_never, shadows_disabled;
 
+#include "res://world/look/shaders/look.gdshaderinc"
+
 uniform float cool = 0.0;               // 0 warm, niemand heizt; 1 kühl
 uniform float daylight = 1.0;
 
 varying float fade;
 
 void vertex() {
+	LOOK_VERTEX(VERTEX)
 	float seed = INSTANCE_CUSTOM.x;
 	float t = fract(TIME * 0.11 + UV2.x + seed);
 	float on = max(step(0.5, INSTANCE_CUSTOM.y), smoothstep(seed * 0.6, seed * 0.6 + 0.4, cool));
@@ -26,4 +29,7 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	BACKLIGHT = vec3(0.25) * daylight;
+	LOOK_FRAGMENT(LOOK_GLASS)
 }
+
+LOOK_LIGHT

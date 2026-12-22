@@ -3,6 +3,8 @@ shader_type spatial;
 // Zeile 0 ist der vorige, Zeile 1 der aktuelle Physikschritt; `between` liegt dazwischen.
 render_mode cull_back;
 
+#include "res://world/look/shaders/look.gdshaderinc"
+
 uniform sampler2D points : filter_nearest, repeat_disable;
 uniform int count = 2;
 uniform float between = 1.0;
@@ -23,6 +25,7 @@ vec3 at(int i) {
 }
 
 void vertex() {
+	LOOK_VERTEX(VERTEX)
 	// VERTEX.x: Stelle entlang der Punkte, VERTEX.yz: Richtung im Querschnitt
 	float s = clamp(VERTEX.x, 0.0, float(count - 1));
 	int i = min(int(s), count - 2);
@@ -48,4 +51,7 @@ void fragment() {
 	ALBEDO = color;
 	ROUGHNESS = 0.55;
 	SPECULAR = 0.35;
+	LOOK_FRAGMENT(LOOK_SOLID)
 }
+
+LOOK_LIGHT

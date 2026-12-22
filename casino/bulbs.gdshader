@@ -1,4 +1,6 @@
 shader_type spatial;
+
+#include "res://world/look/shaders/look.gdshaderinc"
 // Lampenketten im Casino: Kopfschild der Automaten, Vordach, Fassade. UV.x trägt die Nummer der
 // Birne (tools/blender/casino_slot.py, number). Alles läuft über TIME, kostet also keine Skriptzeit.
 
@@ -11,6 +13,7 @@ instance uniform float run = 0.0;
 varying flat float level;
 
 void vertex() {
+	LOOK_VERTEX(VERTEX)
 	float n = floor(UV.x + 0.5);
 	float t = TIME;
 	float calm = mix(0.45, 1.0, smoothstep(-0.4, 0.4, sin(t * 2.2 + n * PI)));
@@ -24,4 +27,7 @@ void fragment() {
 	EMISSION = color * level * energy;
 	ROUGHNESS = 0.4;
 	SPECULAR = 0.3;
+	LOOK_FRAGMENT(LOOK_SOLID)
 }
+
+LOOK_LIGHT

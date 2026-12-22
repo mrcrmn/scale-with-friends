@@ -3,6 +3,8 @@ shader_type spatial;
 // Armen. Maße wie TUBE_H, TUBE_R und TUBE_ARM in tools/blender/shops_store.py.
 render_mode cull_disabled;
 
+#include "res://world/look/shaders/look.gdshaderinc"
+
 uniform vec3 color : source_color = vec3(1.0);
 uniform float phase = 0.0;
 
@@ -23,6 +25,7 @@ vec3 spine(float t, float time) {
 }
 
 void vertex() {
+	LOOK_VERTEX(VERTEX)
 	float time = TIME + phase;
 	// Der erste Ring der Arme steckt im Schlauch: Er liegt näher an der Achse als dessen Haut
 	bool arm = VERTEX.y < 4.4 && abs(VERTEX.y - ARM) < 0.6 && (abs(VERTEX.x) > RADIUS * 1.05
@@ -53,4 +56,7 @@ void fragment() {
 	ROUGHNESS = 0.8;
 	SPECULAR = 0.3;
 	BACKLIGHT = color * 0.2;
+	LOOK_FRAGMENT(LOOK_SOLID)
 }
+
+LOOK_LIGHT

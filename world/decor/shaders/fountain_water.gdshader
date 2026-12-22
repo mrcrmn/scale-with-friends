@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled;
+
+#include "res://world/look/shaders/look.gdshaderinc"
 // Wasser im Brunnenbecken: Ringe, wo der Regen auftrifft, dazu ein heller Saum am Rand.
 
 uniform vec3 deep : source_color = vec3(0.24, 0.50, 0.62);
@@ -29,6 +31,7 @@ float rings(vec2 p, float t) {
 }
 
 void vertex() {
+	LOOK_VERTEX(VERTEX)
 	at = VERTEX.xz;
 }
 
@@ -41,4 +44,7 @@ void fragment() {
 	ALPHA = 0.80;
 	ROUGHNESS = 0.12;
 	SPECULAR = 0.5;
+	LOOK_FRAGMENT(LOOK_WATER)
 }
+
+LOOK_LIGHT

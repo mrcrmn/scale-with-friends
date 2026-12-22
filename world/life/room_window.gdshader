@@ -5,6 +5,7 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_schlick_ggx;
 
+#include "res://world/look/shaders/look.gdshaderinc"
 #include "life.gdshaderinc"
 
 uniform sampler2D rooms_day : source_color, filter_linear_mipmap, repeat_disable;
@@ -34,6 +35,7 @@ varying flat vec4 hat;                  // Farbe, Blickrichtung
 varying flat vec3 flicker;
 
 void vertex() {
+	LOOK_VERTEX(VERTEX)
 	float index = INSTANCE_CUSTOM.x;
 	mat3 turn = mat3(MODEL_MATRIX);
 	at = VERTEX;
@@ -292,4 +294,7 @@ void fragment() {
 	ROUGHNESS = mix(0.07, cloth.x == 6.0 ? 0.3 : 0.75, hard);
 	METALLIC = cloth.x == 6.0 ? hard * 0.7 : 0.0;
 	SPECULAR = mix(0.5, 0.35, hard);
+	LOOK_FRAGMENT(LOOK_GLASS)
 }
+
+LOOK_LIGHT

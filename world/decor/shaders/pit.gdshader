@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode cull_back, shadows_disabled;
+
+#include "res://world/look/shaders/look.gdshaderinc"
 // Blick in die Baugrube: Das Gelände bleibt heil, diese Fläche zeichnet Wände, Boden und Rohre
 // eines Lochs darunter (Schnitt des Sehstrahls mit einem Kasten im Raum des Modells).
 
@@ -15,6 +17,7 @@ varying vec3 eye;
 varying vec3 at;
 
 void vertex() {
+	LOOK_VERTEX(VERTEX)
 	at = VERTEX;
 	eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 }
@@ -75,4 +78,7 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.1;
+	LOOK_FRAGMENT(LOOK_SOLID)
 }
+
+LOOK_LIGHT

@@ -4,6 +4,8 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_always, cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx;
 
+#include "res://world/look/shaders/look.gdshaderinc"
+
 uniform vec4 shallow : source_color = vec4(0.53, 0.87, 0.83, 1.0);
 uniform vec4 deep : source_color = vec4(0.33, 0.64, 0.82, 1.0);
 uniform vec4 foam : source_color = vec4(0.98, 0.98, 0.96, 1.0);
@@ -18,6 +20,7 @@ varying vec3 world_pos;
 varying float full;                      // 0 am Rand über tiefer liegendem Land (Water.fullness)
 
 void vertex() {
+	LOOK_VERTEX(VERTEX)
 	full = COLOR.r;
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float wave = (sin(world_pos.x * 0.09 + TIME * 0.7) + cos(world_pos.z * 0.075 + TIME * 0.55)) * wave_height;
@@ -75,4 +78,7 @@ void fragment() {
 	SPECULAR = 0.5;
 	RIM = 0.25;
 	RIM_TINT = 0.6;
+	LOOK_FRAGMENT(LOOK_WATER)
 }
+
+LOOK_LIGHT

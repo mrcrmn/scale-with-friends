@@ -6,6 +6,7 @@ extends RefCounted
 
 const PATH := "user://fx.cfg"
 const SECTION := "fx"
+const LOOK_SECTION := "look"
 const DEFAULTS := {
 	&"particles": 1.0,   ## Teilchen, Ringe und schwebende Wörter
 	&"shake": 1.0,       ## Kamerawackeln und Blickfeldstöße
@@ -21,6 +22,7 @@ const CALM := {&"particles": 0.5, &"shake": 0.0, &"flash": 0.0, &"sway": 0.12}
 static var _shared: FxSettings
 
 var values := DEFAULTS.duplicate()
+var look := &"classic"   ## gewählter Grafik-Look (LookData)
 var calm := false        ## --calm: Werte gelten nur für diesen Start
 
 
@@ -50,6 +52,7 @@ func read(path := PATH) -> void:
 		return
 	for key: StringName in DEFAULTS:
 		put(key, float(file.get_value(SECTION, String(key), DEFAULTS[key])))
+	look = StringName(file.get_value(LOOK_SECTION, "id", "classic"))
 
 
 func write(path := PATH) -> void:
@@ -58,6 +61,7 @@ func write(path := PATH) -> void:
 	var file := ConfigFile.new()
 	for key: StringName in values:
 		file.set_value(SECTION, String(key), values[key])
+	file.set_value(LOOK_SECTION, "id", String(look))
 	file.save(path)
 
 

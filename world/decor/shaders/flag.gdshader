@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
+
+#include "res://world/look/shaders/look.gdshaderinc"
 // Fahne im Wind. Tuch in der x-y-Ebene, x = 0 am Mast, 2,1 × 1,3 m; Streifen und Zeichen entstehen hier.
 
 uniform vec3 cloth : source_color = vec3(0.3, 0.5, 0.7);
@@ -14,6 +16,7 @@ float wave(vec2 p) {
 }
 
 void vertex() {
+	LOOK_VERTEX(VERTEX)
 	at = VERTEX.xy;
 	float w = wave(at);
 	float dx = (wave(at + vec2(0.05, 0.0)) - w) / 0.05;
@@ -50,4 +53,7 @@ void fragment() {
 		NORMAL = -NORMAL;
 	}
 	ROUGHNESS = 0.9;
+	LOOK_FRAGMENT(LOOK_SOLID)
 }
+
+LOOK_LIGHT

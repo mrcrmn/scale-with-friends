@@ -4,6 +4,8 @@ shader_type spatial;
 // Bildpunkt abdeckt. Dazu der Zielpunkt des eigenen Stifts.
 render_mode diffuse_burley, specular_schlick_ggx;
 
+#include "res://world/look/shaders/look.gdshaderinc"
+
 uniform sampler2D canvas : filter_linear, repeat_disable, hint_default_white;
 uniform vec4 base : source_color = vec4(0.86, 0.87, 0.86, 1.0);
 uniform vec4 ghost : source_color = vec4(0.55, 0.60, 0.72, 1.0);
@@ -47,6 +49,10 @@ vec3 ink_at(vec2 uv) {
 	return sum / float(nx * ny);
 }
 
+void vertex() {
+	LOOK_VERTEX(VERTEX)
+}
+
 void fragment() {
 	vec2 m = UV * size;
 	// Alte Wischbögen: kaum sichtbar, brechen aber den Glanz
@@ -74,4 +80,7 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = gloss;
 	SPECULAR = 0.45;
+	LOOK_FRAGMENT(LOOK_CALM)
 }
+
+LOOK_LIGHT
