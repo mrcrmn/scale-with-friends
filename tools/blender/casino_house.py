@@ -179,12 +179,12 @@ def facade(p):
         # Portal
         h = DOOR_H + 0.09
         for s in (-1, 1):
-            q.box((s * (DOOR_W / 2 + 0.075), h / 2, 0.0), (0.15, h, 0.14), "casino_gold", 0.035, seg=2)
+            q.box((s * (DOOR_W / 2 + 0.071), h / 2, 0.0), (0.158, h, 0.14), "casino_gold", 0.035, seg=2)   # steht vor der Laibung, sonst flimmert sie
             q.box((s * (DOOR_W / 2 - 0.016), DOOR_H / 2, -0.10), (0.032, DOOR_H, 0.045), "casino_chrome", 0.008, seg=1)   # Kante der eingeschobenen Glastür
             q.box((s * (DOOR_W / 2 - 0.036), 1.15, -0.10), (0.022, 0.46, 0.030), "casino_gold", 0.008, seg=1)
-        q.box((0, DOOR_H + 0.075, 0.0), (DOOR_W + 0.30, 0.15, 0.14), "casino_gold", 0.035, seg=2)
+        q.box((0, DOOR_H + 0.071, 0.0), (DOOR_W + 0.30, 0.158, 0.14), "casino_gold", 0.035, seg=2)
         for s in (-1, 1):                                                      # Eckpfeiler
-            q.box((s * 5.62, 2.0, 0.015), (0.26, 4.0, 0.07), "cream", 0.03, seg=1)
+            q.box((s * 5.62, 2.0, 0.020), (0.26, 4.0, 0.08), "cream", 0.03, seg=1)
     for s, key in ((1, "mural_left"), (-1, "mural_right")):                    # gemalte Werbung auf den Seitenwänden
         note("Shell", key, (s * (HALF + 0.004), 2.25, 4.2), (s, 0), 2.35, 1.7)
     note("Shell", "band_left", (4.22, 3.42, -0.056), (0, -1), 2.5, 0.24)

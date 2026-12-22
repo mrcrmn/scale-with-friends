@@ -617,8 +617,9 @@ func _spawn_start_props() -> void:
 	var at := func(pos: Vector3, yaw := 0.0) -> Transform3D:
 		return Transform3D(Basis(Vector3.UP, yaw), pos)
 	var bench := Vector3(-3.08, 1.0, -1.2)
-	spawn_prop(make_item(&"akkuschrauber"), at.call(bench + Vector3(0, 0, -0.7), 0.4))
-	spawn_prop(make_item(&"cuttermesser"), at.call(bench + Vector3(0, 0, 0.0), 1.2))
+	# Der Schrauber ist 22 cm hoch: tiefer gesetzt, bliebe er in der Tischplatte stecken
+	spawn_prop(make_item(&"akkuschrauber"), at.call(bench + Vector3(0, 0.05, -0.7), 0.4))
+	spawn_prop(make_item(&"cuttermesser"), at.call(bench + Vector3(0.1, 0, 0.32), 1.2))
 	spawn_prop(make_item(&"antistatik_armband"), at.call(bench + Vector3(0, 0, 0.6)))
 	spawn_prop(make_item(&"kiste_server"), van.cargo_transform(CARGO_CRATE))
 	spawn_prop(make_item(&"karton_gpu"), at.call(Vector3(0.6, 0.2, 6.2), -0.3))
@@ -626,8 +627,8 @@ func _spawn_start_props() -> void:
 	spawn_prop(make_item(&"karton_gpu"), shop.pickup_transform(1))
 	spawn_prop(make_item(&"karton_gpu"), shop.pickup_transform(2))
 	_pickups = 3
-	# Ventilator steht schon neben dem Rack (zum Einstecken an Leiste 1)
-	spawn_prop(make_item(&"fan_frostbyte"), at.call(Vector3(2.9, 0.5, -1.9), -0.4))
+	# Ventilator steht schon neben dem Rack (zum Einstecken an Leiste 1), bläst dorthin und nicht auf sein Kabel
+	spawn_prop(make_item(&"fan_frostbyte"), at.call(Vector3(2.9, 0.5, -1.9), 0.5))
 
 
 ## Host meldet der Simulation, was schon aufgebaut ist (fürs Tutorial). Werkzeug zählt,

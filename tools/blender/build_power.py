@@ -123,7 +123,7 @@ def breaker_field():
 
     lever = Model("BreakerLever")                                              # Drehpunkt in der Achse, zeigt nach -z
     lever.box((0, 0, -0.012), (0.0215, 0.0170, 0.0340), "tint", 0.0050, seg=1)
-    lever.cyl((0, 0, 0.002), 0.0110, 0.0215, "tint_dark", "x", seg=12, r=0.0)
+    lever.cyl((0, 0, 0.002), 0.0110, 0.0235, "tint_dark", "x", seg=12, r=0.0)   # Achse steht über: gleich breit wie der Griff flimmert die Stirn
     lever.build()
 
     led = Model("BreakerLed")

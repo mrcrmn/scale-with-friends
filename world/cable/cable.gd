@@ -422,15 +422,22 @@ func _draw_points() -> void:
 	_view.custom_aabb = box.grow(0.6)
 
 
-## Rohr, dessen Ecken nur sagen, wo am Kabel und wo im Querschnitt sie liegen
+## Rohr, dessen Ecken nur sagen, wo am Kabel (UV) und wo im Querschnitt (Normale) sie liegen. Ohne den
+## Shader ist es ein Ring am Anfang des Kabels: Wer die Ecken roh liest, etwa eine Raytracing-Szene
+## oder eine Prüfung, soll keine 59 m lange Röhre quer durch die Nachbarschaft finden.
 static func _tube(n: int) -> ArrayMesh:
 	var rings := (n - 1) * RINGS + 1
 	var v := PackedVector3Array()
+	var out := PackedVector3Array()
+	var along := PackedVector2Array()
 	var idx := PackedInt32Array()
 	for r in rings:
 		for s in SIDES:
 			var w := TAU * s / SIDES
-			v.append(Vector3(float(r) / RINGS, cos(w), sin(w)))
+			var side := Vector3(0.0, cos(w), sin(w))
+			v.append(side * THICK)
+			out.append(side)
+			along.append(Vector2(float(r) / RINGS, 0.0))
 	for r in rings - 1:
 		for s in SIDES:
 			var a := r * SIDES + s
@@ -439,7 +446,8 @@ static func _tube(n: int) -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = v
-	arrays[Mesh.ARRAY_NORMAL] = v
+	arrays[Mesh.ARRAY_NORMAL] = out
+	arrays[Mesh.ARRAY_TEX_UV] = along
 	arrays[Mesh.ARRAY_INDEX] = idx
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

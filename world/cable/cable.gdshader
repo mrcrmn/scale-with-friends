@@ -23,8 +23,9 @@ vec3 at(int i) {
 }
 
 void vertex() {
-	// VERTEX.x: Stelle entlang der Punkte, VERTEX.yz: Richtung im Querschnitt
-	float s = clamp(VERTEX.x, 0.0, float(count - 1));
+	// UV.x: Stelle entlang der Punkte, NORMAL.yz: Richtung im Querschnitt
+	vec2 ring = NORMAL.yz;
+	float s = clamp(UV.x, 0.0, float(count - 1));
 	int i = min(int(s), count - 2);
 	float t = s - float(i);
 	vec3 b = at(i);
@@ -40,7 +41,7 @@ void vertex() {
 	// Schräge Bezugsachse: Genau in diese Richtung läuft fast nie ein Kabel
 	vec3 side = normalize(cross(along, vec3(0.443, 0.826, 0.348)));
 	vec3 up = cross(side, along);
-	NORMAL = side * VERTEX.y + up * VERTEX.z;
+	NORMAL = side * ring.x + up * ring.y;
 	VERTEX = p + NORMAL * radius;
 }
 
