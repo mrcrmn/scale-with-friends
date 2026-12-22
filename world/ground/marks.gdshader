@@ -8,6 +8,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_never, diffuse_burley, specular_schlick_ggx;
 
 #include "res://world/ground/ground.gdshaderinc"
+#include "res://world/weather/wet.gdshaderinc"
 
 uniform vec3 paint_color = vec3(0.7, 0.68, 0.62);
 uniform vec3 yellow_color = vec3(0.7, 0.45, 0.05);
@@ -222,10 +223,13 @@ void fragment() {
 		a = max(lip, ring * max(gap * 0.8, max(crumbs * 0.8, 0.18)));
 	}
 
+	vec3 flat_up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	float dry_shine = shine(rough);
+	float wet = soak(c, rough, lean, v_world, n.wide.r * 0.75 + n.near.a * 0.25, 0.1, normalize(flat_up).y, length(fwidth(p)));
 	ALBEDO = c;
 	ALPHA = clamp(a, 0.0, 1.0);
 	ROUGHNESS = rough;
-	SPECULAR = shine(rough);
-	vec3 up = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz + vec3(lean.x, 0.0, lean.y));
+	SPECULAR = max(dry_shine * step(wet, 0.0), wet);
+	vec3 up = normalize(flat_up + vec3(lean.x, 0.0, lean.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
 }

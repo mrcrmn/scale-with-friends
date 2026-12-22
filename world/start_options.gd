@@ -61,6 +61,11 @@ func world_ready() -> void:
 		_after(0.8, func() -> void:
 			if world.garage and world.garage.mirror and world.local_blob:
 				world.garage.mirror.open_for(world.local_blob))
+	if Args.weather != "" and Net.is_host():
+		if Game.sim.weather.knows(StringName(Args.weather)):
+			Game.sim.weather.set_hold(StringName(Args.weather), Game.sim.clock.total_hours())
+		else:
+			push_warning("--weather %s: unbekannt" % Args.weather)
 	if Args.train >= 0.0 and Net.is_host():
 		_after(1.5, _train)
 	if Args.turnkey != "" and Net.is_host():

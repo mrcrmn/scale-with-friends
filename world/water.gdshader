@@ -4,6 +4,8 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_always, cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx;
 
+#include "res://world/weather/wet.gdshaderinc"
+
 uniform vec4 shallow : source_color = vec4(0.53, 0.87, 0.83, 1.0);
 uniform vec4 deep : source_color = vec4(0.33, 0.64, 0.82, 1.0);
 uniform vec4 foam : source_color = vec4(0.98, 0.98, 0.96, 1.0);
@@ -72,6 +74,14 @@ void fragment() {
 	NORMAL_MAP = normalize(mix(n1, n2, 0.5));
 	NORMAL_MAP_DEPTH = 0.35 * (1.0 - f);
 	ROUGHNESS = mix(0.14, 0.7, f);
+	if (weather_ground.z > 0.0) {
+		// Regen: Ringe auf dem Wasser, in der Ferne wird es stumpf
+		float px = length(fwidth(world_pos.xz));
+		vec2 rings = rain_rings(world_pos.xz, 1.5, px) * open_sky(world_pos);
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(rings.x, 0.0, rings.y, 0.0)).xyz * 0.45);
+		ALBEDO = mix(ALBEDO, foam.rgb, clamp(dot(rings, vec2(0.7)) * 0.5, 0.0, 0.35));
+		ROUGHNESS = mix(ROUGHNESS, 0.38, weather_ground.z * smoothstep(0.02, 0.2, px));
+	}
 	SPECULAR = 0.5;
 	RIM = 0.25;
 	RIM_TINT = 0.6;

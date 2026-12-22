@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeatherData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/weather_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"heat"
+display_name = "Heat wave"
+icon = "weather-heat"
+quips = PackedStringArray("Hot. Your racks have opinions about this.", "Fry an egg on the server. Then don't.", "The only thing sweating more than you is the AC.")
+clouds = 0.12
+veil = 0.0
+haze = 0.14
+sun = 1.0
+wind = 0.1
+rain = 0.0
+storm = 0.0
+temp = 0.0
+fade_h = 1.0

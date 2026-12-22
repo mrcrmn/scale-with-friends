@@ -183,6 +183,12 @@ func strips_global() -> Array:
 	return Garage.strips_to_global(self, strips)
 
 
+## Blitz in der Nähe: Die Spannung sackt kurz ab (WeatherView). share = Anteil der Helligkeit.
+func dim(share: float) -> void:
+	for l in _lights:
+		l.light_energy = LAMP * share
+
+
 ## Sicherung geflogen: Licht flackert kurz.
 func flicker(seconds := 0.9) -> void:
 	_flicker = seconds

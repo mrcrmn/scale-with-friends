@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeatherData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/weather_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"drizzle"
+display_name = "Drizzle"
+icon = "weather-drizzle"
+quips = PackedStringArray("Light leaks from the cloud. No data affected.", "Wet enough to complain, too dry for boots.", "A drizzle. The sky's free tier.")
+clouds = 0.95
+veil = 0.88
+haze = 0.32
+sun = 0.24
+wind = 0.3
+rain = 0.35
+storm = 0.0
+temp = -2.5
+fade_h = 1.0

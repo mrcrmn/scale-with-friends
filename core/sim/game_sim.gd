@@ -81,6 +81,8 @@ var candidates: Array = []
 var devices := {}
 ## Abweichung der Außentemperatur für den aktuellen Tag
 var weather_offset := 0.0
+## Wetterlagen und ihre Abfolge; weather_offset kommt als Tagesschwankung dazu
+var weather: Weather
 
 ## Zuletzt berechnete Rechenleistung je Zweck (für Anzeigen)
 var ce_total := 0.0
@@ -132,6 +134,7 @@ func _init(config: Dictionary = {}) -> void:
 	bench = BenchSuite.new(config.get("benchmarks", []), rivals.rivals.map(func(r: Dictionary) -> StringName: return r.id),
 		int(config.get("seed", 1)))
 	events = WorldEvents.new(config.get("events", []), int(config.get("seed", 1)))
+	weather = Weather.new(config.get("weather", {}), int(config.get("seed", 1)))
 	events.enabled = bool(config.get("events_enabled", true))
 	clients = EnterpriseBook.new(int(config.get("seed", 1)))
 	_sync_refs()
@@ -139,7 +142,7 @@ func _init(config: Dictionary = {}) -> void:
 	_last_day = clock.day
 	_roll_weather()
 	for s: Dictionary in sites.sites.values():
-		(s.cooling as Cooling).temp = Cooling.outside_temp(clock.hours, weather_offset)
+		(s.cooling as Cooling).temp = outside_temp()
 	_check_unlocks()
 
 
@@ -296,7 +299,8 @@ func _step_team(dt: float) -> void:
 
 ## Wärme und Nachbarschaft je Standort, dazu Strom und Miete.
 func _step_climate(dt: float) -> void:
-	var outside := Cooling.outside_temp(clock.hours, weather_offset + events.offset(&"outside_temp"))
+	weather.step(dt, clock.total_hours())
+	var outside := outside_temp()
 	var kwh := 0.0
 	for s: Dictionary in sites.rented():
 		var cool: Cooling = s.cooling
@@ -497,6 +501,7 @@ func _step_events() -> void:
 	var evs := events.step(time_h, event_flags())
 	for e: Dictionary in evs:
 		EventEffects.apply(self, e)
+	weather.follow_heat(events.window(&"outside_temp"), clock.total_hours() - time_h, clock.total_hours())
 	market.demand_boost = events.factor(&"demand")
 
 
@@ -529,6 +534,22 @@ func regulation_blocks() -> bool:
 
 func _roll_weather() -> void:
 	weather_offset = rng.randf_range(-3.0, 3.0)
+
+
+# Wetter für einen Zeitpunkt (Spielstunden seit Tag 1, ohne Angabe jetzt), z. B. für Solar und Wind
+
+func sun_share(at := -1.0) -> float:
+	return weather.sun_share(at if at >= 0.0 else clock.total_hours())
+
+
+func wind_share(at := -1.0) -> float:
+	return weather.wind_share(at if at >= 0.0 else clock.total_hours())
+
+
+func outside_temp(at := -1.0) -> float:
+	var t := at if at >= 0.0 else clock.total_hours()
+	var today := weather_offset if Weather.day_of(t) == clock.day else 0.0
+	return Cooling.outside_temp(fposmod(t, 24.0), today + events.offset(&"outside_temp") + float(weather.at(t).temp))
 
 
 func _devices_at(site: StringName) -> Array:
@@ -941,7 +962,7 @@ func rent_site(id: StringName) -> Dictionary:
 func _open_site(id: StringName) -> void:
 	var s := sites.get_site(id)
 	sites.rent(id)
-	(s.cooling as Cooling).temp = Cooling.outside_temp(clock.hours, weather_offset)
+	(s.cooling as Cooling).temp = outside_temp()
 	site_tier = maxi(_base_tier, sites.max_tier())
 	_emit({"type": &"site_rented", "site": id, "name": s.name, "tier": s.tier, "rent_month": s.rent_month,
 		"built": float(s.build_h) > 0.0})
@@ -1291,7 +1312,7 @@ func to_dict() -> Dictionary:
 		"pool": pool.to_dict(), "market": market.to_dict(), "staff": staff.to_dict(),
 		"orders": orders.to_dict(), "funding": funding.to_dict(),
 		"training": training.to_dict() if training != null else {},
-		"devices": devices.duplicate(true), "weather": weather_offset,
+		"devices": devices.duplicate(true), "weather": weather_offset, "sky": weather.to_dict(),
 		"stock": shop.stock(),
 		"unlocked": _unlocked.keys(), "tech": tech.to_dict(),
 		"lineup": lineup.duplicate(true), "save_mode": save_mode, "rivals": rivals.to_dict(),
@@ -1340,6 +1361,7 @@ func load_dict(d: Dictionary) -> void:
 		devices[int(dev.uid)] = {"uid": int(dev.uid), "kind": StringName(dev.kind), "item": item, "circuit": int(dev.circuit),
 			"powered": dg != null and dg.is_powered(int(dev.circuit)), "site": at}
 	weather_offset = float(d.get("weather", 0.0))
+	weather.load_dict(d.get("sky", {}))
 	shop.load_stock(d.get("stock", []))
 	_unlocked = _id_set(d.get("unlocked", []))
 	_gone = _id_set(d.get("gone", []))
