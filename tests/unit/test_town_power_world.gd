@@ -73,3 +73,26 @@ func test_phase_follows_the_market() -> void:
 	var copy := PowerMarket.new(PowerMarketData.config())
 	copy.load_dict(JSON.parse_string(JSON.stringify(m.to_dict())))
 	assert_eq(TownPower.phase_of(copy, 20.0), TownPower.Phase.STATUE, "nach dem Laden steht das Denkmal")
+
+
+func test_crowd_holds_flags_and_the_mayor_wears_hat_and_chain() -> void:
+	var c := PartyCrowd.new(plan.crowd, plan.stage, Palette.mat(Color.CORAL))
+	add_child_autofree(c)
+	c._enter()
+	assert_eq(c._people.size(), plan.crowd.size() + 1)
+	assert_eq(c._flags.size(), 5)
+	for cheer in [false, true]:
+		c.cheering = cheer
+		c._near = true
+		for i in c._people.size():
+			c._act(i, 0.1)
+		for i: int in c._flags:
+			var m: BlobModel = c._people[i]
+			var stick: Vector3 = (c._flags[i] as Node3D).transform * Vector3(0.0, 0.1, 0.0)
+			var hand := m.arms[0].transform * m.arms[0].hand.origin
+			assert_lt(stick.distance_to(hand), 0.2, "Hand am Stock")
+	var mayor: BlobModel = c._people.back()
+	assert_not_null(mayor.pivot.find_child("tp_tophat*", true, false))
+	assert_not_null(mayor.pivot.find_child("tp_chain*", true, false))
+	c._leave()
+	assert_eq(c._people.size(), 0)

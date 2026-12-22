@@ -6,6 +6,7 @@ extends Node3D
 const FILE := "town_power.glb"
 const NEAR := 85.0
 const FAR := 100.0
+const WAVE := 45.0                             ## so nah winken sie auch wirklich, dahinter halten sie still
 const LISTEN := 16.0                           ## so nah liest man die Sprechblase
 const LINE_S := 5.5
 const COLORS: Array[Color] = [Color("c98f7a"), Color("9fb59a"), Color("d8b48a"), Color("a7b8c4"), Color("e0a6bd"), Color("b9a3cf"),
@@ -22,8 +23,11 @@ var cheering := false
 
 var _people: Array[BlobModel] = []
 var _moods: Array[BlobMood] = []
+var _flags := {}                               ## Nummer → Fähnchen
 var _bubble: Label3D
 var _t := 0.0
+var _near := false
+var _held := {}                                ## wer sein Fähnchen schon in der Hand hat
 
 
 func _init(spots: Array[Transform3D], speaker: Transform3D, cloth: Material) -> void:
@@ -62,6 +66,7 @@ func _process(delta: float) -> void:
 		_enter()
 	elif not _people.is_empty() and d > FAR:
 		_leave()
+	_near = d < WAVE
 	for i in _people.size():
 		_act(i, delta)
 	if _bubble:
@@ -84,7 +89,7 @@ func _enter() -> void:
 			m.pivot.add_child(hat)
 			m.pivot.add_child(ModelShelf.take(FILE, &"tp_chain"))
 		elif i % 2 == 0:
-			_give_flag(m)
+			_flags[i] = _give_flag(m)
 		for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
 			if NO_SHADOW.any(func(part: String) -> bool: return mi.name.begins_with(part)):
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -106,34 +111,49 @@ func _leave() -> void:
 		p.queue_free()
 	_people.clear()
 	_moods.clear()
+	_flags.clear()
+	_held.clear()
 	_bubble.queue_free()
 	_bubble = null
 
 
-## Fähnchen in der linken Hand: hängt am Arm und geht beim Winken mit.
-func _give_flag(m: BlobModel) -> void:
+## Fähnchen für die linke Hand, neben dem Körper; die Hand greift danach (_wave).
+func _give_flag(m: BlobModel) -> Node3D:
 	var f := ModelShelf.take(FILE, &"tp_flag")
 	for s in f.mesh.get_surface_count():
 		var src := f.mesh.surface_get_material(s)
 		if src and src.resource_name == "swf_tint":
 			f.set_surface_override_material(s, flag)
-	m.arms[0].add_child(f)
-	# Der Arm zeigt in Ruhe nach unten: Der Stock steht quer dazu nach vorn und oben
-	f.position = Vector3(0.0, -0.36, -0.03)
-	f.rotation = Vector3(PI, 0.0, 0.0)
+	m.pivot.add_child(f)
+	return f
+
+
+## Fähnchen schwenken; die Hand umfasst den Stock und geht mit.
+func _wave(m: BlobModel, flag_root: Node3D, beat: float) -> void:
+	var high := cheering
+	flag_root.transform = Transform3D(Basis(Vector3.BACK, 0.3 + sin(beat * 1.5) * (0.42 if high else 0.26)) * Basis(Vector3.UP, PI),
+		Vector3(-0.66, 0.98 if high else 0.66, -0.18 if high else -0.24))
+	var grip := Grips.of_model(FILE, &"tp_flag")
+	var arm := m.arms[0]
+	var stick := arm.transform.affine_inverse() * flag_root.transform
+	arm.reach(stick * HandShape.mirrored(grip.item).affine_inverse(), Vector3(-0.8, 0.2 if high else -0.5, -0.4))
+	arm.pose_fingers(grip.fingers)
 
 
 func _act(i: int, delta: float) -> void:
 	var m := _people[i]
 	var speaker := i == places.size()
 	var beat := _t * (5.2 if cheering else 2.0) + i * 1.9
+	if _flags.has(i) and (_near or not _held.has(i)):
+		_held[i] = true
+		_wave(m, _flags[i], beat)
 	_moods[i].step(delta, BlobMood.Mood.JOY if cheering or fposmod(_t * 0.13 + i * 0.37, 1.0) < 0.3 else BlobMood.Mood.HAPPY)
 	m.set_face(_moods[i])
 	if cheering:
 		var hop := absf(sin(beat * 0.5 * (1.0 + 0.1 * (i % 3))))
 		m.pivot.position.y = hop * (0.12 if speaker else 0.2)
 		m.pivot.scale = Vector3(1.0, 0.95 + hop * 0.08, 1.0)
-		for a in 2:
+		for a in ([1] if _flags.has(i) else [0, 1]):
 			var side := -1.0 if a == 0 else 1.0
 			m.arms[a].rotation = Vector3(0.0, 0.0, side * (2.45 + sin(beat * 1.7 + a) * 0.35))
 		return
@@ -146,9 +166,7 @@ func _act(i: int, delta: float) -> void:
 		m.arms[0].rotation = Vector3(0.7, 0.0, -0.3 - 0.2 * maxf(sin(_t * 1.1), 0.0))
 		return
 	m.look(sin(_t * 0.31 + i) * 0.3, 0.2)
-	if i % 2 == 0:                                # winkt mit dem Fähnchen
-		m.arms[0].rotation = Vector3(0.0, 0.0, -2.3 + sin(beat * 1.5) * 0.25)
-	else:
+	if not _flags.has(i):
 		m.arms[0].rotation = Vector3(0.35, 0.0, -0.25)
 	m.arms[1].rotation = Vector3(0.35, 0.0, 0.25)
 
