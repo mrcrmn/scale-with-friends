@@ -14,7 +14,7 @@ const VALUES := {
 	"--lobby": "steam_lobby", "--screenshot": "screenshot_path", "--shot-at": "shot_at", "--time": "start_hour",
 	"--seat": "seat", "--trunk": "trunk", "--open": "open", "--perf": "perf", "--drive": "drive", "--bail": "bail",
 	"--minigame": "minigame", "--minigame-bot": "minigame_bot", "--scroll": "scroll", "--train": "train", "--turnkey": "turnkey", "--event": "event", "--hat": "hat",
-	"--music": "music", "--cable": "cable", "--drunk": "drunk",
+	"--music": "music", "--cable": "cable", "--drunk": "drunk", "--sleep": "sleep",
 }
 
 var host := false
@@ -33,6 +33,7 @@ var intro := ""              ## --intro / --no-intro: Vorfahrt-Intro erzwingen b
 var kit := false             ## --kit: Rack-Bausatz in den Händen, Werkzeug im Inventar, nach 2 s E (Aufbau prüfen)
 var gas := false          ## --gas: Lachgasflasche in der Hand, nach kurzer Zeit wird inhaliert
 var drunk := -1           ## --drunk <0–3>: Bier in der Hand und diese Rauschstufe, nach 2 s ein Schluck
+var sleep := ""           ## --sleep sofa|cot[,still]: abends sofort ins Bett (mit --time 21), --carcam von außen, --dummy schläft mit; still: die Nacht beginnt nicht
 var whiteboard := ""         ## --whiteboard [draw|full|wipe|clear|tray|hold|hall]: am Board beginnen, ein Bot malt
 var board_test := false      ## --boardtest: Host und Gast malen und wischen gleichzeitig, vergleichen, laden neu (check.sh)
 var plain := false           ## --plain: ohne Oberflächenstruktur und Decals (Vergleich, Leistung messen)

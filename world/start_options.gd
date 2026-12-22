@@ -100,11 +100,32 @@ func blob_ready(xf: Transform3D) -> void:
 		_add_dummy(xf)
 	if Args.whiteboard != "":
 		_after(0.6, _at_the_board)
+	if Args.sleep != "":
+		_go_to_bed()
 
 
 func _give(ids: Array[StringName]) -> void:
 	for id in ids:
 		world.local_blob.inventory.add(world.make_item(id))
+
+
+## --sleep: neben das Sofa stellen und hinlegen; der Test-Blob nimmt danach ein Feldbett.
+func _go_to_bed() -> void:
+	world.local_blob.global_position = Vector3(-1.3, 0.1, 1.3)
+	world.sleep.held = Args.sleep.ends_with("still")
+	var pick := func(kind: String) -> StringName:
+		for spot: Dictionary in SleepSpots.all():
+			if spot.kind == StringName(kind):
+				return spot.key
+		return SleepSpots.COT
+	_after(1.0, func() -> void:
+		world.sleep.request_bed(pick.call(Args.sleep.get_slice(",", 0)))
+		world.local_blob.sleep.outside = Args.car_cam)
+	if Args.dummy and Net.is_host():
+		_after(1.2, func() -> void:
+			for id: int in world.blobs:
+				if world.blobs[id].has_meta("dummy"):
+					world.sleep._give_bed(id, SleepSpots.COT))
 
 
 ## --trunk und --open: Klappen des Vans beim Start setzen.
@@ -178,7 +199,7 @@ func _add_dummy(xf: Transform3D) -> void:
 		d.set_look(Palette.blob(2), StringName(Args.hat))
 	blob.look_pitch = -0.25
 	# Nach kurzer Zeit einen Server in die Hände legen: zeigt Tragepose und Durchhängen
-	if Net.is_host() and not Args.gas and Args.drunk < 0:
+	if Net.is_host() and not Args.gas and Args.drunk < 0 and Args.sleep == "":
 		_after(1.0, func() -> void:
 			blob.pick_up(world.spawn_prop(world.make_item(&"server_racklord_2u"), Transform3D(Basis(), blob.hold_point()))))
 

@@ -3,7 +3,7 @@ extends RefCounted
 ## Mimik eines Blobs ohne Szene: wählt aus der Lage eine Stimmung und gleitet weich zu ihrer
 ## Haltung (Lider, Brauen, Pupillen, Mund). Dazu Blinzeln. BlobModel stellt die Teile danach.
 
-enum Mood { HAPPY, JOY, STRAIN, SCARED, DIZZY, ANGRY }
+enum Mood { HAPPY, JOY, STRAIN, SCARED, DIZZY, ANGRY, SLEEP }
 
 const FALL_SCARE := 7.0        ## m/s abwärts: ab hier erschrickt der Blob
 const STRAIN_MIN := 0.08       ## Anstrengung beim Tragen, ab der er die Zähne zusammenbeißt
@@ -20,6 +20,7 @@ const POSES := {
 	Mood.SCARED: {"mouth": &"MouthOh", "up": 0.0, "low": 0.0, "brow": 0.034, "tilt": 0.34, "pupil": 0.7},
 	Mood.DIZZY: {"mouth": &"MouthWavy", "up": 0.34, "low": 0.2, "brow": 0.012, "tilt": 0.3, "pupil": 0.85},
 	Mood.ANGRY: {"mouth": &"MouthGrit", "up": 0.42, "low": 0.12, "brow": -0.022, "tilt": -0.55, "pupil": 0.9},
+	Mood.SLEEP: {"mouth": &"MouthSmile", "up": 1.0, "low": 1.0, "brow": 0.006, "tilt": 0.16, "pupil": 1.0},
 }
 
 var mood := Mood.HAPPY

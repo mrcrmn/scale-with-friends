@@ -35,6 +35,7 @@ var cords: RackCords               ## Stromkabel der Racks
 var deliveries := Deliveries.new()
 var traffic: Traffic               ## Autos auf den Straßen
 var courier: CourierService        ## Paketbote mit Postvan
+var sleep: SleepSync               ## Betten, Zeitraffer der Nacht, Aufwachen
 var valley := ValleyLayout.new()   ## Karte von Valley County (Höhen, Bodenarten)
 var town: TownPlan                 ## Händler, Halle und Kulisse je Zone
 var places: Places                 ## benannte Orte (Karte, Wegweiser)
@@ -52,6 +53,7 @@ var _setup_t := 0.0                ## bis zur nächsten Meldung an die Simulatio
 
 func _ready() -> void:
 	add_to_group("world")
+	SleepSpots.clear()
 	# Wirtschaftssimulation für Laptop und Telefon: Der Host rechnet, Gäste spiegeln ihn
 	var save := {}
 	if multiplayer.is_server():
@@ -167,6 +169,8 @@ func _ready() -> void:
 	add_child(traffic)
 	courier = CourierService.new(self)
 	add_child(courier)
+	sleep = SleepSync.new(self)
+	add_child(sleep)
 	Net.player_registered.connect(_on_player_registered)
 	Net.players_changed.connect(_sync_remote_blobs)
 	Net.player_left.connect(_on_player_left)
