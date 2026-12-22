@@ -97,6 +97,9 @@ func _take(target: int, data: PackedByteArray, live: bool) -> void:
 	else:
 		var d := CarDamage.new()
 		d.unpack(data)
+		if d.is_empty():
+			cars.erase(target)
+			return
 		cars[target] = d
 	_show(target, live)
 
@@ -120,9 +123,11 @@ func dress(v: TrafficVisual) -> void:
 		v.show_damage(cars[v.car.id])
 
 
-## Das Auto ist weg, seine Nummer bekommt irgendwann ein anderes.
+## Das Auto ist weg, seine Nummer bekommt irgendwann ein anderes. Das sagt der Host: Beim Gast kann ein
+## Auto auch nur kurz fehlen, weil Pakete ausbleiben, und soll dann verbeult wiederkommen.
 func forget(id: int) -> void:
-	cars.erase(id)
+	if decides() and cars.erase(id) and Net.is_online():
+		_state.rpc(id, PackedByteArray(), false)
 
 
 # --- Reparatur ---------------------------------------------------------------------------------

@@ -55,11 +55,16 @@ vec4 dent_shape(int i, vec3 p, out float near) {
 	float turn = hit_dir[i].w * TAU;
 	vec3 one = normalize(cross(hit_dir[i].xyz, vec3(sin(turn), 0.35, cos(turn)))) * mix(15.0, 7.5, power);
 	vec3 two = normalize(cross(hit_dir[i].xyz, one)) * mix(11.0, 6.0, power) + one * 0.35;
-	float a = dot(d, one) + turn;
-	float b = dot(d, two) + turn * 1.7;
+	// Falten sind krumm: Jede schlängelt sich entlang der anderen
+	float la = dot(d, two) * 1.15 + turn * 2.3;
+	float lb = dot(d, one) * 0.95 + turn * 3.1;
+	float a = dot(d, one) + turn + 0.62 * sin(la);
+	float b = dot(d, two) + turn * 1.7 + 0.62 * sin(lb);
+	vec3 da = one + two * (0.713 * cos(la));
+	vec3 db = two + one * (0.589 * cos(lb));
 	float amount = 0.10 + 0.26 * power;
 	float fold = 1.0 - amount * (abs(sin(a)) + 0.7 * abs(sin(b)));
-	vec3 fold_slope = -amount * (one * cos(a) * sign(sin(a)) + 0.7 * two * cos(b) * sign(sin(b)));
+	vec3 fold_slope = -amount * (da * cos(a) * sign(sin(a)) + 0.7 * db * cos(b) * sign(sin(b)));
 	float deep = dent_depth(power);
 	return vec4((slope * fold + f * fold_slope) * k, f * fold) * deep;
 }

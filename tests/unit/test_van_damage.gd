@@ -204,6 +204,8 @@ func test_verkehrsautos_nur_in_der_naehe_und_nur_solange_es_sie_gibt() -> void:
 	assert_eq(w.damage.cars.keys(), [8], "zu weit weg oder unbekannt zählt nicht")
 	w.damage.forget(8)
 	assert_true(w.damage.cars.is_empty())
+	w.damage._take(8, PackedByteArray(), false)
+	assert_true(w.damage.cars.is_empty(), "so sagt es der Host den Gästen")
 
 
 func test_reparieren_nur_am_werkzeugwagen() -> void:

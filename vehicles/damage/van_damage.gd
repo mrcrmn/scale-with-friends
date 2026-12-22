@@ -7,9 +7,10 @@ extends Node3D
 ##
 ## Andere Systeme melden einen Treffer mit hit(ort, richtung, stärke) in Weltkoordinaten.
 
-## Teile, deren Blech nachgibt. Fahrwerk, Räder und Innenraum bleiben heil.
+## Teile, deren Blech nachgibt. Boden und Armaturenbrett gehen mit, sonst schauen ihre Kanten durch die
+## eingedrückte Tür. Fahrwerk, Räder und Sitze bleiben heil.
 const BODYWORK: Array[StringName] = [&"Body", &"Hood", &"DoorL", &"DoorR", &"SlideDoor", &"Tailgate", &"Roof", &"Front", &"LightsRear",
-	&"BumperFront", &"BumperRear", &"Windscreen", &"GlassDoorL", &"GlassDoorR", &"GlassTailgate", &"WiperL", &"WiperR"]
+	&"BumperFront", &"BumperRear", &"Windscreen", &"GlassDoorL", &"GlassDoorR", &"GlassTailgate", &"WiperL", &"WiperR", &"Floor", &"Dashboard"]
 ## Anbauteil → Bauteil, in dessen Netz es steckt. Stoßstangen sind schon eigene Bauteile.
 const INSIDE := {&"MirrorL": &"DoorL", &"MirrorR": &"DoorR", &"PlateFront": &"BumperFront", &"PlateRear": &"Tailgate"}
 ## Drehpunkt am Fahrzeug, um den ein loses Teil hängt; x nach der Seite gespiegelt, an der es noch hält
@@ -39,7 +40,7 @@ var _dressed := false
 var _stage := {}               ## Anbauteil → zuletzt gezeigte LooseParts.Stage
 var _job := -1                 ## laufende Netzaufgabe
 var _again := false            ## seit ihrem Start kam ein Treffer dazu
-var _fresh := {}               ## Bauteil → verfeinerte Flächen aus dem Nebenfaden
+var _shaped := {}              ## Bauteil → Treffer, für die sein Netz schon verfeinert ist
 # Treffererkennung
 var _vel := Vector3.ZERO       ## Bewegung vor dem letzten Physikschritt
 var _spin := Vector3.ZERO
@@ -302,7 +303,7 @@ func _take_out(part: StringName, mi: MeshInstance3D) -> void:
 
 func _undress() -> void:
 	_dressed = false
-	_fresh = {}
+	_shaped.clear()
 	for part: StringName in _whole:
 		var mi := van.model.part(part)
 		mi.mesh = MeshShaping.build(_raw[part]) if INSIDE.values().has(part) else _whole[part]
@@ -327,7 +328,9 @@ func _shape() -> void:
 		for b in balls:
 			if box.grow(b.w).has_point(Vector3(b.x, b.y, b.z)):
 				near.append(b)
-		if not near.is_empty():
+		# Nur was sich geändert hat: Beim Entlangschrammen kommen viele Treffer nacheinander
+		if not near.is_empty() and _shaped.get(part) != near:
+			_shaped[part] = near
 			work[part] = [_raw[part], near]
 	if not work.is_empty():
 		_job = WorkerThreadPool.add_task(_refine.bind(work), false, "Dellen im Van")
