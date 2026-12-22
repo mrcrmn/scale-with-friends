@@ -116,7 +116,7 @@ func test_the_whole_valley_and_the_switch() -> void:
 	assert_eq(Fixture.of_type(events, &"town_powered").size(), 1)
 	assert_true(AppCommands.apply(s, AppCommands.town_power(PowerSales.SWITCH)).ok)
 	assert_eq(Fixture.of_type(s.take_events(), &"town_switch").size(), 1)
-	assert_true(bool(PowerSales.public(s).switched_h >= 0.0))
+	assert_true(s.power_market.is_switched())
 
 
 func test_nonsense_commands_are_refused() -> void:

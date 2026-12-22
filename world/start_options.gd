@@ -74,6 +74,8 @@ func world_ready() -> void:
 		GridDemo.start(Game.sim, Args.grid)
 	if Net.is_host():
 		PowerSales.apply_args(Game.sim, Args.surplus, Args.town_stage, StringName(Args.plea))
+		if Args.town_stage == PowerSales.PULL:
+			get_tree().create_timer(6.0).timeout.connect(Game.command.bind(AppCommands.town_power(PowerSales.SWITCH)))
 	if Args.cable != "":
 		world.add_child(CableDemo.new(world, Args.cable))
 	if Args.pause:

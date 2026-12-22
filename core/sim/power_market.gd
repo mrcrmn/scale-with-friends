@@ -10,6 +10,7 @@ extends RefCounted
 ##
 ## Geld je Schritt kommt ohne ECON_SCALE zurück; gebucht wird in PowerSales.
 
+const NEVER := -1.0
 const ALL_OF_IT := 4                ## Stufe, ab der das Tal an euch hängt
 const SHARE_TAU_H := 8.0            ## Glättung des Anteils
 const STAGE_KEEP := 0.6             ## eine Stufe hält, bis der Anteil unter diesen Teil der Schwelle fällt
@@ -63,7 +64,7 @@ var best_stage := 0                 ## höchste Stufe bisher: Dank und Vorstellu
 var trust := 0.5                    ## Vertrauen der Stadt 0–1
 var sold_kwh := 0.0                 ## seit Spielbeginn
 var powered_h := -1.0               ## seit wann das ganze Tal an euch hängt (erstes Mal), −1 = noch nie
-var switched_h := -1.0              ## wann bei der Feier der Schalter umgelegt wurde
+var switched_h := NEVER             ## wann bei der Feier der Schalter umgelegt wurde
 ## Laufender Vertrag: {"kw", "price", "since", "win_h", "missing", "gap_h", "warned", "strikes", "good"}
 var contract := {}
 var blocked_until := -1.0
@@ -349,7 +350,11 @@ func line_problem() -> String:
 
 ## Der Hebel bei der Feier am Rathaus: geht einmal, sobald das ganze Tal an euch hängt.
 func can_switch() -> bool:
-	return powered_h >= 0.0 and switched_h < 0.0
+	return powered_h >= 0.0 and not is_switched()
+
+
+func is_switched() -> bool:
+	return switched_h != NEVER
 
 
 func flip_switch(now: float) -> bool:
@@ -360,13 +365,13 @@ func flip_switch(now: float) -> bool:
 
 
 ## Zum Prüfen (--town-stage): Anteil und Stufe sofort setzen, ohne die Meldungen dazwischen. Ab ALL_OF_IT
-## wartet die Feier, eine Stufe darüber ist der Schalter schon umgelegt.
+## wartet die Feier.
 func force_stage(s: int, now := 0.0) -> void:
 	stage = clampi(s, 0, stage_at.size())
 	best_stage = maxi(best_stage, stage)
 	share = minf(stage_at[stage - 1] * 1.05, 1.0) if stage > 0 else 0.0
 	powered_h = now if s >= ALL_OF_IT else -1.0
-	switched_h = now if s > ALL_OF_IT else -1.0
+	switched_h = NEVER
 
 
 # --- Speichern -------------------------------------------------------------------------
@@ -396,7 +401,7 @@ func load_dict(d: Dictionary) -> void:
 	var old: Dictionary = d.get("asked", {})
 	for id in old:
 		asked[StringName(id)] = int(old[id])
-	var fresh := {"trust": 0.5, "powered_h": -1.0, "switched_h": -1.0, "blocked_until": -1.0, "next_plea_h": -1.0, "last_plea_h": -1000.0}
+	var fresh := {"trust": 0.5, "powered_h": -1.0, "switched_h": NEVER, "blocked_until": -1.0, "next_plea_h": -1.0, "last_plea_h": -1000.0}
 	for key in PLAIN:
 		set(key, float(d.get(key, fresh.get(key, 0.0))))
 	if d.has("rng"):

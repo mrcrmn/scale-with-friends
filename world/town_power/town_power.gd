@@ -51,7 +51,7 @@ func _ready() -> void:
 static func phase_of(m: PowerMarket, now: float) -> Phase:
 	if m == null or m.powered_h < 0.0:
 		return Phase.NONE
-	if m.switched_h < 0.0:
+	if not m.is_switched():
 		return Phase.WAITING
 	return Phase.PARTY if now - m.switched_h < PARTY_H else Phase.STATUE
 
@@ -318,9 +318,12 @@ func _build_stage(root: Node3D, fresh: bool) -> void:
 	_lamp.distance_fade_enabled = true
 	_lamp.distance_fade_begin = 80.0
 	root.add_child(_lamp)
+	var mine := [_lamp, crowd]                 # beim Neubau in anderen Farben stehen die neuen schon, wenn die alten gehen
 	root.tree_exiting.connect(func() -> void:
-		_lamp = null
-		crowd = null)
+		if _lamp == mine[0]:
+			_lamp = null
+		if crowd == mine[1]:
+			crowd = null)
 	if fresh:
 		Sfx.play("thud", s.origin, -2.0, 0.8)
 		if Fx.stage:
@@ -333,7 +336,7 @@ func _build_statue(root: Node3D, _fresh: bool) -> void:
 
 
 func _put_lever(root: Node3D, xf: Transform3D) -> void:
-	lever = PowerSwitch.new(world, Game.sim.power_market.switched_h >= 0.0)
+	lever = PowerSwitch.new(world, Game.sim.power_market.is_switched())
 	lever.transform = xf
 	root.add_child(lever)
 

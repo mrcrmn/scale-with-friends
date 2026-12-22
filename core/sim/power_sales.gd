@@ -140,6 +140,9 @@ static func force_surplus(sim: GameSim, kw: float) -> void:
 		m.line.level += 1
 
 
+const PULL := 5                ## --town-stage 5: jemand legt den Schalter gleich um (Feuerwerk ansehen); 6: die Feier war gestern
+
+
 ## Startargumente --surplus, --town-stage und --plea; negative Werte bzw. leer = nicht angegeben.
 static func apply_args(sim: GameSim, surplus: float, town_stage: int, plea: StringName) -> void:
 	if sim == null:
@@ -150,7 +153,9 @@ static func apply_args(sim: GameSim, surplus: float, town_stage: int, plea: Stri
 	if town_stage >= 0:
 		if surplus < 0.0:
 			force_surplus(sim, sim.valley.evening_kw * m.stage_at[clampi(town_stage, 1, m.stage_at.size()) - 1] * 1.2 if town_stage > 0 else 0.0)
-		m.force_stage(town_stage, sim.time_h)
+		m.force_stage(mini(town_stage, PowerMarket.ALL_OF_IT), sim.time_h)
+		if town_stage > PULL:
+			m.switched_h = sim.time_h - 24.0
 	if m.pleas.has(plea):
 		sim._emit(m.ask(plea, sim.time_h))
 	elif plea != &"":

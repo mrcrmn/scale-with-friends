@@ -46,7 +46,11 @@ func run_one(style: StringName, s: int, hours: float, a: Dictionary) -> Bot:
 		var kw := float(part.get_slice(":", 1))
 		bot.later(float(part.get_slice(":", 0)), "%.0f kW für die Stadt" % kw, func() -> void:
 			PowerSales.force_surplus(bot.sim, kw)
-			bot.sim.power_market.sign_contract(kw * 0.6, bot.sim.time_h))
+			var m := bot.sim.power_market          # dazu der größte Vertrag, der sicher zu halten ist
+			var safe := m.contract_sizes.filter(func(size: float) -> bool: return size <= kw * 0.8)
+			if not safe.is_empty():
+				m.cancel_contract()
+				m.sign_contract(safe.back(), bot.sim.time_h))
 	bot.run(hours)
 	if a.has("sell"):
 		var m := bot.sim.power_market
