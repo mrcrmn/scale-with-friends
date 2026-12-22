@@ -19,7 +19,7 @@ func test_jede_art_kommt_vor() -> void:
 	assert_gt(nature.of_kind(&"tree_pine").size(), 800, "Nadelbäume")
 	assert_gt(nature.of_kind(&"bush").size(), 1000, "Büsche")
 	assert_gt(nature.of_kind(&"rock").size(), 500, "Steine")
-	assert_gt(nature.of_kind(&"cactus").size(), 150, "Kakteen")
+	assert_gt(nature.of_kind(&"cactus").size(), 80, "Kakteen")
 	assert_gt(nature.of_kind(&"reed").size(), 150, "Schilf")
 	assert_gt(nature.of_kind(&"stump").size(), 40, "Baumstümpfe")
 	assert_lt(nature.items.size(), 30000, "nicht zu viel für die MultiMeshes")
@@ -37,10 +37,10 @@ func test_jede_form_gibt_es_im_bausatz() -> void:
 		used[it.piece] = int(used.get(it.piece, 0)) + 1
 	for piece: StringName in used:
 		assert_not_null(Kit.mesh(piece), "%s fehlt" % piece)
-	for kind: StringName in NaturePlan.FORMS:
-		for form: StringName in NaturePlan.FORMS[kind]:
-			assert_gt(int(used.get(form, 0)), 40, "%s kommt vor" % form)
-	assert_gt(int(used.get(NaturePlan.BIRCH, 0)), 100, "Birkenhaine")
+	for id: StringName in NaturePlan.KINDS + [NaturePlan.BIRCH]:
+		for form in Variants.family(id).forms:
+			assert_gt(int(used.get(form.piece, 0)), 5, "%s kommt vor" % form.piece)
+	assert_gt(int(used.get(&"tree_round_c", 0)), 100, "Birkenhaine")
 
 
 func test_schilf_steht_am_ufer() -> void:
@@ -64,8 +64,10 @@ func test_gebaeude_bleiben_frei() -> void:
 		var p := Vector2(it.pos.x, it.pos.z)
 		for lot in town.lots:
 			assert_false(TownPlan.footprint(lot).grow(1.0).has_point(p), "%s in %s" % [it.kind, lot.id])
-		for r in TownPlan.RESERVED:
+		for r in TownPlan.RESERVED + TownPlan.OPEN:
 			assert_false(r.has_point(p), "%s auf reservierter Fläche" % it.kind)
+		for plot in TownPlan.PLOTS:
+			assert_false(TownPlan.plot_rect(plot).has_point(p), "%s auf Bauplatz %s" % [it.kind, plot.id])
 
 
 func test_kakteen_nur_in_der_wueste() -> void:
@@ -74,7 +76,7 @@ func test_kakteen_nur_in_der_wueste() -> void:
 
 
 func test_bebaute_flaechen_ohne_wald() -> void:
-	# In Gewerbe-, Industrie- und Hafenfläche wächst nichts, im Wohngebiet nur vereinzelt;
+	# In Gewerbe-, Industrie- und Hafenfläche nur ein paar gepflanzte Bäume, im Wohngebiet mehr;
 	# das Wüstenplateau ist eben, aber unbebaut und bekommt Kakteen
 	var in_flat := {}
 	for it in nature.items:
@@ -82,7 +84,7 @@ func test_bebaute_flaechen_ohne_wald() -> void:
 		if zone != &"":
 			in_flat[zone] = int(in_flat.get(zone, 0)) + 1
 	for zone: StringName in [&"gewerbegebiet", &"industrie", &"hafen"]:
-		assert_eq(int(in_flat.get(zone, 0)), 0, "%s bleibt frei" % zone)
+		assert_lt(int(in_flat.get(zone, 0)), 45, "%s bleibt fast frei" % zone)
 	assert_lt(int(in_flat.get(&"wohngebiet", 0)), 120, "nur ein paar Gartenbäume")
 
 

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="GroundSurface" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/ground/ground_surface.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"concrete"
+display_name = "Concrete"
+color = Color(0.8118, 0.7843, 0.7333, 1)
+accent = Color(0.7608, 0.7255, 0.6667, 1)
+aged = Color(0.6745, 0.6353, 0.5686, 1)
+joint = Color(0.5216, 0.4824, 0.4196, 1)
+roughness = 0.900
+pattern = 1
+cell = Vector2(2.3, 2.4)
+stagger = 0.00
+joint_width = 0.022
+relief = 0.25
+cracks = 0.25
+moss = 0.50
+fray = 0.030
+grip = 1.040
+roll = 0.015
+bump = 0.0000
+roll_sound = &"concrete"

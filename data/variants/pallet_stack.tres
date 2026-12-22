@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="pallet_stack"]
+script = ExtResource("form")
+piece = &"pallet_stack"
+weight = 1.6
+
+[sub_resource type="Resource" id="pallet_low"]
+script = ExtResource("form")
+piece = &"pallet_low"
+file = "variants_props.glb"
+weight = 1.2
+open_top = true
+
+[sub_resource type="Resource" id="pallet_mixed"]
+script = ExtResource("form")
+piece = &"pallet_mixed"
+file = "variants_props.glb"
+weight = 1.4
+
+[sub_resource type="Resource" id="pallet_wrapped"]
+script = ExtResource("form")
+piece = &"pallet_wrapped"
+file = "variants_props.glb"
+weight = 1.2
+colors = PackedColorArray(0.7254902, 0.4392157, 0.30980393, 1, 0.42745098, 0.54509807, 0.6039216, 1, 0.78039217, 0.63529414, 0.41568628, 1)
+open_top = true
+
+[resource]
+script = ExtResource("family")
+id = &"pallet_stack"
+near = 12.0
+forms = Array[ExtResource("form")]([SubResource("pallet_stack"), SubResource("pallet_low"), SubResource("pallet_mixed"), SubResource("pallet_wrapped")])

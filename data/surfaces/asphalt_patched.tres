@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="GroundSurface" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/ground/ground_surface.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"asphalt_patched"
+display_name = "Patched asphalt"
+color = Color(0.4784, 0.4745, 0.4941, 1)
+accent = Color(0.4000, 0.4000, 0.4314, 1)
+aged = Color(0.5765, 0.5608, 0.5412, 1)
+joint = Color(0.2588, 0.2549, 0.2784, 1)
+roughness = 0.920
+pattern = 0
+cell = Vector2(1, 1)
+stagger = 0.00
+joint_width = 0.020
+relief = 0.45
+cracks = 0.85
+moss = 0.45
+fray = 0.120
+grip = 1.020
+roll = 0.017
+bump = 0.0020
+roll_sound = &"asphalt_rough"

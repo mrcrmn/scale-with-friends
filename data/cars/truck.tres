@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="CarData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/car_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"truck"
+display_name = "Box Truck"
+order = 5
+width = 2.18
+height = 2.93
+span = Vector2(-2.99, 3.16)
+wheel_radius = 0.4
+wheel_half = 0.125
+wheel_x = 0.84
+front_z = -2.15
+rear_z = 1.75
+frequency = 0.9
+day = PackedVector2Array(0, 0.3, 5, 0.4, 7, 1.2, 18, 1, 21, 0.4, 24, 0.3)
+pace = 0.86
+accel = 1.2
+min_road_width = 5.8
+can_turn_around = false
+engine_pitch = 0.62
+honk_pitch = 0.72
+zones = Vector4(2.42, 1.38, 1.12, 0.12)
+paints = Array[StringName]([&"crumb_and_co", &"moonbean", &"parcel_panda", &"fern_and_fig", &"sock_rocket", &"sunny_scoop", &"plain_box", &"racklord", &"blitzbyte", &"holy_cow", &"cloud_movers"])
+rims = Array[StringName]([&"truck"])
+extras = Dictionary[StringName, Vector2]({
+&"RoofRack": Vector2(0.22, 0),
+&"TailLift": Vector2(0.3, 0),
+&"LightBar": Vector2(0.12, 0)
+})
+dirt = 0.45
+side_text = Vector4(1.083, 2.42, 0.97, 3)
+sticker = Vector4(-0.55, 1.4, 3.127, 0)
+seats = Array[Vector3]([Vector3(-0.44, 0.97, -1.84), Vector3(0.44, 0.97, -1.84)])
+seat_scale = 0.9
+headroom = 2.28
+cargo = AABB(-1.02, 1.02, -1.12, 2.04, 1.85, 4.2)

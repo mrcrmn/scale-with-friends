@@ -4,20 +4,26 @@ extends RefCounted
 ## bei allen Spielern): im Ort Laternen, Bäume, Vorgärten mit Zaun oder Hecke, Briefkästen,
 ## Mülltonnen, Hydranten, Bänke, Kübel und Schachtdeckel, auf dem Land Leitpfosten und dort
 ## Leitplanken, wo es neben der Straße abwärts oder ins Wasser geht. Frei bleiben Fahrbahnen,
-## Kreuzungen, Einfahrten, Hallentore, der Weg zu den Haustüren und der Händler.
+## Kreuzungen, Auffahrten und Wege (GroundPlan), Hallentore und der Händler.
 ##
 ## Querschnitt im Ort ab Fahrbahnrand (Meter): Bordstein bis 0,25, Gehweg bis 1,75, Grünstreifen
 ## mit Bäumen, Gartenzaun bei 3,1, Häuser ab 6.
 ##
-## items: Eintrag für Instances ({"piece", "color", "pos", "yaw", "scale"} oder {"piece", "color", "xf"})
+## items: Eintrag für Instances ({"piece", "color", "pos", "yaw", "scale"} oder {"piece", "color", "xf"}), dazu
+## "kind" (was es ist) und "form" (welche Ausführung): Zum Schluss sucht Variants für jedes Teil eine
+## Ausführung aus data/variants/ aus, passend zur Umgebung und anders als bei den Nachbarn
 ## solids: Kollision ({"xf" (Mitte), "size"} Kasten oder {"xf", "radius", "height"} Zylinder)
 
 const SEED := 4242
+const SIGHT: Array[float] = [10.0, 18.0]   ## so weit davor sieht der Fahrer ein Schild frei
+const SIGHT_CLEAR := 0.35
 const CURB := 0.25
 const WALK := 1.75               ## Außenkante des Gehwegs
 const LAMP_AT := 0.62
 const TREE_AT := 2.4
 const FENCE_AT := 3.1
+const SPAN_SIDE := 4.0          ## so weit neben Bauwerken steht nichts
+const NARROW := 4.5             ## näher am Haus liegt die Straße nur in Gassen (Altstadt)
 const LAMP_STEP := 27.0
 const TREE_STEP := 10.0
 const POST_STEP := 25.0          ## Leitpfosten
@@ -27,15 +33,8 @@ const RAIL_MIN := 4              ## so viele Stücke am Stück, sonst lohnt es n
 const DROP := 2.0                ## so tief geht es neben einer Leitplanke hinunter
 const JUNCTION_CLEAR := 7.0      ## ab Rand der Kreuzung
 
-## Zufahrten von der Main Street (x von–bis, Seite: -1 Norden, 1 Süden): Garage, Hof der Halle,
-## Händler. Hier ist der Bordstein abgesenkt und es steht nichts.
-const DRIVES := [
-	{"x0": -2.6, "x1": 2.6, "side": -1.0},
-	{"x0": TownPlan.HALL.x - 9.0, "x1": TownPlan.HALL.x + 9.0, "side": -1.0},
-	{"x0": TownPlan.SHOP.x - 9.0, "x1": TownPlan.SHOP.x + 9.0, "side": 1.0},
-]
 ## Garage mit Vorgarten, Hof der Halle und Händler (der Grünstreifen vor dem Garten zählt nicht dazu)
-const PLOTS: Array[Rect2] = [Rect2(-14.0, -8.0, 30.0, 20.5), TownPlan.RESERVED[1], TownPlan.RESERVED[2]]
+const PLOTS: Array[Rect2] = [Rect2(-14.0, -8.0, 30.0, 20.5), TownPlan.RESERVED[1], TownPlan.RESERVED[2], TownPlan.RESERVED[3]]
 ## Platz vor der Garage: Hier schwenkt der Van ein und aus, und man sieht die Schilder im Vorgarten.
 const TURN := Rect2(-12.0, 4.0, 19.0, 24.0)
 
@@ -49,18 +48,31 @@ const BINS: Array[Color] = [Color("7c7a90"), Color("8fb6dc"), Color("b58f6d"), C
 var layout: ValleyLayout
 var net: RoadNetwork
 var town: TownPlan
+var ground: GroundPlan
 var items: Array[Dictionary] = []
 var solids: Array[Dictionary] = []
 var lamps: Array[Vector3] = []   ## Leuchtpunkt jeder Laterne
+var posts: Array[Vector3] = []   ## Verkehrszeichen und Ampeln (x, z, Radius), stehen schon
 var _rng := RandomNumberGenerator.new()
 var _taken := {}                 ## Zelle (16 m) → Kreise {"p", "r"}
+var _garden_at := Vector2.ZERO   ## Garten, zu dem Zaun oder Hecke gerade gehören
 
 
-func _init(plan: TownPlan, seed_value := SEED) -> void:
+func _init(plan: TownPlan, ground_plan: GroundPlan = null, seed_value := SEED, signs: SignPlan = null) -> void:
 	town = plan
+	ground = ground_plan if ground_plan else GroundPlan.new(plan)
 	layout = plan.layout
 	net = layout.roads
 	_rng.seed = seed_value
+	for s in town.signals.stands:
+		posts.append(Vector3(s.pos.x, s.pos.y, 0.7 if s.part == SignalPlan.Part.CABINET else 0.35))
+	if signs:
+		for p in signs.posts:
+			posts.append(Vector3(p.pos.x, p.pos.y, 1.3 if p.is_board() else 0.35))
+			for q in _sight(p):
+				_claim(q, SIGHT_CLEAR)
+	for p in posts:
+		_claim(Vector2(p.x, p.y), p.z)
 	_garage_hedge()
 	for lot in town.lots:
 		match lot.kind:
@@ -75,31 +87,76 @@ func _init(plan: TownPlan, seed_value := SEED) -> void:
 			_street(ri)
 		else:
 			_country(ri)
+	_dress(seed_value)
 
 
+## Alle Ausführungen eines Teils, z. B. jeden Zaun mit of_piece(&"fence").
 func of_piece(piece: StringName) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for it in items:
-		if it.piece == piece:
+		if it.kind == piece:
 			out.append(it)
 	return out
 
 
 ## Darf hier etwas stehen? Fahrbahnen, Zufahrten und Gebäude bleiben immer frei.
 func is_clear(p: Vector2, margin := 0.2) -> bool:
-	if net.on_road(p.x, p.y, margin) or TURN.has_point(p):
+	var near := net.nearest(p.x, p.y)
+	if near.road >= 0:
+		var beside: float = near.dist - net.half_at(near.road, near.s)
+		if beside <= margin:
+			return false
+		# Brücke, Staumauer, Tunnel und Mole bringen ihr Geländer selbst mit
+		if beside < SPAN_SIDE and ground.ways.to_structure(near.road, near.s) < 0.0:
+			return false
+	if net.on_patch(p, margin) or TURN.has_point(p):
 		return false
 	for r in PLOTS:
 		if r.grow(margin).has_point(p):
 			return false
-	for d: Dictionary in DRIVES:
-		if p.x > float(d.x0) - 1.0 and p.x < float(d.x1) + 1.0 and signf(p.y - Street.Z) == float(d.side) \
-				and absf(p.y - Street.Z) < Street.WIDTH * 0.5 + 8.0:
-			return false
+	if not ground.ways.at(p, margin + 0.15).is_empty():
+		return false
 	for l in town.lots:
 		if TownPlan.footprint(l).grow(margin).has_point(p):
 			return false
 	return true
+
+
+# --- Ausführungen ---------------------------------------------------------------------------
+
+## Sucht für jedes Teil eine Ausführung. Bäume folgen eigenen Familien, Zaun und Hecke haben je Garten
+## einen Stil, der dann von Stück zu Stück den Zustand wechselt.
+func _dress(seed_value: int) -> void:
+	var variants := Variants.new(seed_value)
+	var styles := {}                 # Garten und Teil → {"form", "color"}
+	var lamp := 0
+	for it in items:
+		it.kind = it.piece
+		var spot := Instances.place(it).origin
+		var place := Variants.place_at(layout, Vector2(spot.x, spot.z))
+		match it.kind:
+			&"tree_round", &"tree_round_b":
+				it.kind = &"tree_round"
+				variants.dress(it, &"street_tree", place)
+			&"fence", &"fence_post", &"hedge":
+				var kind := &"hedge_kind" if it.kind == &"hedge" else &"fence_kind"
+				var key := [it.garden, kind]
+				if not styles.has(key):
+					styles[key] = variants.pick(kind, it.garden, place)
+				var style: VariantForm = styles[key].form
+				it.color = styles[key].color
+				if it.kind == &"fence_post":
+					it.piece = style.tail
+					continue
+				variants.dress(it, style.piece, place)
+				if style.level:
+					var b: Basis = it.xf.basis
+					it.xf.basis = Basis(b.x, b.y.normalized(), b.z)
+			_:
+				variants.dress(it, it.kind, place)
+				if it.kind == &"lamp":
+					lamps[lamp] = it.pos + Basis(Vector3.UP, it.yaw) * it.form.light
+					lamp += 1
 
 
 # --- Merken und Ablegen -----------------------------------------------------------------
@@ -113,6 +170,18 @@ func _claim(p: Vector2, r: float) -> void:
 	if not _taken.has(key):
 		_taken[key] = []
 	_taken[key].append({"p": p, "r": r})
+
+
+## Blick des Fahrers auf ein Schild: Dort steht keine Laterne und kein Baum davor.
+func _sight(p: SignPlan.Post) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for far in SIGHT:
+		var s := clampf(p.s - p.travel * far, 0.0, net.roads[p.road].length)
+		var ahead := net.direction_at(p.road, s) * p.travel
+		var eye := net.point_at(p.road, s) + Vector2(-ahead.y, ahead.x) * float(net.roads[p.road].half) * 0.5
+		for i in range(1, int(far)):
+			out.append(p.pos.lerp(eye, i / far))
+	return out
 
 
 func _free(p: Vector2, r: float) -> bool:
@@ -162,14 +231,12 @@ func _garden(lot: Dictionary) -> void:
 	var yaw: float = lot.yaw
 	var door := door_x(lot)
 	var half := float(lot.size.x) * 0.5 + 1.4
-	var edge := TownPlan.SETBACK
-	# Plattenweg von der Tür zum Gehweg, bleibt frei
-	var way := edge - WALK
-	for i in 4:
-		_put(&"path_slab", _before(lot, door, 0.52 + i * (way - 0.96) / 3.0), yaw + _rng.randf_range(-0.04, 0.04))
-	for out: float in [1.0, 2.5, 4.0, 5.4]:
-		_claim(_before(lot, door, out), 0.8)
-	# Briefkasten neben dem Weg, zur Straße gedreht
+	_garden_at = lot.pos
+	var road := ground.ways.reach(_before(lot, door, 0.0), TownPlan.front(lot), 30.0)
+	var edge: float = road.dist if not road.is_empty() else TownPlan.SETBACK
+	if edge < NARROW:            # in engen Gassen gibt es keinen Vorgarten
+		return
+	# Briefkasten neben dem Weg zur Tür, zur Straße gedreht
 	var side := 1.0 if _rng.randf() < 0.5 else -1.0
 	var box := _before(lot, door + side * 1.15, edge - 2.2)
 	if _free(box, 0.2):
@@ -186,15 +253,25 @@ func _garden(lot: Dictionary) -> void:
 			_box(at, yaw, Vector3(0.75, 1.05, 0.65))
 	# Einfassung: Zaun, Hecke oder offener Rasen
 	var style := _rng.randf()
+	var line := edge - FENCE_AT
 	if style > 0.8:
 		return
 	var piece := &"fence" if style < 0.45 else &"hedge"
 	var color: Color = _pick(FENCES if piece == &"fence" else HEDGES)
-	var line := edge - FENCE_AT
-	_run(piece, _before(lot, -half, line), _before(lot, door - 0.85, line), color)
-	_run(piece, _before(lot, door + 0.85, line), _before(lot, half, line), color)
-	_run(piece, _before(lot, half, line), _before(lot, half, -0.6), color)
-	_run(piece, _before(lot, -half, -0.6), _before(lot, -half, line), color)
+	# Neben einer Auffahrt endet er vor ihr
+	var left := _until_clear(lot, -half, line)
+	var right := _until_clear(lot, half, line)
+	_run(piece, _before(lot, left, line), _before(lot, door - 0.85, line), color)
+	_run(piece, _before(lot, door + 0.85, line), _before(lot, right, line), color)
+	_run(piece, _before(lot, right, line), _before(lot, right, -0.6 if absf(right) == half else 0.3), color)
+	_run(piece, _before(lot, left, -0.6 if absf(left) == half else 0.3), _before(lot, left, line), color)
+
+
+## Rückt x entlang der Vorderseite zur Tür hin, bis dort Platz für den Zaun ist.
+func _until_clear(lot: Dictionary, x: float, out: float) -> float:
+	while absf(x) > 2.0 and not (is_clear(_before(lot, x, out), 0.35) and is_clear(_before(lot, x, out * 0.4), 0.35)):
+		x -= signf(x) * 0.2
+	return x
 
 
 ## Gerade Reihe aus Zaun- oder Heckenstücken von a nach b, passend gestreckt.
@@ -215,9 +292,10 @@ func _run(piece: StringName, a: Vector2, b: Vector2, color: Color) -> void:
 		if piece == &"hedge" and _rng.randf() < 0.5:
 			turn += PI       # Hecke wirkt so weniger gestempelt
 		var stretch := Vector3(length / n / step, _rng.randf_range(0.92, 1.06) if piece == &"hedge" else 1.0, 1.0)
-		items.append({"piece": piece, "color": color, "xf": Transform3D(Basis(Vector3.UP, turn).scaled_local(stretch), _ground(p))})
+		items.append({"piece": piece, "color": color, "garden": _garden_at, "xf": Transform3D(Basis(Vector3.UP, turn).scaled_local(stretch), _ground(p))})
 	if piece == &"fence":
 		_put(&"fence_post", b, yaw, color)
+		items[-1].garden = _garden_at
 	_box((a + b) * 0.5, yaw, Vector3(length, 0.9, 0.12 if piece == &"fence" else 0.6))
 
 
@@ -246,7 +324,7 @@ static func gate_x(lot: Dictionary) -> float:
 func _garage_hedge() -> void:
 	for i in 8:
 		var p := Vector2(5.05 + i * 1.3, 5.0 + _rng.randf_range(-0.05, 0.05))
-		items.append({"piece": &"hedge", "color": HEDGES[0], "xf": Transform3D(
+		items.append({"piece": &"hedge", "color": HEDGES[0], "garden": Vector2.ZERO, "xf": Transform3D(
 			Basis(Vector3.UP, PI * (i % 2)).scaled_local(Vector3(1.0, _rng.randf_range(1.15, 1.3), 1.15)), _ground(p))})
 
 
@@ -255,7 +333,7 @@ func _garage_hedge() -> void:
 ## Punkt neben der Straße: side > 0 = links in Fahrtrichtung, out = Abstand vom Fahrbahnrand.
 func _beside(ri: int, s: float, side: float, out: float) -> Vector2:
 	var d := net.direction_at(ri, s)
-	return net.point_at(ri, s) + Vector2(d.y, -d.x) * side * (float(net.roads[ri].half) + out)
+	return net.point_at(ri, s) + Vector2(d.y, -d.x) * side * (ground.ways.road_half(ri, s, side) + out)
 
 
 ## Drehung, mit der die Vorderseite (+Z) eines Teils von dieser Seite zur Straße zeigt.
@@ -279,7 +357,7 @@ func _off_junction(ri: int, s: float, clear := JUNCTION_CLEAR) -> bool:
 			widest = maxf(widest, net.roads[r].half)
 		if p.distance_to(j.pos) < widest + clear:
 			return false
-	return true
+	return not town.junctions.near_node(ri, s, 1.0)
 
 
 func _lamp(ri: int, s: float, side: float, out: float) -> bool:
@@ -316,9 +394,10 @@ func _street(ri: int) -> void:
 		for shift: float in [0.0, 4.0, -4.0, 8.0, -8.0]:
 			if _bench(ri, at + shift, side):
 				return)
-	_along(ri, 13.0, 47.0, func(at: float, side: float) -> void:
-		var p := _beside(ri, at, side, -1.6)
-		items.append({"piece": &"manhole", "color": Color.WHITE, "pos": _ground(p) + Vector3(0, 0.05, 0), "yaw": _rng.randf() * TAU, "scale": 1.0}))
+	for m in ground.wear.of_kind(RoadWear.Mark.MANHOLE):
+		if int(m.road) == ri:
+			var p := net.point_at(ri, m.s) + ground.ways.left(ri, m.s) * float(m.o)
+			items.append({"piece": &"manhole", "color": Color.WHITE, "pos": _ground(p) + Vector3(0, WayPlan.ROAD_LIFT, 0), "yaw": _rng.randf() * TAU, "scale": 1.0})
 	# Straßenbäume auf dem Grünstreifen
 	for side: float in [-1.0, 1.0]:
 		s = 5.0
@@ -409,7 +488,7 @@ func _rails(ri: int, side: float) -> Array[Vector2]:
 	for i in n + 1:
 		var s := (i + 0.5) * RAIL
 		var need := i < n and _off_junction(ri, s, 12.0) and _drops(ri, s, side) \
-			and is_clear(_beside(ri, s, side, RAIL_AT), 0.3)
+			and _rail_fits(ri, i, side)
 		if need and start < 0:
 			start = i
 		elif not need and start >= 0:
@@ -418,6 +497,14 @@ func _rails(ri: int, side: float) -> Array[Vector2]:
 				_rail(ri, side, start, i)
 			start = -1
 	return spans
+
+
+## Anfang, Mitte und Ende des Stücks müssen frei sein, sonst ragt es in eine Kreuzung.
+func _rail_fits(ri: int, i: int, side: float) -> bool:
+	for k: float in [0.0, 0.5, 1.0]:
+		if not is_clear(_beside(ri, (i + k) * RAIL, side, RAIL_AT), 0.3):
+			return false
+	return true
 
 
 func _rail(ri: int, side: float, from: int, to: int) -> void:

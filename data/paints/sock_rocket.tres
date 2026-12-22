@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PaintData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/paint_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sock_rocket"
+display_name = "Sock Rocket"
+pattern = 6
+mains = PackedColorArray(0.651, 0.584, 0.847, 1)
+seconds = PackedColorArray(0.984, 0.973, 0.949, 1)
+accents = PackedColorArray(0.969, 0.843, 0.455, 1)
+gloss = PackedFloat32Array(0.35)
+rim_colors = PackedColorArray(0.984, 0.973, 0.949, 1, 0.788, 0.784, 0.839, 1)
+weight = 1.00
+side_text = "Sock Rocket"
+text_color = Color(0.651, 0.584, 0.847, 1)

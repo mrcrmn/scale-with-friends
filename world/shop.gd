@@ -30,10 +30,10 @@ func _ready() -> void:
 	zone_center = Vector3(0, 0.0, front_z - 1.9)
 	var zone := Shapes.box(ZONE_SIZE, Color(Palette.ZONE, 0.85), 0.004)
 	zone.material_override = Palette.flat(Color(Palette.ZONE, 0.85))
-	zone.position = zone_center + Vector3(0, 0.02, 0)
+	zone.position = zone_center + Vector3(0, WayPlan.WALK_LIFT + WayPlan.OVER + 0.002, 0)   # knapp über dem Pflaster
 	add_child(zone)
 	var zl := Shapes.label(tr("PICKUP"), 90, Palette.INK)
-	zl.position = zone_center + Vector3(0, 0.035, ZONE_SIZE.z * 0.5 - 0.35)
+	zl.position = zone_center + Vector3(0, WayPlan.WALK_LIFT + WayPlan.OVER + 0.017, ZONE_SIZE.z * 0.5 - 0.35)
 	zl.basis = Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -PI * 0.5)
 	zl.outline_size = 0
 	zl.render_priority = 1   # sonst liegt die durchscheinende Fläche darüber

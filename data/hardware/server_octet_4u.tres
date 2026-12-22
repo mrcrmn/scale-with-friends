@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="HardwareData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/hardware_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"server_octet_4u"
+display_name = "RackLord R4 Octet (4U)"
+description = "Eight GPUs singing in one box, mostly in fan. Needs a proper power feed and a friend on the other end."
+category = 2
+color = Color(0.33, 0.42, 0.58, 1)
+weight_kg = 34.0
+size = Vector3(0.48, 0.177, 0.74)
+icon = "server"
+hardware_kind = &"server"
+height_units = 4
+screw_count = 4
+gpu_slots = 8
+price = 7800
+base_failure_rate = 0.003
+idle_kw = 0.42

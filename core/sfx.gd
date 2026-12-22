@@ -1,115 +1,86 @@
 extends Node
-## Geräusche: beim Start einmal prozedural als WAV berechnet. Liegt unter AUDIO_DIR eine
-## Datei mit gleichem Namen (z. B. ui_click.ogg), ersetzt sie den erzeugten Klang.
-## Mehrere Varianten (ui_click_2.ogg, ui_click_3.ogg …) werden zufällig abgewechselt.
+## Geräusche: alle Dateien aus AUDIO_DIR beim Start laden, name.ogg oder name.wav heißt im Spiel „name“.
+## Mehrere Varianten (coin_2.wav, coin_3.wav …) werden zufällig abgewechselt, nie zweimal dieselbe
+## hintereinander. Aufnahmen (.ogg) gehen vor gerechneten Klängen (.wav aus tools/build_sfx.py):
+## Eine neue drill.ogg ersetzt also alle drill*.wav, ohne dass man etwas löschen muss.
+## Zwei Busse, „World“ (Räumliches) und „UI“ (im Ohr), beide regelbar; am Ende fängt ein Limiter
+## alles ab, was sich an Fanfaren und Krachern überlagert.
 
 const RATE := 22050
-const LOOP_FADE := 0.06   ## s Überblendung am Ende einer Schleife
+const LOOP_FADE := 0.06       ## s Überblendung am Ende einer selbst erzeugten Schleife
 const AUDIO_DIR := "res://assets/audio/"
+const BUS_WORLD := &"World"
+const BUS_UI := &"UI"
+const VOICES := 24            ## räumliche Stimmen gleichzeitig
+const VOICES_2D := 12
+const REPEAT_GAP := 0.03      ## s: dasselbe Geräusch so kurz hintereinander würde nur lauter
+const JITTER := 0.06          ## zufällige Tonhöhe, damit nichts wie eine Maschine klingt
+## Pegel der Aufnahmen an die gerechneten Klänge angleichen (Rest: GAIN_OGG bzw. GAIN_WAV).
+const GAIN_OGG := -6.0
+const GAIN_WAV := -3.0
+const FILE_GAIN := {"ui_hover": -12.0, "ui_click": -8.0, "ui_toggle": -10.0, "ui_cash": -8.0, "success": -4.0, "breaker": -2.0, "thud": -3.0, "hum": 0.0}
+## Klänge mit fester Tonhöhe: ohne Zufall, sonst klingen Tonleitern und Fanfaren verstimmt.
+const TONAL: Array[String] = ["bell", "success", "fanfare", "fanfare_big", "fanfare_huge", "sparkle", "coin",
+	"screw", "rack_part", "cash_big", "alarm", "power_up", "spin_up", "honk"]
 
+## Name → Klang (erste Variante). Alles, was play() kennt.
 var streams := {}
 var _variants := {}   ## Name → Array[AudioStream], wenn es mehr als eine Datei gibt
-var _gain := {}       ## Name → dB-Ausgleich für Dateisounds (die sind fast voll ausgesteuert)
-
-## Pegel der Dateisounds an die erzeugten Klänge angleichen (Rest: FILE_GAIN_DEFAULT).
-const FILE_GAIN_DEFAULT := -6.0
-const FILE_GAIN := {"ui_hover": -12.0, "ui_click": -8.0, "success": -1.0, "breaker": -2.0, "thud": -3.0}
+var _gain := {}       ## Name → dB-Ausgleich für Dateisounds
+var _last := {}       ## Name → [Zeitpunkt, Nummer der letzten Variante]
 var _pool: Array[AudioStreamPlayer3D] = []
 var _pool_2d: Array[AudioStreamPlayer] = []
+var _started := {}    ## Stimme → Startzeit, um die älteste zu finden
 var _rng := RandomNumberGenerator.new()
+var _mute := DisplayServer.get_name() == "headless"
 
 
 func _ready() -> void:
 	_rng.seed = 7
-	streams["boing"] = _make(0.28, func(t: float) -> float:
-		var f := 180.0 + 300.0 * t / 0.28
-		return sin(TAU * f * t + 2.0 * sin(TAU * 9.0 * t)) * exp(-t * 9.0))
-	streams["land"] = _make(0.18, func(t: float) -> float:
-		return (sin(TAU * (90.0 - 120.0 * t) * t) * 0.8 + _noise() * 0.25) * exp(-t * 22.0))
-	streams["thud"] = _make(0.35, func(t: float) -> float:
-		return (sin(TAU * 55.0 * t) + _noise() * 0.5 * exp(-t * 40.0)) * exp(-t * 11.0))
-	streams["pop"] = _make(0.12, func(t: float) -> float:
-		return sin(TAU * (520.0 + 2600.0 * t) * t) * exp(-t * 30.0))
-	streams["drop"] = _make(0.14, func(t: float) -> float:
-		return sin(TAU * (700.0 - 2400.0 * t) * t) * exp(-t * 26.0))
-	streams["click"] = _make(0.05, func(t: float) -> float:
-		return (sin(TAU * 1800.0 * t) * 0.6 + _noise() * 0.4) * exp(-t * 90.0))
-	streams["clack"] = _make(0.1, func(t: float) -> float:
-		return (_noise() * 0.7 + sin(TAU * 1100.0 * t) * 0.5) * exp(-t * 55.0))
-	streams["drill"] = _make(0.6, func(t: float) -> float:
-		var f := 120.0 + 40.0 * minf(t * 6.0, 1.0)
-		var saw := fmod(t * f, 1.0) * 2.0 - 1.0
-		return (saw * 0.5 + _noise() * 0.15) * (0.7 + 0.3 * sin(TAU * 30.0 * t)) * minf(t * 30.0, 1.0) * minf((0.6 - t) * 20.0, 1.0))
-	streams["cut"] = _make(0.35, func(t: float) -> float:
-		return _noise() * (0.4 + 0.4 * sin(TAU * 14.0 * t)) * minf((0.35 - t) * 15.0, 1.0))
-	streams["squeak"] = _make(0.45, func(t: float) -> float:
-		var f := 650.0 + 260.0 * sin(TAU * 7.0 * t) - 300.0 * t
-		return sin(TAU * f * t) * 0.7 * exp(-t * 3.5))
-	streams["success"] = _make(0.6, func(t: float) -> float:
-		var notes := [523.25, 659.25, 783.99, 1046.5]
-		var i := mini(int(t / 0.13), 3)
-		var lt := t - i * 0.13
-		return sin(TAU * notes[i] * t) * exp(-lt * 7.0) * 0.6)
-	streams["fail"] = _make(0.45, func(t: float) -> float:
-		var f := 320.0 - 200.0 * t
-		return signf(sin(TAU * f * t)) * 0.25 * exp(-t * 4.0))
-	streams["honk"] = _make(0.4, func(t: float) -> float:
-		return (signf(sin(TAU * 392.0 * t)) + signf(sin(TAU * 494.0 * t))) * 0.18 * minf((0.4 - t) * 20.0, 1.0))
-	streams["whoosh"] = _make(0.3, func(t: float) -> float:
-		return _noise() * sin(PI * t / 0.3) * 0.5)
-	# --- UI: kurz, weich, leise (Laptop, Telefon, Menüs) ---
-	streams["ui_hover"] = _make(0.035, func(t: float) -> float:
-		return sin(TAU * 2400.0 * t) * 0.35 * exp(-t * 140.0))
-	streams["ui_click"] = _make(0.09, func(t: float) -> float:
-		var f := 900.0 - 3500.0 * t
-		return (sin(TAU * f * t) * 0.8 + _noise() * 0.12 * exp(-t * 200.0)) * exp(-t * 45.0))
-	streams["ui_toggle"] = _make(0.12, func(t: float) -> float:
-		var f := 660.0 if t < 0.05 else 990.0
-		return sin(TAU * f * t) * 0.5 * exp(-fmod(t, 0.05) * 60.0))
-	streams["ui_tab"] = _make(0.1, func(t: float) -> float:
-		return sin(TAU * (380.0 + 1800.0 * t) * t) * 0.6 * exp(-t * 32.0))
-	streams["ui_deny"] = _make(0.16, func(t: float) -> float:
-		return signf(sin(TAU * 170.0 * t)) * 0.18 * exp(-t * 14.0) * (1.0 if fmod(t, 0.08) < 0.06 else 0.0))
-	streams["ui_cash"] = _make(0.32, func(t: float) -> float:
-		var f := 1318.5 if t < 0.07 else 1760.0
-		var lt := t if t < 0.07 else t - 0.07
-		return (sin(TAU * f * t) * 0.5 + sin(TAU * f * 2.01 * t) * 0.15) * exp(-lt * 12.0))
-	streams["ui_notify"] = _make(0.42, func(t: float) -> float:
-		var buzz := sin(TAU * 140.0 * t) * 0.35 * (1.0 if fmod(t, 0.14) < 0.09 else 0.0)
-		var chime := sin(TAU * 1046.5 * t) * 0.3 * exp(-t * 9.0)
-		return buzz + chime)
-	streams["ui_open"] = _make(0.18, func(t: float) -> float:
-		return sin(TAU * (300.0 + 1400.0 * t) * t) * 0.5 * sin(PI * t / 0.18))
-	streams["ui_close"] = _make(0.16, func(t: float) -> float:
-		return sin(TAU * (900.0 - 1800.0 * t) * t) * 0.5 * sin(PI * t / 0.16))
-	# Serverlüfter: gefiltertes Rauschen plus Netzbrummen, als Schleife
-	var lp := [0.0]
-	var hum := _make(1.0 + LOOP_FADE, func(t: float) -> float:
-		lp[0] += (_noise() - lp[0]) * 0.18
-		return lp[0] * 0.9 + sin(TAU * 100.0 * t) * 0.12 + sin(TAU * 240.0 * t) * 0.05)
-	streams["hum"] = _seamless(hum)
-	# Türklingel: Ding-Dong
-	streams["bell"] = _make(1.1, func(t: float) -> float:
-		var f := 659.25 if t < 0.45 else 523.25
-		var lt := t if t < 0.45 else t - 0.45
-		return (sin(TAU * f * t) + 0.3 * sin(TAU * f * 2.0 * t)) * exp(-lt * 4.0) * 0.5)
-	# Sicherung fliegt: dumpfer Schlag mit Knistern
-	streams["breaker"] = _make(0.4, func(t: float) -> float:
-		return (sin(TAU * 70.0 * t) * exp(-t * 18.0) + _noise() * 0.6 * exp(-t * 30.0) + _noise() * 0.15 * exp(-t * 6.0)) * 0.9)
+	_make_buses()
+	# Vorbeifahrendes Auto (Verkehr): Reifen und leiser Motor, als Schleife ohne Naht
+	var tyres := [0.0]
+	streams["car"] = _seamless(_make(1.0 + LOOP_FADE, func(t: float) -> float:
+		tyres[0] += (_noise() - tyres[0]) * 0.12
+		var motor := sin(TAU * 62.0 * t) * 0.3 + sin(TAU * 124.0 * t + 0.6) * 0.16 + sin(TAU * 186.0 * t) * 0.07
+		return tyres[0] * 1.1 + motor * (0.9 + 0.1 * sin(TAU * 9.0 * t))))
 	_make_gas()
 	_make_casino()
+	_make_board()
 	_load_files()
-	for i in 12:
+	for i in VOICES:
 		var p := AudioStreamPlayer3D.new()
 		p.unit_size = 6.0
 		p.max_db = 3.0
-		p.bus = &"Master"
+		p.bus = BUS_WORLD
 		add_child(p)
 		_pool.append(p)
-	for i in 8:
+	for i in VOICES_2D:
 		var p := AudioStreamPlayer.new()
+		p.bus = BUS_UI
 		add_child(p)
 		_pool_2d.append(p)
+	FxSettings.shared().apply_volume()   # gespeicherte Lautstärken gelten schon im Hauptmenü
+
+
+func _make_buses() -> void:
+	for bus: StringName in [BUS_WORLD, BUS_UI]:
+		if AudioServer.get_bus_index(bus) < 0:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+			AudioServer.set_bus_send(AudioServer.bus_count - 1, &"Master")
+	var limit := AudioEffectHardLimiter.new()
+	limit.ceiling_db = -0.8
+	limit.release = 0.12
+	AudioServer.add_bus_effect(0, limit)
+
+
+## Lautstärke eines Busses, 0 (stumm) bis 1.
+func set_volume(bus: StringName, amount: float) -> void:
+	var i := AudioServer.get_bus_index(bus)
+	if i >= 0:
+		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(amount, 0.0001)))
+		AudioServer.set_bus_mute(i, amount <= 0.001)
 
 
 ## Lachgas: Zischen beim Einatmen, Kichern und die Luft, die am Ende wieder herauspfeift.
@@ -169,73 +140,114 @@ func _make_casino() -> void:
 		return sum * 0.4)
 
 
-## Dateien aus AUDIO_DIR einlesen: name.ogg ersetzt streams[name], name_2.ogg usw. sind Varianten.
+## Whiteboard: Filzstift auf glatter Fläche, reibender Schwamm (beide als Schleife), Kappe ab und auf.
+func _make_board() -> void:
+	# Der Filz haftet und rutscht: ein hoher, unruhiger Ton über leisem Kratzen
+	var ph := [0.0, 0.0, 0.0]
+	streams["pen_squeak"] = _seamless(_make(1.2 + LOOP_FADE, func(t: float) -> float:
+		var wander := sin(TAU * 2.5 * t) * 0.05 + sin(TAU * 5.8 * t + 1.0) * 0.035
+		ph[0] = fmod(ph[0] + 2150.0 * (1.0 + wander) / RATE, 1.0)
+		ph[1] += (_noise() - ph[1]) * 0.5
+		ph[2] += (ph[1] - ph[2]) * 0.2
+		var chirp := maxf(sin(TAU * 3.3 * t) * 0.6 + sin(TAU * 7.5 * t + 0.7) * 0.5, 0.0)
+		return sin(TAU * ph[0]) * 0.22 * chirp + sin(TAU * ph[0] * 2.0) * 0.05 * chirp + (ph[1] - ph[2]) * 0.42))
+	var rub := [0.0, 0.0]
+	streams["board_rub"] = _seamless(_make(1.0 + LOOP_FADE, func(t: float) -> float:
+		rub[0] += (_noise() - rub[0]) * 0.24
+		rub[1] += (rub[0] - rub[1]) * 0.06
+		return (rub[0] - rub[1]) * (1.5 + 0.45 * sin(TAU * 6.0 * t)) + sin(TAU * 310.0 * t + 3.0 * sin(TAU * 3.0 * t)) * 0.03))
+	streams["cap_off"] = _make(0.13, func(t: float) -> float:
+		return sin(TAU * (430.0 + 3600.0 * t) * t) * exp(-t * 36.0) * 0.8 + _noise() * exp(-t * 260.0) * 0.4)
+	streams["cap_on"] = _make(0.1, func(t: float) -> float:
+		var click := (sin(TAU * 1650.0 * t) * 0.5 + _noise() * 0.5) * exp(-t * 130.0)
+		return click + sin(TAU * (520.0 - 1500.0 * t) * t) * exp(-t * 48.0) * 0.55)
+
+
+## Dateien einlesen. Exportierte Spiele enthalten nur noch die .import-Einträge, daher über sie suchen.
 func _load_files() -> void:
-	for sound: String in streams.keys():
+	var found := {}   # Name → {"ogg": {Nummer: Pfad}, "wav": …}
+	for file in ResourceLoader.list_directory(AUDIO_DIR):
+		var ext := file.get_extension()
+		if ext != "ogg" and ext != "wav":
+			continue
+		var base := file.get_basename()
+		var nr := 1
+		var cut := base.rfind("_")
+		if cut > 0 and base.substr(cut + 1).is_valid_int():
+			nr = base.substr(cut + 1).to_int()
+			base = base.left(cut)
+		var kinds: Dictionary = found.get_or_add(base, {})
+		(kinds.get_or_add(ext, {}) as Dictionary)[nr] = AUDIO_DIR + file
+	for sound: String in found:
+		var ext := "ogg" if (found[sound] as Dictionary).has("ogg") else "wav"
+		var files: Dictionary = found[sound][ext]
 		var list: Array[AudioStream] = []
-		for i in range(1, 9):
-			var path := AUDIO_DIR + (sound if i == 1 else "%s_%d" % [sound, i])
-			var found := false
-			for ext in [".ogg", ".wav"]:
-				if ResourceLoader.exists(path + ext):
-					var st := load(path + ext) as AudioStream
-					if st:
-						list.append(st)
-						found = true
-						break
-			if not found:
-				break
+		var numbers := files.keys()
+		numbers.sort()
+		for nr: int in numbers:
+			var st := load(files[nr]) as AudioStream
+			if st:
+				list.append(st)
 		if list.is_empty():
 			continue
 		streams[sound] = list[0]
-		_gain[sound] = FILE_GAIN.get(sound, FILE_GAIN_DEFAULT)
+		_gain[sound] = FILE_GAIN.get(sound, GAIN_OGG if ext == "ogg" else GAIN_WAV)
 		if list.size() > 1:
 			_variants[sound] = list
 
 
-## Geräusch an einer Position abspielen (ohne Position: direkt im Ohr).
+## Klang einer Schleife für einen eigenen Spieler (hum, skid, gravel); headless null.
+func loop(sound: String) -> AudioStream:
+	return null if _mute else streams.get(sound)
+
+
+## Geräusch an einer Position abspielen (ohne Position: direkt im Ohr). Headless hört niemand zu, und
+## Klänge, die beim Beenden noch laufen, meldet Godot dort als „still in use“: dann bleibt es still.
 func play(sound: String, pos: Variant = null, volume_db := 0.0, pitch := 1.0) -> void:
-	if not streams.has(sound):
+	if _mute or not streams.has(sound):
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	var last: Array = _last.get(sound, [-1.0, -1])
+	if now - float(last[0]) < REPEAT_GAP:
 		return
 	var stream: AudioStream = streams[sound]
+	var pick := 0
 	if _variants.has(sound):
-		stream = (_variants[sound] as Array).pick_random()
-	pitch *= randf_range(0.94, 1.06)
+		var list: Array = _variants[sound]
+		pick = randi() % list.size()
+		if pick == int(last[1]):
+			pick = (pick + 1) % list.size()
+		stream = list[pick]
+	_last[sound] = [now, pick]
+	if not TONAL.has(sound):
+		pitch *= randf_range(1.0 - JITTER, 1.0 + JITTER)
 	volume_db += float(_gain.get(sound, 0.0))
 	if pos == null:
-		for p in _pool_2d:
-			if not p.playing:
-				p.stream = stream
-				p.volume_db = volume_db
-				p.pitch_scale = pitch
-				p.play()
-				return
+		var flat := _voice(_pool_2d) as AudioStreamPlayer
+		flat.stream = stream
+		flat.volume_db = volume_db
+		flat.pitch_scale = pitch
+		flat.play()
+		_started[flat] = now
 		return
-	var best: AudioStreamPlayer3D = _pool[0]
-	for p in _pool:
-		if not p.playing:
-			best = p
-			break
-	best.stream = stream
-	best.global_position = pos
-	best.volume_db = volume_db
-	best.pitch_scale = pitch
-	best.play()
+	var p := _voice(_pool) as AudioStreamPlayer3D
+	p.stream = stream
+	p.global_position = pos
+	p.volume_db = volume_db
+	p.pitch_scale = pitch
+	p.play()
+	_started[p] = now
 
 
-## Schleife ohne Knacksen: Das Ende (LOOP_FADE) wird weich in den Anfang geblendet.
-func _seamless(s: AudioStreamWAV) -> AudioStreamWAV:
-	var d := s.data
-	var fade := int(LOOP_FADE * RATE)
-	var end := d.size() / 2 - fade
-	for i in fade:
-		var v := lerpf(d.decode_s16((end + i) * 2), d.decode_s16(i * 2), float(i) / fade)
-		d.encode_s16(i * 2, int(v))
-		d.encode_s16((end + i) * 2, int(v))
-	s.data = d
-	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	s.loop_end = end
-	return s
+## Freie Stimme, sonst die, die am längsten spielt (das neue Geräusch ist fast immer wichtiger).
+func _voice(pool: Array) -> Node:
+	var oldest: Node = pool[0]
+	for p: Node in pool:
+		if not p.get("playing"):
+			return p
+		if float(_started.get(p, 0.0)) < float(_started.get(oldest, 0.0)):
+			oldest = p
+	return oldest
 
 
 func _noise() -> float:
@@ -254,4 +266,19 @@ func _make(length: float, fn: Callable) -> AudioStreamWAV:
 	s.mix_rate = RATE
 	s.stereo = false
 	s.data = data
+	return s
+
+
+## Schleife ohne Naht: Das letzte Stück wird in den Anfang geblendet und abgeschnitten.
+func _seamless(s: AudioStreamWAV) -> AudioStreamWAV:
+	var d := s.data
+	var fade := int(LOOP_FADE * RATE)
+	var end := d.size() / 2 - fade
+	for i in fade:
+		var v := lerpf(d.decode_s16((end + i) * 2), d.decode_s16(i * 2), float(i) / fade)
+		d.encode_s16(i * 2, int(v))
+		d.encode_s16((end + i) * 2, int(v))
+	s.data = d
+	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	s.loop_end = end
 	return s

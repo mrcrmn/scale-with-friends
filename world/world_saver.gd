@@ -24,7 +24,7 @@ func _init(w: Node) -> void:
 
 
 func _ready() -> void:
-	enabled = Net.is_host() and (Args.save_name != "" or not (Args.smoke or Args.autotest))
+	enabled = Net.is_host() and (Args.save_name != "" or not (Args.smoke or Args.autotest or Args.board_test))
 	Game.sim_event.connect(func(e: Dictionary) -> void:
 		if e.get("type", &"") == &"new_day":
 			save())
@@ -66,6 +66,11 @@ func inventory_for(id: int) -> Dictionary:
 	return inventories.get(Net.player_name(id), {})
 
 
+## Dasselbe zum Zurückgeben: ohne Stifte, die inzwischen wieder auf ihrer Ablage liegen.
+func returned_inventory(id: int) -> Dictionary:
+	return world.boards.clean_inventory(inventory_for(id))
+
+
 func save() -> bool:
 	if not enabled or Game.sim == null or Game.mirror:
 		return false
@@ -99,6 +104,7 @@ func capture() -> Dictionary:
 		"deliveries": world.deliveries.pending.duplicate(),
 		"inventories": inv,
 		"layout": TownPlan.LAYOUT_VERSION,
+		"boards": world.boards.state(),
 	}
 	d.summary = {"day": Game.sim.clock.day, "cash": Game.sim.ledger.cash}
 	return d
@@ -132,15 +138,18 @@ static func _lifted(xf: Transform3D, w: Dictionary) -> Transform3D:
 func apply_world(w: Dictionary) -> void:
 	world._next_uid = maxi(int(w.get("next_uid", 1)), world._next_uid)
 	world._pickups = int(w.get("pickups", 0))
+	world.boards.apply_state(w.get("boards"))   # vor den Gegenständen: Nur ausgegebene Stifte zählen
 	# Spielstände vor Etappe 3: Ware in der alten Halle bzw. beim alten Händler zieht mit um
 	var version := int(w.get("layout", 1))
 	var car := van_from(w)
+	# Ältere Karte: alles auf den heutigen Boden heben, Van notfalls auf die nächste Straße
+	var move := LayoutMigration.new(world.valley, world.town, version, car.get("xf"))
 	for e: Dictionary in w.get("props", []):
 		var it := ItemInstance.from_dict(e.get("item", {}))
-		if it == null or world.props.has(it.uid):
+		if it == null or world.props.has(it.uid) or not world.boards.is_real(e.item):
 			continue
 		world._next_uid = maxi(world._next_uid, it.uid)
-		var p: Prop = world.create_prop(it, TownPlan.moved(_lifted(e.get("xf", Transform3D()), w), version))
+		var p: Prop = world.create_prop(it, move.prop_place(_lifted(e.get("xf", Transform3D()), w)))
 		p.cut_progress = float(e.get("cut", 0.0))
 	var pending: Dictionary = w.get("deliveries", {})
 	for uid: int in pending:
@@ -149,7 +158,7 @@ func apply_world(w: Dictionary) -> void:
 			world.deliveries.remember(uid, int(pending[uid]))
 			p.carriers_changed.connect(world.claim_delivery.bind(p))
 	if car.has("xf"):
-		world.van.place(TownPlan.moved(car.xf, version))
+		world.van.place(move.van_place())
 	world.van.apply_panels(car.panels)
 	world.garage.rack.set_built(bool(w.get("rack_built", true)))
 	world.sync.apply_doors(w)
@@ -161,4 +170,4 @@ func apply_host_inventory() -> void:
 	var d: Dictionary = inventories.get(HOST_KEY, {})
 	inventories.erase(HOST_KEY)
 	if not d.is_empty() and world.local_blob:
-		world.local_blob.inventory.load_dict(d)
+		world.local_blob.inventory.load_dict(world.boards.clean_inventory(d))

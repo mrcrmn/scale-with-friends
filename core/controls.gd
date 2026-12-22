@@ -52,6 +52,7 @@ static func ensure() -> void:
 	_pad("interact", JOY_BUTTON_X)
 	_pad("drop", JOY_BUTTON_B)
 	_pad("ragdoll", JOY_BUTTON_Y)
+	_pad("camera", JOY_BUTTON_RIGHT_STICK)
 	_pad("slot_next", JOY_BUTTON_RIGHT_SHOULDER)
 	_pad("slot_prev", JOY_BUTTON_LEFT_SHOULDER)
 	_pad_axis("move_forward", JOY_AXIS_LEFT_Y, -1.0)

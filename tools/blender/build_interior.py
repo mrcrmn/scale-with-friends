@@ -1,7 +1,7 @@
 """Einrichtung der Garage (Blender 4.2+/5.x, über das Blender-MCP oder blender -b -P).
 
 Drei Dateien nach assets/models/:
-- interior.glb: Werkbank, Lochwand mit Pinnwand, Regal, Whiteboard, Wandschmuck, Teppich, Pizza.
+- interior.glb: Werkbank, Lochwand mit Pinnwand, Regal, Wandschmuck, Teppich, Pizza.
   Koordinaten = Garage (world/garage.gd); die Abstellflächen liegen genau über den Kollisionen.
 - laptop.glb: Unterteil und Deckel (Ursprung des Deckels = Scharnier, aufrecht modelliert);
   das Bild selbst ist ein eigenes Quad in world/laptop.gd.
@@ -417,58 +417,6 @@ def shelf():
     p.build(SOFT)
 
 
-# --- Whiteboard (rechte Wand) ------------------------------------------------------------------------------
-
-def whiteboard():
-    p = lib.Part("Whiteboard")
-    put(p, right(0.4), board_face)
-    p.build(SOFT)
-
-
-def board_face(p):
-    y0, y1, w = 1.05, 2.05, 0.8
-    plate(p, rect(-w, w, y0, y1), 0.01, 0.034, "white")
-    frame(p, -w, w, y0, y1, [(-0.012, 0.03), (-0.008, 0.046), (0.0, 0.052), (0.03, 0.052), (0.036, 0.046), (0.036, 0.0)], "engine")
-    for x in (-1, 1):
-        for y in (y0 - 0.012, y1 + 0.012):
-            soft(p, (x * (w + 0.012), y, 0.03), (0.075, 0.075, 0.054), "frame", 0.016)
-    # Ablage mit Stiften und Schwamm
-    sheet(p, [(0.0, y0 - 0.02), (0.11, y0 - 0.034), (0.125, y0 - 0.02), (0.13, y0 - 0.03), (0.11, y0 - 0.05), (0.0, y0 - 0.05)], -0.45, 0.45, "engine", "x", (0, 1, 1))
-    for i, (x, m) in enumerate(((-0.32, "red"), (-0.16, "paint"), (0.02, "pcb"))):
-        p.cyl((x, y0 - 0.017, 0.075 + 0.014 * (i % 2)), 0.0095, 0.1, "white", "x", seg=10, r=0.003)
-        p.cyl((x + 0.05, y0 - 0.017, 0.075 + 0.014 * (i % 2)), 0.0105, 0.04, m, "x", seg=10, r=0.003)
-    soft(p, (0.28, y0 - 0.006, 0.075), (0.13, 0.04, 0.05), "timber", 0.008)
-    soft(p, (0.28, y0 - 0.026, 0.075), (0.125, 0.014, 0.046), "ink", 0.004)
-    # Skizze rechts: Achsen und die Kurve, die jeder Investor sehen will
-    z = 0.0365
-    stroke(p, [(0.16, 1.86), (0.16, 1.24), (0.7, 1.24)], 0.009, z, "ink")
-    stroke(p, [(0.19, 1.3), (0.34, 1.32), (0.45, 1.37), (0.53, 1.48), (0.59, 1.65), (0.63, 1.82)], 0.013, z + 0.0015, "red")
-    stroke(p, [(0.585, 1.78), (0.633, 1.84), (0.665, 1.77)], 0.013, z + 0.0015, "red")
-    for i in range(4):
-        quad(p, 0.21 + i * 0.12, 0.26 + i * 0.12, 1.246, 1.265 + 0.012 * i * i, z, "paint")
-    # Magnete
-    for x, y, m in ((-0.7, 1.96, "damper"), (0.7, 1.96, "spring"), (0.62, 1.96, "pcb")):
-        turned(p, [(0.02, 0.0), (0.02, 0.008), (0.015, 0.012), (0.0, 0.012)], m, (x, y, 0.034), 12, "z")
-
-
-def stroke(p, pts, w, z, mat):
-    """Filzstiftlinie als flaches Band."""
-    import bmesh
-    bm = bmesh.new()
-    rows = []
-    for i, q in enumerate(pts):
-        a, b = Vector(pts[max(i - 1, 0)]), Vector(pts[min(i + 1, len(pts) - 1)])
-        d = (b - a).normalized()
-        n = Vector((-d.y, d.x)) * w * 0.5
-        rows.append((bm.verts.new((q[0] + n.x, q[1] + n.y, z)), bm.verts.new((q[0] - n.x, q[1] - n.y, z))))
-    for (a, b), (c, d) in zip(rows, rows[1:]):
-        f = bm.faces.new((a, b, d, c))
-        f.normal_update()
-        if f.normal.z < 0.0:
-            f.normal_flip()
-    p.merge(bm, mat)
-
-
 # --- Wandschmuck ------------------------------------------------------------------------------------------------
 
 def wall_deco():
@@ -764,7 +712,6 @@ def interior():
     workbench()
     pegboard()
     shelf()
-    whiteboard()
     wall_deco()
     rug()
     pizza()

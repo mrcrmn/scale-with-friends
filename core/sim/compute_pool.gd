@@ -4,10 +4,14 @@ extends RefCounted
 ## Abzüge: Einbauqualität, Beschädigung, Hitze (Drosselung) und fehlender Strom.
 ## Allokation per Schieberegler auf Inferenz, Training und Forschung.
 
+## Ausfallrate eines soliden Servers (RackLord R2). Andere Gehäuse verschleißen ihre GPUs im
+## Verhältnis dazu schneller oder langsamer (servers[uid].wear)
+const SOLID_SERVER_RATE := 0.004
+
 ## Standort von Servern ohne Angabe (alte Spielstände, Tests)
 const DEFAULT_SITE := &"garage"
 
-## uid → {"uid", "circuit", "idle_kw", "powered", "site"}
+## uid → {"uid", "circuit", "idle_kw", "powered", "site"}, von GameSim dazu "slots" und "wear"
 var servers := {}
 ## uid → {"uid", "server", "ce", "idle_kw", "max_kw", "quality", "damaged", "failed", "failure_rate"}
 var gpus := {}
@@ -19,6 +23,11 @@ var utilization := 0.0
 
 func add_server(uid: int, idle_kw: float, circuit := -1, site := DEFAULT_SITE) -> void:
 	servers[uid] = {"uid": uid, "circuit": circuit, "idle_kw": idle_kw, "powered": false, "site": site}
+
+
+## Faktor auf die Ausfallrate der GPUs aus den Hardware-Daten eines Servers; ohne Angabe 1.
+static func wear_of(spec: Dictionary) -> float:
+	return float(spec.get("failure_rate", SOLID_SERVER_RATE)) / SOLID_SERVER_RATE
 
 
 ## Steht der Server am Standort? Leerer Standort = alle.
@@ -179,6 +188,7 @@ func roll_failures(dt_h: float, heat_factor: float, rng: RandomNumberGenerator, 
 		if not _at(servers[g.server], site):
 			continue
 		var rate := float(g.failure_rate) * QualityScore.failure_multiplier(g.quality) * heat_factor
+		rate *= float(servers[g.server].get("wear", 1.0))
 		if g.damaged:
 			rate *= 3.0
 		if rng.randf() < rate * dt_h / 24.0:

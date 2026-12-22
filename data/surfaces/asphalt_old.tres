@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="GroundSurface" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/ground/ground_surface.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"asphalt_old"
+display_name = "Old asphalt"
+color = Color(0.5216, 0.5137, 0.5255, 1)
+accent = Color(0.4549, 0.4510, 0.4784, 1)
+aged = Color(0.6039, 0.5843, 0.5569, 1)
+joint = Color(0.2784, 0.2706, 0.2902, 1)
+roughness = 0.930
+pattern = 0
+cell = Vector2(1, 1)
+stagger = 0.00
+joint_width = 0.020
+relief = 0.45
+cracks = 0.55
+moss = 0.35
+fray = 0.090
+grip = 1.050
+roll = 0.015
+bump = 0.0000
+roll_sound = &"asphalt"

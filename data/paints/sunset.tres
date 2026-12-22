@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PaintData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/paint_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sunset"
+display_name = "Sunset Fade"
+pattern = 10
+weight = 0.55
+mains = PackedColorArray(0.890, 0.604, 0.208, 1, 0.886, 0.753, 0.290, 1, 0.847, 0.408, 0.290, 1, 0.247, 0.561, 0.592, 1)
+seconds = PackedColorArray(0.659, 0.247, 0.361, 1, 0.478, 0.247, 0.471, 1, 0.204, 0.290, 0.471, 1, 0.761, 0.314, 0.227, 1)
+accents = PackedColorArray(0.961, 0.945, 0.902, 1)
+gloss = PackedFloat32Array(0.6, 0.85)

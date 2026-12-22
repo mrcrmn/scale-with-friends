@@ -47,6 +47,7 @@ func _ready() -> void:
 	body.add_child(Shapes.at(_parcel, Vector3(0, 0.48, -0.62)))
 	_board = Shapes.at(Shapes.box(Vector3(0.18, 0.24, 0.02), Palette.CREAM, 0.01), Vector3(0, 0.48 + _parcel.get_aabb().end.y * PARCEL + 0.01, -0.62), Vector3(-PI * 0.5, 0.2, 0))
 	body.add_child(_board)
+	_visual.hold_load(_parcel, LoadGrip.new(Grips.scan(_parcel, Vector3.ZERO, 5.0, LoadGrip.STEP)))
 
 
 func _process(delta: float) -> void:

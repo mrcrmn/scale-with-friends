@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="tire_stack"]
+script = ExtResource("form")
+piece = &"tire_stack"
+weight = 1.2
+
+[sub_resource type="Resource" id="tires_mixed"]
+script = ExtResource("form")
+piece = &"tires_mixed"
+file = "variants_props.glb"
+
+[resource]
+script = ExtResource("family")
+id = &"tire_stack"
+near = 20.0
+forms = Array[ExtResource("form")]([SubResource("tire_stack"), SubResource("tires_mixed")])

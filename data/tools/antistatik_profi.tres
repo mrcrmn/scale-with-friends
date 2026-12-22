@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ToolData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/tool_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"antistatik_profi"
+display_name = "Ground Control strap"
+description = "Watches your static around the clock and reports zero volts, like a good quarter. GPUs slide in quicker and latch easier. Works from your inventory."
+category = 0
+color = Color(0.247, 0.561, 0.549, 1)
+weight_kg = 0.2
+price = 189
+size = Vector3(0.118, 0.042, 0.126)
+icon = "antistatic-pro"
+tool_kind = &"esd_strap"
+tier = 1
+speed_factor = 1.25
+tolerance_factor = 1.4
+passive = true

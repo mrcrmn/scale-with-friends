@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DeviceData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/device_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ac_row"
+display_name = "Third Wheel 18 row cooler"
+description = "Squeezes in between two racks and cools them both. Never takes the hint, never overheats."
+category = 2
+color = Color(0.29, 0.31, 0.41, 1)
+weight_kg = 28.0
+size = Vector3(0.3, 1.54, 1.0)
+price = 14500
+device_kind = &"ac"
+cool_kw = 18.0
+power_kw = 2.6
+noise = 0.12
+inverter = true

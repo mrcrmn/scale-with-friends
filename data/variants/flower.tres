@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="flower"]
+script = ExtResource("form")
+piece = &"flower"
+weight = 1.5
+
+[sub_resource type="Resource" id="flower_daisy"]
+script = ExtResource("form")
+piece = &"flower_daisy"
+weight = 1.5
+
+[sub_resource type="Resource" id="flower_lupin"]
+script = ExtResource("form")
+piece = &"flower_lupin"
+
+[sub_resource type="Resource" id="flower_poppy"]
+script = ExtResource("form")
+piece = &"flower_poppy"
+
+[sub_resource type="Resource" id="flower_puff"]
+script = ExtResource("form")
+piece = &"flower_puff"
+
+[resource]
+script = ExtResource("family")
+id = &"flower"
+near = 1.6
+forms = Array[ExtResource("form")]([SubResource("flower"), SubResource("flower_daisy"), SubResource("flower_lupin"), SubResource("flower_poppy"), SubResource("flower_puff")])
+region = 32.0
+variety = 3
+tone = 0.05

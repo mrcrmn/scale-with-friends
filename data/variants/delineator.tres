@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="delineator"]
+script = ExtResource("form")
+piece = &"delineator"
+weight = 5.0
+common = true
+
+[sub_resource type="Resource" id="delineator_lean"]
+script = ExtResource("form")
+piece = &"delineator_lean"
+
+[sub_resource type="Resource" id="delineator_moss"]
+script = ExtResource("form")
+piece = &"delineator_moss"
+
+[sub_resource type="Resource" id="delineator_sticker"]
+script = ExtResource("form")
+piece = &"delineator_sticker"
+weight = 0.8
+
+[resource]
+script = ExtResource("family")
+id = &"delineator"
+near = 60.0
+forms = Array[ExtResource("form")]([SubResource("delineator"), SubResource("delineator_lean"), SubResource("delineator_moss"), SubResource("delineator_sticker")])

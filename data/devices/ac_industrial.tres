@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DeviceData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/device_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ac_industrial"
+display_name = "Big Yeti 22 industrial cooler"
+description = "22 kW of cold on wheels. Built for steelworks, happy to freeze your server room instead. Bring a jacket."
+category = 2
+color = Color(0.42, 0.54, 0.65, 1)
+weight_kg = 38.0
+size = Vector3(1.15, 1.5, 0.76)
+price = 9800
+device_kind = &"ac"
+cool_kw = 22.0
+power_kw = 6.5
+noise = 0.5

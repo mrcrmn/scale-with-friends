@@ -74,6 +74,8 @@ static func _add_catalog(entries: Array[CatalogEntry], site_id: StringName, cata
 			o.site = at
 		if e.unlock != &"":
 			o.unlock = e.unlock
+		if e.enterprise:
+			o.enterprise = true
 		catalog.append(o)
 		var spec := hardware_spec(e.item)
 		if not spec.is_empty():
@@ -154,9 +156,9 @@ static func hardware_spec(item: ItemData) -> Dictionary:
 			return {"kind": &"gpu", "ce": h.compute_ce, "idle_kw": h.idle_kw, "max_kw": h.max_kw,
 				"failure_rate": h.base_failure_rate}
 		return {"kind": h.hardware_kind, "idle_kw": h.idle_kw, "gpu_slots": h.gpu_slots,
-			"failure_rate": h.base_failure_rate}
+			"failure_rate": h.base_failure_rate, "units": h.height_units, "weight_kg": h.weight_kg}
 	if item is ToolData:
-		return {"kind": &"tool"}
+		return {"kind": &"tool", "tier": (item as ToolData).tier}
 	if item is RackKitData:
 		return {"kind": &"rack"}
 	if item is BoostData:
@@ -164,5 +166,7 @@ static func hardware_spec(item: ItemData) -> Dictionary:
 		return {"kind": &"boost", "puffs": b.puffs, "seconds": b.duration_s,
 			"speed": b.speed_factor, "strength": b.strength_factor}
 	if item is DeviceData:
-		return {"kind": (item as DeviceData).device_kind}
+		var d := item as DeviceData
+		return {"kind": d.device_kind, "name": d.display_name, "cool_kw": d.cool_kw, "power_kw": d.power_kw, "airflow": d.airflow,
+			"noise": d.noise, "inverter": d.inverter}
 	return {}

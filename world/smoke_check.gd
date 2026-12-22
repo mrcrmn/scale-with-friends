@@ -10,6 +10,8 @@ var world: Node
 var _t := 0.0
 var _saw_guest := false
 var _done := false
+var _traffic_asked := -1.0
+var _traffic_ok := false
 
 
 func _init(w: Node) -> void:
@@ -30,8 +32,22 @@ func _process(delta: float) -> void:
 			print("SMOKE Host sieht Gast-Blob")
 		if _saw_guest and Net.players.size() == 1:
 			_finish(true, "Host: Gast war da und ist sauber gegangen")
+	elif world.traffic.enabled and not _traffic_ok:
+		_check_traffic()
 	elif world.sync.has_snapshot and world.local_blob and _remote_blob_seen() and not world.props.is_empty():
 		_finish(true, "Gast: sieht Host-Blob, %d Gegenstände, Rack %d HE belegt" % [world.props.size(), world.garage.rack.model.used_units()])
+
+
+## Gast: Sieht er dieselben Autos an derselben Stelle wie der Host?
+func _check_traffic() -> void:
+	if world.traffic.sim.cars.is_empty() or _t < _traffic_asked + 1.0:
+		return
+	if _traffic_asked < 0.0:
+		world.traffic.compared.connect(func(ok: bool, text: String) -> void:
+			print("SMOKE Verkehr: %s" % text)
+			_traffic_ok = ok)
+	_traffic_asked = _t
+	world.traffic.ask_host()
 
 
 func _remote_blob_seen() -> bool:

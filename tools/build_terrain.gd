@@ -41,6 +41,16 @@ func _build() -> void:
 	print("Höhen %.1f bis %.1f m, %d×%d Punkte, %.1f s" % [lo, hi, px, px, (Time.get_ticks_msec() - started) / 1000.0])
 	var offset := Vector3(-ValleyLayout.HALF, 0.0, -ValleyLayout.HALF)
 	terrain.data.import_images([heights, null, colors], offset, 0.0, 1.0)
+	# Löcher an den Tunnelmündern
+	var holes := 0
+	for p: Dictionary in layout.portals():
+		for dx in range(-8, 9):
+			for dz in range(-8, 9):
+				var at := Vector3(p.pos.x + dx * ValleyLayout.SPACING, 0.0, p.pos.y + dz * ValleyLayout.SPACING)
+				if layout.is_hole(at.x, at.z):
+					terrain.data.set_control_hole(at, true)
+					holes += 1
+	print("Löcher: %d Punkte" % holes)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	for f in DirAccess.get_files_at(OUT):
 		if f.begins_with("terrain3d") and f.ends_with(".res"):

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="CarData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/car_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"suv"
+display_name = "Off-Roader"
+order = 2
+width = 2.03
+height = 2.07
+span = Vector2(-2.25, 2.37)
+wheel_radius = 0.39
+wheel_half = 0.125
+wheel_x = 0.8
+front_z = -1.38
+rear_z = 1.34
+frequency = 1.5
+pace = 0.98
+accel = 1.7
+engine_pitch = 0.85
+honk_pitch = 0.92
+zones = Vector4(1.745, 0.86, 1.00, 0.11)
+paints = Array[StringName]([&"everyday", &"outdoor", &"calm", &"two_tone_roof", &"two_tone_lower", &"retro_band", &"woody", &"seventies", &"expedition"])
+rims = Array[StringName]([&"offroad", &"steel"])
+extras = Dictionary[StringName, Vector2]({
+&"Luggage": Vector2(0.3, 1),
+&"Canoe": Vector2(0.16, 1),
+&"Spots": Vector2(0.22, 1),
+&"Snorkel": Vector2(0.25, 0)
+})
+dirt = 0.65
+sticker = Vector4(-0.42, 1.4, 2.06, 8.5)
+seats = Array[Vector3]([Vector3(-0.42, 0.57, -0.08), Vector3(0.42, 0.57, -0.08)])
+seat_scale = 0.94
+headroom = 1.88

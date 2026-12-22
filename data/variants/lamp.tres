@@ -1,0 +1,81 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="lamp"]
+script = ExtResource("form")
+piece = &"lamp"
+weight = 5.0
+places = Dictionary[StringName, float]({
+&"altstadt": 0.0,
+&"gewerbegebiet": 0.4,
+&"hafen": 0.0,
+&"industrie": 0.0
+})
+common = true
+light = Vector3(0, 4, 1.05)
+
+[sub_resource type="Resource" id="lamp_note"]
+script = ExtResource("form")
+piece = &"lamp_note"
+weight = 1.6
+places = Dictionary[StringName, float]({
+&"altstadt": 0.0,
+&"gewerbegebiet": 0.4,
+&"hafen": 0.0,
+&"industrie": 0.0
+})
+light = Vector3(0, 4, 1.05)
+
+[sub_resource type="Resource" id="lamp_basket"]
+script = ExtResource("form")
+piece = &"lamp_basket"
+weight = 1.8
+places = Dictionary[StringName, float]({
+&"altstadt": 0.0,
+&"gewerbegebiet": 0.0,
+&"hafen": 0.0,
+&"industrie": 0.0
+})
+light = Vector3(0, 4, 1.05)
+
+[sub_resource type="Resource" id="lamp_old"]
+script = ExtResource("form")
+piece = &"lamp_old"
+weight = 5.0
+places = Dictionary[StringName, float]({
+&"altstadt": 1.0
+})
+elsewhere = 0.0
+common = true
+light = Vector3(0, 3.45, 0)
+
+[sub_resource type="Resource" id="lamp_modern"]
+script = ExtResource("form")
+piece = &"lamp_modern"
+weight = 5.0
+places = Dictionary[StringName, float]({
+&"gewerbegebiet": 1.0
+})
+elsewhere = 0.0
+common = true
+light = Vector3(0, 4.28, 0.78)
+
+[sub_resource type="Resource" id="lamp_work"]
+script = ExtResource("form")
+piece = &"lamp_work"
+weight = 5.0
+places = Dictionary[StringName, float]({
+&"hafen": 1.0,
+&"industrie": 1.0
+})
+elsewhere = 0.0
+common = true
+light = Vector3(0, 4.2, 0.77)
+
+[resource]
+script = ExtResource("family")
+id = &"lamp"
+near = 70.0
+forms = Array[ExtResource("form")]([SubResource("lamp"), SubResource("lamp_note"), SubResource("lamp_basket"), SubResource("lamp_old"), SubResource("lamp_modern"), SubResource("lamp_work")])

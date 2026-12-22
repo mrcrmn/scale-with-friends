@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="cone"]
+script = ExtResource("form")
+piece = &"cone"
+weight = 1.6
+
+[sub_resource type="Resource" id="cone_bent"]
+script = ExtResource("form")
+piece = &"cone_bent"
+file = "variants_props.glb"
+
+[sub_resource type="Resource" id="cone_fallen"]
+script = ExtResource("form")
+piece = &"cone_fallen"
+file = "variants_props.glb"
+weight = 0.8
+
+[sub_resource type="Resource" id="cone_tall"]
+script = ExtResource("form")
+piece = &"cone_tall"
+file = "variants_props.glb"
+weight = 1.2
+
+[resource]
+script = ExtResource("family")
+id = &"cone"
+near = 7.0
+forms = Array[ExtResource("form")]([SubResource("cone"), SubResource("cone_bent"), SubResource("cone_fallen"), SubResource("cone_tall")])

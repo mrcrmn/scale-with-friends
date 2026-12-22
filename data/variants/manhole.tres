@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="manhole"]
+script = ExtResource("form")
+piece = &"manhole"
+weight = 1.4
+
+[sub_resource type="Resource" id="manhole_grid"]
+script = ExtResource("form")
+piece = &"manhole_grid"
+
+[sub_resource type="Resource" id="manhole_ring"]
+script = ExtResource("form")
+piece = &"manhole_ring"
+
+[resource]
+script = ExtResource("family")
+id = &"manhole"
+near = 60.0
+forms = Array[ExtResource("form")]([SubResource("manhole"), SubResource("manhole_grid"), SubResource("manhole_ring")])

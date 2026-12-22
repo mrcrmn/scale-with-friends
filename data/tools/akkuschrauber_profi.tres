@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ToolData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/tool_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"akkuschrauber_profi"
+display_name = "Pivot Pro drill"
+description = "Changes direction faster than a startup. Brushless, and about a third quicker on every screw."
+category = 0
+color = Color(0.247, 0.561, 0.549, 1)
+weight_kg = 1.7
+price = 349
+size = Vector3(0.086, 0.228, 0.21)
+icon = "drill-pro"
+tool_kind = &"screwdriver"
+tier = 1
+speed_factor = 1.35
+tolerance_factor = 1.3

@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="rock"]
+script = ExtResource("form")
+piece = &"rock"
+weight = 2.0
+
+[sub_resource type="Resource" id="rock_b"]
+script = ExtResource("form")
+piece = &"rock_b"
+weight = 2.0
+
+[sub_resource type="Resource" id="rock_slab"]
+script = ExtResource("form")
+piece = &"rock_slab"
+weight = 1.6
+far = &"rock"
+
+[sub_resource type="Resource" id="rock_tall"]
+script = ExtResource("form")
+piece = &"rock_tall"
+places = Dictionary[StringName, float]({
+&"gebirge": 1.5,
+&"wald": 0.5,
+&"wueste": 2.0
+})
+size = Vector2(0.8, 1.1)
+far = &"rock_b"
+
+[sub_resource type="Resource" id="rock_pile"]
+script = ExtResource("form")
+piece = &"rock_pile"
+weight = 1.4
+places = Dictionary[StringName, float]({
+&"gebirge": 1.6
+})
+far = &"rock"
+
+[sub_resource type="Resource" id="rock_moss"]
+script = ExtResource("form")
+piece = &"rock_moss"
+weight = 0.8
+places = Dictionary[StringName, float]({
+&"gebirge": 1.0,
+&"wald": 5.0,
+&"wueste": 0.0
+})
+far = &"rock"
+
+[sub_resource type="Resource" id="rock_split"]
+script = ExtResource("form")
+piece = &"rock_split"
+weight = 1.2
+far = &"rock_b"
+
+[resource]
+script = ExtResource("family")
+id = &"rock"
+forms = Array[ExtResource("form")]([SubResource("rock"), SubResource("rock_b"), SubResource("rock_slab"), SubResource("rock_tall"), SubResource("rock_pile"), SubResource("rock_moss"), SubResource("rock_split")])
+region = 256.0
+variety = 5
+colors = Dictionary[StringName, PackedColorArray]({
+&"": PackedColorArray(0.7294118, 0.7137255, 0.69803923, 1, 0.7882353, 0.76862746, 0.73333335, 1, 0.6627451, 0.654902, 0.6627451, 1, 0.7019608, 0.68235296, 0.72156864, 1, 0.7411765, 0.72156864, 0.65882355, 1),
+&"wueste": PackedColorArray(0.8862745, 0.7882353, 0.6039216, 1, 0.8509804, 0.7254902, 0.5411765, 1, 0.9098039, 0.8235294, 0.6666667, 1, 0.8117647, 0.6627451, 0.4862745, 1)
+})
+tone = 0.08

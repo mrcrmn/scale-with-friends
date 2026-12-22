@@ -1,0 +1,71 @@
+class_name Milestones
+extends RefCounted
+## Welches Ereignis der Simulation wie groß gefeiert wird. Vier Stufen:
+## klein (Ton am Rand), mittel (Stempel, kurze Meldung), groß (Fanfare, Banner), riesig (alles).
+
+enum Tier { SMALL, MEDIUM, BIG, HUGE }
+
+## Farben des Banners je Stufe stehen im Ereignis; bad = Rückschlag, da regnet kein Konfetti.
+const EVENTS := {
+	&"order_placed": {"tier": Tier.MEDIUM, "sound": "stamp", "stamp": "ORDERED"},
+	&"order_arrived": {"tier": Tier.SMALL, "sound": ""},   # die Klingel kommt vom Kurier
+	&"training_started": {"tier": Tier.MEDIUM, "sound": "spin_up", "stamp": "TRAINING"},
+	&"checkpoint": {"tier": Tier.SMALL, "sound": "sparkle"},
+	&"evaluation_started": {"tier": Tier.SMALL, "sound": "ui_open"},
+	&"evaluation_done": {"tier": Tier.MEDIUM, "sound": "sparkle", "stamp": "TESTED"},
+	&"lead_new": {"tier": Tier.SMALL, "sound": "ui_notify"},
+	&"hired": {"tier": Tier.MEDIUM, "sound": "fanfare", "stamp": "HIRED"},
+	&"poach_failed": {"tier": Tier.SMALL, "sound": "sparkle"},
+	&"rebrand": {"tier": Tier.MEDIUM, "sound": "stamp", "stamp": "REBRANDED"},
+	&"cooled_down": {"tier": Tier.SMALL, "sound": "sparkle"},
+	&"research_done": {"tier": Tier.BIG, "sound": "fanfare", "kicker": "RESEARCH DONE", "color": &"LILAC"},
+	&"training_done": {"tier": Tier.BIG, "sound": "fanfare_big", "kicker": "TRAINING COMPLETE", "color": &"SKY"},
+	&"contract_signed": {"tier": Tier.BIG, "sound": "fanfare", "kicker": "CONTRACT SIGNED", "color": &"MINT"},
+	&"site_rented": {"tier": Tier.BIG, "sound": "fanfare_big", "kicker": "NEW LOCATION", "color": &"BUTTER"},
+	&"street_party": {"tier": Tier.BIG, "sound": "fanfare", "kicker": "STREET PARTY", "color": &"CORAL"},
+	&"investor_result": {"tier": Tier.BIG, "sound": "fanfare", "kicker": "INVESTORS ARE IN", "color": &"MINT"},
+	&"model_released": {"tier": Tier.HUGE, "sound": "fanfare_huge", "kicker": "MODEL RELEASED", "color": &"CORAL"},
+	&"seed_closed": {"tier": Tier.HUGE, "sound": "fanfare_huge", "kicker": "SEED ROUND CLOSED", "color": &"MINT"},
+	&"series_a_closed": {"tier": Tier.HUGE, "sound": "fanfare_huge", "kicker": "SERIES A CLOSED", "color": &"BUTTER"},
+	&"seed_offer": {"tier": Tier.MEDIUM, "sound": "sparkle"},
+	&"series_a_offer": {"tier": Tier.MEDIUM, "sound": "sparkle"},
+	# Rückschläge: Ton und Farbe, aber kein Fest
+	&"training_rollback": {"tier": Tier.MEDIUM, "sound": "power_down", "bad": true},
+	&"gpu_failed": {"tier": Tier.MEDIUM, "sound": "fizzle", "bad": true},
+	&"overheat": {"tier": Tier.MEDIUM, "sound": "alarm", "bad": true},
+	&"blackout": {"tier": Tier.MEDIUM, "sound": "power_down", "bad": true},
+	&"contract_lost": {"tier": Tier.SMALL, "sound": "fail", "bad": true},
+	&"release_scandal": {"tier": Tier.SMALL, "sound": "fail", "bad": true},
+	&"overdrawn": {"tier": Tier.MEDIUM, "sound": "alarm", "bad": true},
+	&"staff_poached": {"tier": Tier.SMALL, "sound": "fail", "bad": true},
+}
+
+
+## Eintrag zum Ereignis oder {} (nichts Besonderes). Abgelehnte Runden zählen als Rückschlag.
+static func of(event: Dictionary) -> Dictionary:
+	var type := StringName(event.get("type", &""))
+	if type == &"investor_result" and not bool(event.get("ok", false)):
+		return {"tier": Tier.SMALL, "sound": "fail", "bad": true}
+	return EVENTS.get(type, {})
+
+
+## Große Zeile des Banners: worum es geht.
+static func headline(event: Dictionary) -> String:
+	match StringName(event.get("type", &"")):
+		&"seed_closed", &"series_a_closed", &"investor_result":
+			return "+" + Fmt.money_short(float(event.get("amount", 0.0)))
+		&"contract_signed":
+			return String(event.get("company", ""))
+		&"street_party", &"site_rented":
+			return String(event.get("site_name", event.get("name", "")))
+	return String(event.get("name", ""))
+
+
+## Konfetti je Stufe (Anzahl Teilchen).
+static func confetti(tier: int) -> int:
+	return [0, 0, 120, 230][clampi(tier, 0, 3)]
+
+
+## Wackeln je Stufe (Trauma 0..1).
+static func trauma(tier: int) -> float:
+	return [0.0, 0.12, 0.3, 0.55][clampi(tier, 0, 3)]

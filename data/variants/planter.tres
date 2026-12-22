@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="planter"]
+script = ExtResource("form")
+piece = &"planter"
+weight = 1.6
+
+[sub_resource type="Resource" id="planter_round"]
+script = ExtResource("form")
+piece = &"planter_round"
+weight = 1.4
+
+[sub_resource type="Resource" id="planter_wood"]
+script = ExtResource("form")
+piece = &"planter_wood"
+
+[sub_resource type="Resource" id="planter_dry"]
+script = ExtResource("form")
+piece = &"planter_dry"
+weight = 0.6
+places = Dictionary[StringName, float]({
+&"altstadt": 0.4
+})
+
+[resource]
+script = ExtResource("family")
+id = &"planter"
+near = 14.0
+forms = Array[ExtResource("form")]([SubResource("planter"), SubResource("planter_round"), SubResource("planter_wood"), SubResource("planter_dry")])
+colors = Dictionary[StringName, PackedColorArray]({
+&"": PackedColorArray(0.7058824, 0.4117647, 0.29803923, 1, 0.49803922, 0.5529412, 0.5803922, 1, 0.78039217, 0.70980394, 0.5803922, 1, 0.36862746, 0.49019608, 0.47058824, 1, 0.56078434, 0.43529412, 0.54901963, 1, 0.8156863, 0.64705884, 0.4, 1)
+})

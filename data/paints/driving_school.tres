@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PaintData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/paint_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"driving_school"
+display_name = "Model in Training"
+pattern = 2
+weight = 0.3
+mains = PackedColorArray(0.961, 0.945, 0.902, 1)
+seconds = PackedColorArray(0.184, 0.435, 0.659, 1, 0.761, 0.271, 0.184, 1)
+accents = PackedColorArray(0.941, 0.761, 0.235, 1)
+gloss = PackedFloat32Array(0.4)
+wears = Array[StringName]([&"RoofSign"])
+roof_text = "MODEL IN TRAINING"

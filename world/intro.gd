@@ -40,7 +40,7 @@ static func wanted(new_game: bool) -> bool:
 		return false
 	return not (Args.smoke or Args.autotest or Args.starter or Args.dummy or Args.flop or Args.wardrobe or Args.kit
 		or Args.friends or Args.screenshot_path != "" or Args.perf > 0.0 or Args.seat >= 0
-		or Args.spawn.x != INF or Args.laptop != "" or Args.phone != "" or Args.minigame != &"")
+		or Args.spawn.x != INF or Args.laptop != "" or Args.phone != "" or Args.minigame != &"" or Args.whiteboard != "")
 
 
 func _init(game_world: Node) -> void:

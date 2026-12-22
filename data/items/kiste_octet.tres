@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CrateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/crate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"kiste_octet"
+display_name = "RackLord Octet crate"
+description = "Double-wall cardboard on skids. Bring the second person."
+category = 2
+color = Color(0.8, 0.65, 0.49, 1)
+weight_kg = 38.0
+size = Vector3(0.66, 0.4, 0.92)
+icon = "package"
+contents = &"server_octet_4u"
+open_time = 2.0

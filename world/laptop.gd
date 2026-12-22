@@ -14,6 +14,8 @@ const SCREEN := Vector2(0.36, 0.225)
 const LID_ANGLE := deg_to_rad(-104.0)
 ## Wie oft der Bildschirm in der Welt neu gezeichnet wird, solange niemand davor sitzt
 const IDLE_REDRAW_S := 0.5
+const IDLE_PACE_S := 4.0         ## so oft frischt der Inhalt auf, wenn jemand nur davorsteht
+const READ_RANGE := 3.0          ## weiter weg liest niemand mit, dann ruht er
 ## Kamerafahrt zum Bildschirm: Dauer hin/zurück
 const CAM_IN_S := 0.55
 const CAM_OUT_S := 0.4
@@ -93,6 +95,8 @@ func _process(delta: float) -> void:
 	_redraw -= delta
 	if _redraw <= 0.0:
 		_redraw = IDLE_REDRAW_S
+		var eye := get_viewport().get_camera_3d()
+		os.pace = IDLE_PACE_S if eye and eye.global_position.distance_to(global_position) < READ_RANGE else INF
 		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
@@ -116,6 +120,7 @@ func open(blob: Blob, app := &"") -> void:
 	if user:
 		return
 	user = blob
+	os.pace = GaragOS.REFRESH_S
 	blob.input_enabled = false
 	blob.capture_mouse(false)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS

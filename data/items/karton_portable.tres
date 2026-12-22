@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CrateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/crate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"karton_portable"
+display_name = "Chilly Billy box"
+description = "\"Whisper quiet\" is written on it in very large letters."
+category = 2
+color = Color(0.84, 0.75, 0.62, 1)
+weight_kg = 24.0
+size = Vector3(0.5, 0.86, 0.68)
+icon = "package"
+contents = &"ac_portable"
+open_time = 1.4

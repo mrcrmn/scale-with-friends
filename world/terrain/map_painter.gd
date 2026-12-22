@@ -12,7 +12,10 @@ const ROAD := Color("fbf8f2")
 const ROAD_EDGE := Color("a9a3bd")
 const BUILDING := Color("cfc3dc")
 const BUILDING_EDGE := Color("8f84a6")
-const SHADE := 0.18             ## Stärke der Schummerung
+const SHADE := 0.24             ## Stärke der Schummerung
+const CONTOUR := 5.0            ## Höhenlinie alle 5 m
+const GRAVEL := Color("ecd9b4")
+const PLOT := Color("c98f6a")
 
 
 ## Weltpunkt (x, z) → Bildkoordinate 0..1.
@@ -44,14 +47,17 @@ static func paint(layout: ValleyLayout, town: TownPlan, size := SIZE) -> Image:
 			var h11 := hs[(iz + 1) * n + ix + 1]
 			var h := (h00 + h10 + h01 + h11) * 0.25
 			var c: Color
-			if h < ValleyLayout.WATER_LEVEL and layout.water_weight(x, z) > 0.0:
-				c = WATER.lerp(WATER_DEEP, clampf((ValleyLayout.WATER_LEVEL - h) / 6.0, 0.0, 1.0))
+			var level := layout.water_level(x, z)
+			if h < level and layout.water_weight(x, z) > 0.0:
+				c = WATER.lerp(WATER_DEEP, clampf((level - h) / 6.0, 0.0, 1.0))
 			else:
 				c = _ground(layout, x, z, h)
 				# Licht von Nordwesten: Hänge nach NW heller, nach SO dunkler
 				var slope := (h00 - h11) / (mpp * 1.414)
 				var s := clampf(slope * 1.5, -1.0, 1.0) * SHADE
 				c = c.lightened(s) if s > 0.0 else c.darkened(-s)
+				if floorf(minf(minf(h00, h10), h01) / CONTOUR) != floorf(maxf(maxf(h00, h10), h01) / CONTOUR):
+					c = c.darkened(0.09)
 			img.set_pixel(ix, iz, c)
 	_trees(img, NaturePlan.new(layout, town))
 	_roads(img, layout.roads, mpp)
@@ -66,9 +72,8 @@ static func _ground(layout: ValleyLayout, x: float, z: float, h: float) -> Color
 	c = c.lerp(ValleyLayout.ROCK.lightened(0.1), smoothstep(ValleyLayout.BORDER_HEIGHT * 0.45, ValleyLayout.BORDER_HEIGHT * 0.7, h))
 	if layout.water_weight(x, z) > 0.0:
 		c = c.lerp(ValleyLayout.SHORE, smoothstep(ValleyLayout.WATER_LEVEL + 1.6, ValleyLayout.WATER_LEVEL + 0.3, h))
-	if layout.flat_at(x, z) in [&"gewerbegebiet", &"industrie", &"hafen"]:
-		c = c.lerp(BUILDING.lightened(0.4), 0.45)
-	return c
+	var pave := layout.paving(x, z)
+	return c.lerp(Color(pave, 1.0), pave.a * 0.8)
 
 
 ## Bäume als dunkle Tupfer, Steine und Kakteen weglassen (zu klein für die Karte).
@@ -81,27 +86,34 @@ static func _trees(img: Image, nature: NaturePlan) -> void:
 		_disk(img, p, 1.3 if it.kind != &"bush" else 0.8, col)
 
 
+## Erst alle Ränder, dann die Fahrbahnen; Brücken danach noch einmal, weil sie über den anderen
+## Straßen liegen. Schotter ist gelblich, Tunnel sind gestrichelt.
 static func _roads(img: Image, net: RoadNetwork, mpp: float) -> void:
-	for pass_i in 2:
-		for r: Dictionary in net.roads:
-			var radius := maxf(float(r.half) / mpp, 2.0) + (1.0 if pass_i == 0 else 0.0)
-			var color := ROAD_EDGE if pass_i == 0 else ROAD
-			var line: PackedVector2Array = r.line
-			for i in line.size() - 1:
-				var a := line[i]
-				var b := line[i + 1]
-				var steps := maxi(int(a.distance_to(b) / (mpp * 0.5)), 1)
-				for k in steps + 1:
-					_disk(img, to_uv(a.lerp(b, float(k) / steps)) * img.get_width(), radius, color)
+	for pass_i in 4:
+		for ri in net.roads.size():
+			var r: Dictionary = net.roads[ri]
+			var radius := maxf(float(r.half) / mpp, 2.0 if r.main else 1.6) + (1.0 if pass_i % 2 == 0 else 0.0)
+			var color: Color = ROAD_EDGE if pass_i % 2 == 0 else (GRAVEL if r.surface == RoadNetwork.GRAVEL else ROAD)
+			var s := 0.0
+			while s < r.length:
+				var span := net.span_at(ri, s)
+				var draw := span != RoadNetwork.TUNNEL or fposmod(s, 16.0) < 8.0
+				if pass_i > 1:
+					draw = span == RoadNetwork.BRIDGE
+				if draw:
+					_disk(img, to_uv(net.point_at(ri, s)) * img.get_width(), radius, color)
+				s += mpp * 0.5
 
 
 static func _buildings(img: Image, town: TownPlan, mpp: float) -> void:
 	var rects: Array[Rect2] = []
 	for lot in town.lots:
-		if lot.kind in TownPlan.LOOSE:
+		if lot.kind in TownPlan.LOOSE or lot.kind == &"solar_field":
 			continue
 		rects.append(TownPlan.footprint(lot))
 	rects.append_array(TownPlan.RESERVED)
+	for p in TownPlan.PLOTS:
+		_outline(img, TownPlan.plot_rect(p))
 	for r in rects:
 		var a := to_uv(r.position) * img.get_width()
 		var b := to_uv(r.end) * img.get_width()
@@ -113,6 +125,18 @@ static func _buildings(img: Image, town: TownPlan, mpp: float) -> void:
 			for x in range(x0, x1 + 1):
 				var edge := x == x0 or x == x1 or y == y0 or y == y1
 				img.set_pixel(x, y, BUILDING_EDGE if edge else BUILDING)
+
+
+## Bauplatz: gestrichelter Umriss.
+static func _outline(img: Image, r: Rect2) -> void:
+	var corners := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+	for i in 4:
+		var a: Vector2 = to_uv(corners[i]) * img.get_width()
+		var b: Vector2 = to_uv(corners[(i + 1) % 4]) * img.get_width()
+		var n := int(a.distance_to(b))
+		for k in n:
+			if k % 5 < 3:
+				_disk(img, a.lerp(b, float(k) / n), 0.8, PLOT)
 
 
 static func _disk(img: Image, c: Vector2, radius: float, color: Color) -> void:

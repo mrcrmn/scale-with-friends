@@ -10,7 +10,11 @@ signal aborted
 const PANEL_SIZE := Vector2(620, 520)
 const STAGE_SIZE := Vector2(560, 320)
 const RESULT_TIME := 1.8
-const SERVER_FACE := Vector2(360, 66)
+const SERVER_FACE := Vector2(400, 73)     ## Blende ohne Bild (2 HE)
+const FACE_Y := 128.0                     ## Mitte der Serverblende auf der Bühne
+const FACE_SCALE := 833.0                 ## Pixel der Bühne je Meter Gehäuse
+const FACE_MAX_HEIGHT := 158.0            ## höher wird eine Blende nicht gezeigt
+const RACK_VIEW := 105.0                  ## halbe Höhe des Rack-Ausschnitts
 
 var logic: MinigameLogic
 var kind: StringName
@@ -35,6 +39,7 @@ var _phase: Label
 var _stage: Control
 var _bar: ProgressBar
 var _hint: Label
+var _face: ServerFace
 
 
 func _init(game: MinigameLogic, game_kind: StringName, game_title: String) -> void:
@@ -46,6 +51,12 @@ func _init(game: MinigameLogic, game_kind: StringName, game_title: String) -> vo
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.make()
 	logic.event.connect(_on_event)
+
+
+## Welcher Server eingebaut wird: Seine Blende ist im Minigame zu sehen.
+func show_server(hw: HardwareData) -> void:
+	_face = ServerFace.new(hw)
+	add_child(_face)
 
 
 func _ready() -> void:
@@ -191,12 +202,28 @@ func _on_event(what: String) -> void:
 			Sfx.play("squeak" if what == "slip" else "fail", null, -6.0)
 		"screw":
 			Sfx.play("drill", null, -6.0, 1.0 + 0.1 * randf())
-		"click", "rotate":
+		"rotate":
 			Sfx.play("click", null, -2.0)
+		"click":
+			_seated()
 		"done":
 			_flash = Color(Palette.LED_GREEN, 0.5)
 			var score := logic.result().score
 			Sfx.play("success" if score >= 60.0 else "fail", null, -3.0)
+
+
+## Etwas sitzt (Server, Schraube, Karte): Funken genau dort und ein kleiner Ruck.
+func _seated() -> void:
+	_shake = maxf(_shake, 0.35)
+	var to_screen := _stage.get_global_transform()
+	var server := logic as ServerSlideLogic
+	if server == null:
+		Fx.snap(to_screen * Vector2(_stage.size.x * 0.5, 190.0), "gpu_in")
+	elif server.screws_done > 0:
+		Fx.screw(to_screen * _screw_at(server.screws_done - 1))
+	else:
+		Fx.reset_screws()
+		Fx.snap(to_screen * Vector2(_stage.size.x * 0.5, FACE_Y), "latch")
 
 
 # ---------------------------------------------------------------------------
@@ -248,26 +275,32 @@ func _draw_timing(s: Control, center: Vector2, ring: float, zone: float, wide :=
 
 
 func _draw_server(s: Control, g: ServerSlideLogic) -> void:
-	var c := Vector2(s.size.x * 0.5, 128)
+	var c := Vector2(s.size.x * 0.5, FACE_Y)
 	var font := get_theme_default_font()
+	var body := _face_rect()
+	# Hohe Gehäuse passen nicht in Originalgröße ins Bild: dann rückt die Kamera weiter weg
+	var zoom := minf(1.0, FACE_MAX_HEIGHT / body.size.y)
 	# Rack-Öffnung von vorn: Rahmen, Schienen, dunkles Fach
-	var hole := Vector2(380, 80)
-	s.draw_style_box(UiTheme.box(Palette.RACK, 18, 0), Rect2(c - Vector2(240, 105), Vector2(480, 210)))
-	s.draw_style_box(UiTheme.box(Palette.RACK.darkened(0.45), 10, 0), Rect2(c - hole * 0.5, hole))
+	var hole := Vector2(380, body.size.y + 10.0)
+	var half := RACK_VIEW / zoom
+	s.draw_set_transform(c, 0.0, Vector2.ONE * zoom)
+	s.draw_style_box(UiTheme.box(Palette.RACK, 18, 0), Rect2(Vector2(-240, -half), Vector2(480, half * 2.0)))
+	s.draw_style_box(UiTheme.box(Palette.RACK.darkened(0.45), 10, 0), Rect2(-hole * 0.5, hole))
 	for sx: float in [-1.0, 1.0]:
-		var rail := Rect2(Vector2(c.x + sx * 214 - 12, c.y - 100), Vector2(24, 200))
+		var rail := Rect2(Vector2(sx * 207 - 16, 5 - half), Vector2(32, half * 2.0 - 10))
 		s.draw_style_box(UiTheme.box(Palette.RACK_RAIL, 8, 0), rail)
-		for i in 7:
-			s.draw_circle(Vector2(c.x + sx * 214, c.y - 84 + i * 28), 3.5, Palette.RACK.darkened(0.3))
+		var holes := floori(half / 28.0)
+		for i in range(-holes, holes + 1):
+			s.draw_circle(Vector2(sx * 214, i * 28), 3.5, Palette.RACK.darkened(0.3))
 	if g.phase == ServerSlideLogic.Phase.SLIDE:
 		# Der Server schwebt davor: Abweichung als Versatz und Neigung, Nähe als Größe
 		var mis := clampf(g.misalignment(), 0.0, 1.5)
-		var scale := lerpf(1.3, 1.0, g.depth)
-		var face := Palette.SERVER_FRONT.lerp(Palette.LED_RED, clampf(mis - 0.45, 0.0, 0.55) * 1.4)
+		var scale := lerpf(1.3, 1.0, g.depth) * zoom
+		var alarm := Color.WHITE.lerp(Palette.LED_RED, clampf(mis - 0.45, 0.0, 0.55) * 1.4)
 		var off := Vector2(0, -g.height * 55.0)
 		s.draw_set_transform(c + off + Vector2(sin(_t * 70.0), 0) * 7.0 * _shake, g.tilt * 0.32, Vector2.ONE * scale)
-		s.draw_style_box(UiTheme.box(Palette.SERVER.darkened(0.2), 14, 0), Rect2(-SERVER_FACE * 0.5 + Vector2(0, 6), SERVER_FACE))
-		_server_face(s, face, Palette.LED_YELLOW if g.blocked > 0.0 else Palette.LED_GREEN)
+		s.draw_style_box(UiTheme.box(Color(Palette.INK, 0.45), 10, 0), Rect2(body.position + Vector2(0, 7), body.size))
+		_server_face(s, alarm)
 		s.draw_set_transform(Vector2.ZERO)
 		# Seitliche Tiefenanzeige
 		var bar := Rect2(Vector2(s.size.x - 34, 30), Vector2(14, 200))
@@ -279,12 +312,10 @@ func _draw_server(s: Control, g: ServerSlideLogic) -> void:
 			s.draw_string(font, Vector2(0, s.size.y - 14), tr("Jammed ×%d") % g.jams, HORIZONTAL_ALIGNMENT_RIGHT, s.size.x - 20, 16, Palette.LED_RED.darkened(0.25))
 	else:
 		# Eingeschoben: Ohren mit Schraublöchern, darunter der Zeitbalken
-		s.draw_set_transform(c)
-		_server_face(s, Palette.SERVER_FRONT, Palette.LED_GREEN)
+		_server_face(s, Color.WHITE)
 		s.draw_set_transform(Vector2.ZERO)
 		for i in g.screw_count:
-			var sx := -1.0 if i % 2 == 0 else 1.0
-			var p := c + Vector2(sx * 214, -14 + floori(i / 2.0) * 28)
+			var p := _screw_at(i)
 			var done := i < g.screws_done
 			var active := i == g.screws_done and g.driving > 0.0
 			s.draw_circle(p, 11.0, Palette.RACK_RAIL.darkened(0.2))
@@ -303,28 +334,32 @@ func _draw_server(s: Control, g: ServerSlideLogic) -> void:
 				s.draw_string(font, Vector2(20, s.size.y - 10), (g.tool as ToolData).display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
 
 
-## Serverblende von vorn um den Ursprung, angeordnet wie am Modell: Bedienfeld, sechs Laufwerke,
-## Lufteinlass und zwei Griffe.
-func _server_face(s: Control, face: Color, status: Color) -> void:
-	s.draw_style_box(UiTheme.box(face, 12, 0), Rect2(-SERVER_FACE * 0.5, SERVER_FACE))
-	s.draw_style_box(UiTheme.box(Palette.RACK, 6, 0), Rect2(Vector2(-148, -25), Vector2(52, 50)))
-	s.draw_circle(Vector2(-134, -10), 8.0, Palette.WHITE)
-	s.draw_circle(Vector2(-134, -10), 4.0, status)
-	s.draw_rect(Rect2(Vector2(-119, -16), Vector2(16, 5)), status)
-	s.draw_rect(Rect2(Vector2(-119, -7), Vector2(16, 5)), Palette.SERVER_FRONT)
-	for i in 4:
-		s.draw_rect(Rect2(Vector2(-143 + i * 11, 8), Vector2(8, 9)), Palette.INK)
-	for i in 6:
-		var at := Vector2(-88 + (i % 3) * 63, -25 if i < 3 else 2)
-		s.draw_style_box(UiTheme.box(Palette.SERVER, 4, 0), Rect2(at, Vector2(59, 23)))
-		s.draw_style_box(UiTheme.box(Palette.RACK_RAIL, 3, 0), Rect2(at + Vector2(45, 4), Vector2(10, 15)))
-		for k in 3:
-			s.draw_line(at + Vector2(10, 6.5 + k * 5), at + Vector2(40, 6.5 + k * 5), Palette.INK, 2.0)
-		s.draw_rect(Rect2(at + Vector2(4, 14), Vector2(3, 4)), Palette.LED_GREEN)
-	for i in 5:
-		s.draw_line(Vector2(110 + i * 9, -20), Vector2(110 + i * 9, 20), Palette.INK, 4.0)
-	for x: float in [-163.0, 163.0]:
-		s.draw_style_box(UiTheme.box(Palette.WHITE, 4, 0), Rect2(Vector2(x - 4, -22), Vector2(8, 44)))
+## Mitte der Schraube i auf der Bühne (Rack-Ohren im Maßstab der Blende).
+func _screw_at(i: int) -> Vector2:
+	var height := _face_rect().size.y
+	return Vector2(_stage.size.x * 0.5, FACE_Y) + screw_place(i, (logic as ServerSlideLogic).screw_count, height) * minf(1.0, FACE_MAX_HEIGHT / height)
+
+
+## Schraube i von n auf den Rack-Ohren, ab Mitte der Blende: abwechselnd links und rechts,
+## gleichmäßig über die Höhe des Gehäuses verteilt.
+static func screw_place(i: int, count: int, height: float) -> Vector2:
+	var rows := ceili(count / 2.0)
+	var row := floori(i / 2.0)
+	var y := 0.0 if rows < 2 else (float(row) / (rows - 1) - 0.5) * height * 0.8
+	return Vector2(-193.0 if i % 2 == 0 else 193.0, y)
+
+
+## Fläche der Serverblende um den Ursprung, in Pixeln der Bühne.
+func _face_rect() -> Rect2:
+	return _face.rect(FACE_SCALE) if _face else Rect2(-SERVER_FACE * 0.5, SERVER_FACE)
+
+
+## Blende von vorn um den Ursprung: ein Bild des echten Modells (ServerFace).
+func _server_face(s: Control, tone: Color) -> void:
+	if _face:
+		s.draw_texture_rect(_face.get_texture(), _face_rect(), false, tone)
+	else:
+		s.draw_style_box(UiTheme.box(Palette.SERVER_FRONT * tone, 12, 0), _face_rect())
 
 
 func _draw_gpu(s: Control, g: GpuInsertLogic) -> void:

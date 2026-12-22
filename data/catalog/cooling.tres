@@ -1,6 +1,46 @@
-[gd_resource type="Resource" script_class="CatalogData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CatalogData" load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://core/sim/data/catalog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/sim/data/catalog_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://data/devices/fan_gale.tres" id="3_fan_gale"]
+[ext_resource type="Resource" path="res://data/devices/ac_portable.tres" id="4_ac_portable"]
+[ext_resource type="Resource" path="res://data/devices/ac_inverter.tres" id="5_ac_inverter"]
+[ext_resource type="Resource" path="res://data/devices/ac_industrial.tres" id="6_ac_industrial"]
+[ext_resource type="Resource" path="res://data/devices/ac_row.tres" id="7_ac_row"]
+
+[sub_resource type="Resource" id="e_fan_gale"]
+script = ExtResource("2_entry")
+item = ExtResource("3_fan_gale")
+shop = "DIY Bliss hardware store"
+hours = 4.0
+
+[sub_resource type="Resource" id="e_ac_portable"]
+script = ExtResource("2_entry")
+item = ExtResource("4_ac_portable")
+shop = "Compuzon"
+hours = 3.0
+
+[sub_resource type="Resource" id="e_ac_inverter"]
+script = ExtResource("2_entry")
+item = ExtResource("5_ac_inverter")
+shop = "Frostbyte Factory Outlet"
+hours = 8.0
+unlock = &"released"
+
+[sub_resource type="Resource" id="e_ac_industrial"]
+script = ExtResource("2_entry")
+item = ExtResource("6_ac_industrial")
+shop = "Frostbyte Factory Outlet"
+hours = 12.0
+site = &"hall"
+
+[sub_resource type="Resource" id="e_ac_row"]
+script = ExtResource("2_entry")
+item = ExtResource("7_ac_row")
+shop = "Frostbyte Factory Outlet"
+hours = 14.0
+site = &"hall"
 
 [resource]
 script = ExtResource("1")
+entries = Array[ExtResource("2_entry")]([SubResource("e_fan_gale"), SubResource("e_ac_portable"), SubResource("e_ac_inverter"), SubResource("e_ac_industrial"), SubResource("e_ac_row")])

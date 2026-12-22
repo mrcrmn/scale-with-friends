@@ -7,21 +7,13 @@ extends RefCounted
 ## Am Ufer wächst Schilf, im Wald stehen vereinzelt Baumstümpfe.
 ##
 ## Eintrag: {"kind", "piece" (Form aus dem Bausatz), "pos" (Vector3, auf dem Gelände), "yaw",
-## "scale", "color"}
+## "scale", "color"}. Form und Farbe sucht zum Schluss Variants aus (data/variants/<Art>.tres).
 
 const CELL := 9.0                  ## Raster der Kandidaten (jeder bekommt einen Zufallsversatz)
 const ROAD_CLEAR := 3.5            ## Abstand vom Fahrbahnrand
 const LOT_CLEAR := 3.0             ## Abstand von Gebäuden
 const KINDS := [&"tree_round", &"tree_pine", &"bush", &"rock", &"cactus", &"reed", &"stump"]
-## Formen je Art (gemischt); Laubbäume stehen dazu in Birkenhainen
-const FORMS := {
-	&"tree_round": [&"tree_round", &"tree_round_b"],
-	&"tree_pine": [&"tree_pine", &"tree_pine_b"],
-	&"bush": [&"bush", &"bush_b"],
-	&"rock": [&"rock", &"rock_b"],
-	&"cactus": [&"cactus", &"cactus_b"],
-}
-const BIRCH := &"tree_round_c"
+const BIRCH := &"birch"             ## Laubbäume stehen auch in Birkenhainen
 const BIRCH_GROVE := 0.28          ## ab diesem Rauschwert ist ein Wäldchen ein Birkenhain
 const REED_STEP := 1.8             ## Abstand der Kandidaten am Ufer
 const STUMP_SHARE := 0.07          ## so oft steht neben einem Waldbaum ein Stumpf
@@ -57,6 +49,7 @@ func _init(valley: ValleyLayout, plan: TownPlan, seed_value := 5) -> void:
 	_rng.seed = seed_value + 101
 	_stumps()
 	_reeds()
+	_dress(seed_value)
 
 
 func of_kind(kind: StringName) -> Array[Dictionary]:
@@ -69,7 +62,7 @@ func of_kind(kind: StringName) -> Array[Dictionary]:
 
 ## Wie dicht der Wald hier ist (0 = Wiese, 1 = Wald).
 func forest_at(x: float, z: float) -> float:
-	return smoothstep(0.12, 0.45, _forest.get_noise_2d(x, z))
+	return maxf(smoothstep(0.12, 0.45, _forest.get_noise_2d(x, z)), layout.forest_weight(x, z))
 
 
 ## Steht hier ein Gebäude (Parzelle oder reservierte Fläche, mit Abstand)?
@@ -90,6 +83,9 @@ func _index_lots() -> void:
 	for l in town.lots:
 		rects.append(TownPlan.footprint(l))
 	rects.append_array(TownPlan.RESERVED)
+	rects.append_array(TownPlan.OPEN)
+	for p in TownPlan.PLOTS:
+		rects.append(TownPlan.plot_rect(p))
 	# Hafenbecken mit Kaimauer
 	var b: Dictionary = ValleyLayout.BASIN
 	rects.append(Rect2(Vector2(b.center) - Vector2(b.half) - Vector2.ONE * 4.0, Vector2(b.half) * 2.0 + Vector2.ONE * 8.0))
@@ -157,14 +153,15 @@ func _try(kind: StringName, x: float, z: float) -> void:
 	if layout.water_weight(x, z) > 0.0:
 		return
 	var zone := layout.flat_at(x, z)
-	if zone == &"wohngebiet" and (_rng.randf() > 0.25 or kind == &"rock"):
+	# In Ort und Gewerbe nur vereinzelt Gartenbäume, nichts auf Pflaster und Beton
+	if zone != &"" and zone != &"wueste" and (_rng.randf() > 0.25 or kind == &"rock"):
 		return
-	if zone != &"" and zone != &"wohngebiet" and zone != &"wueste":
+	if layout.paving(x, z).a > 0.0:
 		return
 	if near_lot(x, z):
 		return
 	var road := layout.roads.nearest(x, z)
-	if road.road >= 0 and float(road.dist) < float(layout.roads.roads[road.road].half) + ROAD_CLEAR:
+	if road.road >= 0 and float(road.dist) < layout.roads.half_at(road.road, road.s) + ROAD_CLEAR or layout.roads.on_patch(Vector2(x, z), ROAD_CLEAR):
 		return
 	var h := layout.height(x, z)
 	if h < ValleyLayout.WATER_LEVEL + 0.6:
@@ -191,17 +188,19 @@ func _try(kind: StringName, x: float, z: float) -> void:
 		&"cactus":
 			it.scale = _rng.randf_range(0.7, 1.25)
 			it.color = _pick(CACTI)
-	it.piece = _form(it)
 	items.append(it)
 
 
-## Form einer Pflanze aus ihrer Lage (verbraucht keinen Zufall, damit der Plan stabil bleibt).
-func _form(it: Dictionary) -> StringName:
-	var p: Vector3 = it.pos
-	if it.kind == &"tree_round" and _forest.get_noise_2d(p.x * 1.7 + 900.0, p.z * 1.7 - 400.0) > BIRCH_GROVE:
-		return BIRCH
-	var forms: Array = FORMS[it.kind]
-	return forms[int(float(it.yaw) * 97.0) % forms.size()]
+## Jede Pflanze und jeder Stein bekommt seine Form, passend zu Wald, Gebirge oder Wüste.
+func _dress(seed_value: int) -> void:
+	var variants := Variants.new(seed_value)
+	for it in items:
+		var p := Vector2(it.pos.x, it.pos.z)
+		var place := Variants.place_at(layout, p)
+		if place == &"land" and forest_at(p.x, p.y) > 0.5:
+			place = &"wald"
+		var birch: bool = it.kind == &"tree_round" and _forest.get_noise_2d(p.x * 1.7 + 900.0, p.y * 1.7 - 400.0) > BIRCH_GROVE
+		variants.dress(it, BIRCH if birch else it.kind, place)
 
 
 ## Baumstümpfe neben einzelnen Bäumen im dichten Wald.
@@ -215,7 +214,7 @@ func _stumps() -> void:
 		if layout.roads.on_road(p.x, p.z, ROAD_CLEAR) or near_lot(p.x, p.z):
 			continue
 		p.y = layout.height(p.x, p.z) - 0.04
-		items.append({"kind": &"stump", "piece": &"stump", "pos": p, "yaw": a, "scale": _rng.randf_range(0.8, 1.25), "color": _pick(LEAVES)})
+		items.append({"kind": &"stump", "pos": p, "yaw": a, "scale": _rng.randf_range(0.8, 1.25), "color": _pick(LEAVES)})
 
 
 ## Schilf entlang der Uferlinie von See und Fluss, in Gruppen.
@@ -242,7 +241,7 @@ func _reed(wet: Vector2, dry: Vector2) -> void:
 	var clump := _forest.get_noise_2d(dry.x * 5.0, dry.y * 5.0)
 	var pick := _rng.randf()
 	var out := _rng.randf_range(-0.5, 2.6)
-	var it := {"kind": &"reed", "piece": &"reed", "yaw": _rng.randf() * TAU, "scale": _rng.randf_range(0.75, 1.25), "color": _pick(REEDS)}
+	var it := {"kind": &"reed", "yaw": _rng.randf() * TAU, "scale": _rng.randf_range(0.75, 1.25), "color": _pick(REEDS)}
 	if clump < 0.02 or pick > 0.75:
 		return
 	if layout.height(wet.x, wet.y) > ValleyLayout.WATER_LEVEL or layout.height(dry.x, dry.y) < ValleyLayout.WATER_LEVEL:
@@ -257,7 +256,7 @@ func _reed(wet: Vector2, dry: Vector2) -> void:
 			b = m
 	var p := a + (wet - dry).normalized() * out
 	var h := layout.height(p.x, p.y)
-	if h < ValleyLayout.WATER_LEVEL - 0.7 or edge_of(p) < 6.0:
+	if h < ValleyLayout.WATER_LEVEL - 0.7 or h > ValleyLayout.WATER_LEVEL + 0.5 or edge_of(p) < 6.0:
 		return
 	if layout.flat_at(p.x, p.y) != &"" or near_lot(p.x, p.y) or layout.roads.on_road(p.x, p.y, ROAD_CLEAR):
 		return

@@ -30,7 +30,7 @@ static func build(sim: GameSim) -> Dictionary:
 		"criteria": sim.round_criteria(),
 		"servers": _servers(sim),
 		"devices": sim.devices.values().map(func(d: Dictionary) -> Dictionary:
-			return {"uid": int(d.uid), "kind": d.kind, "circuit": int(d.circuit), "powered": bool(d.powered)}),
+			return {"uid": int(d.uid), "kind": d.kind, "name": sim.device_spec(d.item).get("name", ""), "circuit": int(d.circuit), "powered": bool(d.powered)}),
 		"tech": tech(sim),
 		"sites": sim.sites_public().duplicate(true),
 		"clients": {"leads": sim.clients.leads.duplicate(true), "contracts": sim.clients.contracts.duplicate(true),
@@ -54,6 +54,7 @@ static func _catalog(sim: GameSim) -> Array:
 		"id": o.id, "name": o.get("name", ""), "shop": o.get("shop", ""), "price": float(o.get("price", 0.0)),
 		"kind": o.get("kind", &"paket"), "hours": float(o.get("hours", 0.0)), "stock": int(o.get("stock", -1)),
 		"desc": o.get("desc", ""), "spec": (sim.hardware.get(o.id, {}) as Dictionary).duplicate(),
+		"enterprise": bool(o.get("enterprise", false)),
 	})
 
 

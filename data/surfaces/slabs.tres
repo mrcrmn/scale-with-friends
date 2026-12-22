@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="GroundSurface" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/ground/ground_surface.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"slabs"
+display_name = "Paving slabs"
+color = Color(0.8471, 0.8196, 0.7725, 1)
+accent = Color(0.7882, 0.7529, 0.6980, 1)
+aged = Color(0.7020, 0.6627, 0.5961, 1)
+joint = Color(0.5451, 0.5059, 0.4431, 1)
+roughness = 0.900
+pattern = 1
+cell = Vector2(0.75, 0.75)
+stagger = 0.50
+joint_width = 0.020
+relief = 0.30
+cracks = 0.12
+moss = 0.60
+fray = 0.030
+grip = 1.000
+roll = 0.018
+bump = 0.0000
+roll_sound = &"concrete"

@@ -79,6 +79,7 @@ func _plant(cell: Vector2i, items: Array[Dictionary]) -> Node3D:
 		if mmi:
 			mmi.position = Vector3.ZERO
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			Instances.limit(mmi, FADE.y + MeadowPlan.CELL * 0.75)    # dahinter ist jeder Halm geschrumpft
 			root.add_child(mmi)
 	add_child(root)
 	return root

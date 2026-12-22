@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PaintData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/paint_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cloud_movers"
+display_name = "Cloud Movers"
+pattern = 1
+weight = 1
+mains = PackedColorArray(0.231, 0.463, 0.639, 1)
+seconds = PackedColorArray(0.875, 0.910, 0.933, 1)
+accents = PackedColorArray(0.902, 0.694, 0.235, 1)
+gloss = PackedFloat32Array(0.35)
+rim_colors = PackedColorArray(0.961, 0.945, 0.902, 1)
+side_text = "Cloud Movers"
+text_color = Color(0.184, 0.373, 0.541, 1)

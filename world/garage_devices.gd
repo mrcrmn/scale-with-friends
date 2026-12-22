@@ -2,15 +2,20 @@ class_name GarageDevices
 extends Node
 ## Ventilatoren und Klimageräte als Gegenstände: Wer eins aufstellt (aufrecht, still,
 ## nicht getragen) und eine Steckdosenleiste in Reichweite hat, steckt es ein.
-## Meldet das der Simulation (Kühlung, Stromkreis) und zeigt Kabel und Rotor.
+## Meldet das der Simulation (Kühlung, Stromkreis) und zeigt Kabel, Rotoren und Leuchte.
+## Im Modell fangen Rotoren mit „Blades“ an und drehen um ihre z-Achse, mit „spin“ (rad/s) falls
+## angegeben; Knoten, die mit „Led“ anfangen, sind nur bei Strom zu sehen.
 ## Die Simulation ändert nur der Host; Gäste berechnen den Stromkreis nur für Kabel und Klick.
 
 const TICK := 0.5
+const SPIN := 16.0              ## rad/s, wenn das Modell nichts anderes sagt
+const SPIN_UP := 1.6            ## so schnell läuft ein Rotor an und aus (je s)
 
 var world: Node
 var _timer := 0.0
 var _cables := {}            ## uid → {"cord", "plug": MeshInstance3D, "from", "to": Vector3}
 var _plugged := {}           ## uid → Stromkreis (für den Klick beim Einstecken)
+var _moving := {}            ## uid → {"visual", "blades": Array, "leds": Array, "speed": 0–1}
 
 
 func _init(w: Node) -> void:
@@ -52,7 +57,7 @@ func _physics_process(delta: float) -> void:
 				Sfx.play("click", p.global_position, -8.0, 1.3)
 		if not Game.mirror:
 			if not sim.devices.has(uid):
-				sim.add_device(uid, (p.data as DeviceData).device_kind, -1, site)
+				sim.add_device(uid, p.data.id, -1, site)
 			var dev: Dictionary = sim.devices[uid]
 			if int(dev.circuit) != circuit or (circuit >= 0 and StringName(dev.get("site", &"")) != site):
 				sim.plug(uid, circuit, site if circuit >= 0 else &"")
@@ -67,6 +72,9 @@ func _physics_process(delta: float) -> void:
 	for uid: int in _cables.keys():
 		if not seen.has(uid):
 			_drop_cable(uid)
+	for uid: int in _moving.keys():
+		if not seen.has(uid):
+			_moving.erase(uid)
 
 
 func _process(delta: float) -> void:
@@ -78,12 +86,21 @@ func _process(delta: float) -> void:
 		if p == null or not is_instance_valid(p) or p.visual == null:
 			continue
 		var on := bool(sim.devices[uid].powered)
-		var blades := p.visual.get_node_or_null("Head/Blades") as Node3D
-		if blades and on:
-			blades.rotate_z(delta * 16.0)
-		var led := p.visual.get_node_or_null("Led") as MeshInstance3D
-		if led:
+		var parts := _parts(uid, p.visual)
+		parts.speed = move_toward(float(parts.speed), 1.0 if on else 0.0, delta * SPIN_UP)
+		if parts.speed > 0.0:
+			for blades: Node3D in parts.blades:
+				blades.rotate_object_local(Vector3.BACK, delta * float(parts.speed) * ItemVisual.spin(blades, SPIN))
+		for led: Node3D in parts.leds:
 			led.visible = on
+
+
+## Bewegliche Teile eines Geräts, einmal je Modell gesucht.
+func _parts(uid: int, visual: Node3D) -> Dictionary:
+	if not _moving.has(uid) or _moving[uid].visual != visual:
+		_moving[uid] = {"visual": visual, "blades": visual.find_children("Blades*", "Node3D", true, false),
+			"leds": visual.find_children("Led*", "Node3D", true, false), "speed": 0.0}
+	return _moving[uid]
 
 
 ## Kabel vom Gerät zur Leiste mit Stecker am Ende. Das Netz entsteht nur neu, wenn sich etwas bewegt hat.

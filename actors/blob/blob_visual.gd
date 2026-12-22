@@ -9,9 +9,16 @@ const BODY_Y := 0.6
 ## Größe des ganzen Blobs. Die Maße oben gelten bei 1, alles skaliert mit:
 ## Kollision, Augenhöhe und Ragdoll in Blob und BlobRagdoll.
 const SIZE := 1.3
-const GAS_HAND := Vector3(-0.05, -0.275, -0.01)   ## Handfläche des linken Arms
-const GAS_TURN := 1.15                            ## Anschluss nach vorn, sonst läuft der Schlauch durch den Bauch
-const GAS_HANG := Vector3(0, -0.1, 0)             ## so tief hängt die Flaschenmitte darunter
+## Rechte Hand mit Gegenstand im Körpermaß, je Griffart: Stelle und Drehung (Grad)
+const HOLD := {
+	GripData.Style.FIST: [Vector3(0.44, 0.52, -0.31), Vector3(6, 8, -84)],
+	GripData.Style.PISTOL: [Vector3(0.44, 0.52, -0.30), Vector3(4, 6, -84)],
+	GripData.Style.EDGE: [Vector3(0.43, 0.50, -0.32), Vector3(12, 10, 172)],
+	GripData.Style.PINCH: [Vector3(0.42, 0.53, -0.32), Vector3(16, 14, -50)],
+}
+const HOLD_MASK := Vector3(0.33, 0.46, -0.52)      ## rechte Hand mit der Flasche beim Einatmen
+const HOLD_TURN := 0.35                           ## Schulter rutscht beim Halten so weit nach vorn (rad)
+const LOAD_TURN := 0.75                           ## … und beim Tragen großer Lasten
 const SEAT_SIZE := 1.0       ## im Van etwas zusammengedrückt, sonst stößt er ans Dach
 const CENTER_Y := BODY_Y * SIZE   ## Höhe der Bauchmitte über den Füßen, in Metern
 ## Körperform: schmaler und etwas höher als eine Kugel (Bohne statt Ball)
@@ -24,7 +31,7 @@ const GAZE_ANGLE := 1.2      ## nur, was vor ihm ist (rad)
 
 var color := Color.WHITE
 var target: Node3D
-var carry_pose := 0.0        ## 0 = Ärmchen locker, 1 = nach vorn ausgestreckt
+var carry_pose := 0.0        ## 0 = Ärmchen locker, 1 = Hände an der Last
 var carry_strain := 0.0      ## 0..1, zittert bei schwerer Last
 var look_pitch := 0.0        ## Kopfneigung (Augen folgen ein wenig)
 var seated := false          ## im Van: keine Lauf- und Hüpfanimation, nur sanftes Mitschwingen
@@ -32,9 +39,16 @@ var driving := false         ## am Steuer: Hände ans Lenkrad
 var ragdoll: BlobRagdoll     ## gesetzt: Aussehen folgt den Physikkörpern
 var hat: StringName          ## id aus data/hats/, leer = ohne Hut
 var gas: GasBoost            ## Lachgas: bläht den Blob auf
+var board_arm: BoardArm      ## streckt die rechte Hand beim Malen ans Whiteboard
 var model: BlobModel
 var face := BlobMood.new()
 
+var _item: ItemInstance      ## Gegenstand in der rechten Hand
+var _grip: GripSolver.Result
+var _wrist := Basis()        ## zusätzliche Drehung der Hand für diesen Gegenstand
+var _hold := 0.0             ## 0..1: hält ihn vor dem Körper
+var _load: Node3D            ## große Last in beiden Händen
+var _load_grip: LoadGrip
 var _label: Label3D
 var _first_person := false
 var _squash := Jiggle.new(260.0, 8.0)
@@ -66,6 +80,7 @@ func _init(c: Color, follow: Node3D) -> void:
 
 func _ready() -> void:
 	_build()
+	_show_item()
 	if target:
 		_prev_pos = target.global_position
 		global_transform = target.global_transform
@@ -82,6 +97,7 @@ func restyle(c: Color, hat_id: StringName) -> void:
 	_drop_gear()
 	model.free()
 	_build()
+	_show_item()
 	if _label:
 		_label.modulate = color.darkened(0.45)
 	if ragdoll == null:
@@ -122,6 +138,46 @@ func set_first_person(on: bool) -> void:
 		model.set_shadow_only(on)
 
 
+## Gegenstand in der rechten Hand zeigen (null = leer). Bei Mitspielern kommt er aus dem Netz.
+func hold_item(it: ItemInstance) -> void:
+	if it and (it.data == null or not it.data.is_small()):
+		it = null
+	var same := (it.data if it else null) == (_item.data if _item else null)
+	_item = it
+	if model == null:
+		return   # _ready zeigt ihn dann
+	if not same:
+		_show_item()
+	elif it and model.arms[1].item:
+		ItemVisual.show_fill(model.arms[1].item, it)
+
+
+func held() -> ItemInstance:
+	return _item
+
+
+func _show_item() -> void:
+	var arm := model.arms[1]
+	arm.hold(null)
+	_grip = null
+	if _item == null:
+		return
+	_grip = Grips.of(_item.data)
+	_wrist = GripData.of(_item.data).turned()
+	var visual := ItemVisual.build(_item.data)
+	ItemVisual.show_fill(visual, _item)
+	arm.hold(visual, _grip.item)
+	model.set_shadow_only(_first_person)
+
+
+## Große Last in beide Hände nehmen; carry_pose steuert, wie fest sie zugreifen.
+func hold_load(node: Node3D, grip: LoadGrip) -> void:
+	if node == _load:
+		return
+	_load = node
+	_load_grip = grip
+
+
 ## Stoß von außen, z. B. Landung (negativ = quetschen) oder Sprung (positiv = strecken).
 func squash(amount: float) -> void:
 	_squash.kick(Vector3(0, amount, 0))
@@ -134,6 +190,7 @@ func set_ragdoll(r: BlobRagdoll) -> void:
 		_first = true
 		for i in model.arms.size():
 			model.arms[i].transform = Transform3D(Basis(), model.arm_rest[i])
+			model.arms[i].relax()
 		for i in model.feet.size():
 			model.feet[i].transform = Transform3D(Basis(), BlobModel.foot_rest(i))
 		if _label:
@@ -153,6 +210,7 @@ func _process_ragdoll(delta: float) -> void:
 	_pose_body(delta, Vector3.ZERO, Vector3.ZERO, 0.0)
 	for i in model.arms.size():
 		var a := ragdoll.arms[i].get_global_transform_interpolated()
+		model.arms[i].relax()
 		# Aufgeblasen rücken die Glieder nach außen, sonst verschwinden sie im Bauch
 		model.arms[i].global_transform = Transform3D(a.basis.orthonormalized().scaled_local(size), torso.origin + (a.origin - torso.origin) * grow)
 	for i in model.feet.size():
@@ -224,8 +282,12 @@ func _process(delta: float) -> void:
 	_twist = lerpf(_twist, clampf(-turn * 0.07, -0.4, 0.4) if not seated else 0.0, 1.0 - exp(-10.0 * delta))
 	var body_lean := Vector3(lean.x + (0.0 if seated else local_vel.z * 0.014) + carry_pose * 0.1, _twist, lean.z + waddle)
 	_pose_body(delta, body_lean, Vector3(shake, hop, 0), sin(_time * 2.3) * 0.018)
-	_pose_arms(amount, lean.z)
+	# Schon hier, die Hände suchen ihre Stelle an der Last in der Welt
+	global_transform = Transform3D(xf.basis.orthonormalized().scaled_local(Vector3.ONE * (SEAT_SIZE if seated else SIZE) * size_factor()), pos)
+	_pose_arms(delta, amount, lean.z)
 	_hold_mask()
+	if board_arm:
+		board_arm.pose(delta)
 	_pose_feet(amount, grounded)
 	if model.antenna:
 		var whip := _bob.step(delta, push * 1.6 + Vector3(0, 0, turn * 2.0)).clamp(-Vector3.ONE * 0.8, Vector3.ONE * 0.8)
@@ -235,7 +297,6 @@ func _process(delta: float) -> void:
 	model.set_face(face)
 	_update_gaze(delta, xf, turn)
 	model.look(_gaze.x, _gaze.y)
-	global_transform = Transform3D(xf.basis.orthonormalized().scaled_local(Vector3.ONE * (SEAT_SIZE if seated else SIZE) * size_factor()), pos)
 
 
 ## Um so viel größer als sonst. Im Van bleibt er schlank, sonst stößt er ans Dach.
@@ -261,10 +322,12 @@ func _update_gas(delta: float) -> void:
 		Sfx.play("giggle", global_position, -9.0, randf_range(0.8, 1.05))
 
 
-## Maske am Gesicht, Flasche in der rechten Hand, Schlauch dazwischen: nur beim Inhalieren.
+## Beim Inhalieren: Die linke Hand drückt die Maske ans Gesicht, rechts die Flasche ohne
+## aufgerollten Schlauch, dazwischen der Schlauch.
 func _hold_mask() -> void:
 	var pose := gas.mask_pose() if gas else 0.0
-	if pose <= 0.0:
+	var arm := model.arms[1]
+	if pose <= 0.0 or arm.item == null:
 		_drop_gear()
 		return
 	if _gear == null:
@@ -273,17 +336,20 @@ func _hold_mask() -> void:
 		_gear = GasGear.new(&"lachgas_maske", true)
 		add_child(_gear)
 		model.pivot.add_child(_gear.mask)
-		model.add_child(_gear.bottle)
-		_gear.bottle.rotation.y = GAS_TURN
+		arm.holder.add_child(_gear.bottle)
+		_gear.bottle.transform = arm.item.transform
+		ItemVisual.show_fill(_gear.bottle, _item)
 		model.set_shadow_only(_first_person)
 		_gear.hose_visible(not _first_person)
-	# Die Maske kommt von unten vors Gesicht, links hängt die Flasche,
-	# die rechte Hand drückt die Maske an
+	arm.item.visible = false
+	# Die Maske kommt von unten vors Gesicht
 	_gear.mask.position = Vector3(0, -0.35, -0.12) * (1.0 - pose)
-	for i in model.arms.size():
-		var hold := Vector3(0.95, 0.0, -0.35) if i == 0 else Vector3(1.75, 0.35, 0.25)
-		model.arms[i].rotation = model.arms[i].rotation.lerp(hold, pose)
-	_gear.bottle.position = model.global_transform.affine_inverse() * (model.arms[0].global_transform * GAS_HAND) + GAS_HANG
+	var grip := Grips.of_model(GasGear.FILE, GasGear.HAND_MASK)
+	var left := model.arms[0]
+	var at := _gear.mask.transform * Transform3D(Basis(), GasGear.extra(_gear.mask, "hose")) * HandShape.mirrored(grip.item).affine_inverse()
+	left.position = _shoulder(0, HOLD_TURN * pose)
+	left.reach_blend(left.transform.affine_inverse() * at, pose, left.basis.inverse() * Vector3(-0.8, -0.3, -0.6))
+	left.pose_fingers(FingerPose.relaxed().toward(grip.fingers, pose))
 	_gear.stretch()
 
 
@@ -296,18 +362,85 @@ func _drop_gear() -> void:
 	_gear = null
 
 
-## Ärmchen schwingen gegengleich, greifen nach vorn (Tragen, Lenkrad) oder rudern in der Luft.
-func _pose_arms(amount: float, lean_z: float) -> void:
-	var reach_amount := maxf(carry_pose, 0.85 if driving else 0.0)
+func held_load() -> Node3D:
+	return _load if is_instance_valid(_load) else null
+
+
+## Lage des Gegenstands in der rechten Hand.
+func held_pose() -> Transform3D:
+	return _grip.item if _grip else Transform3D()
+
+
+## Schulter, um turn (rad) auf dem Bauch nach vorn gerutscht.
+func _shoulder(i: int, turn: float) -> Vector3:
+	return model.arm_rest[i].rotated(Vector3.UP, turn if i == 1 else -turn)
+
+
+## Ärmchen schwingen gegengleich, greifen ans Lenkrad oder rudern in der Luft. Die rechte Hand hält
+## den Gegenstand vor dem Körper, an einer großen Last liegen beide Hände an.
+func _pose_arms(delta: float, amount: float, lean_z: float) -> void:
+	var holds := _grip != null and carry_pose < 0.3 and not driving
+	_hold = move_toward(_hold, 1.0 if holds else 0.0, delta * 6.0)
+	if model.arms[1].item:
+		model.arms[1].item.visible = _hold > 0.4
+	if _load and not is_instance_valid(_load):
+		_load = null
+	if _load_grip and carry_pose <= 0.0:
+		_load_grip.let_go()
 	for i in model.arms.size():
+		var arm := model.arms[i]
 		var sgn := -1.0 if i == 0 else 1.0
-		var swing := sin(_phase + PI * i) * 0.7 * amount
-		var idle := sin(_time * 1.7 + i) * 0.06
-		var loose := Vector3(swing, 0.0, sgn * (0.2 + idle) - lean_z * 2.0)
+		var still := _hold if i == 1 else 0.0
+		var free := 1.0 - still
+		var swing := sin(_phase + PI * i) * 0.7 * amount * free
+		var idle := sin(_time * 1.7 + i) * 0.06 * free
+		var loose := Vector3(swing, 0.0, sgn * (0.2 + idle) - lean_z * 2.0 * free)
 		var flap := Vector3(sin(_time * 17.0 + i * 1.3) * 0.25, 0.0, sgn * (1.9 + sin(_time * 19.0 + i) * 0.35))
-		var reach := Vector3(1.35 + look_pitch * 0.4, 0.0, sgn * (-0.12 if driving else 0.12))
-		model.arms[i].rotation = loose.lerp(flap, _air).lerp(reach, reach_amount)
-		model.arms[i].position = model.arm_rest[i] + Vector3(0, carry_pose * 0.08, 0)
+		var wheel := Vector3(1.35 + look_pitch * 0.4, 0.0, sgn * -0.12)
+		arm.rotation = loose.lerp(flap, _air * free).lerp(wheel, 0.85 if driving else 0.0)
+		var fingers := FingerPose.fist() if driving else FingerPose.relaxed()
+		if carry_pose > 0.0 and _load:
+			arm.position = _shoulder(i, LOAD_TURN * carry_pose)
+			var body := global_transform * model.transform
+			var scale_now := body.basis.get_scale().x * HandShape.get_shape().scale
+			var to := _load_grip.hand(sgn, _load.get_global_transform_interpolated(), body, scale_now, delta)
+			arm.reach_blend(arm.global_transform.affine_inverse() * to, carry_pose, arm.basis.inverse() * Vector3(sgn * 0.7, -0.2, -0.7))
+			fingers = fingers.toward(_load_grip.fingers(sgn), carry_pose)
+		elif still > 0.0 and _grip:
+			# Nicken und Wippen drehen den ganzen Arm, seine Knochen bleiben dabei in Ruhe
+			var out := arm.basis.inverse() * Vector3(0.75, -0.55, -0.35)
+			arm.position = _shoulder(i, HOLD_TURN * still) + _hold_bob(amount) * still
+			arm.basis = Basis(Vector3.RIGHT, _hold_nod(amount) * still) * arm.basis
+			arm.reach_blend(arm.transform.affine_inverse() * _hold_at(amount), still, out)
+			fingers = fingers.toward(_grip.fingers, still)
+		else:
+			arm.position = model.arm_rest[i]
+			arm.relax()
+		arm.pose_fingers(fingers)
+
+
+## Rechte Hand mit Gegenstand im Körpermaß: folgt dem Blick, wippt beim Laufen, geht im Sprung hoch.
+func _hold_at(amount: float) -> Transform3D:
+	var pose: Array = HOLD[_grip.style]
+	var turn: Vector3 = pose[1] * (PI / 180.0)
+	var at: Vector3 = pose[0]
+	var mask := gas.mask_pose() if gas else 0.0
+	if mask > 0.0:   # Flasche vor den Bauch, sonst läuft der Schlauch hindurch
+		at = at.lerp(HOLD_MASK, mask)
+		turn.y += 0.5 * mask
+	at += Vector3(0.03, 0.10, 0.0) * _air
+	var shoulder := _shoulder(1, HOLD_TURN)
+	var nod := Basis(Vector3.RIGHT, _hold_nod(amount))
+	return Transform3D((nod * Basis.from_euler(turn) * _wrist).scaled(Vector3.ONE * HandShape.get_shape().scale), shoulder + _hold_bob(amount) + nod * (at - shoulder))
+
+
+## Neigung der haltenden Hand (rad): folgt dem Blick und nickt beim Laufen.
+func _hold_nod(amount: float) -> float:
+	return clampf(look_pitch, -0.7, 0.7) * 0.5 - sin(_phase * 2.0) * 0.05 * amount
+
+
+func _hold_bob(amount: float) -> Vector3:
+	return Vector3(0, absf(sin(_phase)) * 0.03, cos(_phase) * 0.03) * amount
 
 
 ## Füßchen trippeln und rollen ab; in der Luft baumeln sie.

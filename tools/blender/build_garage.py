@@ -3,7 +3,7 @@
 Baut in einer eigenen Szene „SWF_Garage“ und exportiert nach assets/models/garage.glb:
 - Outside: Außenwände, Sockel, Torzarge, Leuchten; GarageRoof: Dach mit Stehfalzen, Rinne, Fallrohr
 - Room: Boden, Innenwände mit Täfelung, Balkendecke, Fenster; Lamps: Deckenleuchten und Lichterkette
-- Pane: Fensterscheibe (durchsichtig); Yard: Einfahrt und Weg zur Haustür
+- Pane: Fensterscheibe (durchsichtig)
 - House, HouseRoof: Wohnhaus links daneben
 Dazu assets/models/roof_sign.glb: Gestell und Tafel des Firmenschilds (world/brand_sign.gd).
 
@@ -223,26 +223,6 @@ def pane():
     p.build(SOFT)
 
 
-# --- Vorplatz -----------------------------------------------------------------------------------
-
-def yard():
-    """Einfahrt aus sechs Betonplatten und Trittsteine zur Haustür."""
-    p = lib.Part("Yard")
-    g = 0.02
-    z0, z1 = OZ, OZ + 11.0
-    n = 4
-    quad_up(p, -2.3 + g, 2.3 - g, z0, z1 - g, 0.007, "stain")
-    for i in range(n):
-        za, zb = z0 + (z1 - z0) * i / n, z0 + (z1 - z0) * (i + 1) / n
-        for xa, xb in ((-2.3, 0.0), (0.0, 2.3)):
-            plate(p, rect(xa + g, xb - g, za + (g if i else 0.0), zb - g), -0.02, 0.014, "concrete", plane="xz", bevel=0.01)
-    for i, (x, z) in enumerate(((-8.2, 5.5), (-7.75, 6.25), (-7.05, 6.85), (-6.2, 7.25), (-5.3, 7.5), (-4.4, 7.65), (-3.5, 7.7), (-2.75, 7.7))):
-        pts = [(x + (0.36 + 0.04 * math.sin(k * 2.1 + i)) * math.cos(k * math.tau / 9 + i), z + (0.27 + 0.03 * math.cos(k * 1.7 + i)) * math.sin(k * math.tau / 9 + i))
-               for k in range(9)]
-        plate(p, pts, -0.02, 0.02, "concrete", plane="xz", bevel=0.012)
-    p.build(SOFT)
-
-
 # --- Wohnhaus Nr. 42 ---------------------------------------------------------------------------
 
 HC = -8.2                    # Mitte des Hauses (x)
@@ -402,7 +382,6 @@ garage_roof()
 room()
 lamps()
 pane()
-yard()
 house()
 house_roof()
 result = stage.finish()

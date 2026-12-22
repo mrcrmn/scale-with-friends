@@ -10,6 +10,7 @@ signal interact_requested(target: Node)  ## E auf etwas, das kein Gegenstand ist
 const RADIUS := 0.4 * BlobVisual.SIZE
 const HEIGHT := 1.3 * BlobVisual.SIZE
 const EYE_HEIGHT := 1.08 * BlobVisual.SIZE   ## hoch genug, um von oben auf die Werkbank zu schauen
+const ABYSS := -30.0              ## tiefer liegt nur noch, wer durch den Boden gefallen ist
 const SEAT_EYE := 0.88 * BlobVisual.SEAT_SIZE ## Augen über dem Sitz im Van
 const MASS := 45.0
 const MOUSE_SENS := 0.0022
@@ -52,6 +53,7 @@ var focus_point := Vector3.INF ## Trefferpunkt des Fadenkreuzes (INF = nichts)
 var prompt := ""               ## Hinweistext fürs HUD
 
 var visual: BlobVisual
+var board_hand: BoardHand      ## nur beim eigenen Blob: Malen am Whiteboard
 var camera: Camera3D
 var viewmodel: Viewmodel
 
@@ -75,16 +77,18 @@ var _net_rot := Quaternion.IDENTITY
 # Mitspieler: letzter Netzwerkzustand, dem der Blob weich folgt
 const NET_FOLLOW := 14.0
 const NET_EXTRAPOLATE := 0.2
-var remote_carrying := false
+var remote_load: Prop          ## große Last, die ein Mitspieler trägt
 
 # Fahrzeug
 const SEAT_LOOK := 1.9         ## so weit (rad) kann man sich im Sitz umschauen
-const CAR_CAM_DISTANCE := 7.2
 const BAIL_SPEED := 4.0         ## m/s (≈ 14 km/h): wer schneller aussteigt, purzelt als Ragdoll
 var vehicle: Van
 var seat := -1
 var _seat_yaw := 0.0           ## Blick relativ zur Fahrtrichtung
 var _outside_cam := false
+var _van_cam := VanCam.new()   ## Cockpit- und Außenkamera (nur eigener Blob)
+var _pad_view := Vector2.ZERO  ## rechter Stick im Sitz: umschauen, losgelassen wieder nach vorn
+var _view_idle := 0.0          ## s seit der letzten Mausbewegung im Sitz
 ## Bot-Steuerung (--autotest): Laufwunsch in Weltkoordinaten statt Eingaben
 var bot := false
 var bot_wish := Vector3.ZERO
@@ -143,6 +147,7 @@ func _make_camera() -> void:
 	camera.current = true
 	viewmodel = Viewmodel.new(color)
 	viewmodel.gas = gas
+	viewmodel.body = self
 	camera.add_child(viewmodel)
 
 
@@ -188,8 +193,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var rel: Vector2 = (event as InputEventMouseMotion).relative
 		var turn := carry.turn_factor() if carry else 1.0
-		var dx := -rel.x * MOUSE_SENS * turn
-		var dy := -rel.y * MOUSE_SENS
+		var slow := board_hand.look_factor() if board_hand else 1.0   # ruhige Hand beim Malen
+		var dx := -rel.x * MOUSE_SENS * turn * slow
+		var dy := -rel.y * MOUSE_SENS * slow
 		_look(dx, dy)
 		return
 	if is_ragdoll():
@@ -244,6 +250,8 @@ func _pad_look(delta: float) -> void:
 	if v.length() < 0.15:
 		return
 	v = v * v.length()   # feiner um die Mitte
+	if board_hand:
+		v *= board_hand.look_factor()
 	var turn := carry.turn_factor() if carry else 1.0
 	_look(-v.x * PAD_LOOK * turn * delta, -v.y * PAD_LOOK * 0.7 * delta)
 
@@ -285,6 +293,8 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		_fall_speed = maxf(_fall_speed, -velocity.y)
 	move_and_slide()
+	if global_position.y < ABYSS:
+		_back_to_ground()
 	_push_bodies(delta)
 	if jumped:
 		Sfx.play("boing", global_position, -8.0, randf_range(0.95, 1.1) * (1.0 + carry.load_ratio() * -0.15 if carry else 1.0))
@@ -300,7 +310,7 @@ func _physics_process(delta: float) -> void:
 
 
 ## Zustand eines Mitspielers aus dem Netz.
-func apply_net_state(pos: Vector3, vel: Vector3, yaw: float, pitch: float, carrying: bool,
+func apply_net_state(pos: Vector3, vel: Vector3, yaw: float, pitch: float, load_prop: Prop,
 		rag := false, rot := Quaternion.IDENTITY, gas_phase := 0) -> void:
 	gas.follow(gas_phase)
 	_net_rag = rag
@@ -319,7 +329,7 @@ func apply_net_state(pos: Vector3, vel: Vector3, yaw: float, pitch: float, carry
 	_net_age = 0.0
 	look_yaw = yaw
 	look_pitch = pitch
-	remote_carrying = carrying
+	remote_load = load_prop
 
 
 func _follow_net(delta: float) -> void:
@@ -558,10 +568,22 @@ func _physics_ragdoll(delta: float) -> void:
 		ragdoll_body.upright(1.0, look_yaw, delta)
 	var stood := ragdoll_state.step(delta, ragdoll_body.speed(), jump)
 	global_position = torso.global_position - Vector3.UP * BlobVisual.CENTER_Y
-	if torso.global_position.y < -30.0:
-		stood = true   # aus der Welt gefallen
-	if stood:
+	var fell := torso.global_position.y < ABYSS
+	if stood or fell:
 		_end_ragdoll()
+	if fell:
+		_back_to_ground()
+
+
+## Aus der Welt gefallen: an derselben Stelle wieder auf den Boden setzen.
+func _back_to_ground() -> void:
+	var world := get_tree().get_first_node_in_group("world")
+	var p := global_position
+	global_position = Vector3(p.x, (world.valley.height(p.x, p.z) if world else 0.0) + 0.3, p.z)
+	velocity = Vector3.ZERO
+	motor.velocity = Vector3.ZERO
+	_fall_speed = 0.0
+	reset_physics_interpolation()
 
 
 # ---------------------------------------------------------------------------
@@ -674,6 +696,8 @@ func use() -> void:
 	if it and it.data is BoostData:
 		inhale(it)
 		return
+	if board_hand and board_hand.takes_use():
+		return   # LMB malt
 	if viewmodel:
 		viewmodel.poke(1.0)
 	if it and it.data is ToolData:
@@ -729,6 +753,8 @@ func _world() -> Node:
 func _on_inventory_changed() -> void:
 	if viewmodel:
 		viewmodel.show_item(inventory.selected_item())
+	if visual:
+		visual.hold_item(inventory.selected_item())
 
 
 # ---------------------------------------------------------------------------
@@ -737,7 +763,14 @@ func _on_inventory_changed() -> void:
 
 func _process(delta: float) -> void:
 	if visual:
-		visual.carry_pose = move_toward(visual.carry_pose, 1.0 if carried or remote_carrying else 0.0, delta * 5.0)
+		var heavy := carried if carried else remote_load
+		if not is_instance_valid(heavy):
+			heavy = null
+		if heavy and heavy != visual.held_load():
+			visual.hold_load(heavy, LoadGrip.of(heavy.data))
+			if viewmodel:
+				viewmodel.hold_load(heavy, LoadGrip.of(heavy.data))
+		visual.carry_pose = move_toward(visual.carry_pose, 1.0 if heavy else 0.0, delta * 5.0)
 		visual.carry_strain = clampf(carry.load_ratio() - 0.8, 0.0, 1.0) if carry else 0.0
 		visual.look_pitch = look_pitch
 		visual.seated = vehicle != null
@@ -838,6 +871,8 @@ func set_vehicle(k: Van, s: int) -> void:
 			_seat_yaw = 0.0
 			look_pitch = -0.08
 			_outside_cam = false
+			if local:
+				_van_cam.attach(k)
 		vehicle = k
 		seat = s
 		collision_layer = 0
@@ -853,6 +888,7 @@ func set_vehicle(k: Van, s: int) -> void:
 		return
 	vehicle = null
 	seat = -1
+	_van_cam.detach()
 	collision_layer = LAYER
 	collision_mask = MASK
 	if old == null:
@@ -901,6 +937,7 @@ func _physics_seated() -> void:
 func _seated_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var rel: Vector2 = (event as InputEventMouseMotion).relative
+		_view_idle = 0.0
 		_seat_yaw -= rel.x * MOUSE_SENS
 		_seat_yaw = wrapf(_seat_yaw, -PI, PI) if _outside_cam else clampf(_seat_yaw, -SEAT_LOOK, SEAT_LOOK)
 		look_pitch = clampf(look_pitch - rel.y * MOUSE_SENS, -1.2, 0.9)
@@ -914,30 +951,29 @@ func _seated_input(event: InputEvent) -> void:
 			_seat_yaw = clampf(wrapf(_seat_yaw, -PI, PI), -SEAT_LOOK, SEAT_LOOK)
 
 
-## Cockpit: Kopf im Sitz, schaut mit dem Van mit. Außen: Kamera kreist hinter dem Van.
+## Cockpit: Kopf im Sitz, schaut mit dem Van mit. Außen: Kamera läuft hinter dem Van her (VanCam).
 func _seated_camera(delta: float) -> void:
 	_tp = 0.0
 	visual.set_first_person(not _outside_cam)
 	viewmodel.visible = false
+	var stick := Vector2.ZERO
+	if input_enabled and not phone_open:
+		stick = Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+	if stick.length() < 0.15:
+		stick = Vector2.ZERO
+	_pad_view = _pad_view.lerp(stick * Vector2(-2.6 if _outside_cam else -SEAT_LOOK, -0.6), 1.0 - exp(-9.0 * delta))
+	# Fahrer mit Außenkamera: Wer die Maus eine Weile ruhen lässt, schaut wieder nach vorn
+	_view_idle += delta
+	if _outside_cam and seat == 0 and _view_idle > VanCam.RECENTER and vehicle.km_h() > 12.0:
+		_seat_yaw = lerp_angle(_seat_yaw, 0.0, 1.0 - exp(-2.2 * delta))
 	var sx := vehicle.seat_transform(seat, true)
-	var fov := FOV
+	var yaw := _seat_yaw + _pad_view.x
+	var pitch := look_pitch + _pad_view.y
 	if _outside_cam:
-		var focus_pos := sx.origin + Vector3.UP * 1.1 - sx.basis.x * vehicle.SEATS[seat].x
-		var orbit := Basis(Vector3.UP, vehicle.global_rotation.y + _seat_yaw) * Basis(Vector3.RIGHT, clampf(look_pitch - 0.3, -1.1, 0.3))
-		var back := orbit * Vector3.BACK
-		var pos := focus_pos + back * CAR_CAM_DISTANCE
-		var q := PhysicsRayQueryParameters3D.create(focus_pos, pos, 1)
-		q.exclude = [vehicle.get_rid()]
-		var hit := get_world_3d().direct_space_state.intersect_ray(q)
-		if not hit.is_empty():
-			pos = focus_pos + back * maxf(focus_pos.distance_to(hit.position) - 0.3, 1.0)
-		camera.global_transform = Transform3D(orbit, pos)
-		fov = FOV + clampf(vehicle.km_h() * 0.12, 0.0, 10.0)
+		camera.global_transform = _van_cam.outside(delta, sx, vehicle.SEATS[seat].x, yaw, pitch)
 	else:
-		var b := sx.basis.orthonormalized() * Basis(Vector3.UP, _seat_yaw) * Basis(Vector3.RIGHT, look_pitch)
-		camera.global_transform = Transform3D(b, sx.origin + sx.basis * Vector3(0.0, SEAT_EYE, 0.08))
-		fov = FOV + clampf(vehicle.km_h() * 0.08, 0.0, 8.0)
-	camera.fov = lerpf(camera.fov, fov, 1.0 - exp(-delta * 4.0))
+		camera.global_transform = _van_cam.cockpit(delta, sx, SEAT_EYE, yaw, pitch)
+	camera.fov = lerpf(camera.fov, FOV + _van_cam.wide(), 1.0 - exp(-delta * 4.0))
 
 
 ## Ein Van kommt angerauscht: umfallen statt im Weg stehen.

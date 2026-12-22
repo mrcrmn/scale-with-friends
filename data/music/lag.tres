@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MusicTrack" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/music_track.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+file = "lag"
+title = "Lag"
+artist = "Loyalty Freak Music"
+license = "CC0 1.0"
+source = "https://freemusicarchive.org/music/Loyalty_Freak_Music/MINIMAL_AMBIENT_BOUNCE/Loyalty_Freak_Music_-_MINIMAL_AMBIENT_BOUNCE_-_06_Lag/"
+moods = Array[StringName]([&"hall"])
+gain_db = 0.0
+loop = false
+loop_start = 0.0
+loop_end = 0.0

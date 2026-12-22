@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="drum"]
+script = ExtResource("form")
+piece = &"drum"
+weight = 2.0
+
+[sub_resource type="Resource" id="drum_dent"]
+script = ExtResource("form")
+piece = &"drum_dent"
+file = "variants_props.glb"
+weight = 1.4
+
+[sub_resource type="Resource" id="drum_open"]
+script = ExtResource("form")
+piece = &"drum_open"
+file = "variants_props.glb"
+open_top = true
+
+[sub_resource type="Resource" id="drum_tap"]
+script = ExtResource("form")
+piece = &"drum_tap"
+file = "variants_props.glb"
+weight = 0.9
+open_top = true
+
+[resource]
+script = ExtResource("family")
+id = &"drum"
+near = 4.0
+forms = Array[ExtResource("form")]([SubResource("drum"), SubResource("drum_dent"), SubResource("drum_open"), SubResource("drum_tap")])
+colors = Dictionary[StringName, PackedColorArray]({
+&"": PackedColorArray(0.35686275, 0.49803922, 0.58431375, 1, 0.6901961, 0.47843137, 0.34509805, 1, 0.4, 0.5137255, 0.41568628, 1, 0.54509807, 0.5686275, 0.5882353, 1, 0.65882355, 0.627451, 0.5411765, 1)
+})

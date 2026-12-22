@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="bench"]
+script = ExtResource("form")
+piece = &"bench"
+weight = 1.6
+
+[sub_resource type="Resource" id="bench_worn"]
+script = ExtResource("form")
+piece = &"bench_worn"
+weight = 1.2
+
+[sub_resource type="Resource" id="bench_stone"]
+script = ExtResource("form")
+piece = &"bench_stone"
+places = Dictionary[StringName, float]({
+&"altstadt": 2.5
+})
+
+[sub_resource type="Resource" id="bench_modern"]
+script = ExtResource("form")
+piece = &"bench_modern"
+weight = 0.8
+places = Dictionary[StringName, float]({
+&"altstadt": 0.2,
+&"gewerbegebiet": 4.0
+})
+
+[sub_resource type="Resource" id="bench_log"]
+script = ExtResource("form")
+piece = &"bench_log"
+weight = 0.4
+places = Dictionary[StringName, float]({
+&"altstadt": 0.0,
+&"gewerbegebiet": 0.0,
+&"land": 5.0
+})
+
+[resource]
+script = ExtResource("family")
+id = &"bench"
+near = 90.0
+forms = Array[ExtResource("form")]([SubResource("bench"), SubResource("bench_worn"), SubResource("bench_stone"), SubResource("bench_modern"), SubResource("bench_log")])

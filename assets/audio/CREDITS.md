@@ -1,12 +1,15 @@
 # Sounds
 
-Alle Dateien direkt in diesem Ordner stammen von Kenney (https://kenney.nl) und stehen unter
+Alle `.ogg`-Dateien direkt in diesem Ordner stammen von Kenney (https://kenney.nl) und stehen unter
 **CC0 1.0** (Public Domain): frei nutzbar, auch kommerziell, ohne Namensnennung.
 Nennung trotzdem gern: „Sounds: Kenney (kenney.nl)“.
 
 Der Dateiname ist der Name in `core/sfx.gd`; `name_2.ogg` usw. sind Varianten, die zufällig
-abgewechselt werden. Klänge ohne Datei (boing, squeak, drill, cut, honk, whoosh, hum, bell,
-gas_hiss, giggle, deflate, slot_…) erzeugt `core/sfx.gd` weiterhin selbst.
+abgewechselt werden. Gibt es einen Namen als `.ogg` und als `.wav`, spielt das Spiel nur die `.ogg`.
+
+Alle `.wav`-Dateien direkt in diesem Ordner sind selbst gerechnet (`tools/build_sfx.py`, keine fremden
+Aufnahmen); neu erzeugen mit `blender -b --factory-startup -P tools/build_sfx.py`. Nur Lachgas
+(gas_hiss, giggle, deflate), Spielautomat (slot_…) und Verkehr (car) erzeugt `core/sfx.gd` beim Start.
 
 | Datei | Paket | Original |
 |---|---|---|

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DeviceData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/device_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ac_portable"
+display_name = "Chilly Billy portable AC"
+description = "Runs off any socket. Cold air out the front, hot air out the hose. Mind the hose."
+category = 2
+color = Color(0.80, 0.88, 0.86, 1)
+weight_kg = 22.0
+size = Vector3(0.42, 0.8, 0.62)
+price = 520
+device_kind = &"ac"
+cool_kw = 2.0
+power_kw = 0.9
+noise = 0.2

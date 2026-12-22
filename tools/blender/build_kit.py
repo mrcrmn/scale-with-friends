@@ -10,6 +10,8 @@ Konventionen (in Godot-Koordinaten, Y oben, Vorderseite +Z):
 - Ursprung jedes Teils unten in der Mitte seiner Außenfläche (Dächer: Mitte der Traufhöhe).
 - Materialnamen bestimmen in Godot die Farbe: kit_tint (Farbe je Gebäude), kit_trim, kit_glass,
   kit_door, kit_metal, kit_base, kit_accent, kit_fence, kit_wood. Kit.gd ordnet sie der Palette zu.
+  Eigene Shader (world/life/) haben kit_wall (Putz in der Farbe des Gebäudes), kit_room (Scheibe mit
+  Zimmer dahinter), kit_lamp (Lampenglas, brennt nach der Uhr) und kit_door (Farbe je Haus).
 - Die Teile werden per MultiMesh hundertfach gezeichnet: Dreiecke sparen (tests/unit/test_buildings.gd).
 """
 
@@ -33,6 +35,7 @@ from swf_house import SOFT, at, facade, frame, plain, plate, poly, put, quad, re
 
 TINT, TRIM, GLASS, DOOR, METAL, BASE, ACCENT, FENCE, WOOD = (
     "kit_tint", "kit_trim", "kit_glass", "kit_door", "kit_metal", "kit_base", "kit_accent", "kit_fence", "kit_wood")
+WALL, ROOM, LAMP = "kit_wall", "kit_room", "kit_lamp"
 
 M = 3.0             # Rastermaß
 HALF = M * 0.5
@@ -52,7 +55,7 @@ def band(p, y=FLOOR):
 
 
 def wall(p):
-    facade(p, -EDGE, EDGE, 0.0, FLOOR + LAP, [], TINT)
+    facade(p, -EDGE, EDGE, 0.0, FLOOR + LAP, [], WALL)
     band(p)
 
 
@@ -62,18 +65,38 @@ def plinth(p):
 
 
 def window_wall(p, x0, x1, y0, y1, **style):
-    facade(p, -EDGE, EDGE, 0.0, FLOOR + LAP, [(x0, x1, y0, y1)], TINT, 0.11)
-    put(p, at((x0 + x1) * 0.5, y0), h.window, x1 - x0, y1 - y0, GLASS, TRIM, **style)
+    facade(p, -EDGE, EDGE, 0.0, FLOOR + LAP, [(x0, x1, y0, y1)], WALL, 0.11)
+    put(p, at((x0 + x1) * 0.5, y0), h.window, x1 - x0, y1 - y0, ROOM, TRIM, **style)
     band(p)
 
 
 def wall_window(p):
-    window_wall(p, -0.65, 0.65, 0.95, 2.35, curtain=TRIM)
+    window_wall(p, -0.65, 0.65, 0.95, 2.35)
+
+
+def wall_double(p):
+    """Breites Wohnzimmerfenster mit Sturz."""
+    window_wall(p, -0.95, 0.95, 0.8, 2.3, cols=3, rows=2)
+    soft(p, (0.0, 2.45, 0.05), (2.2, 0.09, 0.14), TRIM, 0.02)
+
+
+def wall_small(p):
+    """Kleines Bad- oder Flurfenster."""
+    window_wall(p, -0.36, 0.36, 1.35, 2.2, cols=1, rows=1)
+
+
+def wall_tall(p):
+    """Balkontür mit Glas bis fast zum Boden."""
+    x, y1 = 0.62, 2.32
+    facade(p, -EDGE, EDGE, 0.0, FLOOR + LAP, [(-x, x, 0.04, y1)], WALL, 0.11)
+    put(p, at(0.0, 0.04), h.window, x * 2.0, y1 - 0.04, ROOM, TRIM, cols=2, rows=1, sill=False)
+    plain(p, (0.0, 0.32, -0.09), (x * 2.0 - 0.1, 0.5, 0.05), TRIM, "YZ")
+    band(p)
 
 
 def wall_shutter(p):
     """Wohnhausfenster mit Klappläden."""
-    window_wall(p, -0.55, 0.55, 0.95, 2.35, curtain=TRIM)
+    window_wall(p, -0.55, 0.55, 0.95, 2.35)
     put(p, at(0.0, 0.95), h.shutters, 1.1, 1.4, DOOR, 0.1, 0.46)
 
 
@@ -83,28 +106,33 @@ def wall_office(p):
     sheet(p, [(0.0, 0.8), (0.03, 0.77), (0.03, 0.5), (0.0, 0.47)], -1.27, 1.27, TRIM)
 
 
-def wall_door(p):
-    facade(p, -EDGE, EDGE, 0.0, FLOOR + LAP, [(-0.55, 0.55, 0.0, 2.2)], TINT, 0.09)
-    h.panel_door(p, 1.1, 2.2, DOOR, TRIM, GLASS, TRIM)
+def wall_door(p, canopy=True):
+    facade(p, -EDGE, EDGE, 0.0, FLOOR + LAP, [(-0.55, 0.55, 0.0, 2.2)], WALL, 0.09)
+    h.panel_door(p, 1.1, 2.2, DOOR, TRIM, ROOM, TRIM)
     band(p)
     line = [(0.0, 0.36), (0.04, 0.33), (0.055, 0.30), (0.055, 0.0)]
     for m in (-1, 1):
         sheet(p, line, min(m * 0.66, m * EDGE), max(m * 0.66, m * EDGE), BASE)
-    # Vordach auf zwei Streben, Stufe, Leuchte
-    plate(p, [(0.0, 2.62), (0.85, 2.46), (0.85, 2.38), (0.0, 2.5)], -0.85, 0.85, TRIM, plane="zy", bevel=0.015)
-    for m in (-1, 1):
-        p.rod((m * 0.7, 2.42, 0.62), (m * 0.7, 1.98, 0.02), 0.025, TRIM, seg=6, r=0.0)
-    soft(p, (0.0, 0.07, 0.4), (1.5, 0.14, 0.8), BASE, 0.03)
-    soft(p, (0.95, 1.95, 0.07), (0.12, 0.2, 0.12), GLASS, 0.03)
+    # Vordach auf zwei Streben, Stufe, Leuchte; unter einer Veranda entfallen Dach und Stufe
+    if canopy:
+        plate(p, [(0.0, 2.62), (0.85, 2.46), (0.85, 2.38), (0.0, 2.5)], -0.85, 0.85, TRIM, plane="zy", bevel=0.015)
+        for m in (-1, 1):
+            p.rod((m * 0.7, 2.42, 0.62), (m * 0.7, 1.98, 0.02), 0.025, TRIM, seg=6, r=0.0)
+        soft(p, (0.0, 0.07, 0.4), (1.5, 0.14, 0.8), BASE, 0.03)
+    soft(p, (0.95, 1.95, 0.07), (0.12, 0.2, 0.12), LAMP, 0.03)
     soft(p, (0.95, 2.07, 0.07), (0.16, 0.04, 0.15), METAL, 0.01)
+
+
+def wall_door_porch(p):
+    wall_door(p, False)
 
 
 def wall_shop(p):
     """Schaufenster mit Oberlicht, Brüstung und Auslage."""
     x0, x1, y0, y1 = -1.25, 1.25, 0.5, 2.6
-    facade(p, -EDGE, EDGE, 0.0, FLOOR + LAP, [(x0, x1, y0, y1)], TINT, 0.14)
+    facade(p, -EDGE, EDGE, 0.0, FLOOR + LAP, [(x0, x1, y0, y1)], WALL, 0.14)
     frame(p, x0, x1, y0, y1, h.casing(0.08, 0.05), TRIM)
-    quad(p, x0, x1, y0, y1, -0.14, GLASS)
+    quad(p, x0, x1, y0, y1, -0.14, ROOM)
     for m in (-1, 1):
         plain(p, (m * 0.42, 1.55, -0.11), (0.045, 2.1, 0.06), TRIM, "xXZ")
     plain(p, (0.0, 2.12, -0.108), (2.5, 0.045, 0.065), TRIM, "yYZ")
@@ -161,7 +189,7 @@ def roof_verge(p):
 
 def round_window(p, r=0.34):
     turned(p, [(r + 0.09, -0.01), (r + 0.09, 0.05), (r + 0.075, 0.065), (r + 0.015, 0.065), (r, 0.05), (r, 0.012)], TRIM, seg=20, axis="z")
-    poly(p, h.disc(20, r), 0.012, GLASS)
+    poly(p, h.disc(20, r), 0.012, ROOM)
     plain(p, (0, 0, 0.025), (0.04, r * 2, 0.03), TRIM, "xXZ")
     plain(p, (0, 0, 0.024), (r * 2, 0.04, 0.03), TRIM, "yYZ")
 
@@ -169,8 +197,53 @@ def round_window(p, r=0.34):
 def gable_end(p):
     """Dreieckige Giebelwand über einer 9 m tiefen Seite (Außenfläche z = 0)."""
     half = SPAN * 0.5
-    poly(p, [(-half, -LAP), (half, -LAP), (half, 0.0), (0.0, RISE + 0.02), (-half, 0.0)], 0.0, TINT)
+    poly(p, [(-half, -LAP), (half, -LAP), (half, 0.0), (0.0, RISE + 0.02), (-half, 0.0)], 0.0, WALL)
     put(p, at(0.0, 1.05), round_window)
+
+
+def gable_square(p):
+    """Giebelwand mit eckigem Dachbodenfenster und Zierbalken."""
+    half = SPAN * 0.5
+    poly(p, [(-half, -LAP), (half, -LAP), (half, 0.0), (0.0, RISE + 0.02), (-half, 0.0)], 0.0, WALL)
+    x, y0, y1 = 0.42, 0.5, 1.4
+    frame(p, -x, x, y0, y1, [(0.0, 0.012), (0.0, 0.05), (0.014, 0.065), (0.085, 0.065), (0.1, 0.05), (0.1, -0.01)], TRIM)
+    quad(p, -x, x, y0, y1, 0.012, ROOM)
+    plain(p, (0, (y0 + y1) * 0.5, 0.025), (0.04, y1 - y0, 0.03), TRIM, "xXZ")
+    plain(p, (0, (y0 + y1) * 0.5, 0.024), (x * 2, 0.04, 0.03), TRIM, "yYZ")
+    for m in (-1, 1):
+        p.rod((m * 1.5, 1.68, 0.03), (0.0, 2.52, 0.03), 0.045, TRIM, seg=6, r=0.0)
+    plain(p, (0, 1.68, 0.03), (3.1, 0.09, 0.07), TRIM, "yYZ")
+
+
+DORMER_Z = 3.2
+
+
+def dormer(p):
+    """Dachgaube auf der vorderen Dachfläche, Ursprung wie roof_gable. Farbe = Wand."""
+    x, y0, y1, top = 0.82, 0.86, 1.98, 2.5
+    w0, w1, a, b = -0.46, 0.46, 1.02, 1.86
+    put(p, at(0, 0, DORMER_Z), facade, -x, x, y0, y1, [(w0, w1, a, b)], WALL, 0.08)
+    put(p, at(0, a, DORMER_Z), h.window, w1 - w0, b - a, ROOM, TRIM, cols=2, rows=1, deep=0.08, t=0.07)
+    put(p, at(0, 0, DORMER_Z), poly, [(-x, y1), (x, y1), (0.0, top)], 0.0, WALL)
+    for m in (-1, 1):
+        cheek = [(DORMER_Z, y0), (DORMER_Z, y1 + 0.02), (1.3, y1 + 0.02)]
+        bm = bmesh.new()
+        f = bm.faces.new([bm.verts.new((m * x, y, z)) for z, y in cheek])
+        f.normal_update()
+        if f.normal.x * m < 0.0:
+            f.normal_flip()
+        p.merge(bm, WALL)
+
+
+def dormer_roof(p):
+    """Dach der Gaube. Farbe = Dach."""
+    for m in (-1, 1):
+        h.tiled_slope(p, (m * 1.02, 1.85), (0.0, 2.5), 0.3, DORMER_Z + 0.24, 3, TINT, TRIM, "z", 0.1)
+        d = Vector((-m * 1.02, 0.65)).normalized()
+        n = Vector((0.65, m * 1.02)).normalized() * m
+        a, b = Vector((m * 1.02, 1.85)), Vector((0.0, 2.5))
+        plate(p, [tuple(a - n * 0.03), tuple(a + n * 0.14), (0.0, 2.68), (0.0, 2.46)], DORMER_Z + 0.22, DORMER_Z + 0.26, TRIM)
+    plate(p, [(-0.14, 2.56), (-0.1, 2.67), (0.0, 2.72), (0.1, 2.67), (0.14, 2.56)], 0.3, DORMER_Z + 0.27, TINT)
 
 
 PIPE_END = 0.35     # bis hierhin über dem Boden reicht das Fallrohr, darunter der Auslauf
@@ -311,7 +384,7 @@ def hall_window(p):
     for m in (-1, 1):
         sheet(p, [(m * EDGE, 0.0), (m * x1, 0.0)], y0 - 0.1, y1 + 0.1, TINT, "y", (0, 0, 1))
     frame(p, x0, x1, y0, y1, h.casing(0.1, 0.085, 0.02, -0.12), TRIM)
-    quad(p, x0, x1, y0, y1, -0.1, GLASS)
+    quad(p, x0, x1, y0, y1, -0.1, ROOM)
     for i in (-1, 1):
         plain(p, (i * 0.43, 4.35, -0.07), (0.05, 1.1, 0.06), TRIM, "xXZ")
     hall_edges(p)
@@ -325,7 +398,7 @@ def hall_door(p):
         sheet(p, [(a, 0.0), (b, 0.0)], 0.0, HALL_H - 0.1, TINT, "y", (0, 0, 1))
         sheet(p, [(0.0, 0.52), (0.09, 0.49), (0.11, 0.46), (0.11, 0.0)], a, b, BASE)
         put(p, at(m * (x1 + 0.42), 0.0, 0.42), bollard, ACCENT)
-        soft(p, (m * (x1 + 0.38), 3.5, 0.1), (0.16, 0.34, 0.2), GLASS, 0.03)
+        soft(p, (m * (x1 + 0.38), 3.5, 0.1), (0.16, 0.34, 0.2), LAMP, 0.03)
         soft(p, (m * (x1 + 0.38), 3.7, 0.11), (0.22, 0.06, 0.24), METAL, 0.015)
     ribbed(p, -M - LAP, M + LAP, y1 + 0.42, HALL_H - 0.1)
     # Torblatt: Sektionen mit Fuge, eine Reihe Fenster
@@ -346,7 +419,7 @@ def hall_door(p):
 def oval_light(p, w, t):
     """Kleines Fenster im Tor."""
     frame(p, -w * 0.5, w * 0.5, 0.0, t, [(0.0, 0.004), (0.0, 0.02), (0.03, 0.02), (0.04, 0.0)], TRIM)
-    quad(p, -w * 0.5, w * 0.5, 0.0, t, 0.004, GLASS)
+    quad(p, -w * 0.5, w * 0.5, 0.0, t, 0.004, ROOM)
 
 
 def signboard(p):
@@ -359,7 +432,7 @@ def signboard(p):
     for x in (-2.0, 0.0, 2.0):
         p.tube([(x, 0.56, 0.0), (x, 0.82, 0.08), (x, 0.92, 0.3), (x, 0.84, 0.46)], 0.022, METAL, seg=6)
         turned(p, [(0.0, 0.02), (0.05, 0.02), (0.12, -0.1), (0.0, -0.08)][::-1], METAL, (x, 0.84, 0.48), 12)
-        turned(p, [(0.0, -0.12), (0.07, -0.1), (0.07, -0.06)], GLASS, (x, 0.84, 0.48), 10)
+        turned(p, [(0.0, -0.12), (0.07, -0.1), (0.07, -0.06)], LAMP, (x, 0.84, 0.48), 10)
 
 
 def bollard(p, mat=METAL):
@@ -786,7 +859,7 @@ def cactus(at):
     p.build(bevel=0.0, at=at)
 
 
-BUILDERS = [wall, wall_window, wall_shutter, wall_office, wall_door, wall_shop, plinth, corner,
+BUILDERS = [wall, wall_window, wall_double, wall_small, wall_tall, gable_square, dormer, dormer_roof, wall_shutter, wall_office, wall_door, wall_door_porch, wall_shop, plinth, corner,
             roof_gable, roof_verge, gable_end, downpipe, downpipe_ext, downpipe_foot, chimney, awning,
             parapet, parapet_corner, roof_unit, signboard, table_set, bollard, mooring,
             hall_wall, hall_window, hall_door, container, crane, transformer, pylon, fence, water_tower, smokestack]

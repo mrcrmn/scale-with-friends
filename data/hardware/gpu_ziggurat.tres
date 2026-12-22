@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="HardwareData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/hardware_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gpu_ziggurat"
+display_name = "Ohmwerk Ziggurat Z36"
+description = "A heatsink with a chip underneath. The manual has 900 pages and opens with a prayer."
+category = 1
+color = Color(0.333, 0.337, 0.369, 1)
+weight_kg = 3.4
+size = Vector3(0.264, 0.04, 0.12)
+icon = "gpu-enterprise"
+hardware_kind = &"gpu"
+esd_sensitive = true
+price = 19800
+base_failure_rate = 0.0015
+compute_ce = 36.0
+idle_kw = 0.07
+max_kw = 0.95

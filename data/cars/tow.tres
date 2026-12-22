@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="CarData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/car_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tow"
+display_name = "Tow Truck"
+order = 12
+width = 2.08
+height = 2.71
+span = Vector2(-3.07, 3.31)
+wheel_radius = 0.43
+wheel_half = 0.135
+wheel_x = 0.84
+front_z = -2.02
+rear_z = 1.62
+frequency = 0.3
+day = PackedVector2Array(0, 1.6, 6, 1, 8, 1.2, 17, 1.2, 22, 1.4, 24, 1.6)
+most = 1
+pace = 0.9
+accel = 1.4
+min_road_width = 5.5
+engine_pitch = 0.68
+honk_pitch = 0.7
+beacon = true
+zones = Vector4(1.985, 0.94, 0.93, 0.1)
+paints = Array[StringName]([&"ctrl_z", &"ctrl_z_flames", &"ctrl_z_hazard"])
+rims = Array[StringName]([&"truck"])
+extras = Dictionary[StringName, Vector2]({
+&"Trolley": Vector2(0.35, 0),
+&"Tires": Vector2(0.5, 0),
+&"Cones": Vector2(0.5, 0),
+&"Spots": Vector2(0.4, 0)
+})
+dirt = 0.5
+side_text = Vector4(0.974, 1.08, -0.38, 0.92)
+sticker = Vector4(0, 1.1, 2.786, 0)
+seats = Array[Vector3]([Vector3(-0.42, 0.68, -0.2), Vector3(0.42, 0.68, -0.2)])
+seat_scale = 0.9
+headroom = 2.06

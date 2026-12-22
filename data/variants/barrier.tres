@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="barrier"]
+script = ExtResource("form")
+piece = &"barrier"
+weight = 1.2
+light = Vector3(0.8, 0.985, 0)
+
+[sub_resource type="Resource" id="barrier_block"]
+script = ExtResource("form")
+piece = &"barrier_block"
+file = "variants_props.glb"
+weight = 1.2
+light = Vector3(0.5, 0.822, 0)
+
+[sub_resource type="Resource" id="barrier_tape"]
+script = ExtResource("form")
+piece = &"barrier_tape"
+file = "variants_props.glb"
+weight = 0.8
+light = Vector3(0.85, 0.98, 0)
+
+[resource]
+script = ExtResource("family")
+id = &"barrier"
+near = 9.0
+forms = Array[ExtResource("form")]([SubResource("barrier"), SubResource("barrier_block"), SubResource("barrier_tape")])

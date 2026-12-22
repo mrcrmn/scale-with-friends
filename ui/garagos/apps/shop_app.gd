@@ -31,7 +31,7 @@ static func data(os: Control, snap: Dictionary) -> Dictionary:
 		it.kind = kind
 		it.rank = GROUP_ORDER.find(group) * 100 + counts[&"all"]
 		var item := ItemDB.get_item(it.id)
-		it.icon = item.icon if kind in [&"tool", &"rack"] and item and item.icon != "" else OsUi.kind_icon(kind)
+		it.icon = item.icon if kind in [&"tool", &"rack", &"gpu"] and item and item.icon != "" else OsUi.kind_icon(kind)
 		counts[&"all"] += 1
 		if counts.has(group):
 			counts[group] += 1
@@ -66,7 +66,7 @@ static func _cart_lines(snap: Dictionary, offers: Array, cart: Dictionary) -> Ar
 		var it: Dictionary = by_id[id]
 		var q := AppViews.quote(snap, id, int(cart[id]))
 		lines.append({"id": id, "name": it.name, "qty": int(cart[id]), "total": float(q.total), "total_text": q.total_text,
-			"pickup": it.pickup, "kind": it.kind, "max_qty": it.max_qty, "shop": it.shop})
+			"pickup": it.pickup, "icon": it.icon, "max_qty": it.max_qty, "shop": it.shop})
 	return lines
 
 
@@ -94,13 +94,16 @@ static func _card(os: Control, it: Dictionary) -> Control:
 	var b := UiKit.button(Fmt.t("+ Add"), &"primary", "", 36, func() -> void: _change(os, it.id, 1, int(it.max_qty)))
 	b.disabled = int(it.max_qty) <= in_cart
 	b.tooltip_text = Fmt.t("Not enough money") if not it.affordable else ""
+	var tags: Array = Array(it.specs).map(func(sp: String) -> Control: return UiKit.tag(sp))
+	if it.grade != "":   # Rechenzentrumsware fällt durch das blaue Etikett auf
+		tags.push_front(UiKit.tag(it.grade, &"info" if it.enterprise else &"cream"))
 	return OsUi.sheet([
 		UiKit.spread([UiKit.icon_tile(it.icon, OsUi.kind_bg(it.kind), 48, 14)],
 			[UiKit.tag(it.stock_text, UiKit.level_tone(it.stock_level))], 10),
 		name,
 		shop,
 		desc,
-		UiKit.flow(6, Array(it.specs).map(func(sp: String) -> Control: return UiKit.tag(sp))),
+		UiKit.flow(6, tags),
 		UiKit.vspace(),
 		UiKit.hbox(6, [UiKit.icon("car" if it.pickup else "package", 18), UiKit.expand(UiKit.para(it.delivery_text, 13))]),
 		UiKit.spread([UiKit.mono(it.price_text, 20)], [b])], 8, 14)
@@ -139,7 +142,7 @@ static func _cart_line(os: Control, l: Dictionary) -> Control:
 	var delivery := UiKit.tag(Fmt.t("Pickup at %s") % l.shop, &"warn", "car") if l.pickup \
 		else UiKit.tag(Fmt.t("Parcel"), &"info", "package")
 	return UiKit.put(UiKit.card(UiKit.CREAM, 14, 2, 10), UiKit.vbox(6, [
-		UiKit.hbox(8, [UiKit.icon(OsUi.kind_icon(l.kind), 22), UiKit.line(l.name), UiKit.mono(l.total_text, 15)]),
+		UiKit.hbox(8, [UiKit.icon(l.icon, 22), UiKit.line(l.name), UiKit.mono(l.total_text, 15)]),
 		UiKit.spread([delivery], [step.call("−", -1), UiKit.mono(str(l.qty), 15),
 			UiKit.gate(step.call("+", 1), int(l.qty) < int(l.max_qty))], 6)]))
 

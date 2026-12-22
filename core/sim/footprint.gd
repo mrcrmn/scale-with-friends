@@ -16,7 +16,7 @@ const HYSTERESIS := 0.08
 const RISE_H := 12.0
 const FALL_H := 36.0
 
-## Lärm: je Lüfter, je Klimagerät und je kW Serverlast
+## Lärm: je Lüfter und je Klimagerät ohne eigenen Wert (Frostbyte, CoolKing) und je kW Serverlast
 const NOISE_FAN := 0.12
 const NOISE_AC := 0.18
 const NOISE_PER_KW := 0.08
@@ -55,9 +55,10 @@ static func is_night(hour: float) -> bool:
 	return hour >= NIGHT_FROM or hour < NIGHT_TO
 
 
-## Lärm aus den Eingaben {"fans", "acs", "it_kw", "door_open", "hour"} (ohne Empfindlichkeit).
+## Lärm aus den Eingaben {"device_noise" (Summe der Geräte; sonst zählen "fans" und "acs"),
+## "it_kw", "door_open", "hour"} (ohne Empfindlichkeit).
 static func noise_of(inputs: Dictionary) -> float:
-	var n := NOISE_FAN * int(inputs.get("fans", 0)) + NOISE_AC * int(inputs.get("acs", 0)) \
+	var n := float(inputs.get("device_noise", NOISE_FAN * int(inputs.get("fans", 0)) + NOISE_AC * int(inputs.get("acs", 0)))) \
 		+ NOISE_PER_KW * maxf(0.0, float(inputs.get("it_kw", 0.0)))
 	if bool(inputs.get("door_open", false)):
 		n *= DOOR_NOISE

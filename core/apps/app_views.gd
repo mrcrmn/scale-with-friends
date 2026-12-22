@@ -105,10 +105,17 @@ static func shop(snap: Dictionary) -> Array:
 			"pickup": pickup,
 			"delivery_text": (_t("Pickup · ready in %s") if pickup else _t("Delivery · %s")) % Fmt.duration(hours),
 			"stock_text": stock_text, "stock_level": stock_level,
-			"specs": specs(c.get("spec", {})),
+			"specs": specs(c.get("spec", {})), "grade": grade(c), "enterprise": bool(c.get("enterprise", false)),
 			"affordable": avail >= p, "max_qty": maxi(max_qty, 0),
 		})
 	return out
+
+
+## Käuferkreis einer Grafikkarte als Etikett der Shop-Karte; andere Waren haben keines.
+static func grade(offer: Dictionary) -> String:
+	if StringName((offer.get("spec", {}) as Dictionary).get("kind", &"")) != &"gpu":
+		return ""
+	return _t("Enterprise") if bool(offer.get("enterprise", false)) else _t("Consumer")
 
 
 ## Kurze Leistungsdaten für die Shop-Karte.
@@ -118,19 +125,30 @@ static func specs(spec: Dictionary) -> PackedStringArray:
 		&"gpu":
 			s.append(_t("%d CE") % roundi(float(spec.get("ce", 0.0))))
 			s.append(_t("%s max") % Fmt.watts(float(spec.get("max_kw", 0.0))))
-			if float(spec.get("failure_rate", 0.0)) >= 0.02:   # Gebrauchtware: das Risiko gehört ins Schaufenster
-				s.append(_t("%d %% fail/day") % roundi(float(spec.failure_rate) * 100.0))
+			# Neben dem Verbrauch der eigentliche Unterschied zwischen gebraucht, Consumer und Enterprise
+			s.append(_t("%s %% fail/day") % String.num(float(spec.get("failure_rate", 0.0)) * 100.0, 2).trim_suffix(".0"))
 		&"server":
 			s.append(_t("%d GPU slots") % int(spec.get("gpu_slots", 0)))
 			s.append(_t("%s idle") % Fmt.watts(float(spec.get("idle_kw", 0.0))))
+			if spec.has("units"):
+				s.append(_t("%d U · %d kg") % [int(spec.units), roundi(float(spec.get("weight_kg", 0.0)))])
+			var wear := ComputePool.wear_of(spec)
+			if wear > 1.5:
+				s.append(_t("Eats GPUs"))
+			elif wear < 0.8:
+				s.append(_t("Gentle on GPUs"))
 		&"fan":
 			s.append(_t("Best with the door open"))
-			s.append(Fmt.watts(Cooling.FAN_POWER_KW))
+			if float(spec.airflow) > 1.0:
+				s.append(_t("%d× the breeze") % roundi(float(spec.airflow)))
+			s.append(Fmt.watts(float(spec.power_kw)))
 		&"ac":
-			s.append(_t("%s cooling") % Fmt.watts(Cooling.AC_COOL_KW))
-			s.append(_t("%s max") % Fmt.watts(Cooling.AC_POWER_KW))
+			s.append(_t("%s cooling") % Fmt.watts(float(spec.cool_kw)))
+			s.append(_t("%s max") % Fmt.watts(float(spec.power_kw)))
+			if bool(spec.inverter):
+				s.append(_t("Inverter"))
 		&"tool":
-			s.append(_t("Tool"))
+			s.append(_t(["Tool", "Pro tool", "Industrial tool"][clampi(int(spec.get("tier", 0)), 0, 2)]))
 		&"boost":
 			s.append(_t("%d puffs of %d s") % [int(spec.get("puffs", 0)), roundi(float(spec.get("seconds", 0.0)))])
 			s.append(_t("%d× speed") % roundi(float(spec.get("speed", 1.0))))
@@ -820,7 +838,8 @@ static func rack(snap: Dictionary) -> Dictionary:
 		})
 	var devices: Array = []
 	for d: Dictionary in snap.get("devices", []):
-		devices.append({"label": _t(DEVICE_TEXT.get(StringName(d.kind), String(d.kind).capitalize())),
+		var label := String(d.get("name", ""))
+		devices.append({"label": _t(label if label != "" else DEVICE_TEXT.get(StringName(d.kind), String(d.kind).capitalize())),
 			"kind": d.kind, "on": bool(d.powered),
 			"state_text": _t("On") if bool(d.powered) else (_t("Unplugged") if int(d.circuit) < 0 else _t("No power"))})
 	return {

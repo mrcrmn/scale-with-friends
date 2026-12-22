@@ -22,7 +22,8 @@ func test_ohne_argumente_bleibt_alles_beim_standard() -> void:
 func test_schalter() -> void:
 	var names := {"--host": "host", "--steam": "steam", "--no-steam": "no_steam", "--offline": "offline",
 		"--smoke": "smoke", "--autotest": "autotest", "--tools": "tools", "--dummy": "dummy", "--flop": "flop",
-		"--kit": "kit", "--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends"}
+		"--kit": "kit", "--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
+		"--boardtest": "board_test"}
 	for k: String in names:
 		assert_false(_args("").get(names[k]), k)
 		assert_true(_args(k).get(names[k]), k)
@@ -37,7 +38,8 @@ func test_werte_mit_passendem_typ() -> void:
 		"--seat 1": ["seat", 1], "--trunk open": ["trunk", "open"], "--open trunk,hood": ["open", "trunk,hood"],
 		"--perf 30": ["perf", 30.0], "--drive 0.5": ["drive", 0.5], "--bail 3": ["bail", 3.0],
 		"--minigame gpu": ["minigame", &"gpu"], "--scroll 120": ["scroll", 120], "--event heat_wave": ["event", "heat_wave"],
-		"--minigame-bot 0.9": ["minigame_bot", 0.9], "--hat crown": ["hat", "crown"]}
+		"--minigame-bot 0.9": ["minigame_bot", 0.9], "--hat crown": ["hat", "crown"],
+		"--music drive": ["music", &"drive"]}
 	for line: String in want:
 		var got: Variant = _args(line).get(want[line][0])
 		assert_eq(got, want[line][1], line)
@@ -59,6 +61,8 @@ func test_app_ist_bei_laptop_und_telefon_optional() -> void:
 	assert_eq(_args("--laptop").laptop, "1")
 	assert_eq(_args("--laptop bank").laptop, "bank")
 	assert_eq(_args("--phone map").phone, "map")
+	assert_eq(_args("--whiteboard").whiteboard, "draw")
+	assert_eq(_args("--whiteboard full").whiteboard, "full")
 	var a := _args("--phone --laptop --seat 0")
 	assert_eq([a.phone, a.laptop, a.seat], ["home", "1", 0], "die nächste Option ist kein App-Name")
 

@@ -5,7 +5,7 @@ der Laden steht dahinter (Front bei z = 4) und schaut nach -Z. Gebaut wird mit d
 (z = 0 ist die Fassade) und beim Einsetzen gedreht.
 - Shell: Fassaden, Sockel, Schaufensterrahmen, Tür, Vordach; Roof: Attika, Dach, Lüftung
 - Sign: Tafel, Schriftzug und Blitz; Panes: Scheiben
-- Display: Verkaufsraum und Auslage hinter den Scheiben; Yard: Vorplatz mit Rand der Abholzone
+- Display: Verkaufsraum und Auslage hinter den Scheiben
 Kollision, Untertitel, Abholfläche und Licht baut das Spiel.
 """
 
@@ -402,38 +402,11 @@ def boxes(p):
         put(p, at(x, y + 0.115, 0.102), bolt, 0.085, 0.002, "ink")
 
 
-# --- Vorplatz ------------------------------------------------------------------------------------------------
-
-def yard():
-    p = lib.Part("Yard")
-    x, z1 = HX + 3.0, 4.1
-    g = 0.012
-    sheet(p, [(-0.1, 0.006), (z1, 0.006)], -x, x, "stain", "x", (0, 1, 0))
-    nx, nz = 9, 2
-    for i in range(nx):
-        for j in range(nz):
-            x0, x1 = -x + x * 2 * i / nx, -x + x * 2 * (i + 1) / nx
-            a, b = -0.1 + (z1 + 0.1) * j / nz, -0.1 + (z1 + 0.1) * (j + 1) / nz
-            plate(p, rect(x0 + g, x1 - g, a + g, b - g), -0.02, 0.0155, "concrete", plane="xz", bevel=0.005)
-    # Rand der Abholzone (13 × 2,8 m um z = 2,1) mit schraffierten Ecken
-    zx, za, zb, y = 6.5, 0.7, 3.5, 0.0195
-    for m in (-1, 1):
-        sheet(p, [(za, y), (zb, y)], *sorted((m * zx, m * (zx + 0.1))), "white", "x", (0, 1, 0))
-        for k in range(6):
-            z = za + 0.05 + k * 0.45
-            pts = [(m * (zx + 0.16), z), (m * (zx + 0.5), z + 0.17), (m * (zx + 0.5), z + 0.36), (m * (zx + 0.16), z + 0.19)]
-            put(p, at(0, y, 0, 0, -math.pi * 0.5), poly, [(a, -b) for a, b in pts], 0.0, "yellow")
-    for z in (za - 0.1, zb):
-        sheet(p, [(z, y), (z + 0.1, y)], -zx - 0.1, zx + 0.1, "white", "x", (0, 1, 0))
-    p.build(SOFT)
-
-
 stage = lib.Stage("SWF_Shop", "shop.glb", "Shop")
 shell()
 roof()
 sign()
 panes()
 display()
-yard()
 result = stage.finish()
 print("SHOP", result["total"], result["tris"])

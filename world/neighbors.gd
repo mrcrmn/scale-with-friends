@@ -49,7 +49,9 @@ func _process(delta: float) -> void:
 			var r := _residents[i]
 			# Hüpfen und Schild schwenken, jeder ein wenig versetzt
 			r.position.y = absf(sin(_t * 3.2 + i * 1.7)) * 0.12
-			(r.get_node("Sign") as Node3D).rotation.z = sin(_t * 2.1 + i) * 0.18
+			var sign_root: Node3D = r.get_node("Sign")
+			sign_root.rotation.z = sin(_t * 2.1 + i) * 0.18
+			_grab(_models[i], sign_root)
 
 
 func _read_stage() -> int:
@@ -153,17 +155,25 @@ func _resident(color: Color, text: String) -> Node3D:
 	var r := Node3D.new()
 	var m := BlobModel.new(color)
 	m.rotation.y = PI   # Blobs schauen nach -Z
-	# Der Arm am Schild zeigt zur Seite und nach oben, der andere hängt
-	m.arms[0].rotation.z = -1.95
-	m.arms[1].rotation.z = 0.25
+	m.arms[1].rotation.z = 0.25   # der freie Arm hängt
 	r.add_child(m)
 	_models.append(m)
 	var sign_root := Node3D.new()
 	sign_root.name = "Sign"
-	sign_root.position = Vector3(0.66, 0.3, 0.02)   # in der erhobenen Hand
+	sign_root.position = Vector3(0.62, 0.3, 0.16)
 	sign_root.add_child(Instances.single(&"protest_sign"))
 	# Beschriftung vorn und hinten, damit man sie auch von der Straße aus liest
 	for back in [false, true]:
 		_write(sign_root, text, 22, Color("d1495b"), Vector3(0, 1.3, 0.008 if back else 0.052), back)
 	r.add_child(sign_root)
+	_grab(m, sign_root)
 	return r
+
+
+## Die linke Hand umfasst den Stiel des Schilds und geht beim Schwenken mit.
+func _grab(m: BlobModel, sign_root: Node3D) -> void:
+	var grip := Grips.of_model("street.glb", &"protest_sign")
+	var arm := m.arms[0]
+	var stick := (m.transform * arm.transform).affine_inverse() * sign_root.transform
+	arm.reach(stick * HandShape.mirrored(grip.item).affine_inverse(), Vector3(-0.8, -0.5, -0.4))
+	arm.pose_fingers(grip.fingers)

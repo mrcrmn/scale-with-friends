@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="PaintData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/paint_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"line_404"
+display_name = "Line 404"
+pattern = 13
+weight = 0.45
+mains = PackedColorArray(0.231, 0.227, 0.290, 1)
+seconds = PackedColorArray(0.561, 0.627, 0.784, 1)
+accents = PackedColorArray(0.878, 0.690, 0.180, 1)
+gloss = PackedFloat32Array(0.4)
+rim_colors = PackedColorArray(0.776, 0.792, 0.827, 1)
+front_text = "404 Not Found"
+text_color = Color(0.2, 0.196, 0.239, 1)
+care = 0.6
+side_text = "Verdia GPUs. Sell a kidney today."

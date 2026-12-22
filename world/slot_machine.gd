@@ -41,7 +41,7 @@ func bet() -> int:
 
 func interaction_prompt(_blob: Node) -> String:
 	if visual.is_spinning():
-		return tr("Fingers crossed …")
+		return ""      # freie Sicht auf die Walzen
 	return tr("E: Spin for %s · X: Change bet") % Fmt.money(bet())
 
 

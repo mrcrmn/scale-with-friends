@@ -2,11 +2,11 @@ class_name ItemVisual
 ## Aussehen der Gegenstände: Modelle aus assets/models/items.glb (tools/blender/build_items.py).
 ## Jedes Modell heißt wie die id des Gegenstands. Die Vorderseite zeigt nach −Z, alles passt in die
 ## Box data.size um den Ursprung. Bewegliche Teile und Leuchten sind eigene Knoten:
-## „Head/Blades“ am Ventilator, „Led“ am Klimagerät (siehe GarageDevices).
+## „Blades…“ an Ventilatoren, „Led…“ an Klimageräten (siehe GarageDevices).
 
 const FILE := "items.glb"
 ## Weitere Dateien mit Gegenständen; ein Modell heißt überall wie die id seines Gegenstands
-const FILES: Array[String] = [FILE, "gpus.glb", "servers.glb", "cooling.glb", "tools.glb", "boost.glb"]
+const FILES: Array[String] = [FILE, "gpus.glb", "servers.glb", "cooling.glb", "tools.glb", "boost.glb", "whiteboard.glb"]
 ## Höhe der Schrift auf Kartons in m (kleiner, wenn der Name sonst nicht passt)
 const NAME_HEIGHT := 0.05
 ## Drehung des Manometerzeigers von voll auf leer (rad)
@@ -53,10 +53,25 @@ static func show_fill(visual: Node3D, item: ItemInstance) -> void:
 		needle.rotation.z = NEEDLE_EMPTY * (1.0 - (item.data as BoostData).fill(item))
 
 
+## Drehzahl eines Rotors in rad/s (steht als „spin“ im Modell).
+static func spin(blades: Node3D, standard: float) -> float:
+	return float((blades.get_meta("extras", {}) as Dictionary).get("spin", standard))
+
+
 ## Wo das Stromkabel aus dem Gerät kommt (steht als „cord“ im Modell), in dessen Koordinaten.
 static func cord(visual: Node3D) -> Vector3:
 	var at: Array = (visual.get_meta("extras", {}) as Dictionary).get("cord", [0.0, 0.0, 0.0])
 	return Vector3(at[0], at[1], at[2])
+
+
+## Stellen der GPU-Leuchten an der Blende eines Servers (stehen als „leds“ im Modell), je Platz eine,
+## in dessen Koordinaten. Leer, wenn das Modell keine eigenen Stellen nennt.
+static func leds(visual: Node3D) -> PackedVector3Array:
+	var at: Array = (visual.get_meta("extras", {}) as Dictionary).get("leds", [])
+	var out := PackedVector3Array()
+	for i in range(0, at.size() - 2, 3):
+		out.append(Vector3(at[i], at[i + 1], at[i + 2]))
+	return out
 
 
 ## Name auf Kartons drucken. Die Stellen stehen als „labels“ im Modell: x, y, z, Drehung, Breite.

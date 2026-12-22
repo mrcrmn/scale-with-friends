@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="CarData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/car_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"finback"
+display_name = "Finback Coupe"
+order = 9
+width = 2
+height = 1.42
+span = Vector2(-2.73, 2.82)
+wheel_radius = 0.345
+wheel_half = 0.105
+wheel_x = 0.8
+front_z = -1.66
+rear_z = 1.52
+frequency = 0.4
+day = PackedVector2Array(0, 0.3, 8, 0.3, 12, 0.8, 17, 1.5, 21, 1.5, 24, 0.3)
+most = 2
+pace = 0.88
+accel = 1.5
+min_road_width = 5.5
+engine_pitch = 0.7
+honk_pitch = 0.8
+zones = Vector4(1.285, 0.69, 0.79, 0.09)
+paints = Array[StringName]([&"diner", &"candy_apple", &"flames", &"sunset"])
+rims = Array[StringName]([&"whitewall"])
+extras = Dictionary[StringName, Vector2]({
+&"Dice": Vector2(0.5, 0),
+&"Visor": Vector2(0.3, 0),
+&"Cans": Vector2(0.12, 0)
+})
+dirt = 0.12
+rear_text = Vector4(0.985, 2.373, 0.92, -16)
+rear_note = "JUST ACQUIRED"
+rear_note_part = &"Cans"
+sticker = Vector4(-0.35, 0.8, 2.474, 37)
+seats = Array[Vector3]([Vector3(-0.4, 0.31, 0.36), Vector3(0.4, 0.31, 0.36)])
+seat_scale = 0.8
+headroom = 1.33

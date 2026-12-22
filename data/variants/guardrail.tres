@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="guardrail"]
+script = ExtResource("form")
+piece = &"guardrail"
+weight = 5.0
+common = true
+
+[sub_resource type="Resource" id="guardrail_dent"]
+script = ExtResource("form")
+piece = &"guardrail_dent"
+weight = 1.2
+
+[sub_resource type="Resource" id="guardrail_grown"]
+script = ExtResource("form")
+piece = &"guardrail_grown"
+weight = 1.4
+
+[resource]
+script = ExtResource("family")
+id = &"guardrail"
+near = 14.0
+forms = Array[ExtResource("form")]([SubResource("guardrail"), SubResource("guardrail_dent"), SubResource("guardrail_grown")])

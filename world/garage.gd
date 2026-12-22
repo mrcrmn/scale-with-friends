@@ -17,6 +17,42 @@ const INTERIOR_FILE := "interior.glb"
 ## Mitte der Werkbank nach -Z, Höhe über dem Boden, Neigung)
 const NOTES := [Vector3(0.53, 1.73, 0.06), Vector3(0.78, 1.65, -0.05), Vector3(1.02, 1.74, 0.08)]
 const SITE := &"garage"
+## Whiteboard an der rechten Wand (Mitte der Malfläche, Blick in den Raum), aufgehängt von BoardSync
+const BOARD := Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(INNER.x * 0.5 - Whiteboard.BACK, 1.55, 0.4))
+## Gebrauchsspuren (Wear): [Decal, Ort auf der Fläche, Richtung aus der Wand, Maße, Drehung, Deckkraft]
+const WEAR := [
+	# drinnen
+	[&"oil", Vector3(0.5, 0, 1.7), Vector3.UP, Vector2(1.5, 1.4)],
+	[&"tyre", Vector3(-0.72, 0, 2.7), Vector3.UP, Vector2(0.22, 2.4)],
+	[&"tyre", Vector3(0.72, 0, 2.7), Vector3.UP, Vector2(0.22, 2.4)],
+	[&"splat", Vector3(-2.3, 0, 0.5), Vector3.UP, Vector2(0.9, 0.9), 0.7],
+	[&"crack", Vector3(1.9, 0, -0.6), Vector3.UP, Vector2(1.5, 1.5), 0.6],
+	[&"scuff", Vector3(3.5, 0.62, 2.7), Vector3.LEFT, Vector2(1.1, 0.7)],
+	[&"tally", Vector3(3.5, 1.5, 1.75), Vector3.LEFT, Vector2(0.44, 0.22)],
+	[&"chips", Vector3(-3.5, 1.4, 1.9), Vector3.RIGHT, Vector2(0.6, 0.5)],
+	[&"web", Vector3(-3.15, 2.45, -4.0), Vector3.BACK, Vector2(0.7, 0.7)],
+	[&"web", Vector3(-3.5, 2.45, 3.65), Vector3.RIGHT, Vector2(0.7, 0.7)],
+	# Garagenfront und Einfahrt
+	[&"foot", Vector3(-2.72, 0.24, 4.2), Vector3.BACK, Vector2(1.9, 0.5)],
+	[&"foot", Vector3(2.72, 0.24, 4.2), Vector3.BACK, Vector2(1.9, 0.5)],
+	[&"drips", Vector3(2.75, 2.2, 4.2), Vector3.BACK, Vector2(1.5, 1.1)],
+	[&"sticker_rocket", Vector3(2.2, 1.35, 4.2), Vector3.BACK, Vector2(0.2, 0.2), -0.12],
+	[&"sticker_chip", Vector3(2.44, 1.22, 4.2), Vector3.BACK, Vector2(0.18, 0.18), 0.16],
+	[&"oil", Vector3(-0.5, 0.02, 8.2), Vector3.UP, Vector2(1.3, 1.2), 1.2],
+	[&"tyre", Vector3(-0.72, 0.02, 6.4), Vector3.UP, Vector2(0.24, 3.6)],
+	[&"tyre", Vector3(0.72, 0.02, 6.4), Vector3.UP, Vector2(0.24, 3.6)],
+	[&"crack", Vector3(1.1, 0.02, 9.6), Vector3.UP, Vector2(1.8, 1.8), 2.2],
+	[&"moss", Vector3(-1.75, 0.02, 7.4), Vector3.UP, Vector2(0.8, 1.6), 0.2],
+	# Wohnhaus daneben
+	[&"foot", Vector3(-11.0, 0.3, 4.4), Vector3.BACK, Vector2(3.2, 0.6)],
+	[&"foot", Vector3(-5.4, 0.3, 4.4), Vector3.BACK, Vector2(3.2, 0.6)],
+	[&"moss", Vector3(-12.2, 0.35, 4.4), Vector3.BACK, Vector2(0.9, 0.9)],
+	[&"drips", Vector3(-10.5, 2.96, 4.4), Vector3.BACK, Vector2(1.1, 0.7)],
+	[&"drips", Vector3(-8.2, 2.96, 4.4), Vector3.BACK, Vector2(1.1, 0.6), 0.0, 0.7],
+	[&"drips", Vector3(-5.9, 2.96, 4.4), Vector3.BACK, Vector2(1.1, 0.7)],
+	[&"chips", Vector3(-4.35, 1.1, 4.4), Vector3.BACK, Vector2(0.6, 0.6), 0.8],
+	[&"crack", Vector3(-11.7, 4.3, 4.4), Vector3.BACK, Vector2(1.3, 1.3), 1.9, 0.7],
+]
 
 var rack: Rack
 var laptop: Laptop
@@ -40,6 +76,7 @@ func _ready() -> void:
 	rack.site = SITE
 	rack.position = Vector3(2.0, 0.0, -INNER.z * 0.5 + Rack.DEPTH * 0.5 + 0.12)
 	add_child(rack)
+	Wear.add_all(self, WEAR)
 
 
 func _build_shell() -> void:
@@ -123,15 +160,6 @@ func _build_furniture() -> void:
 	laptop.position = bench_pos + Vector3(0.02, 0.935, -0.35)
 	laptop.rotation.y = PI * 0.5 - 0.12
 	add_child(laptop)
-	# Aufgabenliste links auf dem Whiteboard, rechts daneben ist die Kurve gezeichnet
-	var todo := Shapes.label(tr("TODO\n[ ] Get a server\n[ ] Rack it\n[ ] Add GPUs\n[ ] Build AGI"), 30, Color("4a6fd6"))
-	todo.pixel_size = 0.0034
-	todo.outline_size = 0
-	todo.double_sided = false
-	todo.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	todo.position = Vector3(hx - 0.036, 1.56, -0.29)
-	todo.rotation.y = -PI * 0.5
-	add_child(todo)
 	# Regal an der Rückwand links und der Stapel Pizzakartons in der Ecke
 	for y: float in [0.35, 0.95, 1.55]:
 		Garage.solid(self, Vector3(1.6, 0.04, 0.42), Vector3(-1.6, y, -hz + 0.25))

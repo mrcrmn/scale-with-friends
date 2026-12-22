@@ -17,13 +17,13 @@ func _ready() -> void:
 	set_process(Args.drive > 0.0)
 
 
-## --drive: Autopilot folgt der nächsten Straße.
+## --drive: Autopilot folgt der nächsten Straße, auf der rechten Spur (Gegenverkehr).
 func _process(_delta: float) -> void:
 	var van: Van = world.van
 	if van and not van.auto_input.is_empty():
 		var fwd := -van.global_transform.basis.z
-		var p := Vector2(van.global_position.x, van.global_position.z)
-		van.auto_input.steer = RoadPilot.steer(world.valley.roads, p, Vector2(fwd.x, fwd.z).normalized())
+		var right := Vector3(-fwd.z, 0.0, fwd.x)
+		van.auto_input = RoadPilot.controls(world.valley.roads, van.global_position - right * 1.75, Vector2(fwd.x, fwd.z).normalized(), van.speed, Args.drive)
 
 
 func _after(seconds: float, action: Callable) -> void:
@@ -36,6 +36,8 @@ func world_ready() -> void:
 		_after(0.3, _set_panels)
 	if Args.explode > 0.0:
 		world.van.model.explosion = Args.explode
+	if Args.cars != "":
+		world.add_child(CarLineup.new(Args.cars, world.valley.height))
 	if Args.laptop != "":
 		_after(0.6, _open_laptop)
 	if Args.phone != "":
@@ -69,6 +71,8 @@ func blob_ready(xf: Transform3D) -> void:
 			world.rack_work.practice(Args.minigame, Args.minigame_bot))
 	if Args.dummy:
 		_add_dummy(xf)
+	if Args.whiteboard != "":
+		_after(0.6, _at_the_board)
 
 
 func _give(ids: Array[StringName]) -> void:
@@ -114,6 +118,7 @@ func _inhale() -> void:
 	_after(2.0, func() -> void:
 		blob.inhale(bottle)
 		if world.blobs.has(99):
+			(world.blobs[99] as Blob).visual.hold_item(bottle)
 			(world.blobs[99] as Blob).gas.start())
 
 
@@ -140,3 +145,52 @@ func _open_laptop() -> void:
 	laptop.open(world.local_blob, StringName(Args.laptop) if Args.laptop != "1" else &"")
 	if Args.scroll > 0:
 		_after(0.8, func() -> void: laptop.os.scroll_to(Args.scroll))
+
+
+## --whiteboard: ans Board stellen und je nach Wunsch malen, wischen, alles löschen oder nur schauen.
+## Mit --spawn bleiben hall und full bei der Kamera, die man gewählt hat.
+func _at_the_board() -> void:
+	var boards: BoardSync = world.boards
+	var what := Args.whiteboard
+	var b := boards.boards[0]
+	if what == "hall":
+		b = boards.boards[1]
+		(world.hall.find_child("Einrichtung", true, false) as HallDecor)._apply(HallPlan.Stage.TEAM)
+	if what == "full":
+		if boards._decides():
+			boards.apply_state({"list": [{"key": String(b.key), "ink": BoardBot.crowded(tr).to_text()}]})
+		world.hud.visible = false
+	if Args.spawn.x != INF and what in ["full", "hall"]:
+		return
+	var bot := BoardBot.new(world)
+	world.add_child(bot)
+	bot.go(b)
+	var middle := Vector2(BoardLog.SIZE) * 0.5
+	if Args.is_headless() and Net.is_host():
+		# Ohne Fenster malt der Host für einen Gast: warten, bis der zusieht
+		while Net.players.size() < 2:
+			await world.get_tree().process_frame
+		await world.get_tree().create_timer(4.0).timeout
+	match what:
+		"tray":
+			bot.look(Vector2(1020, 1990))
+			bot._aim(b.to_global(Vector3(-0.25, -0.545, 0.05)))
+		"full":
+			bot.go(b, 0.0, 1.5)
+			bot.look(middle + Vector2(0, 60))
+		"hold":
+			await bot.grab(BoardScript.RED)
+			bot._aim(b.to_global(Vector3(-1.6, -0.2, 0.4)))
+		"wipe", "clear":
+			await bot.grab(BoardLog.WIPE)
+			if what == "clear":
+				await bot.wipe_everything()
+				return
+			bot.speed = 1.4
+			bot.hold_last = true
+			await bot.draw([PackedVector2Array([Vector2(140, 260), Vector2(1500, 300), Vector2(180, 480), Vector2(1560, 560), Vector2(200, 740), Vector2(1540, 820), Vector2(260, 960), Vector2(1200, 1010)])])
+		_:
+			await bot.grab(BoardScript.BLUE)
+			bot.speed = 1.1
+			bot.hold_last = true
+			await bot.draw(BoardBot.lines_of(BoardBot.sketch(Vector2(1540, 1420), 0.85) if what != "hall" else BoardBot.sketch(Vector2(2060, 940))))

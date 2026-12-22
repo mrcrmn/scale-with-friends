@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="GroundSurface" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/ground/ground_surface.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"curb"
+display_name = "Kerb"
+color = Color(0.8039, 0.7765, 0.7333, 1)
+accent = Color(0.7608, 0.7294, 0.6784, 1)
+aged = Color(0.6667, 0.6314, 0.5686, 1)
+joint = Color(0.5216, 0.4824, 0.4275, 1)
+roughness = 0.900
+pattern = 1
+cell = Vector2(4, 1)
+stagger = 0.00
+joint_width = 0.014
+relief = 0.20
+cracks = 0.10
+moss = 0.20
+fray = 0.000
+grip = 1.000
+roll = 0.018
+bump = 0.0000
+roll_sound = &"concrete"

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CrateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/crate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"karton_inverter"
+display_name = "Hushwind box"
+description = "Handle with care. It was very expensive and it knows."
+category = 2
+color = Color(0.90, 0.86, 0.78, 1)
+weight_kg = 29.0
+size = Vector3(0.62, 1.52, 0.62)
+icon = "package"
+contents = &"ac_inverter"
+open_time = 1.6

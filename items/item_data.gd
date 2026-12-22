@@ -16,7 +16,14 @@ enum Category { TOOL, PART, LARGE }
 @export var price := 0
 ## Name des UI-Icons aus assets/ui/icons (ohne Endung), leer = Farbfeld als Ersatz
 @export var icon := ""
+## So liegt er in der Hand; leer = nach Art oder Form (siehe GripData.of)
+@export var grip: GripData
 
 
 func is_small() -> bool:
 	return category != Category.LARGE
+
+
+## Art des Gegenstands (screwdriver, gpu …). Gleiche Arten teilen sich den Griff.
+func kind() -> StringName:
+	return &""

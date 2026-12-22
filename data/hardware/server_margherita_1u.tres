@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="HardwareData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/hardware_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"server_margherita_1u"
+display_name = "R1 Margherita (1U)"
+description = "Thin crust, two GPUs, one unit. Light enough to carry alone. Not ovenproof."
+category = 2
+color = Color(0.74, 0.35, 0.3, 1)
+weight_kg = 14.0
+size = Vector3(0.48, 0.0442, 0.66)
+icon = "server"
+hardware_kind = &"server"
+height_units = 1
+screw_count = 2
+gpu_slots = 2
+price = 2900
+base_failure_rate = 0.004
+idle_kw = 0.12

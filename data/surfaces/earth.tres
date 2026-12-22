@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="GroundSurface" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/ground/ground_surface.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"earth"
+display_name = "Dirt"
+color = Color(0.6157, 0.5686, 0.4980, 1)
+accent = Color(0.5451, 0.4980, 0.4314, 1)
+aged = Color(0.6471, 0.5843, 0.5020, 1)
+joint = Color(0.4784, 0.4314, 0.3686, 1)
+roughness = 0.970
+pattern = 3
+cell = Vector2(1, 1)
+stagger = 0.00
+joint_width = 0.020
+relief = 0.35
+cracks = 0.00
+moss = 0.50
+fray = 0.300
+grip = 0.740
+roll = 0.055
+bump = 0.0060
+roll_sound = &"earth"

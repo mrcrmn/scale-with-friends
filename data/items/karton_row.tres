@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CrateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/crate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"karton_row"
+display_name = "Third Wheel pallet"
+description = "Tall, slim and slightly in the way. Just like the product."
+category = 2
+color = Color(0.82, 0.69, 0.52, 1)
+weight_kg = 30.0
+size = Vector3(0.6, 1.6, 1.08)
+icon = "package"
+contents = &"ac_row"
+open_time = 2.0

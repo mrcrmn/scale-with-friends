@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PaintData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/paint_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pixels"
+display_name = "Lost Signal"
+pattern = 13
+weight = 0.45
+mains = PackedColorArray(0.184, 0.373, 0.561, 1, 0.176, 0.498, 0.463, 1, 0.541, 0.247, 0.431, 1, 0.231, 0.227, 0.290, 1)
+seconds = PackedColorArray(0.906, 0.753, 0.294, 1, 0.961, 0.945, 0.902, 1, 0.373, 0.718, 0.659, 1)
+accents = PackedColorArray(0.847, 0.329, 0.247, 1, 0.941, 0.702, 0.235, 1)
+gloss = PackedFloat32Array(0.4, 0.7)

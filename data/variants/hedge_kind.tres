@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="hedge"]
+script = ExtResource("form")
+piece = &"hedge"
+weight = 2.0
+colors = PackedColorArray(0.56078434, 0.76862746, 0.6039216, 1, 0.62352943, 0.83137256, 0.65882355, 1, 0.5254902, 0.7411765, 0.54901963, 1, 0.64705884, 0.7882353, 0.5294118, 1, 0.47843137, 0.68235296, 0.5254902, 1)
+
+[sub_resource type="Resource" id="hedge_cut"]
+script = ExtResource("form")
+piece = &"hedge_cut"
+weight = 1.4
+colors = PackedColorArray(0.56078434, 0.76862746, 0.6039216, 1, 0.62352943, 0.83137256, 0.65882355, 1, 0.5254902, 0.7411765, 0.54901963, 1, 0.64705884, 0.7882353, 0.5294118, 1, 0.47843137, 0.68235296, 0.5254902, 1)
+level = true
+
+[resource]
+script = ExtResource("family")
+id = &"hedge_kind"
+near = 70.0
+forms = Array[ExtResource("form")]([SubResource("hedge"), SubResource("hedge_cut")])

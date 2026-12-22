@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CrateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/crate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"karton_gpu_golden_calf"
+display_name = "Verdia Golden Calf G96 box"
+description = "Velvet inside, invoice underneath. Do not drop either."
+category = 2
+color = Color(0.478, 0.141, 0.22, 1)
+weight_kg = 6.0
+size = Vector3(0.4, 0.15, 0.25)
+icon = "package"
+contents = &"gpu_golden_calf"
+open_time = 1.4

@@ -1,9 +1,10 @@
 class_name GasGear
 extends Node3D
 ## Flasche, Maske und Schlauch beim Inhalieren (assets/models/boost.glb). Sitzt am Blob der
-## Mitspieler (Maske am Gesicht, Flasche in der Hand) oder in der Ich-Ansicht an der linken Hand.
+## Mitspieler (Maske am Gesicht) oder in der Ich-Ansicht. Links ist immer die Maske, rechts die Flasche.
 
 const FILE := "boost.glb"
+const HAND_MASK := &"lachgas_maske_hand"   ## Maske ohne Kopfband; ihr Griff gilt auch am Gesicht
 const HOSE_RADIUS := 0.0075
 const HOSE_SAG := 0.05
 

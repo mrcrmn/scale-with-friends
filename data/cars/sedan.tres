@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="CarData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/car_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sedan"
+display_name = "Sedan"
+order = 1
+width = 1.87
+height = 1.62
+span = Vector2(-2.38, 2.34)
+wheel_radius = 0.335
+wheel_half = 0.105
+wheel_x = 0.755
+front_z = -1.46
+rear_z = 1.4
+frequency = 2.4
+accel = 1.8
+honk_pitch = 1.05
+zones = Vector4(1.425, 0.70, 0.82, 0.12)
+paints = Array[StringName]([&"everyday", &"calm", &"candy", &"two_tone_roof", &"two_tone_lower", &"taxi", &"seventies", &"pixels"])
+rims = Array[StringName]([&"spoke", &"disc", &"steel"])
+extras = Dictionary[StringName, Vector2]({
+&"TaxiSign": Vector2(0, 1),
+&"Mattress": Vector2(0.06, 1),
+&"Spoiler": Vector2(0.1, 0),
+&"Hitch": Vector2(0.14, 0)
+})
+dirt = 0.3
+roof_text = Vector4(1.718, 0.08, 0.32, 0.066)
+sticker = Vector4(-0.5, 0.46, 2.31, 0)
+seats = Array[Vector3]([Vector3(-0.38, 0.36, -0.02), Vector3(0.38, 0.36, -0.02)])
+seat_scale = 0.86
+headroom = 1.56

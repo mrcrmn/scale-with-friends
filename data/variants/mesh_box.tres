@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="mesh_box"]
+script = ExtResource("form")
+piece = &"mesh_box"
+weight = 1.2
+
+[sub_resource type="Resource" id="mesh_box_parcels"]
+script = ExtResource("form")
+piece = &"mesh_box_parcels"
+file = "variants_props.glb"
+weight = 1.4
+colors = PackedColorArray(0.56078434, 0.627451, 0.65882355, 1, 0.6901961, 0.47843137, 0.34509805, 1)
+
+[resource]
+script = ExtResource("family")
+id = &"mesh_box"
+near = 8.0
+forms = Array[ExtResource("form")]([SubResource("mesh_box"), SubResource("mesh_box_parcels")])

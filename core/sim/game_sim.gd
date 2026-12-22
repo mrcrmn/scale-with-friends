@@ -6,7 +6,8 @@ extends RefCounted
 ##
 ## Konfiguration (später aus den .tres-Daten gebaut, in Tests als Dictionaries):
 ##   "catalog":    [{"id", "name", "price", "kind" (&"paket"/&"abholung"), "hours", "stock"}]
-##   "hardware":   {id: {"kind" (&"server"/&"gpu"), "ce", "idle_kw", "max_kw", "failure_rate", "gpu_slots"}}
+##   "hardware":   {id: {"kind" (&"server"/&"gpu"), "ce", "idle_kw", "max_kw", "failure_rate", "gpu_slots"}},
+##                 Kühlgeräte (&"fan"/&"ac") mit Werten wie in Cooling.STANDARD
 ##   "models":     {id: {"name", "major", "budget_ce_h", "max_quality", "requires", "site_tier"}}
 ##   "candidates": [{"id", "name", "role", "skill", "salary", "motivation", "traits", "unlock", "specialty"}]
 ##   "tech":       [{"id", "name", "desc", "branch", "tier", "cost", "effects"}] (siehe TechTree)
@@ -22,7 +23,6 @@ const HOT_FAILURE_FROM := 30.0
 ## Ein Spieltag (20 Minuten) ist ein Geschäftsmonat: Geldflüsse (Umsatz, Gehalt, Strom,
 ## Zinsen) laufen 30-mal schneller als die Spieluhr. Wachstum, Training und Ausfälle bleiben in Spielzeit.
 const ECON_SCALE := 30.0
-const DEVICE_KW := {&"fan": Cooling.FAN_POWER_KW, &"ac": Cooling.AC_POWER_KW}
 ## Billiger als dieser Anteil wird ein Training auch mit allen Forschungen nicht
 const MIN_BUDGET_FACTOR := 0.3
 ## Ausreißer: Chance je Checkpoint (sinkt mit jedem Sicherheitspunkt um FLAW_SAFETY),
@@ -69,7 +69,7 @@ var shop := ShopCatalog.new()
 var hardware := {}
 var models := {}
 var candidates: Array = []
-## Geräte im Raum: uid → {"uid", "kind", "circuit", "powered", "site"}
+## Kühlgeräte im Raum: uid → {"uid", "kind", "item" (Gegenstand oder nur die Art), "circuit", "powered", "site"}
 var devices := {}
 ## Abweichung der Außentemperatur für den aktuellen Tag
 var weather_offset := 0.0
@@ -168,14 +168,12 @@ func _step_power(dt: float) -> void:
 			_emit({"type": &"breaker_tripped", "circuit": c, "site": s.id, "site_name": s.name})
 			any_tripped = true
 		pool.update_power(g, s.id)
-		var running := {&"fan": 0, &"ac": 0}
+		var running: Array = []
 		for d: Dictionary in _devices_at(s.id):
 			d.powered = g.is_powered(d.circuit)
 			if d.powered:
-				running[d.kind] += 1
-		var cool: Cooling = s.cooling
-		cool.fans = running[&"fan"]
-		cool.ac_units = running[&"ac"]
+				running.append(device_spec(d.item))
+		(s.cooling as Cooling).units = running
 	if any_tripped and pool.total_ce() < ce_before - 0.0001:
 		_rollback(&"power")
 
@@ -252,7 +250,7 @@ func _step_climate(dt: float) -> void:
 	for s: Dictionary in sites.rented():
 		var cool: Cooling = s.cooling
 		var was_critical := cool.critical
-		var heat := (pool.it_kw(s.id) + Cooling.FAN_POWER_KW * cool.fans) * maxf(0.2, 1.0 + modifier(&"heat"))
+		var heat := (pool.it_kw(s.id) + cool.fan_heat_kw()) * maxf(0.2, 1.0 + modifier(&"heat"))
 		cool.step(dt, heat, outside)
 		if cool.critical != was_critical:
 			_emit({"type": &"overheat" if cool.critical else &"cooled_down", "temp": cool.temp, "site": s.id, "site_name": s.name})
@@ -425,10 +423,7 @@ func _demand_by_circuit(site := &"") -> Dictionary:
 	for dev: Dictionary in _devices_at(site):
 		if dev.circuit < 0:
 			continue
-		var kw := float(DEVICE_KW.get(dev.kind, 0.0))
-		if dev.kind == &"ac":
-			kw *= maxf(cool.ac_load, 0.05)
-		d[dev.circuit] = float(d.get(dev.circuit, 0.0)) + kw
+		d[dev.circuit] = float(d.get(dev.circuit, 0.0)) + cool.draw_kw(device_spec(dev.item))
 	return d
 
 
@@ -560,6 +555,7 @@ func add_server(uid: int, item_id: StringName, circuit := -1, site := &"") -> Di
 		return _fail("Unknown site")
 	pool.add_server(uid, float(spec.get("idle_kw", 0.25)), circuit, site)
 	pool.servers[uid].slots = int(spec.get("gpu_slots", 4))
+	pool.servers[uid].wear = ComputePool.wear_of(spec)
 	return {"ok": true}
 
 
@@ -592,10 +588,19 @@ func remove_gpu(uid: int) -> Dictionary:
 	return {"ok": true}
 
 
-func add_device(uid: int, kind: StringName, circuit := -1, site := &"") -> Dictionary:
-	if not DEVICE_KW.has(kind):
+## Werte eines Kühlgeräts nach der id des Gegenstands; die bloße Art (&"fan", &"ac") steht für das
+## Standardgerät. Leer, wenn es kein Kühlgerät ist.
+func device_spec(item: StringName) -> Dictionary:
+	var spec: Dictionary = hardware.get(item, {})
+	return spec if Cooling.STANDARD.has(spec.get("kind", &"")) else Cooling.STANDARD.get(item, {})
+
+
+## Stellt ein Kühlgerät auf; item wie in device_spec.
+func add_device(uid: int, item: StringName, circuit := -1, site := &"") -> Dictionary:
+	var spec := device_spec(item)
+	if spec.is_empty():
 		return _fail("Unknown device")
-	devices[uid] = {"uid": uid, "kind": kind, "circuit": circuit, "powered": false, "site": sites.resolve(site)}
+	devices[uid] = {"uid": uid, "kind": spec.kind, "item": item, "circuit": circuit, "powered": false, "site": sites.resolve(site)}
 	return {"ok": true}
 
 
@@ -669,7 +674,7 @@ func _step_footprint(s: Dictionary, dt: float) -> void:
 	var fp: Footprint = s.footprint
 	var cool: Cooling = s.cooling
 	var before := fp.stage
-	var inputs := {"fans": cool.fans, "acs": cool.ac_units, "it_kw": pool.it_kw(s.id),
+	var inputs := {"device_noise": cool.noise(), "it_kw": pool.it_kw(s.id),
 		"power_kw": (s.grid as PowerGrid).total_kw, "door_open": cool.door_open, "hour": clock.hours}
 	if fp.step(dt, inputs):
 		_emit_neighbors(s, before)
@@ -1025,7 +1030,11 @@ func load_dict(d: Dictionary) -> void:
 	for dev: Dictionary in (d.get("devices", {}) as Dictionary).values():
 		var at := sites.resolve(StringName(dev.get("site", &"")))
 		var dg := sites.grid_of(at)
-		devices[int(dev.uid)] = {"uid": int(dev.uid), "kind": StringName(dev.kind), "circuit": int(dev.circuit),
+		# Ältere Spielstände kennen nur die Art, andere nennen vielleicht ein Gerät, das es nicht mehr gibt
+		var item := StringName(dev.get("item", dev.kind))
+		if device_spec(item).is_empty():
+			item = StringName(dev.kind)
+		devices[int(dev.uid)] = {"uid": int(dev.uid), "kind": StringName(dev.kind), "item": item, "circuit": int(dev.circuit),
 			"powered": dg != null and dg.is_powered(int(dev.circuit)), "site": at}
 	weather_offset = float(d.get("weather", 0.0))
 	shop.load_stock(d.get("stock", []))

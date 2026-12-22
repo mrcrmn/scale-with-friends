@@ -5,5 +5,10 @@ extends SceneTree
 
 
 func _initialize() -> void:
-	MapPainter.bake(ValleyLayout.new())
+	_start.call_deferred()
+
+
+## Erst hier laden: Welt-Skripte nennen Autoloads, und die gibt es beim Übersetzen dieses Skripts noch nicht.
+func _start() -> void:
+	load("res://world/terrain/map_painter.gd").bake(load("res://world/terrain/valley_layout.gd").new())
 	quit()

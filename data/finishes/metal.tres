@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SurfaceData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://core/surface_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/surfaces/metal.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/surfaces/metal_n.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"metal"
+albedo = ExtResource("2")
+normal = ExtResource("3")
+tile_m = 0.9
+bump = 0.12
+mean = 0.8402

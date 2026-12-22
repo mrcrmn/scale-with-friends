@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PaintData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/paint_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"holy_cow"
+display_name = "Holy Cow Dairy"
+pattern = 9
+weight = 0.9
+mains = PackedColorArray(0.208, 0.196, 0.227, 1)
+seconds = PackedColorArray(0.961, 0.945, 0.902, 1)
+accents = PackedColorArray(0.851, 0.541, 0.580, 1)
+gloss = PackedFloat32Array(0.35)
+rim_colors = PackedColorArray(0.961, 0.945, 0.902, 1)
+side_text = "Holy Cow!"
+text_color = Color(0.722, 0.290, 0.227, 1)

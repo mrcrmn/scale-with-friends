@@ -13,3 +13,7 @@ enum Tier { BAUMARKT, PROFI, INDUSTRIE }
 @export var tolerance_factor := 1.0
 ## Wirkt schon, wenn es im Inventar liegt (Antistatik-Armband)
 @export var passive := false
+
+
+func kind() -> StringName:
+	return tool_kind

@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="CarData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/car_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pickup"
+display_name = "Pickup"
+order = 4
+width = 1.99
+height = 1.9
+span = Vector2(-2.64, 2.72)
+wheel_radius = 0.4
+wheel_half = 0.125
+wheel_x = 0.8
+front_z = -1.62
+rear_z = 1.5
+frequency = 1.5
+pace = 0.96
+accel = 1.6
+min_road_width = 5
+engine_pitch = 0.8
+honk_pitch = 0.88
+zones = Vector4(1.70, 0.82, 0.96, 0.11)
+paints = Array[StringName]([&"everyday", &"outdoor", &"two_tone_lower", &"two_tone_roof", &"retro_band", &"calm", &"racing_stripes", &"flames", &"seventies", &"expedition"])
+rims = Array[StringName]([&"steel", &"offroad", &"spoke"])
+extras = Dictionary[StringName, Vector2]({
+&"Cargo": Vector2(0.34, 1),
+&"Servers": Vector2(0.12, 1),
+&"Trees": Vector2(0.14, 1),
+&"LightBar": Vector2(0.08, 2),
+&"Spots": Vector2(0.2, 2)
+})
+dirt = 0.65
+sticker = Vector4(-0.5, 0.93, 2.528, 0)
+seats = Array[Vector3]([Vector3(-0.42, 0.59, -0.24), Vector3(0.42, 0.59, -0.24)])
+seat_scale = 0.9
+headroom = 1.83
+cargo = AABB(-0.89, 0.69, 0.46, 1.78, 1.2, 2)

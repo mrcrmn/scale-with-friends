@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="litter"]
+script = ExtResource("form")
+piece = &"litter"
+weight = 1.4
+
+[sub_resource type="Resource" id="litter_full"]
+script = ExtResource("form")
+piece = &"litter_full"
+
+[sub_resource type="Resource" id="litter_post"]
+script = ExtResource("form")
+piece = &"litter_post"
+places = Dictionary[StringName, float]({
+&"land": 3.0
+})
+
+[sub_resource type="Resource" id="litter_square"]
+script = ExtResource("form")
+piece = &"litter_square"
+weight = 0.8
+places = Dictionary[StringName, float]({
+&"gewerbegebiet": 4.0
+})
+
+[resource]
+script = ExtResource("family")
+id = &"litter"
+near = 90.0
+forms = Array[ExtResource("form")]([SubResource("litter"), SubResource("litter_full"), SubResource("litter_post"), SubResource("litter_square")])

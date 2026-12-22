@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="stump"]
+script = ExtResource("form")
+piece = &"stump"
+weight = 1.4
+
+[sub_resource type="Resource" id="stump_moss"]
+script = ExtResource("form")
+piece = &"stump_moss"
+weight = 1.4
+
+[sub_resource type="Resource" id="stump_tall"]
+script = ExtResource("form")
+piece = &"stump_tall"
+size = Vector2(0.9, 1.1)
+
+[sub_resource type="Resource" id="stump_log"]
+script = ExtResource("form")
+piece = &"stump_log"
+weight = 1.4
+
+[resource]
+script = ExtResource("family")
+id = &"stump"
+near = 30.0
+forms = Array[ExtResource("form")]([SubResource("stump"), SubResource("stump_moss"), SubResource("stump_tall"), SubResource("stump_log")])
+colors = Dictionary[StringName, PackedColorArray]({
+&"": PackedColorArray(0.62352943, 0.83137256, 0.65882355, 1, 0.72156864, 0.8784314, 0.627451, 1, 0.7882353, 0.8901961, 0.6431373, 1, 0.56078434, 0.76862746, 0.6039216, 1, 0.6627451, 0.8, 0.53333336, 1)
+})

@@ -96,8 +96,9 @@ def lathe_y(p, prof, mat, seg=40, ripple=None, xf=None):
     return p.merge(bm, mat, xf)
 
 
-def fuse(blobs, voxel, smooth, tris):
-    """Kugeln und Kapseln zu einer weichen Form verschmelzen. blobs: [(a, b, ra, rb)] mit Radien an den Enden."""
+def fuse(blobs, voxel, smooth, tris, fine=None):
+    """Kugeln und Kapseln zu einer weichen Form verschmelzen. blobs: [(a, b, ra, rb)] mit Radien an den Enden.
+    fine(Punkt): wo das Netz beim Sparen feiner bleiben soll."""
     bm = bmesh.new()
     for a, b, ra, rb in blobs:
         a, b = Vector(a), Vector(b)
@@ -126,11 +127,18 @@ def fuse(blobs, voxel, smooth, tris):
     ob.data = me
     m = ob.modifiers.new("Sparen", "DECIMATE")
     m.ratio = min(1.0, tris / count)
+    if fine:
+        group = ob.vertex_groups.new(name="fein")
+        for v in ob.data.vertices:
+            group.add([v.index], 0.5 if fine(v.co) else 1.0, "REPLACE")
+        m.vertex_group, m.vertex_group_factor = group.name, 0.1   # volles Gewicht wird gröber
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
     small = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), depsgraph=dg)
     out = bmesh.new()
     out.from_mesh(small)
+    for layer in out.verts.layers.deform.values():      # sonst zählt „fein“ später als Knochen
+        out.verts.layers.deform.remove(layer)
     drop(ob)
     bpy.data.meshes.remove(small)
     return out
@@ -284,24 +292,12 @@ def mouths():
 
 def limbs():
     for s, tag in ((-1, "L"), (1, "R")):
-        o = Vector((s * SHOULDER[0], SHOULDER[1], 0))
-        arm = Part("Arm" + tag, 2, (s * 0.75, 0.0, 0), tuple(o))
-        x = lambda v: v * s
-        arm.merge(fuse([
-            ((x(0.0), 0.02, 0), (x(0.045), -0.155, 0), 0.080, 0.058),                      # Oberarm bis Handgelenk
-            ((x(0.048), -0.20, 0.004), (x(0.05), -0.245, -0.004), 0.060, 0.064),            # Handteller
-            ((x(0.052), -0.265, -0.036), (x(0.046), -0.318, -0.040), 0.030, 0.026),         # drei Finger
-            ((x(0.056), -0.275, 0.004), (x(0.048), -0.332, 0.0), 0.031, 0.027),
-            ((x(0.052), -0.265, 0.042), (x(0.044), -0.314, 0.040), 0.029, 0.025),
-            ((x(0.034), -0.215, -0.055), (x(0.022), -0.262, -0.090), 0.028, 0.024),         # Daumen nach vorn
-        ], 0.007, 7, 1500), "skin", Matrix.Translation(o))
-        band(arm, o + Vector((x(0.0445), -0.150, 0)), Vector((x(0.045), -0.175, 0)), 0.063, 0.036)
-        arm.build(180)
+        arm(s, tag)
 
         foot = Part("Foot" + tag, 2, (s * 0.25, -0.35, -0.1), (s * 0.2, 0.06, -0.05))
         c = Vector((s * 0.2, 0.06, -0.05))
         bm = fuse([((0, 0.012, 0.055), (s * 0.006, 0.004, -0.075), 0.082, 0.092),
-                   ((0, 0.060, 0.045), (0, 0.075, 0.045), 0.066, 0.060)], 0.009, 8, 1100)
+                   ((0, 0.060, 0.045), (0, 0.075, 0.045), 0.066, 0.060)], 0.009, 8, 860)
         for v in bm.verts:                                                   # Sohle flach auf dem Boden
             v.co.y = max(v.co.y, -0.046)
         foot.merge(bm, "foot", Matrix.Translation(c))
@@ -309,20 +305,174 @@ def limbs():
         sole = lib.prism(rim, lib.X, lib.Z, lib.Y, -0.060, -0.036)
         bmesh.ops.recalc_face_normals(sole, faces=sole.faces)
         edge = [e for e in sole.edges if abs(e.verts[0].co.y - e.verts[1].co.y) < 1e-6]
-        bmesh.ops.bevel(sole, geom=edge, offset=0.008, segments=3, profile=0.5, affect="EDGES", clamp_overlap=True)
+        bmesh.ops.bevel(sole, geom=edge, offset=0.008, segments=2, profile=0.5, affect="EDGES", clamp_overlap=True)
         foot.merge(sole, "sole", Matrix.Translation(c))
         foot.build(60)
+
+
+# --- Arme und Hände -----------------------------------------------------------------------
+#
+# Ein Modell je Seite für beide Ansichten: Arm wie eine weiche Nudel, Hand mit drei Fingern und
+# Daumen, jedes Glied ein Knochen. Die Knochen liegen flach nebeneinander, actors/blob/blob_arm.gd
+# setzt sie selbst. Die Hand ist in „Handmaß“ beschrieben (rechte Hand, Ursprung im Handteller):
+# Finger nach -z, Handfläche nach -y, Daumen nach -x. Im Körper hängt sie um HAND vergrößert mit
+# den Fingern nach unten, Daumen vorn, Handfläche innen; so rechnet auch HandShape (hand_shape.gd).
+
+HAND = 1.1
+UPPER = Vector((0.0, 0.020, 0.0))           # Schulterende, Mitte und Handgelenk im Arm (rechts)
+ELBOW = Vector((0.024, -0.070, 0.0))
+WRIST = Vector((0.044, -0.150, 0.0))        # hier sitzt das Schweißband
+PALM_AT = Vector((0.050, -0.214, 0.0))      # Ursprung der Hand
+# Finger: Ansatz, Spreizung (Grad), Länge der drei Glieder, Radius; Zeigefinger zuerst
+FINGERS = (((-0.0315, 0.002, -0.0400), 9.0, (0.034, 0.027, 0.020), 0.0170),
+           ((0.0000, 0.004, -0.0460), 0.0, (0.036, 0.029, 0.021), 0.0175),
+           ((0.0315, 0.001, -0.0390), -9.0, (0.033, 0.026, 0.019), 0.0165))
+THUMB = ((-0.0270, -0.0070, 0.0140), Vector((-0.66, -0.30, -0.69)).normalized(), (0.036, 0.029, 0.021), (0.0205, 0.0185, 0.0172))
+
+
+def chains():
+    """Gelenke der vier Finger in der rechten Hand: [(Name, [vier Punkte], [drei Radien])]."""
+    out = []
+    for k, (root, spread, lengths, r) in enumerate(FINGERS):
+        a = math.radians(spread)
+        d = Vector((-math.sin(a), 0.0, -math.cos(a)))
+        pts = [Vector(root)]
+        for l in lengths:
+            pts.append(pts[-1] + d * l)
+        out.append(("Finger%d" % (k + 1), pts, [r, r, r * 0.97]))
+    pts = [Vector(THUMB[0])]
+    for l in THUMB[2]:
+        pts.append(pts[-1] + THUMB[1] * l)
+    out.append(("Thumb", pts, list(THUMB[3])))
+    return out
+
+
+PALM = [((-0.0190, -0.001, 0.028), FINGERS[0][0], 0.0220, 0.0190),            # Mittelhand: (von, bis, Radien)
+        ((0.0000, 0.000, 0.028), FINGERS[1][0], 0.0235, 0.0195),
+        ((0.0190, -0.001, 0.028), FINGERS[2][0], 0.0220, 0.0185)]
+
+
+def arm(s, tag):
+    o = Vector((s * SHOULDER[0], SHOULDER[1], 0))
+    m = Matrix.Diagonal((s, 1.0, 1.0))
+    to_arm = lambda v: m @ (PALM_AT + Vector((v[1], v[2], v[0])) * HAND)      # Handmaß -> Arm
+    blobs = [(m @ UPPER, m @ ELBOW, 0.080, 0.063), (m @ ELBOW, m @ WRIST, 0.063, 0.050),
+             (m @ WRIST, to_arm((0, 0, 0.026)), 0.049, 0.030)]
+    blobs += [(to_arm(a), to_arm(b), ra * HAND, rb * HAND) for a, b, ra, rb in PALM]
+    blobs.append((to_arm((-0.014, -0.006, 0.030)), to_arm(THUMB[0]), 0.021 * HAND, THUMB[3][0] * HAND))
+    blobs.append((to_arm((0.021, -0.005, 0.026)), to_arm((0.027, -0.004, -0.018)), 0.0205 * HAND, 0.019 * HAND))
+    parts = chains()
+    for name, pts, rs in parts:
+        for k in range(3):
+            blobs.append((to_arm(pts[k]), to_arm(pts[k + 1]), rs[k] * HAND, (rs[k + 1] if k < 2 else rs[2]) * HAND))
+    p = Part("Arm" + tag, 2, (s * 0.75, 0.0, 0), tuple(o))
+    # Fein bleiben die Finger und die Schulterkugel: Greift der Arm nach vorn, sieht man ihren Rand am Bauch
+    fine = lambda co: co.y < to_arm((0, 0, -0.030)).y or co.y > UPPER.y - 0.045
+    p.merge(fuse(blobs, 0.0042, 5, ARM_TRIS, fine), "skin", Matrix.Translation(o))
+    skin = len(p.bm.verts)
+    band(p, o + m @ WRIST, (m @ (WRIST - ELBOW)), 0.0535, 0.036)
+    ob = p.build(180)
+    bones = [("Upper", m @ UPPER, m @ (WRIST - UPPER)), ("Elbow", m @ ELBOW, m @ (WRIST - UPPER)),
+             ("Wrist", m @ WRIST, m @ (WRIST - UPPER)), ("Hand", to_arm((0, 0, 0)), Vector((0, -1, 0)))]
+    for name, pts, rs in parts:
+        bones += [("%s_%d" % (name, k + 1), to_arm(pts[k]), to_arm(pts[k + 1]) - to_arm(pts[k])) for k in range(3)]
+        bones.append((name + "_Tip", to_arm(pts[3]), to_arm(pts[3]) - to_arm(pts[2])))
+    rig(ob, "Rig" + tag, bones, lambda co, i: {"Wrist": 1.0} if i >= skin else weigh(s, co, parts))
+    ob["hand_scale"] = HAND
+    ob["radii"] = [r for _, _, rs in parts for r in rs]
+    ob["palm"] = [v for a, b, ra, rb in PALM for v in (*a, *b, ra, rb)]
+
+
+ARM_TRIS = 2500              # je Haut eines Arms; test_blob_mood.gd deckelt den ganzen Blob
+
+
+def rig(ob, name, bones, weights):
+    """Skelett an ein Teil hängen; bones: [(Name, Ursprung, Richtung)] und weights(Punkt, Nummer) -> {Knochen: Anteil}
+    in Godot-Koordinaten des Teils."""
+    data = bpy.data.armatures.new(name)
+    rigged = bpy.data.objects.new(name, data)
+    lib.STAGE.link(rigged)
+    rigged.parent, rigged.matrix_basis = ob.parent, ob.matrix_basis.copy()
+    ob.parent, ob.matrix_basis = rigged, Matrix.Identity(4)
+    bpy.context.view_layer.objects.active = rigged
+    bpy.ops.object.mode_set(mode="EDIT")
+    for bone, at, direction in bones:
+        b = data.edit_bones.new(bone)
+        b.head = lib.G2B.to_3x3() @ at
+        b.tail = b.head + (lib.G2B.to_3x3() @ direction.normalized()) * 0.03
+        b.roll = 0.0
+    bpy.ops.object.mode_set(mode="OBJECT")
+    groups = {bone: ob.vertex_groups.new(name=bone) for bone, _, _ in bones}
+    back = lib.B2G.to_3x3()
+    for i, v in enumerate(ob.data.vertices):
+        w = sorted(weights(back @ v.co, i).items(), key=lambda q: -q[1])[:4]
+        total = sum(q[1] for q in w)
+        for bone, part in w:
+            if part / total > 0.004:
+                groups[bone].add([i], part / total, "REPLACE")
+    m = ob.modifiers.new("Skelett", "ARMATURE")
+    m.object = rigged
+    ob.modifiers.move(len(ob.modifiers) - 1, 0)
+
+
+def capsule(p, a, b, ra, rb):
+    """Abstand eines Punkts zur Oberfläche einer Kapsel."""
+    d = b - a
+    t = max(0.0, min(1.0, (p - a).dot(d) / d.length_squared))
+    return (p - a - d * t).length - (ra + (rb - ra) * t)
+
+
+def weigh(s, co, parts):
+    """Weiche Gewichte: Arm nach Höhe, Finger nach Lage entlang des Fingers, Übergänge verschliffen."""
+    ease = lib.smooth
+    q = Matrix.Diagonal((s, 1.0, 1.0)) @ co - PALM_AT
+    h = Vector((q.z, q.x, q.y)) / HAND                                          # Punkt im Handmaß
+    axis = (WRIST - UPPER).normalized()
+    along = lambda p: (p - UPPER).dot(axis)
+    a = Matrix.Diagonal((s, 1.0, 1.0)) @ co
+    t, e, w = along(a), along(ELBOW), along(WRIST)
+    hand = ease((0.058 - h.z) / 0.030)                                          # ab dem Band gehört es zur Hand
+    out = {}
+    if hand < 1.0:
+        if t < e:
+            k = ease(t / e)
+            out = {"Upper": (1 - k), "Elbow": k}
+        else:
+            k = ease((t - e) / (w - e))
+            out = {"Elbow": (1 - k), "Wrist": k}
+        out = {n: v * (1 - hand) for n, v in out.items()}
+    if hand <= 0.0:
+        return out
+    near = {"Hand": min(capsule(h, Vector(a_), Vector(b_), ra, rb) for a_, b_, ra, rb in PALM)}
+    for name, pts, rs in parts:
+        near[name] = min(capsule(h, pts[k], pts[k + 1], rs[k], rs[k]) for k in range(3))
+    soft = {n: math.exp(-(max(0.0, d) / 0.0060) ** 2) + 1e-6 for n, d in near.items()}
+    total = sum(soft.values())
+    add = lambda n, v: out.__setitem__(n, out.get(n, 0.0) + v)
+    add("Hand", hand * soft["Hand"] / total)
+    for name, pts, rs in parts:
+        part = hand * soft[name] / total
+        d = (pts[3] - pts[0]).normalized()
+        t = (h - pts[0]).dot(d)
+        j1, j2 = (pts[1] - pts[0]).length, (pts[2] - pts[0]).length
+        root = ease((t + 0.006) / 0.030) if name == "Thumb" else ease((t + 0.011) / 0.022)
+        b1, b2 = ease((t - j1 + 0.010) / 0.020), ease((t - j2 + 0.009) / 0.018)
+        add("Hand", part * (1 - root))
+        add(name + "_1", part * root * (1 - b1))
+        add(name + "_2", part * root * b1 * (1 - b2))
+        add(name + "_3", part * root * b1 * b2)
+    return out
 
 
 def band(p, at, direction, radius, width):
     """Schweißband: weicher Ring quer zum Arm."""
     prof = []
-    for k in range(13):
-        a = math.pi * k / 12
+    for k in range(8):
+        a = math.pi * k / 7
         prof.append((-math.cos(a) * width * 0.5, radius + 0.010 * math.sin(a) ** 0.6))
     prof += [(width * 0.5, radius - 0.02), (-width * 0.5, radius - 0.02)]
     turn = Vector((0, 1, 0)).rotation_difference(direction.normalized()).to_matrix().to_4x4()
-    lathe_y(p, prof, "band", 28, xf=Matrix.Translation(at) @ turn)
+    lathe_y(p, prof, "band", 24, xf=Matrix.Translation(at) @ turn)
 
 
 def antenna():
@@ -346,29 +496,6 @@ def body_top(x):
         m = (lo + hi) * 0.5
         lo, hi = (m, hi) if body_r(m) > abs(x) else (lo, m)
     return lo
-
-
-def hands():
-    """Hände für die Ich-Ansicht, Ursprung im Handteller, Finger nach -z. Offen und greifend."""
-    for s, tag in ((-1, "L"), (1, "R")):
-        x = lambda v: v * s
-        wrist, elbow = Vector((x(0.004), -0.010, 0.055)), Vector((x(0.035), -0.085, 0.36))
-        fore = [(wrist, elbow, 0.0335, 0.058), ((x(0.0), 0.0, 0.028), (x(-0.002), 0.004, -0.018), 0.038, 0.043)]
-        spread = [(-0.030, 0.0175, 0.92), (0.0, 0.0185, 1.0), (0.029, 0.017, 0.9)]
-        hand_open = list(fore)
-        grip = list(fore)
-        for fx, r, l in spread:
-            a, b, c = (x(fx), 0.010, -0.045), (x(fx * 1.12), 0.012, -0.045 - 0.040 * l), (x(fx * 1.1), -0.008, -0.045 - 0.068 * l)
-            hand_open += [(a, b, r, r * 0.96), (b, c, r * 0.96, r * 0.86)]
-            a, b, c, d = (x(fx), 0.016, -0.042), (x(fx), 0.006, -0.078), (x(fx * 0.96), -0.034, -0.074), (x(fx * 0.92), -0.042, -0.040)
-            grip += [(a, b, r, r), (b, c, r, r * 0.95), (c, d, r * 0.95, r * 0.9)]
-        hand_open += [((x(-0.034), 0.004, -0.004), (x(-0.064), 0.016, -0.034), 0.0215, 0.018), ((x(-0.064), 0.016, -0.034), (x(-0.068), 0.018, -0.056), 0.018, 0.0165)]
-        grip += [((x(-0.032), 0.012, -0.006), (x(-0.046), 0.030, -0.040), 0.0215, 0.0185), ((x(-0.046), 0.030, -0.040), (x(-0.026), 0.032, -0.070), 0.0185, 0.0165)]
-        for name, parts in (("HandOpen", hand_open), ("HandGrip", grip)):
-            p = Part(name + tag, 3, (0, 0, 0))
-            p.merge(fuse(parts, 0.0042, 7, 2600), "skin")
-            band(p, wrist.lerp(elbow, 0.13), elbow - wrist, 0.0395, 0.034)
-            p.build(180)
 
 
 # --- Hüte ---------------------------------------------------------------------------------
@@ -561,13 +688,12 @@ def strap(p, path, width, thick, mat):
     p.merge(bm, mat)
 
 
-stage = lib.Stage("SWF_Blob", "blob.glb", "Blob", ["Körper", "Gesicht", "Arme und Füße", "Hände"])
+stage = lib.Stage("SWF_Blob", "blob.glb", "Blob", ["Körper", "Gesicht", "Arme und Füße"])
 body()
 eyes()
 mouths()
 limbs()
 antenna()
-hands()
 result = stage.finish()
 print("BLOB", {k: v for k, v in result.items() if k != "tris"}, result["tris"])
 

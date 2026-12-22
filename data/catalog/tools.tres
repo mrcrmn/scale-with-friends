@@ -1,6 +1,48 @@
-[gd_resource type="Resource" script_class="CatalogData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CatalogData" load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://core/sim/data/catalog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/sim/data/catalog_entry.gd" id="2"]
+[ext_resource type="Resource" path="res://data/tools/cuttermesser_profi.tres" id="3_cutter_pro"]
+[ext_resource type="Resource" path="res://data/tools/akkuschrauber_profi.tres" id="4_drill_pro"]
+[ext_resource type="Resource" path="res://data/tools/antistatik_profi.tres" id="5_strap_pro"]
+[ext_resource type="Resource" path="res://data/tools/cuttermesser_industrie.tres" id="6_cutter_ind"]
+[ext_resource type="Resource" path="res://data/tools/akkuschrauber_industrie.tres" id="7_drill_ind"]
+
+[sub_resource type="Resource" id="e_cutter_pro"]
+script = ExtResource("2")
+item = ExtResource("3_cutter_pro")
+shop = "Toolosseum (trade only)"
+hours = 2.0
+unlock = &"released"
+
+[sub_resource type="Resource" id="e_drill_pro"]
+script = ExtResource("2")
+item = ExtResource("4_drill_pro")
+shop = "Toolosseum (trade only)"
+hours = 2.0
+unlock = &"released"
+
+[sub_resource type="Resource" id="e_strap_pro"]
+script = ExtResource("2")
+item = ExtResource("5_strap_pro")
+shop = "Compuzon Business"
+hours = 2.0
+unlock = &"released"
+
+[sub_resource type="Resource" id="e_cutter_ind"]
+script = ExtResource("2")
+item = ExtResource("6_cutter_ind")
+shop = "Toolosseum (trade only)"
+hours = 4.0
+unlock = &"second_site"
+
+[sub_resource type="Resource" id="e_drill_ind"]
+script = ExtResource("2")
+item = ExtResource("7_drill_ind")
+shop = "Toolosseum (trade only)"
+hours = 4.0
+unlock = &"second_site"
 
 [resource]
 script = ExtResource("1")
+entries = Array[ExtResource("2")]([SubResource("e_cutter_pro"), SubResource("e_drill_pro"), SubResource("e_strap_pro"), SubResource("e_cutter_ind"), SubResource("e_drill_ind")])

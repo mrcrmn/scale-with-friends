@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BoardToolData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/board_tool_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"stift_rot"
+display_name = "Red marker"
+description = "For deadlines and everything that is on fire."
+category = 0
+color = Color(0.827, 0.196, 0.180, 1)
+weight_kg = 0.02
+size = Vector3(0.03, 0.036, 0.162)
+icon = "marker-red"
+ink = 2

@@ -119,7 +119,7 @@ func interact(_blob: Node) -> void:
 ## Vom Host bestätigt (auf allen Rechnern).
 func set_open(v: bool, instant := false) -> void:
 	if v != open and not instant:
-		Sfx.play("whoosh", global_position + Vector3.UP * 1.5, -6.0, 0.6)
+		Sfx.play("door_roll", global_position + Vector3.UP * 1.5, -2.0)
 	open = v
 	if Game.sim:
 		Game.sim.set_door(open, site)

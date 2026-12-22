@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ToolData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/tool_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cuttermesser_profi"
+display_name = "Cost Cutter Pro"
+description = "Trims tape by 60%. Trims staff by zero, legal checked."
+category = 0
+color = Color(0.247, 0.561, 0.549, 1)
+weight_kg = 0.3
+price = 59
+size = Vector3(0.044, 0.034, 0.174)
+icon = "cutter-pro"
+tool_kind = &"cutter"
+tier = 1
+speed_factor = 1.6
+tolerance_factor = 1.0

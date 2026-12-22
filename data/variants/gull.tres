@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="gull"]
+script = ExtResource("form")
+piece = &"gull"
+weight = 1.4
+
+[sub_resource type="Resource" id="gull_fries"]
+script = ExtResource("form")
+piece = &"gull_fries"
+file = "variants_props.glb"
+weight = 0.8
+
+[sub_resource type="Resource" id="gull_sit"]
+script = ExtResource("form")
+piece = &"gull_sit"
+file = "variants_props.glb"
+weight = 1.3
+
+[sub_resource type="Resource" id="gull_peck"]
+script = ExtResource("form")
+piece = &"gull_peck"
+file = "variants_props.glb"
+
+[resource]
+script = ExtResource("family")
+id = &"gull"
+near = 5.0
+forms = Array[ExtResource("form")]([SubResource("gull"), SubResource("gull_fries"), SubResource("gull_sit"), SubResource("gull_peck")])

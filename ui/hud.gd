@@ -88,7 +88,10 @@ func _draw_hud() -> void:
 	# Fadenkreuz: kleiner Punkt, bei Ziel ein Ring
 	if not in_game and not blob.is_ragdoll() and not driving:
 		var mid := size * 0.5
-		if blob.focus:
+		var hand := blob.board_hand
+		if hand and hand.aiming():
+			_draw_wipe_ring(c, mid, hand.progress)   # Zielpunkt liegt auf dem Board
+		elif blob.focus:
 			c.draw_arc(mid, 9.0, 0.0, TAU, 24, Color(Palette.WHITE, 0.95), 3.0, true)
 			c.draw_arc(mid, 11.0, 0.0, TAU, 24, Color(Palette.INK, 0.35), 1.5, true)
 		else:
@@ -96,7 +99,7 @@ func _draw_hud() -> void:
 			c.draw_circle(mid, 2.5, Color(Palette.WHITE, 0.9))
 
 	# Hinweistext unter dem Fadenkreuz; im Van klein über der Hotbar, damit die Straße frei bleibt
-	if not in_game and blob.prompt != "":
+	if not in_game and blob.prompt != "" and not (blob.board_hand and blob.board_hand.quiet()):
 		if driving:
 			_pill(c, font, Vector2(size.x * 0.5, size.y - SLOT - 52.0), blob.prompt, 15, Color(Palette.WHITE, 0.78))
 		else:
@@ -125,6 +128,15 @@ func _draw_hud() -> void:
 		_icon_pill(c, font, size.x - 24.0, 34.0, "clock", txt, Color(Palette.WHITE, 0.85))
 	if not in_game:
 		_draw_vitals(c, font, size)
+
+
+## Whiteboard: E halten füllt den Ring, dann ist alles weg.
+func _draw_wipe_ring(c: Control, mid: Vector2, progress: float) -> void:
+	if progress <= BoardHand.HOLD_SHOW:
+		return
+	c.draw_arc(mid, 26.0, 0.0, TAU, 40, Color(Palette.INK, 0.35), 8.0, true)
+	c.draw_arc(mid, 26.0, 0.0, TAU, 40, Color(Palette.WHITE, 0.85), 5.0, true)
+	c.draw_arc(mid, 26.0, -PI * 0.5, -PI * 0.5 + TAU * minf(progress, 1.0), 40, UiKit.BUTTER, 5.0, true)
 
 
 func _draw_hotbar(c: Control, font: Font, size: Vector2) -> void:
@@ -227,7 +239,7 @@ func _draw_speedo(c: Control, font: Font, size: Vector2) -> void:
 	c.draw_circle(at, 70.0, Color(Palette.WHITE, 0.85))
 	c.draw_arc(at, 60.0, PI * 0.75, PI * 2.25, 40, Color(Palette.INK, 0.2), 8.0, true)
 	var v := absf(k.km_h())
-	var f := clampf(v / 120.0, 0.0, 1.0)
+	var f := clampf(v / 150.0, 0.0, 1.0)
 	c.draw_arc(at, 60.0, PI * 0.75, PI * 0.75 + f * PI * 1.5, 40, Palette.SHOP_SIGN, 8.0, true)
 	c.draw_string(font, at + Vector2(-70, 10), str(roundi(v)), HORIZONTAL_ALIGNMENT_CENTER, 140, 34, Palette.INK)
 	var g := "R" if k.gear < 0 else str(k.gear)
@@ -362,7 +374,8 @@ func _draw_vitals(c: Control, font: Font, size: Vector2) -> void:
 	x = _icon_pill(c, font, x, y, "breaker-tripped" if tripped else "power", power_txt,
 		UiKit.ALARM_BG if tripped else Color(Palette.WHITE, 0.85)) - 8.0
 	var cash := float(st.get("cash", 0.0))
-	_icon_pill(c, font, x, y, "money", Fmt.money_short(cash), UiKit.ALARM_BG if cash < 0.0 else Color(Palette.WHITE, 0.85))
+	x = _icon_pill(c, font, x, y, "money", Fmt.money_short(Fx.count_cash(cash)), UiKit.ALARM_BG if cash < 0.0 else Color(Palette.WHITE, 0.85))
+	Fx.cash_spot(Vector2(x + 22.0, y))
 
 
 ## Pille mit Icon, rechtsbündig an right_x; gibt die linke Kante zurück.

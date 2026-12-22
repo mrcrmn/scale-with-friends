@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PaintData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/paint_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"heap_orange"
+display_name = "Heap & Sons"
+pattern = 12
+weight = 1.2
+mains = PackedColorArray(0.788, 0.384, 0.165, 1)
+seconds = PackedColorArray(0.886, 0.867, 0.812, 1)
+accents = PackedColorArray(0.710, 0.220, 0.173, 1)
+gloss = PackedFloat32Array(0.25)
+side_text = "Heap & Sons"
+greetings = PackedStringArray("WASTE NOT, LOTS", "SMELLS LIKE MONDAY", "WE TAKE IT ALL", "NOW LOADING")
+text_color = Color(0.710, 0.337, 0.165, 1)

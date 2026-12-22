@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CatalogData" load_steps=15 format=3]
+[gd_resource type="Resource" script_class="CatalogData" load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://core/sim/data/catalog_data.gd" id="1"]
 [ext_resource type="Script" path="res://core/sim/data/catalog_entry.gd" id="2_entry"]
@@ -8,6 +8,10 @@
 [ext_resource type="Resource" path="res://data/hardware/gpu_verdia_tri.tres" id="6_gpu"]
 [ext_resource type="Resource" path="res://data/hardware/gpu_monolith.tres" id="7_gpu"]
 [ext_resource type="Resource" path="res://data/hardware/gpu_leviathan.tres" id="8_gpu"]
+[ext_resource type="Resource" path="res://data/hardware/gpu_obelisk.tres" id="9_gpu"]
+[ext_resource type="Resource" path="res://data/hardware/gpu_intern.tres" id="10_gpu"]
+[ext_resource type="Resource" path="res://data/hardware/gpu_ziggurat.tres" id="11_gpu"]
+[ext_resource type="Resource" path="res://data/hardware/gpu_golden_calf.tres" id="12_gpu"]
 
 [sub_resource type="Resource" id="e_blitzbyte"]
 script = ExtResource("2_entry")
@@ -48,6 +52,7 @@ shop = "Bulk Silicon Depot (trade account)"
 hours = 12.0
 stock = 8
 site = &"hall"
+enterprise = true
 
 [sub_resource type="Resource" id="e_leviathan"]
 script = ExtResource("2_entry")
@@ -56,7 +61,45 @@ shop = "Verdia Direct (allocation list)"
 hours = 18.0
 stock = 4
 unlock = &"series_a"
+enterprise = true
+
+[sub_resource type="Resource" id="e_obelisk"]
+script = ExtResource("2_entry")
+item = ExtResource("9_gpu")
+shop = "Nimbus Nine liquidation (as is)"
+hours = 8.0
+stock = 5
+unlock = &"released"
+enterprise = true
+
+[sub_resource type="Resource" id="e_intern"]
+script = ExtResource("2_entry")
+item = ExtResource("10_gpu")
+shop = "Verdia Direct (allocation list)"
+hours = 10.0
+stock = 6
+unlock = &"quantization"
+enterprise = true
+
+[sub_resource type="Resource" id="e_ziggurat"]
+script = ExtResource("2_entry")
+item = ExtResource("11_gpu")
+shop = "Ohmwerk GmbH (invoice by fax)"
+hours = 20.0
+stock = 3
+unlock = &"fast_network"
+enterprise = true
+
+[sub_resource type="Resource" id="e_golden_calf"]
+script = ExtResource("2_entry")
+item = ExtResource("12_gpu")
+shop = "Verdia Private Sales (by invitation)"
+hours = 36.0
+stock = 1
+site = &"hall"
+unlock = &"series_a"
+enterprise = true
 
 [resource]
 script = ExtResource("1")
-entries = Array[ExtResource("2_entry")]([SubResource("e_blitzbyte"), SubResource("e_hodler"), SubResource("e_verdia_lite"), SubResource("e_verdia_tri"), SubResource("e_monolith"), SubResource("e_leviathan")])
+entries = Array[ExtResource("2_entry")]([SubResource("e_blitzbyte"), SubResource("e_hodler"), SubResource("e_verdia_lite"), SubResource("e_verdia_tri"), SubResource("e_obelisk"), SubResource("e_intern"), SubResource("e_monolith"), SubResource("e_ziggurat"), SubResource("e_leviathan"), SubResource("e_golden_calf")])

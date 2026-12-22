@@ -1,0 +1,99 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="bush"]
+script = ExtResource("form")
+piece = &"bush"
+weight = 2.0
+places = Dictionary[StringName, float]({
+&"wueste": 0.2
+})
+
+[sub_resource type="Resource" id="bush_b"]
+script = ExtResource("form")
+piece = &"bush_b"
+weight = 2.0
+places = Dictionary[StringName, float]({
+&"wueste": 0.2
+})
+
+[sub_resource type="Resource" id="bush_wide"]
+script = ExtResource("form")
+piece = &"bush_wide"
+weight = 1.6
+places = Dictionary[StringName, float]({
+&"wueste": 0.1
+})
+
+[sub_resource type="Resource" id="bush_berry"]
+script = ExtResource("form")
+piece = &"bush_berry"
+places = Dictionary[StringName, float]({
+&"wohngebiet": 2.0,
+&"wueste": 0.0
+})
+
+[sub_resource type="Resource" id="bush_bloom"]
+script = ExtResource("form")
+piece = &"bush_bloom"
+weight = 0.8
+places = Dictionary[StringName, float]({
+&"wald": 0.3,
+&"wohngebiet": 3.0,
+&"wueste": 0.0
+})
+
+[sub_resource type="Resource" id="bush_tall"]
+script = ExtResource("form")
+piece = &"bush_tall"
+places = Dictionary[StringName, float]({
+&"wohngebiet": 2.0,
+&"wueste": 0.0
+})
+
+[sub_resource type="Resource" id="bush_fern"]
+script = ExtResource("form")
+piece = &"bush_fern"
+weight = 0.5
+places = Dictionary[StringName, float]({
+&"wald": 7.0,
+&"wohngebiet": 0.0,
+&"wueste": 0.0
+})
+size = Vector2(0.9, 1.4)
+
+[sub_resource type="Resource" id="bush_broom"]
+script = ExtResource("form")
+piece = &"bush_broom"
+weight = 0.9
+places = Dictionary[StringName, float]({
+&"wald": 0.2,
+&"wohngebiet": 0.3,
+&"wueste": 1.5
+})
+
+[sub_resource type="Resource" id="bush_dry"]
+script = ExtResource("form")
+piece = &"bush_dry"
+weight = 0.15
+places = Dictionary[StringName, float]({
+&"wald": 0.0,
+&"wohngebiet": 0.0,
+&"wueste": 20.0
+})
+size = Vector2(0.9, 1.3)
+
+[resource]
+script = ExtResource("family")
+id = &"bush"
+near = 13.0
+forms = Array[ExtResource("form")]([SubResource("bush"), SubResource("bush_b"), SubResource("bush_wide"), SubResource("bush_berry"), SubResource("bush_bloom"), SubResource("bush_tall"), SubResource("bush_fern"), SubResource("bush_broom"), SubResource("bush_dry")])
+region = 256.0
+variety = 5
+colors = Dictionary[StringName, PackedColorArray]({
+&"": PackedColorArray(0.62352943, 0.83137256, 0.65882355, 1, 0.72156864, 0.8784314, 0.627451, 1, 0.7882353, 0.8901961, 0.6431373, 1, 0.56078434, 0.76862746, 0.6039216, 1, 0.6627451, 0.8, 0.53333336, 1),
+&"wueste": PackedColorArray(0.84705883, 0.827451, 0.6039216, 1, 0.8117647, 0.77254903, 0.5568628, 1, 0.76862746, 0.7411765, 0.5176471, 1)
+})
+tone = 0.07

@@ -1,5 +1,5 @@
 class_name Instances
-## Zeichnet viele gleiche Bauteile aus nature.glb und street.glb mit einem Draw Call: eine
+## Zeichnet viele gleiche Bauteile aus nature.glb, street.glb und variants.glb mit einem Draw Call: eine
 ## MultiMesh je Teil und Kachel, Farbe je Instanz, ein gemeinsamer Shader für alle Farben.
 ##
 ## Eintrag: {"piece", "color", dazu "xf" (Transform3D) oder "pos", "yaw" und "scale"}
@@ -71,18 +71,65 @@ static func batch(piece: StringName, items: Array, origin: Vector3, mat: Materia
 	mm.use_colors = true
 	mm.mesh = mesh
 	mm.instance_count = items.size()
-	var leafy := LEAFY.any(func(p: String) -> bool: return String(piece).begins_with(p))
 	for i in items.size():
 		var xf := place(items[i])
 		xf.origin -= origin
 		mm.set_instance_transform(i, xf)
-		mm.set_instance_color(i, foliage(items[i].color) if leafy else Palette.natural(items[i].color))
+		mm.set_instance_color(i, _in_game(piece, items[i].color))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "%s_%d_%d" % [piece, int(origin.x), int(origin.z)]
 	mmi.multimesh = mm
 	mmi.material_override = mat       # null: gemeinsames Material aus Kit
 	mmi.position = origin
 	return mmi
+
+
+## Verschiedene Teile zu einem einzigen Netz verschmolzen, die Farben in den Eckpunkten: für Straßenmöbel,
+## von denen es viele Ausführungen, aber je Kachel nur wenige Stücke gibt. Ohne Wind.
+static func merged(items: Array, origin: Vector3, mat: Material) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var painted := {}                # [Teil, Farbe] → ArrayMesh
+	for it: Dictionary in items:
+		var key := [it.piece, it.color]
+		if not painted.has(key):
+			painted[key] = _painted(it.piece, it.color)
+		if painted[key]:
+			var xf := place(it)
+			xf.origin -= origin
+			st.append_from(painted[key], 0, xf)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.position = origin
+	return mi
+
+
+## Teil in einer Farbe: Instanzfarbe mal Schattierung, wie es der Shader bei einer MultiMesh rechnet.
+static func _painted(piece: StringName, color: Color) -> ArrayMesh:
+	var mesh := Kit.mesh(piece)
+	if mesh == null:
+		push_warning("Teil fehlt im Bausatz: %s" % piece)
+		return null
+	var from := mesh.surface_get_arrays(0)
+	var tint := _in_game(piece, color)
+	var colors: PackedColorArray = from[Mesh.ARRAY_COLOR]
+	for i in colors.size():
+		colors[i] *= tint
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	for slot: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_INDEX]:
+		arrays[slot] = from[slot]
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out
+
+
+## Farbe, wie sie im Spiel aussieht: Laub wärmer, alles andere natürlich.
+static func _in_game(piece: StringName, color: Color) -> Color:
+	var leafy := LEAFY.any(func(p: String) -> bool: return String(piece).begins_with(p))
+	return foliage(color) if leafy else Palette.natural(color)
 
 
 ## Einzelnes Teil, z. B. ein Schild, das sich bewegt.

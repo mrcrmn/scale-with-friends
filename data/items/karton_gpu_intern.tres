@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CrateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/crate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"karton_gpu_intern"
+display_name = "Verdia Intern N12 box"
+description = "Name badge included. Salary not mentioned."
+category = 2
+color = Color(0.875, 0.882, 0.886, 1)
+weight_kg = 1.8
+size = Vector3(0.33, 0.1, 0.2)
+icon = "package"
+contents = &"gpu_intern"
+open_time = 0.8

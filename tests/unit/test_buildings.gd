@@ -3,14 +3,15 @@ extends GutTest
 ## Maße passen zu den Kollisionen, und die Module des Bausatzes stoßen ohne Naht aneinander.
 
 const MODELS := {
-	"garage.glb": [["Outside", "GarageRoof", "Room", "Lamps", "Pane", "Yard", "House", "HouseRoof"], 25000],
-	"interior.glb": [["Workbench", "Pegboard", "Shelf", "Whiteboard", "WallDeco", "Rug", "Pizza"], 30000],
+	"garage.glb": [["Outside", "GarageRoof", "Room", "Lamps", "Pane", "House", "HouseRoof"], 25000],
+	"interior.glb": [["Workbench", "Pegboard", "Shelf", "WallDeco", "Rug", "Pizza"], 30000],
+	"whiteboard.glb": [["BoardWall", "BoardRoll", "stift_schwarz", "stift_blau", "stift_rot", "stift_gruen", "schwamm"], 26000],
 	"door.glb": [["GarageSection", "GarageGlazed", "GarageBottom", "GarageTrack", "HallSection", "HallGlazed", "HallBottom", "HallTrack", "Switch"], 15000],
 	"laptop.glb": [["Base", "Lid"], 4000],
 	"mirror.glb": [["Mirror"], 2500],
 	"roof_sign.glb": [["RoofSign"], 1500],
-	"hall.glb": [["Shell", "Roof", "Panes", "Room", "Steel", "Lamps", "Fittings", "Yard", "ToLet"], 25000],
-	"shop.glb": [["Shell", "Roof", "Sign", "Panes", "Display", "Yard"], 25000],
+	"hall.glb": [["Shell", "Roof", "Panes", "Room", "Steel", "Lamps", "Fittings", "ToLet"], 25000],
+	"shop.glb": [["Shell", "Roof", "Sign", "Panes", "Display"], 25000],
 }
 ## Teile des Bausatzes, die Scenery benutzt, mit ihrem Dreiecksbudget
 const KIT := {
@@ -19,11 +20,12 @@ const KIT := {
 	&"downpipe_ext": 600, &"downpipe_foot": 600, &"chimney": 600, &"awning": 600, &"parapet": 600, &"parapet_corner": 600,
 	&"roof_unit": 600, &"signboard": 1500, &"table_set": 1500, &"mooring": 600, &"hall_wall": 600, &"hall_window": 600,
 	&"hall_door": 1500, &"container": 1500, &"crane": 6000, &"transformer": 6000, &"pylon": 6000, &"fence": 600,
-	&"water_tower": 6000, &"smokestack": 6000,
+	&"water_tower": 6000, &"smokestack": 6000, &"wall_double": 1500, &"wall_small": 1500, &"wall_tall": 1500, &"wall_door_porch": 1500,
+	&"gable_square": 600, &"dormer": 600, &"dormer_roof": 600,
 }
 ## Module, die im 3-m-Raster nebeneinander stehen
 const ROWS: Array[StringName] = [&"wall", &"wall_window", &"wall_shutter", &"wall_office", &"wall_door", &"wall_shop",
-	&"plinth", &"roof_gable", &"parapet", &"hall_wall", &"hall_window"]
+	&"wall_double", &"wall_small", &"wall_tall", &"wall_door_porch", &"plinth", &"roof_gable", &"parapet", &"hall_wall", &"hall_window"]
 
 
 static func _triangles(mesh: Mesh) -> int:
@@ -92,11 +94,11 @@ func test_modules_meet_without_a_seam() -> void:
 
 ## Kulissen sind innen hohl: Ohne Laibung sieht man neben Fenster und Tür durch das Haus hindurch.
 func test_openings_have_a_reveal_facing_inwards() -> void:
-	for piece: StringName in [&"wall_window", &"wall_shutter", &"wall_office", &"wall_door", &"wall_shop"]:
+	for piece: StringName in [&"wall_window", &"wall_shutter", &"wall_office", &"wall_door", &"wall_shop", &"wall_double", &"wall_small", &"wall_tall", &"wall_door_porch"]:
 		var mesh := Kit.mesh(piece)
 		var sides := Vector2i.ZERO
 		for i in mesh.get_surface_count():
-			if mesh.surface_get_material(i) != Kit.material("kit_tint"):
+			if mesh.surface_get_material(i) != Kit.material("kit_wall"):
 				continue
 			var arrays := mesh.surface_get_arrays(i)
 			for k in (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():

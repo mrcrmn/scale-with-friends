@@ -36,12 +36,14 @@ func request_install(blob: Node, kind: StringName, target: int, rack_i := 0) -> 
 	var item_uid := 0
 	var swap := 0   # Karte, die am vollen Server weicht
 	var card: ItemData
+	var chassis: HardwareData
 	match kind:
 		&"server":
 			var p: Prop = b.carried
 			if p == null or not (p.data is HardwareData):
 				return
 			item_uid = p.uid()
+			chassis = p.data
 			game = MinigameFactory.server(p.data, p.item.condition, b.inventory, p.carrier_count() - 1 + b.gas.extra_hands(), randi())
 			title = tr("Install %s · U%d") % [p.data.display_name, target]
 			valid = func() -> bool:
@@ -67,22 +69,29 @@ func request_install(blob: Node, kind: StringName, target: int, rack_i := 0) -> 
 	var overlay := MinigameOverlay.new(game, kind, title)
 	overlay.valid = valid
 	overlay.card = card
+	if chassis:
+		overlay.show_server(chassis)
 	if b.bot:
 		overlay.bot_skill = 0.95
 	_play(b, overlay, _finish_install.bind(b, kind, rack_i, target, item_uid, swap), tr("Install cancelled"))
 
 
-## Probelauf ohne Einbau (--minigame); kind ist server, gpu oder die id einer Karte, bot = Können des Bots.
+## Probelauf ohne Einbau (--minigame); kind ist server, gpu oder die id einer Karte oder eines Servers, bot = Können des Bots.
 func practice(kind: StringName, bot: float) -> void:
 	var b: Blob = world.local_blob
 	var hw := ItemDB.get_item(&"server_racklord_2u") as HardwareData
-	var card := ItemDB.get_item(&"gpu_verdia" if kind == MinigameFactory.GPU else kind)
+	var card := ItemDB.get_item(&"gpu_verdia" if kind == MinigameFactory.GPU else kind) as HardwareData
+	if card and card.hardware_kind == MinigameFactory.SERVER:
+		hw = card
+		card = null
 	var gpu := card != null
 	var game: MinigameLogic = MinigameFactory.gpu(1.0, b.inventory, randi()) if gpu \
 		else MinigameFactory.server(hw, 1.0, b.inventory, 0, randi())
 	var overlay := MinigameOverlay.new(game, MinigameFactory.GPU if gpu else MinigameFactory.SERVER, tr("Practice: %s") % (tr("Insert %s") % card.display_name if gpu else tr("Install %s") % tr(hw.display_name)))
 	overlay.bot_skill = bot
 	overlay.card = card
+	if not gpu:
+		overlay.show_server(hw)
 	_play(b, overlay, func(r: MinigameResult) -> void: world.hud.toast(r.describe()), tr("Practice cancelled"))
 
 

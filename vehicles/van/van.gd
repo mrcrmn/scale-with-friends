@@ -3,8 +3,11 @@ extends RigidBody3D
 ## Der Van: Raycast-Fahrzeug mit Fahrphysik aus road-trip (car.gd).
 ## Jedes Rad hat eigene Federung, Raddrehzahl und Reifen (vereinfachtes Pacejka-Modell);
 ## dazu Motor und Automatik (Gearbox), Motorklang (EngineSound), Sperrdifferenzial, ABS, Handbremse.
+## Alle Stellschrauben stehen erklärt in VanTuning, die Lenkung rechnet SteeringModel.
 ## Hier dazu: Karosserie aus Bauteilen (VanModel), hohler Laderaum (VanBody), zwei Sitze,
 ## Netzabgleich (der Fahrer simuliert, alle anderen folgen) und Umfahren von Blobs.
+
+signal shifted(up: bool, strength: float)      ## Gangwechsel, bei Fahrer und Mitspielern
 
 enum Surface { ASPHALT, GRASS, SAND }
 ## Was man am Van öffnen kann; der Host schaltet es für alle (WorldSync.request_panel)
@@ -12,6 +15,7 @@ enum Flap { TRUNK, SLIDE, HOOD }
 
 const SURFACE_GRIP := {Surface.ASPHALT: 1.05, Surface.GRASS: 0.72, Surface.SAND: 0.6}
 const SURFACE_ROLL := {Surface.ASPHALT: 0.015, Surface.GRASS: 0.06, Surface.SAND: 0.11}
+const SURFACE_BUMP := {Surface.ASPHALT: 0.0, Surface.GRASS: 0.004, Surface.SAND: 0.004}   ## Unebenheit (m), nur fürs Rütteln
 const SURFACE_NAMES := {Surface.ASPHALT: "Asphalt", Surface.GRASS: "Gras", Surface.SAND: "Sand"}
 
 const LAYER := 8
@@ -30,53 +34,23 @@ const HOOD_SLAM := 3.0
 const NEEDLE_MAX := 160.0        ## km/h am Ende der Tachoskala
 ## Ab dieser Geschwindigkeit wirft der Van Blobs um (m/s)
 const HIT_SPEED := 3.0
-const NET_FOLLOW := 12.0
+## Bei Mitspielern fährt der Van mit dem gemeldeten Tempo weiter und gleicht nur den Rest weich aus.
+## Ein verspätetes Paket ruckt so nicht. Seine Ladung liegt relativ zu ihm (world_sync.gd).
+const NET_FOLLOW := 5.0
+const NET_TURN := 14.0
 const NET_EXTRAPOLATE := 0.25
 
-@export var car_mass := 1550.0
-@export var com_offset := Vector3(0.0, 0.56, -0.2)   # Schwerpunkt (lokal, -Z = vorne)
-
-@export_group("Federung")
-@export var spring_k := 21000.0
-@export var damp_bump := 2250.0
-@export var damp_rebound := 3250.0
-@export var travel_up := 0.2
-@export var droop := 0.22
-@export var arb_front := 9000.0
-@export var arb_rear := 6000.0
-@export var roll_center := 0.3
-
-@export_group("Reifen")
-@export var slip_b_long := 15.0
-@export var slip_b_lat := 13.0
-@export var slip_c := 1.45
-@export var front_grip := 1.0
-@export var rear_grip := 1.0
-@export var wheel_inertia := 1.2
-
-@export_group("Antrieb")                 # Motor, Gänge und Schaltpunkte stehen in Gearbox
-@export var drive_front := 1.0           # Frontantrieb wie beim braven Lieferwagen
-@export var lsd_k := 20.0
-@export var brake_front := 2400.0
-@export var brake_rear := 1300.0
-@export var handbrake_torque := 3600.0
-@export var abs_enabled := true
-@export var traction_control := true
-@export var drag_area := 1.05
-@export var downforce := 0.3
-
-@export_group("Lenkung")
-@export var max_steer := 0.6
-@export var high_speed_steer := 0.2
-@export var steer_speed := 3.0
-@export var steer_return := 6.0
-@export var countersteer := 0.5
-@export var stability := 0.7
-@export var drift_angle := 0.4
+## Stellschrauben des Fahrgefühls
+@export var tune: VanTuning = VanTuning.new()
 
 const SUBSTEPS := 8
 ## So viel Drehmoment lässt die Traktionskontrolle durchdrehenden Rädern mindestens
 const TRACTION_MIN := 0.26
+const FIRM := 0.9                ## Grip, ab dem ein Belag Reifenspuren annimmt
+const HOLD_TORQUE := 1500.0      ## Nm je Rad: Berganfahrhilfe
+const PROP_DAMP := 0.1           ## 1/s: physics/3d/default_linear_damp, gilt für Gegenstände
+const HOLE := 0.02               ## m: ab dieser Tiefe schlägt ein Schlagloch hörbar
+const BUMP_LIMIT := 3.0          ## m/s: schneller federt kein Rad, auch nicht am Bordstein
 
 class Wheel:
 	var front := false
@@ -98,8 +72,16 @@ class Wheel:
 	var fwd := Vector3.FORWARD
 	var side := Vector3.RIGHT
 	var collider: Object
-	var surface := 0
+	var surface: Variant = 0       # Van.Surface oder ein Belag (Resource)
+	var grip := 1.05               # Werte des Belags unter dem Rad (_read_ground)
+	var roll := 0.015
+	var bump := 0.0
+	var dip := 0.0                 # so tief steht das Rad gerade in einem Schlagloch
+	var soft := 1.0                # 1 auf Asphalt, kleiner auf losem Boden
 	var mu := 1.0
+	var side_mu := 1.0             # Handbremse: Hinterräder halten seitlich weniger
+	var share := 0.0               # Anteil am Antrieb
+	var partner: Wheel             # anderes Rad derselben Achse
 	var v_long := 0.0
 	var v_lat := 0.0
 	var slip_ratio := 0.0
@@ -111,7 +93,10 @@ class Wheel:
 	var brake_t := 0.0
 
 var wheels: Array[Wheel] = []
-var surface_provider: Callable          # func(pos: Vector3, collider: Object) -> int
+## Boden unter den Rädern, abgefragt an einer Stelle (_read_ground): Belag und, wenn gesetzt, wie viel
+## tiefer der Boden dort liegt als das Gelände (Schlagloch). Reine Funktionen des Orts.
+var surface_provider: Callable          # func(pos: Vector3) -> int oder Belag
+var dip_provider: Callable              # func(pos: Vector3, surface) -> float
 var seats := SeatModel.new(SEATS.size())
 ## Lokaler Blob auf dem Fahrersitz (nur dann liest der Van Tastatur und Pad)
 var local_driver: Blob
@@ -142,10 +127,26 @@ var speed := 0.0                        # m/s vorwärts (vorzeichenbehaftet)
 var throttle := 0.0
 var brake := 0.0
 var handbrake := 0.0
-var steer_input := 0.0
+var steering: SteeringModel
+var steer_input: float:                 # Lenkrad, −1 links bis 1 rechts
+	get: return steering.input
+	set(value): steering.input = value
+var cargo := CargoLoad.new()            # was hinten drin liegt
+var feel := VanFeel.new()               # was man im Van spürt (Kamera, Figur, Klappern)
+var _marks := SkidMarks.new()
+var _figure := DashFigure.new()
+var _seen_at := Vector3.INF             # Lage im letzten Schritt (Mitspieler)
+var _seen_vel := Vector3.ZERO
+var _rattle_wait := 0.0
 var _static_load := 3300.0
 var _ray := PhysicsRayQueryParameters3D.new()
 var _grounded_count := 0
+var _tick := 0
+var _pressure := 0.0                    # Bremsdruck 0..1
+var _rear := 0.0                        # Anteil der Kraft, der gerade nach hinten geht
+var _drift := 0.0                       # 1 bei gezogener Handbremse, klingt danach ab
+var _anchor := Vector3.INF              # hier haftet er im Stand
+var _weigh_t := 0.0
 
 ## Netz: simuliert dieser Rechner den Van? Sonst folgt er dem Zustand des Simulierenden.
 var simulating := true
@@ -158,18 +159,30 @@ var _engine: EngineSound
 var _horn_cooldown := 0.0
 
 
+func _init() -> void:
+	steering = SteeringModel.new(tune)
+
+
 func _ready() -> void:
 	add_to_group("vehicles")
 	collision_layer = LAYER
 	collision_mask = MASK
-	mass = car_mass
+	steering.tune = tune
+	var flags := OS.get_cmdline_user_args()
+	if flags.has("--tune"):
+		tune.apply(flags[flags.find("--tune") + 1] if flags.find("--tune") + 1 < flags.size() else "")
+	mass = tune.car_mass
 	center_of_mass_mode = CENTER_OF_MASS_MODE_CUSTOM
-	center_of_mass = com_offset
+	center_of_mass = tune.com_offset
 	can_sleep = false
 	continuous_cd = true
-	angular_damp = 0.4
+	# Eigener Luft- und Rollwiderstand statt der Dämpfung aus den Projekteinstellungen (bremst wie Sirup)
+	linear_damp_mode = DAMP_MODE_REPLACE
+	linear_damp = 0.0
+	angular_damp_mode = DAMP_MODE_REPLACE
+	angular_damp = 0.5
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
-	_static_load = car_mass * 9.81 / 4.0
+	_static_load = tune.car_mass * 9.81 / 4.0
 	_ray.exclude = [get_rid()]
 	_ray.collision_mask = 1 | 4
 	_ray.hit_back_faces = true
@@ -177,12 +190,25 @@ func _ready() -> void:
 	VanBody.build(self)
 	for p: int in Flap.values():
 		set_panel(p, panels[p], true)
+	for i in wheels.size():
+		wheels[i].partner = wheels[i ^ 1]        # Reihenfolge VL, VR, HL, HR
 	if not wheels.is_empty():
 		gearbox.wheel_radius = wheels[0].radius
-	gearbox.mass = car_mass
+	gearbox.mass = tune.car_mass
+	gearbox.peak_torque = tune.peak_torque
 	_engine = EngineSound.new()
 	_engine.position = Vector3(0, 0.8, -1.7)
 	add_child(_engine)
+	_engine.mix.shifted.connect(func(up: bool, strength: float) -> void: shifted.emit(up, strength))
+	add_child(_marks)
+	_figure.transform = model.rest(&"Dashboard").affine_inverse() * Transform3D(Basis(), DashFigure.SPOT)
+	if model.part(&"Dashboard"):
+		model.part(&"Dashboard").add_child(_figure)
+	else:
+		add_child(_figure)
+	_figure.listen(feel)
+	feel.bumped.connect(_rattle)
+	feel.landed.connect(func(strength: float) -> void: _rattle(strength + 0.3))
 	seats.changed.connect(refresh_authority)
 	seats.changed.connect(_swing_doors)
 
@@ -232,24 +258,36 @@ func _physics_process(dt: float) -> void:
 	_horn_cooldown = maxf(_horn_cooldown - dt, 0.0)
 	if exploded and (absf(speed) > 0.8 or not seats.is_empty()):
 		set_exploded(false)
+	_weigh_cargo(dt)
 	if not simulating:
 		_follow_net(dt)
+		_update_feel(dt)
 		_update_sound(dt)
 		return
 	_read_input(dt)
-	var basis := global_basis
-	var up := basis.y
+	var up := global_basis.y
 	var com := global_transform * center_of_mass
-	speed = linear_velocity.dot(-basis.z)
+	speed = linear_velocity.dot(-global_basis.z)
+	_update_steering()
+	_touch_ground(dt, up, com)
+	_distribute_torque(_drivetrain(dt))
+	_push(up, com, _roll_tires(dt))
+	_assist(dt, up)
+	_slam_hood(dt)
+	_update_visuals(dt)
+	_update_feel(dt)
+	_update_sound(dt)
+
+
+## Federung und Kontakt je Rad: Strahl nach unten, Federlänge, Geschwindigkeit am Aufstandspunkt.
+func _touch_ground(dt: float, up: Vector3, com: Vector3) -> void:
 	var space := get_world_3d().direct_space_state
-
-	_update_steering(dt)
-
-	# 1) Federung + Kontaktgeometrie je Rad
+	var max_len := tune.travel_up + tune.droop
 	_grounded_count = 0
-	for w in wheels:
+	_tick += 1
+	for i in wheels.size():
+		var w := wheels[i]
 		var from := global_transform * w.mount
-		var max_len := travel_up + droop
 		_ray.from = from
 		_ray.to = from - up * (max_len + w.radius)
 		var hit := space.intersect_ray(_ray)
@@ -260,96 +298,157 @@ func _physics_process(dt: float) -> void:
 			w.compression = max_len - w.length
 			w.load = 0.0
 			continue
-		w.grounded = true
 		_grounded_count += 1
-		w.length = clampf(from.distance_to(hit.position) - w.radius, 0.0, max_len)
-		w.compression = max_len - w.length
 		w.contact = hit.position
 		w.normal = hit.normal
 		w.collider = hit.collider
-		w.surface = surface_provider.call(w.contact, w.collider) if surface_provider.is_valid() else Surface.ASPHALT
-		var steer_b := basis * Basis(Vector3.UP, w.steer)
-		var f := -steer_b.z
+		# Den Belag fragt jedes Rad nur jeden vierten Schritt ab (bei 90 km/h alle 80 cm)
+		if not w.grounded or (_tick + i) % 4 == 0:
+			_read_ground(w)
+		w.grounded = true
+		var dip: float = dip_provider.call(w.contact, w.surface) if dip_provider.is_valid() else 0.0
+		w.length = clampf(from.distance_to(w.contact) - w.radius + dip, 0.0, max_len)
+		# Rad fällt in ein Schlagloch: Die Dämpfer schlucken das meiste, klappern soll es trotzdem
+		if dip > HOLE and w.dip <= HOLE and absf(speed) > 3.0:
+			feel.bumped.emit(0.3)
+		w.dip = dip
+		w.compression = max_len - w.length
+		var f := -(global_basis * Basis(Vector3.UP, w.steer)).z
 		w.fwd = (f - w.normal * f.dot(w.normal)).normalized()
 		w.side = w.fwd.cross(w.normal).normalized()
 		var v := linear_velocity + angular_velocity.cross(w.contact - com)
 		w.v_long = v.dot(w.fwd)
 		w.v_lat = v.dot(w.side)
-		w.mu = SURFACE_GRIP[w.surface] * (front_grip if w.front else rear_grip)
-
-	# Federkräfte inkl. Stabilisator
+	# Erst wenn alle Federwege bekannt sind: Federkräfte samt Stabilisator
+	var stop_zone := max_len - 0.05
 	for w in wheels:
 		if not w.grounded:
 			continue
 		var x := w.compression
-		var vel := (x - w.prev_compression) / dt
-		var force := spring_k * x + (damp_bump if vel > 0.0 else damp_rebound) * vel
+		var vel := clampf((x - w.prev_compression) / dt, -BUMP_LIMIT, BUMP_LIMIT)
+		var force := tune.spring_k * x + (tune.damp_bump if vel > 0.0 else tune.damp_rebound) * vel
 		# Anschlag-Gummi im letzten Rest des Federwegs
-		var stop_zone := travel_up + droop - 0.05
 		if x > stop_zone:
-			force += (x - stop_zone) * spring_k * 12.0 + maxf(vel, 0.0) * 6000.0
-		var partner := _partner(w)
-		if partner and partner.grounded:
-			force += (x - partner.compression) * (arb_front if w.front else arb_rear)
+			force += (x - stop_zone) * tune.spring_k * 12.0 + maxf(vel, 0.0) * 6000.0
+		if w.partner.grounded:
+			force += (x - w.partner.compression) * (tune.arb_front if w.front else tune.arb_rear)
 		w.load = clampf(force, 0.0, _static_load * 4.0)
-		apply_force(up * w.load, w.contact - global_position)
+		var strain := 1.0 - tune.load_sensitivity * clampf(w.load / _static_load - 1.0, -1.0, 2.0)
+		w.mu = w.grip * strain * (tune.front_grip if w.front else tune.rear_grip)
+		w.side_mu = 1.0 if w.front else lerpf(1.0, tune.drift_rear_grip, _drift)
 
-	# 2) Antrieb
-	var wheel_torque := _drivetrain(dt)
 
-	# 3) Reifen: Raddrehzahl in Substeps, Kräfte gemittelt
-	_distribute_torque(wheel_torque)
+## Die einzige Stelle, an der ein Rad erfährt, worauf es steht. surface_provider liefert eine Nummer
+## aus Van.Surface oder einen Belag mit grip, roll und bump (GroundSurface); beides geht.
+func _read_ground(w: Wheel) -> void:
+	var s: Variant = surface_provider.call(w.contact) if surface_provider.is_valid() else Surface.ASPHALT
+	w.surface = s
+	if s is int:
+		w.grip = SURFACE_GRIP[s]
+		w.roll = SURFACE_ROLL[s]
+		w.bump = SURFACE_BUMP[s]
+	else:
+		w.grip = s.grip
+		w.roll = s.roll
+		w.bump = s.bump
+	w.soft = lerpf(1.0, 1.0 - tune.loose_softness, looseness(w.grip))
+
+
+## Wie lose ein Belag ist: 0 Asphalt, 1 Sand. Darauf baut der Reifen seinen Grip weicher auf.
+static func looseness(grip: float) -> float:
+	return smoothstep(0.0, 1.0, clampf((1.0 - grip) / 0.35, 0.0, 1.0))
+
+
+## Reifen: Raddrehzahl in Unterschritten, Kräfte gemittelt. Rückgabe: Summe der Radkräfte (N).
+func _roll_tires(dt: float) -> float:
 	var h := dt / SUBSTEPS
 	for w in wheels:
 		w.fx = 0.0
 		w.fy = 0.0
 	for _i in SUBSTEPS:
-		_apply_lsd()
+		for w in wheels:
+			# Sperrdifferenzial: koppelt die Räder einer angetriebenen Achse
+			w.lsd_t = (w.partner.omega - w.omega) * tune.lsd_k if w.share > 0.0 else 0.0
 		for w in wheels:
 			_step_wheel(w, h)
+	var sum := 0.0
 	for w in wheels:
 		w.fx /= SUBSTEPS
-		w.fy /= SUBSTEPS
+		w.fy *= w.side_mu / SUBSTEPS
+		w.slip_ratio = (w.omega * w.radius - w.v_long) / maxf(absf(w.v_long), 4.0)
+		w.slide = Vector2(w.omega * w.radius - w.v_long, w.v_lat).length() if w.grounded else 0.0
+		sum += w.load
+	return sum
+
+
+## Alle Kräfte auf einmal an den Körper geben: Federn, Reifen, Luft. Längs- und Seitenkräfte greifen
+## in eigener Höhe an (pitch_center, roll_center) und bestimmen so Nicken und Wanken.
+func _push(up: Vector3, com: Vector3, pressed: float) -> void:
+	var force := Vector3.ZERO
+	var torque := Vector3.ZERO
+	for w in wheels:
 		if not w.grounded:
 			continue
-		var force := w.fwd * w.fx + w.side * w.fy
-		apply_force(force, w.contact + up * roll_center - global_position)
-		w.slip_ratio = (w.omega * w.radius - w.v_long) / maxf(absf(w.v_long), 4.0)
-		w.slide = Vector2(w.omega * w.radius - w.v_long, w.v_lat).length()
-
-	# 4) Luftwiderstand, Abtrieb, Luftsteuerung
+		var arm := w.contact - com
+		var spring := up * w.load
+		var along := w.fwd * w.fx
+		var across := w.side * w.fy
+		force += spring + along + across
+		torque += arm.cross(spring) + (arm + up * tune.pitch_center).cross(along) + (arm + up * tune.roll_center).cross(across)
 	var v2 := linear_velocity.length_squared()
 	if v2 > 0.01:
-		apply_central_force(-linear_velocity.normalized() * v2 * 0.5 * 1.2 * drag_area)
+		force -= linear_velocity.normalized() * v2 * 0.6 * tune.drag_area
 	if _grounded_count > 0:
-		apply_central_force(-up * downforce * v2)
+		force -= up * tune.downforce * v2
+	# Die Kisten bremst die Dämpfung aus den Projekteinstellungen; im Van fahren sie ohne Fahrtwind mit
+	force += linear_velocity * cargo.kg * PROP_DAMP
+	force += _stand_still(up, pressed)
+	apply_central_force(force)
+	apply_torque(torque)
+
+
+## Reifen haften im Stand: Ohne Gas hält eine Feder den Van an seinem Fleck, auch am Berg und mit
+## Ladung. Mehr als der Grip hergibt, hält sie nicht (dann rutscht der Fleck mit).
+func _stand_still(up: Vector3, pressed: float) -> Vector3:
+	var slow := linear_velocity.length() < (0.3 if _anchor == Vector3.INF else 1.2)
+	if not tune.hill_hold or not slow or throttle > 0.02 or _grounded_count < 3:
+		_anchor = Vector3.INF
+		return Vector3.ZERO
+	if _anchor == Vector3.INF:
+		_anchor = global_position
+	var off := global_position - _anchor
+	off -= up * off.dot(up)
+	if off.length() > 0.12:
+		_anchor = global_position
+	var v := linear_velocity - up * linear_velocity.dot(up)
+	apply_torque(-up * angular_velocity.dot(up) * mass * 6.0)
+	return ((-off * 60.0 - v * 13.0) * mass).limit_length(pressed * 0.7)
+
+
+## Stille Hilfen: Dreher abfangen, in der Luft gerade bleiben, Drift nach der Handbremse ausklingen.
+func _assist(dt: float, up: Vector3) -> void:
+	if handbrake > 0.1 and absf(speed) > 3.0:
+		_drift = 1.0
 	else:
-		var air := Vector3(brake - throttle, 0.0, -steer_input) * 2400.0
-		apply_torque(basis * air)
-
-	# Gier-Stabilisierung: dämpft Dreher jenseits des Driftwinkels
-	if _grounded_count >= 3 and stability > 0.0 and absf(speed) > 5.0:
-		var fwd := -basis.z
-		var right := basis.x
-		var beta := atan2(linear_velocity.dot(right), absf(linear_velocity.dot(fwd)))
-		var yaw := angular_velocity.dot(up)
-		var excess := maxf(absf(beta) - drift_angle * (1.0 + handbrake), 0.0)
-		if excess > 0.0 and signf(yaw) == -signf(beta):
-			apply_torque(-up * yaw * stability * (1.0 - handbrake * 0.8) * mass * 2.2 * minf(excess * 4.0, 1.0))
-
-	# Stillstand: nicht kriechen
-	linear_damp = 3.0 if (absf(speed) < 0.3 and throttle < 0.05 and _grounded_count >= 3) else 0.0
-
-	_slam_hood(dt)
-	_update_visuals(dt)
-	_update_sound(dt)
+		_drift = move_toward(_drift, 0.0, dt / maxf(tune.drift_time, 0.01))
+	if _grounded_count == 0:
+		var lean := Vector3(brake - throttle, 0.0, -steer_input) * 1.2
+		var level := up.cross(Vector3.UP) * 6.0 - angular_velocity * 2.0
+		apply_torque((global_basis * lean + level) * mass * tune.air_control)
+		return
+	if _grounded_count < 3 or absf(speed) < 4.0:
+		return
+	var beta := slide_angle()
+	var yaw := angular_velocity.dot(up)
+	var excess := maxf(absf(beta) - tune.drift_angle * (1.0 + _drift), 0.0)
+	if excess > 0.0 and signf(yaw) == signf(beta):
+		apply_torque(-up * yaw * tune.stability * mass * 6.0 * minf(excess * 4.0, 1.0))
 
 
-func _partner(w: Wheel) -> Wheel:
-	for o in wheels:
-		if o != w and o.front == w.front:
-			return o
-	return null
+## Schwimmwinkel (rad): wie weit die Fahrtrichtung von der Nase abweicht, positiv = nach rechts.
+func slide_angle() -> float:
+	var v := linear_velocity if simulating else _net_vel
+	return atan2(v.dot(global_basis.x), maxf(absf(v.dot(global_basis.z)), 0.5))
 
 
 func _read_input(dt: float) -> void:
@@ -371,10 +470,7 @@ func _read_input(dt: float) -> void:
 			reset_upright()
 		if Input.is_action_just_pressed("car_horn"):
 			honk()
-	# Lenkung glätten (schnelleres Zurückstellen)
-	var outward := s != 0.0 and (steer_input == 0.0 or signf(s) == signf(steer_input)) and absf(s) >= absf(steer_input)
-	var rate := steer_speed if outward else steer_return
-	steer_input = move_toward(steer_input, s, rate * dt)
+	steering.step(dt, s, speed)
 	handbrake = hb
 
 	# Gas + Bremse gleichzeitig im Stand = Burnout, immer im Vorwärtsgang
@@ -393,19 +489,17 @@ func _read_input(dt: float) -> void:
 		if t > 0.1 and b < 0.1 and speed > -0.8:
 			gear = 1
 	throttle = Gearbox.pedal(throttle, gas, brake > 0.1, dt)
+	# Der Druck in der Leitung folgt dem Pedal: kein Ruck beim Antippen, sofort weg beim Loslassen
+	_pressure = minf(brake, _pressure + tune.brake_rise * dt)
 
 
-func _update_steering(_dt: float) -> void:
-	var v := absf(speed)
-	var limit := lerpf(max_steer, high_speed_steer, clampf(v / 45.0, 0.0, 1.0))
-	var angle := -steer_input * limit
-	# Gegenlenk-Hilfe: Räder in Rutschrichtung drehen
-	if v > 4.0 and gear >= 1:
-		var right := global_basis.x
-		var fwd := -global_basis.z
-		var beta := atan2(linear_velocity.dot(right), maxf(linear_velocity.dot(fwd), 0.5))
-		angle -= clampf(beta, -0.6, 0.6) * countersteer * (1.0 - handbrake * 0.7)
-	angle = clampf(angle, -max_steer, max_steer)
+func _update_steering() -> void:
+	var grip := 0.0
+	for w in wheels:
+		if w.front:
+			grip += w.grip * 0.5
+	var slide := slide_angle() if gear >= 1 else 0.0
+	var angle := steering.angle(absf(speed), slide, minf(grip, 1.0), 1.0 - handbrake)
 	for w in wheels:
 		if not w.front:
 			w.steer = 0.0
@@ -415,24 +509,25 @@ func _update_steering(_dt: float) -> void:
 		w.steer = angle * (1.12 if inner else 0.9)
 
 
-## Drehmoment an der Antriebsachse. Motor, Kupplung und Gangwahl rechnet Gearbox.
+## Drehmoment an den Antriebsrädern. Motor, Kupplung und Gangwahl rechnet Gearbox.
 func _drivetrain(dt: float) -> float:
-	var driven_omega := 0.0
-	var n := 0
+	var omega := 0.0
+	var spin := 0.0
+	var way := signf(gearbox.ratio())
 	for w in wheels:
-		if _drive_share(w) > 0.0:
-			driven_omega += w.omega
-			n += 1
-	driven_omega = driven_omega / maxf(n, 1)
-	var torque := gearbox.step(dt, throttle, brake, speed, driven_omega, is_burnout())
+		omega += w.omega * w.share
+		if w.share > 0.0 and w.grounded and w.front:
+			spin = maxf(spin, (w.omega * w.radius - w.v_long) * way)
+	# Drehen die Vorderräder durch, wandert ein Teil der Kraft nach hinten (Schotter, Gras, Berg)
+	var help := tune.rear_help * smoothstep(0.35, 1.1, spin) * (1.0 - smoothstep(13.0, 20.0, absf(speed))) * float(handbrake < 0.1)
+	_rear = move_toward(_rear, help, dt * (4.0 if help > _rear else 0.6))
+	for w in wheels:
+		w.share = 0.5 * lerpf(tune.drive_front if w.front else 1.0 - tune.drive_front, 1.0 if not w.front else 0.0, _rear)
+	var torque := gearbox.step(dt, throttle, brake, speed, omega, is_burnout())
 	var ratio := gearbox.ratio()
 	if torque < 0.0:
-		torque *= signf(driven_omega * ratio)
-	elif traction_control and handbrake < 0.1 and not is_burnout():
-		var spin := 0.0
-		for w in wheels:
-			if _drive_share(w) > 0.0 and w.grounded:
-				spin = maxf(spin, (w.omega * w.radius - w.v_long) * signf(ratio))
+		torque *= signf(omega * ratio)
+	elif tune.traction_control and handbrake < 0.1 and not is_burnout():
 		var allowed := 0.8 + 0.05 * absf(speed)
 		torque *= clampf(1.0 - (spin - allowed) * 0.5, TRACTION_MIN, 1.0)
 	return torque * ratio * Gearbox.EFFICIENCY
@@ -443,42 +538,25 @@ func is_burnout() -> bool:
 	return gear >= 1 and throttle > 0.5 and brake > 0.5 and absf(speed) < 6.0
 
 
-func _drive_share(w: Wheel) -> float:
-	return (drive_front if w.front else 1.0 - drive_front) * 0.5
-
-
 func _distribute_torque(total: float) -> void:
+	var burnout := is_burnout()
+	# Berganfahrhilfe: Räder drehen beim Anfahren nicht gegen den eingelegten Gang
+	var hold := tune.hill_hold and throttle > 0.01 and absf(speed) < 2.0 and not burnout
 	for w in wheels:
-		w.drive_t = total * _drive_share(w)
+		w.drive_t = total * w.share
 		var bt := 0.0
-		if brake > 0.0:
-			bt = (brake_front if w.front else brake_rear) * brake
-			if is_burnout():
-				bt = brake_front * 2.5 * brake if w.front else 0.0
-			if abs_enabled and w.grounded and absf(w.v_long) > 3.0 and w.slip_ratio < -0.15:
+		if _pressure > 0.0:
+			bt = (tune.brake_front if w.front else tune.brake_rear) * _pressure
+			if burnout:
+				bt = tune.brake_front * 2.5 if w.front else 0.0
+			elif tune.abs_enabled and w.grounded and absf(w.v_long) > 3.0 and w.slip_ratio < -0.15:
 				bt *= 0.25
 		if handbrake > 0.0 and not w.front:
-			bt += handbrake_torque * handbrake
-			w.drive_t *= 0.0   # Handbremse kuppelt hinten aus
+			bt += tune.handbrake_torque * handbrake
+			w.drive_t = 0.0      # Handbremse kuppelt hinten aus
+		if hold and w.omega * signf(gearbox.ratio()) < 0.0:
+			bt += HOLD_TORQUE
 		w.brake_t = bt
-
-
-func _apply_lsd() -> void:
-	# Sperrdifferenzial: koppelt die Räder einer angetriebenen Achse
-	for front in [true, false]:
-		var a: Wheel = null
-		var b: Wheel = null
-		for w in wheels:
-			if w.front == front:
-				if a == null:
-					a = w
-				else:
-					b = w
-		if a == null or b == null or _drive_share(a) <= 0.0:
-			continue
-		var d := (a.omega - b.omega) * lsd_k
-		a.lsd_t = -d
-		b.lsd_t = d
 
 
 func _step_wheel(w: Wheel, h: float) -> void:
@@ -487,26 +565,76 @@ func _step_wheel(w: Wheel, h: float) -> void:
 	var k := 0.0
 	if w.grounded and w.load > 0.0:
 		var den := maxf(absf(w.v_long), 4.0)
-		var sx := (w.omega * w.radius - w.v_long) / den * slip_b_long
-		var sy := w.v_lat / den * slip_b_lat
+		var bite := tune.slip_b_long * w.soft
+		var sx := (w.omega * w.radius - w.v_long) / den * bite
+		var sy := w.v_lat / den * tune.slip_b_lat * w.soft
 		var s := sqrt(sx * sx + sy * sy)
+		var top := w.mu * w.load
 		if s > 1e-5:
-			var f := w.mu * w.load * sin(slip_c * atan(s))
-			fx = f * sx / s
-			fy = -f * sy / s
+			var f := top * sin(tune.slip_c * atan(s)) / s
+			fx = f * sx
+			fy = -f * sy
 		# maximale Steigung dFx/dω für semi-implizite Integration
-		k = w.mu * w.load * slip_c * slip_b_long * w.radius / den * w.radius / wheel_inertia
+		k = top * tune.slip_c * bite * w.radius / den * w.radius / tune.wheel_inertia
 	var torque := w.drive_t + w.lsd_t - fx * w.radius
-	w.omega += h * torque / wheel_inertia / (1.0 + h * k)
+	w.omega += h * torque / tune.wheel_inertia / (1.0 + h * k)
 	# Bremse + Rollwiderstand: wirken gegen die Drehung, kehren sie aber nie um
-	var resist: float = w.brake_t + (SURFACE_ROLL[w.surface] * w.load * w.radius if w.grounded else 2.0)
-	var dw: float = resist / wheel_inertia * h / (1.0 + h * k)
+	var resist := w.brake_t + (w.roll * w.load * w.radius if w.grounded else 2.0)
+	var dw := resist / tune.wheel_inertia * h / (1.0 + h * k)
 	if absf(w.omega) <= dw:
 		w.omega = 0.0
 	else:
 		w.omega -= signf(w.omega) * dw
 	w.fx += fx
 	w.fy += fy
+
+
+## Fahrgefühl, Reifenspuren und Figur: auf jedem Rechner aus der Bewegung, die man dort sieht.
+func _update_feel(dt: float) -> void:
+	_rattle_wait = maxf(_rattle_wait - dt, 0.0)
+	var vel := linear_velocity
+	if not simulating:
+		# Netzpakete kommen stoßweise: Tempo aus der geglätteten Lage, nicht aus dem Paket
+		if _seen_at == Vector3.INF or _seen_at.distance_to(global_position) > 4.0:
+			_seen_at = global_position
+			_seen_vel = _net_vel
+		_seen_vel = _seen_vel.lerp((global_position - _seen_at) / dt, 1.0 - exp(-10.0 * dt))
+		vel = _seen_vel
+	_seen_at = global_position
+	var rough := 0.0
+	for w in wheels:
+		rough += w.bump * 0.25 if w.grounded else 0.0
+	feel.step(dt, global_basis, vel, _grounded_count, rough)
+	for i in wheels.size():
+		var w := wheels[i]
+		_marks.update(i, w.contact, w.normal, w.slide if w.grounded else 0.0, w.grip > FIRM)
+	_figure.update(dt, feel)
+
+
+## Ladung klappert bei Stößen.
+func _rattle(strength: float) -> void:
+	if _rattle_wait > 0.0 or cargo.count == 0 or strength < 0.12:
+		return
+	_rattle_wait = randf_range(0.14, 0.24)
+	var at := global_transform * (cargo.center + Vector3(randf_range(-0.4, 0.4), 0, randf_range(-0.4, 0.4)))
+	Sfx.play("clack", at, lerpf(-20.0, -9.0, clampf(strength, 0.0, 1.0)), randf_range(0.55, 0.8))
+
+
+## Kisten im Laderaum zählen und den gefühlten Zuschlag auf Masse und Schwerpunkt geben.
+func _weigh_cargo(dt: float) -> void:
+	_weigh_t -= dt
+	if _weigh_t > 0.0 or not is_inside_tree():
+		return
+	_weigh_t = 0.4
+	var items := []
+	for n: Node in get_tree().get_nodes_in_group("props"):
+		var p := n as Prop
+		if p and not p.is_carried() and in_cargo(p.global_position):
+			items.append([p.mass, to_local(p.global_position)])
+	if cargo.weigh(items, tune.load_feel):
+		mass = tune.car_mass + cargo.extra
+		center_of_mass = cargo.balance(tune.car_mass, tune.com_offset)
+		gearbox.mass = mass
 
 
 func _update_visuals(dt: float) -> void:
@@ -524,7 +652,9 @@ func _update_visuals(dt: float) -> void:
 	var poses := SuspensionModel.poses(lifts)
 	for part: StringName in poses:
 		model.move(part, poses[part])
-	model.turn(&"SteeringWheel", Basis(Vector3.UP, -steer_input * 2.2))
+	# Das Lenkrad zeigt den echten Einschlag: bei Tempo wenig, beim Gegenlenken von selbst
+	if not wheels.is_empty():
+		model.turn(&"SteeringWheel", Basis(Vector3.UP, (wheels[0].steer + wheels[1].steer) * 0.5 / tune.max_steer * 2.4))
 	# Tachonadel: 270° für 0 bis NEEDLE_MAX km/h, im Uhrzeigersinn
 	_needle = lerpf(_needle, clampf(linear_velocity.length() * 3.6 / NEEDLE_MAX, 0.0, 1.0), 1.0 - exp(-10.0 * dt))
 	model.turn(&"SpeedNeedle", Basis(Vector3.BACK, -_needle * TAU * 0.75))
@@ -539,6 +669,7 @@ func reset_upright() -> void:
 	global_transform = Transform3D(Basis.looking_at(fwd.normalized(), Vector3.UP), p)
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
+	_anchor = Vector3.INF
 	for w in wheels:
 		w.omega = 0.0
 	reset_physics_interpolation()
@@ -547,7 +678,7 @@ func reset_upright() -> void:
 func surface_name() -> String:
 	for w in wheels:
 		if w.grounded:
-			return SURFACE_NAMES[w.surface]
+			return SURFACE_NAMES[w.surface] if w.surface is int else w.surface.display_name
 	return "Luft"
 
 
@@ -688,7 +819,7 @@ func set_panel(panel: int, open: bool, instant := false) -> void:
 	if open:
 		Sfx.play("squeak", at, -10.0, 1.2 if panel == Flap.TRUNK else 1.4)
 	else:
-		tw.tween_callback(func() -> void: Sfx.play("thud", at, -4.0, 1.1))
+		tw.tween_callback(func() -> void: Sfx.play("flap", at, 0.0))
 
 
 func _panel_step(t: float, panel: int) -> void:
@@ -717,7 +848,7 @@ func _swing_doors() -> void:
 		tw.tween_interval(0.25)
 		tw.tween_method(_door_step.bind(i), 1.0, 0.0, 0.28).set_ease(Tween.EASE_IN)
 		var at := global_transform * model.rest(DOOR_PARTS[i]).origin
-		tw.tween_callback(func() -> void: Sfx.play("thud", at, -8.0, 1.35))
+		tw.tween_callback(func() -> void: Sfx.play("flap", at, -3.0, 1.12))
 		_door_tweens[i] = tw
 	_last_seats = seats.seats.duplicate()
 
@@ -848,6 +979,7 @@ func place(xf: Transform3D) -> void:
 	_net_vel = Vector3.ZERO
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
+	_anchor = Vector3.INF
 	reset_physics_interpolation()
 
 
@@ -855,24 +987,39 @@ func _follow_net(dt: float) -> void:
 	if _net_age < 0.0:
 		return
 	_net_age += dt
-	var target := _net_xf.origin + _net_vel * minf(_net_age, NET_EXTRAPOLATE)
+	if _net_age < NET_EXTRAPOLATE and not scripted:
+		_net_xf.origin += _net_vel * dt
+		global_position += _net_vel * dt
+	var target := _net_xf.origin
 	var a := 1.0 - exp(-NET_FOLLOW * dt)
 	if scripted or global_position.distance_to(target) > 6.0:
 		a = 1.0
-	var q := global_basis.get_rotation_quaternion().slerp(_net_xf.basis.get_rotation_quaternion(), a)
+	var q := global_basis.get_rotation_quaternion().slerp(_net_xf.basis.get_rotation_quaternion(), maxf(a, 1.0 - exp(-NET_TURN * dt)))
 	global_transform = Transform3D(Basis(q), global_position.lerp(target, a))
 	speed = _net_vel.dot(-global_basis.z)
 	# Räder nur für die Optik: Federweg per Raycast, Drehung aus der Geschwindigkeit
-	_update_steering(dt)
+	_update_steering()
 	var space := get_world_3d().direct_space_state
 	var up := global_basis.y
-	for w in wheels:
+	var slip := absf(_net_vel.dot(global_basis.x))
+	_grounded_count = 0
+	_tick += 1
+	for i in wheels.size():
+		var w := wheels[i]
 		var from := global_transform * w.mount
-		var max_len := travel_up + droop
+		var max_len := tune.travel_up + tune.droop
 		_ray.from = from
 		_ray.to = from - up * (max_len + w.radius)
 		var hit := space.intersect_ray(_ray)
-		var target_len := max_len if hit.is_empty() else clampf(from.distance_to(hit.position) - w.radius, 0.0, max_len)
+		w.grounded = not hit.is_empty()
+		if w.grounded:
+			_grounded_count += 1
+			w.contact = hit.position
+			w.normal = hit.normal
+			if (_tick + i) % 6 == 0:
+				_read_ground(w)
+		w.slide = slip if w.grounded else 0.0
+		var target_len := clampf(from.distance_to(hit.position) - w.radius, 0.0, max_len) if w.grounded else max_len
 		w.length = lerpf(w.length, target_len, minf(dt * 20.0, 1.0))
 		w.omega = speed / w.radius
 	_update_visuals(dt)

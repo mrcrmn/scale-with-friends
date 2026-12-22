@@ -1,6 +1,45 @@
-[gd_resource type="Resource" script_class="CatalogData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CatalogData" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://core/sim/data/catalog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/sim/data/catalog_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://data/hardware/server_deskjockey_4u.tres" id="3_tower"]
+[ext_resource type="Resource" path="res://data/hardware/server_margherita_1u.tres" id="4_slim"]
+[ext_resource type="Resource" path="res://data/hardware/server_octet_4u.tres" id="5_octet"]
+[ext_resource type="Resource" path="res://data/hardware/server_monolith_8u.tres" id="6_monolith"]
+
+[sub_resource type="Resource" id="e_tower"]
+script = ExtResource("2_entry")
+item = ExtResource("3_tower")
+shop = "Blitzbyte back room (cash)"
+delivery = 1
+hours = 1.0
+stock = 2
+
+[sub_resource type="Resource" id="e_slim"]
+script = ExtResource("2_entry")
+item = ExtResource("4_slim")
+shop = "Trattoria RackLord (hot)"
+hours = 0.8
+stock = 4
+unlock = &"released"
+
+[sub_resource type="Resource" id="e_octet"]
+script = ExtResource("2_entry")
+item = ExtResource("5_octet")
+shop = "Rackhaus Wholesale (skids)"
+hours = 14.0
+stock = 8
+site = &"hall"
+
+[sub_resource type="Resource" id="e_monolith"]
+script = ExtResource("2_entry")
+item = ExtResource("6_monolith")
+shop = "Verdia Private Sales"
+hours = 24.0
+stock = 4
+site = &"hall"
+unlock = &"series_a"
 
 [resource]
 script = ExtResource("1")
+entries = Array[ExtResource("2_entry")]([SubResource("e_tower"), SubResource("e_slim"), SubResource("e_octet"), SubResource("e_monolith")])

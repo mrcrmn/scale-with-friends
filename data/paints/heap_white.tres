@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PaintData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/paint_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"heap_white"
+display_name = "Heap & Daughters"
+pattern = 12
+weight = 0.7
+mains = PackedColorArray(0.914, 0.898, 0.855, 1)
+seconds = PackedColorArray(0.478, 0.604, 0.329, 1)
+accents = PackedColorArray(0.753, 0.224, 0.169, 1)
+gloss = PackedFloat32Array(0.3)
+side_text = "Heap & Daughters"
+greetings = PackedStringArray("WASTE NOT, LOTS", "SMELLS LIKE MONDAY", "WE TAKE IT ALL", "NOW LOADING")
+text_color = Color(0.961, 0.945, 0.902, 1)

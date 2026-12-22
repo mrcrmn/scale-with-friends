@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CrateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/crate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"karton_gale"
+display_name = "Gale Force box"
+description = "It already hums a little. Nobody plugged it in."
+category = 2
+color = Color(0.86, 0.72, 0.47, 1)
+weight_kg = 16.0
+size = Vector3(0.9, 0.94, 0.52)
+icon = "package"
+contents = &"fan_gale"
+open_time = 1.4

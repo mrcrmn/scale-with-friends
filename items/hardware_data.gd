@@ -19,3 +19,7 @@ extends ItemData
 ## Stromaufnahme im Leerlauf und unter Volllast (kW)
 @export var idle_kw := 0.0
 @export var max_kw := 0.0
+
+
+func kind() -> StringName:
+	return hardware_kind

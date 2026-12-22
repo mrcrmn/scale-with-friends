@@ -85,7 +85,7 @@ func _step_align(dt: float, inp: Dictionary) -> void:
 		_note("Missed the slot")
 		event.emit("jam")
 		return
-	var adv := push * LOWER_SPEED * dt
+	var adv := push * LOWER_SPEED * speed() * dt
 	lower += adv
 	if lower > 0.55:
 		_err_acc += minf(mis, 1.0) * adv

@@ -3,11 +3,14 @@ extends GutTest
 
 var layout: ValleyLayout
 var meadow: MeadowPlan
+var ground: GroundPlan
 
 
 func before_all() -> void:
 	layout = ValleyLayout.new()
-	meadow = MeadowPlan.new(NaturePlan.new(layout, TownPlan.new(layout)))
+	var town := TownPlan.new(layout)
+	ground = GroundPlan.new(town)
+	meadow = MeadowPlan.new(NaturePlan.new(layout, town), ground)
 
 
 func test_feld_ist_unabhaengig_von_der_reihenfolge() -> void:
@@ -27,8 +30,18 @@ func test_alles_steht_auf_freiem_boden() -> void:
 				kinds[it.piece] = true
 				assert_false(layout.roads.on_road(p.x, p.z), "%s bei %s auf der Straße" % [it.piece, p])
 				assert_almost_eq(p.y, layout.height(p.x, p.z), 0.5, "%s bei %s schwebt" % [it.piece, p])
-				assert_false(Rect2(-2.3, 4.2, 4.6, 11.0).grow(-0.6).has_point(Vector2(p.x, p.z)), "Einfahrt bleibt frei")
+				assert_true(ground.ways.at(Vector2(p.x, p.z), -0.3).is_empty(), "%s bei %s wächst auf einem Weg" % [it.piece, p])
 	assert_true(kinds.has(&"grass_tuft") and kinds.has(&"flower"), "Gras und Blumen kommen vor")
+
+
+func test_gras_haengt_ueber_die_kanten() -> void:
+	var at_way := 0
+	for cell: Vector2i in meadow._fringe:
+		for p: Vector2 in meadow._fringe[cell]:
+			assert_eq(MeadowPlan.cell_of(p.x, p.y), cell)
+			if not ground.ways.at(p, 0.2).is_empty():
+				at_way += 1
+	assert_gt(at_way, 60, "auch an Auffahrten und Wegen")
 
 
 func test_nicht_zu_viel_je_feld() -> void:

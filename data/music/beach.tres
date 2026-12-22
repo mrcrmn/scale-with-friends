@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MusicTrack" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/music_track.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+file = "beach"
+title = "Beach"
+artist = "Loyalty Freak Music"
+license = "CC0 1.0"
+source = "https://freemusicarchive.org/music/Loyalty_Freak_Music/MELODIES_WITH_A_BEAT/Loyalty_Freak_Music_-_MELODIES_WITH_A_BEAT_-_08_Beach/"
+moods = Array[StringName]([&"garage_day", &"outside"])
+gain_db = 0.0
+loop = false
+loop_start = 0.0
+loop_end = 0.0

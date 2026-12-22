@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CrateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/crate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"karton_gpu_ziggurat"
+display_name = "Ohmwerk Ziggurat Z36 box"
+description = "Built to survive the courier. The courier may not survive it."
+category = 2
+color = Color(0.29, 0.294, 0.329, 1)
+weight_kg = 5.2
+size = Vector3(0.4, 0.16, 0.26)
+icon = "package"
+contents = &"gpu_ziggurat"
+open_time = 1.2

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PaintData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/paint_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"taxi"
+display_name = "Taxi"
+pattern = 5
+mains = PackedColorArray(0.969, 0.843, 0.455, 1)
+seconds = PackedColorArray(0.984, 0.973, 0.949, 1)
+accents = PackedColorArray(0.231, 0.227, 0.290, 1)
+gloss = PackedFloat32Array(0.5)
+rim_colors = PackedColorArray(0.788, 0.784, 0.839, 1)
+weight = 1.30
+wears = Array[StringName]([&"TaxiSign"])
+roof_text = "TAXI"
+care = 0.4

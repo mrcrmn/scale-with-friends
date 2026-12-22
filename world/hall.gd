@@ -20,6 +20,9 @@ const LAMP := 1.5
 const WALL_COLOR := Color("d5dde4")
 const FLOOR_COLOR := Color("c3c6c8")
 const FILE := "hall.glb"
+## Fahrbares Whiteboard hinter den ersten Schreibtischen (Mitte der Malfläche), aufgestellt von BoardSync;
+## zu sehen ist es erst nach dem Einzug (HallDecor)
+const BOARD := Transform3D(Basis(), Vector3(-5.05, 0.012 + Whiteboard.ROLL_Y, 2.55))
 
 var racks: Array[Rack] = []
 var door: GarageDoor
@@ -50,12 +53,6 @@ func _ready() -> void:
 		add_child(r)
 		racks.append(r)
 	_set_rented(_is_rented(), true)
-
-
-## Gehört eine Weltposition zur Halle oder ihrem Hof (Asphalt für die Reifen)?
-static func is_paved(pos: Vector3) -> bool:
-	var hx := INNER.x * 0.5 + WALL + 1.5
-	return absf(pos.x - ORIGIN.x) < hx and pos.z > ORIGIN.z - INNER.z * 0.5 - WALL and pos.z < Street.Z
 
 
 func _build_shell() -> void:

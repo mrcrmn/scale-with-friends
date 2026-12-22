@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DeviceData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/device_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ac_inverter"
+display_name = "Hushwind 5 inverter AC"
+description = "Only works as hard as it has to and never raises its voice. Costs more than your van is worth."
+category = 2
+color = Color(0.94, 0.93, 0.90, 1)
+weight_kg = 27.0
+size = Vector3(0.42, 1.46, 0.42)
+price = 4200
+device_kind = &"ac"
+cool_kw = 5.0
+power_kw = 1.1
+noise = 0.04
+inverter = true

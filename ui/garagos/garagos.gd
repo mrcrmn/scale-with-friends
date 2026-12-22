@@ -64,6 +64,7 @@ var _badges := {}
 var _toast_box: VBoxContainer
 var _sig := 0
 var _since := 0.0
+var pace := REFRESH_S          ## Sekunden zwischen zwei Auffrischungen (INF = niemand sieht hin). Ein Neuaufbau kostet rund 15 ms.
 var _scroll: ScrollContainer
 var _dirty := true
 
@@ -81,8 +82,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_since += delta
+	if is_inf(pace) and _sig != 0:
+		return
 	_update_topbar()
-	if _since < REFRESH_S and not _dirty:
+	if _since < pace and not _dirty:
 		return
 	if hold > 0 or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or typing():
 		return

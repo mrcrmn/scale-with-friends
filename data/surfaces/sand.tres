@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="GroundSurface" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/ground/ground_surface.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sand"
+display_name = "Sand"
+color = Color(0.9412, 0.8627, 0.6824, 1)
+accent = Color(0.8863, 0.7882, 0.6039, 1)
+aged = Color(0.9098, 0.8235, 0.6667, 1)
+joint = Color(0.7882, 0.6824, 0.4902, 1)
+roughness = 0.970
+pattern = 3
+cell = Vector2(1, 1)
+stagger = 0.00
+joint_width = 0.020
+relief = 0.30
+cracks = 0.00
+moss = 0.00
+fray = 0.300
+grip = 0.600
+roll = 0.110
+bump = 0.0040
+roll_sound = &"sand"

@@ -5,11 +5,14 @@ const SERVER := &"server_racklord_2u"
 ## Reihenfolge, in der die Karten im Spiel auftauchen
 const STAGES := {
 	&"start": [&"gpu_verdia"],
-	&"released": [&"gpu_blitzbyte", &"gpu_hodler", &"gpu_verdia_lite"],
+	&"released": [&"gpu_blitzbyte", &"gpu_hodler", &"gpu_verdia_lite", &"gpu_obelisk"],
+	&"quantization": [&"gpu_intern"],
+	&"fast_network": [&"gpu_ziggurat"],
 	&"seed": [&"gpu_verdia_tri"],
 	&"hall": [&"gpu_monolith"],
-	&"series_a": [&"gpu_leviathan"],
+	&"series_a": [&"gpu_leviathan", &"gpu_golden_calf"],
 }
+const ENTERPRISE: Array[StringName] = [&"gpu_obelisk", &"gpu_intern", &"gpu_monolith", &"gpu_ziggurat", &"gpu_leviathan", &"gpu_golden_calf"]
 
 
 func _sim() -> GameSim:
@@ -27,6 +30,7 @@ func _stages(sim: GameSim) -> Dictionary:
 	for stage: StringName in STAGES:
 		match stage:
 			&"released": sim.market.released = true
+			&"quantization", &"fast_network": sim.tech.done[stage] = true
 			&"seed": sim.funding.seed_done = true
 			&"hall": _rent_hall(sim)
 			&"series_a": sim.funding.series_a_done = true
@@ -58,7 +62,7 @@ func test_keine_karte_schlaegt_eine_andere_in_allem() -> void:
 		var s: Dictionary = sim.hardware[id]
 		var price := float(sim.find_offer(id).price)
 		rows[id] = [float(s.ce), -price / float(s.ce), float(s.ce) / float(s.max_kw), -float(s.failure_rate)]
-	assert_eq(rows.size(), 7)
+	assert_eq(rows.size(), _all().size())
 	for a: StringName in rows:
 		for b: StringName in rows:
 			if a != b:
@@ -66,13 +70,64 @@ func test_keine_karte_schlaegt_eine_andere_in_allem() -> void:
 				assert_gt(better.size(), 0, "%s hat gegenüber %s einen Vorteil" % [b, a])
 
 
+## Das Goldene Kalb steht erst im Shop, wenn Series A und Halle da sind: In der Garage wirft es die Sicherung.
+func test_goldenes_kalb_braucht_die_halle() -> void:
+	var sim := _sim()
+	sim.funding.seed_done = true
+	sim.funding.series_a_done = true
+	assert_does_not_have(_offered(sim), &"gpu_golden_calf")
+	_rent_hall(sim)
+	assert_has(_offered(sim), &"gpu_golden_calf")
+	assert_gt(_circuit_kw([&"gpu_golden_calf"], 1, 1), 2.3)
+	assert_lt(_circuit_kw([&"gpu_golden_calf"], 4, 1), float(sim.sites.grid_of(&"hall").circuit_kw))
+
+
+## Der Shop trennt Consumer und Enterprise; die T40 aus den Standortdaten zählt zu den Consumer-Karten.
+func test_shop_nennt_den_kaeuferkreis() -> void:
+	var sim := _sim()
+	_stages(sim)
+	var seen := 0
+	for c: Dictionary in AppViews.shop(AppSnapshot.build(sim)):
+		if not String(c.id).begins_with("gpu_"):
+			assert_eq(c.grade, "", c.id)
+			continue
+		seen += 1
+		assert_eq(c.enterprise, ENTERPRISE.has(c.id), c.id)
+		assert_eq(c.grade, "Enterprise" if ENTERPRISE.has(c.id) else "Consumer", c.id)
+	assert_eq(seen, _all().size())
+
+
+## Enterprise lohnt sich über Strom und Ausfälle, nicht über den Preis. Nur die ausgemusterte B14 ist
+## billig, dafür säuft sie wie eine alte Karte.
+func test_enterprise_ist_teuer_sparsam_und_zuverlaessig() -> void:
+	var sim := _sim()
+	_stages(sim)
+	var t40: Dictionary = sim.hardware[&"gpu_verdia"]
+	for id: StringName in ENTERPRISE:
+		var s: Dictionary = sim.hardware[id]
+		var offer := sim.find_offer(id)
+		assert_gt(int(offer.stock), 0, "%s ist knapp" % id)
+		assert_gte(float(offer.hours), 8.0, "%s braucht lange" % id)
+		var per_ce := float(offer.price) / float(s.ce)
+		if id == &"gpu_obelisk":
+			assert_lt(per_ce, 255.0)
+			assert_lt(float(s.ce) / float(s.max_kw), float(t40.ce) / float(t40.max_kw))
+			assert_gt(float(s.failure_rate), float(t40.failure_rate))
+			continue
+		assert_gt(per_ce, 350.0, id)
+		assert_gt(float(s.ce) / float(s.max_kw), 30.0, id)
+		assert_lt(float(s.failure_rate), float(t40.failure_rate), id)
+
+
 func test_gebrauchte_sind_billig_und_riskant() -> void:
 	var hw := _sim().hardware
 	for id: StringName in [&"gpu_blitzbyte", &"gpu_hodler"]:
 		assert_lt(ItemDB.get_item(id).price / float(hw[id].ce), 200.0, "billig je CE")
 		assert_gt(float(hw[id].failure_rate), float(hw[&"gpu_verdia"].failure_rate) * 4.0, "fällt oft aus")
-		assert_true(AppViews.specs(hw[id]).size() == 3, "Der Shop nennt die Ausfallrate")
-	assert_eq(AppViews.specs(hw[&"gpu_verdia"]).size(), 2)
+	# Der Shop nennt die Ausfallrate jeder Karte, sonst sähe man Enterprise den Vorteil nicht an
+	assert_has(AppViews.specs(hw[&"gpu_hodler"]), "7 % fail/day")
+	assert_has(AppViews.specs(hw[&"gpu_verdia"]), "0.6 % fail/day")
+	assert_has(AppViews.specs(hw[&"gpu_ziggurat"]), "0.15 % fail/day")
 
 
 ## Ein Garagenkreis trägt 2,3 kW: vier Schürferkarten sind zu viel, acht schmale in zwei Servern gehen.
@@ -84,6 +139,9 @@ func test_stromkreis_der_garage_macht_den_unterschied() -> void:
 	assert_lt(_circuit_kw([&"gpu_verdia_lite"], 8, 2), limit)
 	assert_lt(_circuit_kw([&"gpu_verdia_tri"], 2, 1), limit)
 	assert_gt(_circuit_kw([&"gpu_verdia_tri"], 3, 1), limit)
+	assert_lt(_circuit_kw([&"gpu_intern"], 7, 2), limit)
+	assert_lt(_circuit_kw([&"gpu_obelisk"], 2, 1), limit)
+	assert_gt(_circuit_kw([&"gpu_obelisk"], 3, 1), limit)
 
 
 func _circuit_kw(ids: Array, n: int, servers: int) -> float:

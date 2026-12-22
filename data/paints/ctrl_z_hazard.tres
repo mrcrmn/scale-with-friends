@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PaintData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/paint_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ctrl_z_hazard"
+display_name = "Ctrl+Z Roadside"
+pattern = 12
+weight = 0.9
+mains = PackedColorArray(0.851, 0.635, 0.173, 1, 0.847, 0.404, 0.173, 1)
+seconds = PackedColorArray(0.200, 0.196, 0.239, 1)
+accents = PackedColorArray(0.710, 0.220, 0.173, 1)
+gloss = PackedFloat32Array(0.4)
+side_text = "Ctrl+Z Towing"
+text_color = Color(0.961, 0.945, 0.902, 1)

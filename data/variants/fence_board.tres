@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="fence_board"]
+script = ExtResource("form")
+piece = &"fence_board"
+weight = 5.0
+common = true
+
+[sub_resource type="Resource" id="fence_board_b"]
+script = ExtResource("form")
+piece = &"fence_board_b"
+weight = 1.5
+
+[resource]
+script = ExtResource("family")
+id = &"fence_board"
+near = 6.0
+forms = Array[ExtResource("form")]([SubResource("fence_board"), SubResource("fence_board_b")])

@@ -18,11 +18,12 @@ static func server(hw: HardwareData, item_condition: float, inv: Inventory, help
 	return g
 
 
-## GPU einsetzen. Das Antistatik-Armband wirkt schon, wenn es irgendwo im Inventar steckt.
+## GPU einsetzen. Das Antistatik-Armband wirkt schon, wenn es irgendwo im Inventar steckt; ein besseres
+## macht das Einsetzen schneller und verzeihender.
 static func gpu(item_condition: float, inv: Inventory, seed_value := 0) -> GpuInsertLogic:
 	var g := GpuInsertLogic.new()
 	g.esd_protected = inv != null and inv.has_tool(&"esd_strap")
-	g.setup(seed_value, null, item_condition)
+	g.setup(seed_value, inv.best_tool(&"esd_strap") if inv else null, item_condition)
 	return g
 
 

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="mushroom"]
+script = ExtResource("form")
+piece = &"mushroom"
+weight = 1.2
+
+[sub_resource type="Resource" id="mushroom_fly"]
+script = ExtResource("form")
+piece = &"mushroom_fly"
+
+[sub_resource type="Resource" id="mushroom_thin"]
+script = ExtResource("form")
+piece = &"mushroom_thin"
+
+[resource]
+script = ExtResource("family")
+id = &"mushroom"
+near = 2.0
+forms = Array[ExtResource("form")]([SubResource("mushroom"), SubResource("mushroom_fly"), SubResource("mushroom_thin")])
+tone = 0.08

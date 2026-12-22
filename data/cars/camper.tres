@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="CarData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/car_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"camper"
+display_name = "Pop-Top Camper"
+order = 8
+width = 2
+height = 2.36
+span = Vector2(-2.45, 2.56)
+wheel_radius = 0.36
+wheel_half = 0.11
+wheel_x = 0.82
+front_z = -1.36
+rear_z = 1.44
+frequency = 0.55
+day = PackedVector2Array(0, 0.1, 7, 0.3, 10, 1.2, 19, 1.2, 22, 0.2, 24, 0.1)
+most = 2
+pace = 0.84
+accel = 1.2
+min_road_width = 5
+engine_pitch = 0.8
+honk_pitch = 1.12
+zones = Vector4(1.815, 1.1, 0.98, 0.11)
+paints = Array[StringName]([&"bulli", &"sunset", &"flower_power", &"seventies"])
+rims = Array[StringName]([&"steel", &"disc"])
+extras = Dictionary[StringName, Vector2]({
+&"Surfboards": Vector2(0.35, 0),
+&"Bikes": Vector2(0.35, 0),
+&"Cacti": Vector2(0.55, 0)
+})
+dirt = 0.5
+sticker = Vector4(-0.45, 0.99, 2.413, 4)
+seats = Array[Vector3]([Vector3(-0.44, 0.58, -1.24), Vector3(0.44, 0.58, -1.24)])
+seat_scale = 0.94
+headroom = 1.98

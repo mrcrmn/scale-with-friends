@@ -3,7 +3,7 @@
 Exportiert nach assets/models/hall.glb, Ursprung = Mitte des Hallenbodens, Tor nach +Z:
 - Shell: Trapezblech, Sockel, Fensterbänder, Nebeneingang, Schildtafel; Roof: Attika, Dach, Lüfter
 - Panes: Scheiben der Fensterbänder; Room: Boden, Wände, Decke; Steel: Stahlbinder; Lamps: Hallenstrahler
-- Fittings: Kabeltrasse, Paletten, Feuerlöscher und Wandkram; Yard: Hof; ToLet: Schild am Hof
+- Fittings: Kabeltrasse, Paletten, Feuerlöscher und Wandkram; ToLet: Schild am Hof
 Maße wie in world/hall.gd (INNER, WALL, DOOR_*); Kollisionen und Texte baut das Spiel.
 """
 
@@ -30,7 +30,6 @@ BAND = (3.35, 4.35)                # Fensterbänder in den Seitenwänden
 FACE = OZ + 0.05                   # Vorderkante der Blechrippen: Zargen sitzen darauf
 BANDS = [(-4.9, -1.9), (-1.3, 1.7), (2.3, 5.3)]    # von vorn nach hinten entlang der Wand
 RACK_X = (-3.6, -1.2, 1.2, 3.6)
-YARD = 8.75                        # Tiefe des Hofs bis zur Straße
 
 FRONT = at(0, 0, OZ)
 BACK = at(0, 0, -OZ, math.pi)
@@ -417,35 +416,7 @@ def cone(p):
     turned(p, [(0.0705, 0.29), (0.054, 0.36)], "white", seg=16)
 
 
-# --- Hof und Schild --------------------------------------------------------------------------------------
-
-def yard():
-    p = lib.Part("Yard")
-    x = OX + 1.5
-    z0, z1 = OZ, OZ + YARD
-    quad_up(p, -x, x, z0, z1, 0.014, "asphalt")
-    # Bordsteine an den Seiten
-    for m in (-1, 1):
-        n = 6
-        for i in range(n):
-            a, b = z0 + (z1 - z0 - 0.6) * i / n, z0 + (z1 - z0 - 0.6) * (i + 1) / n
-            soft(p, (m * (x + 0.07), 0.015, (a + b) * 0.5), (0.16, 0.07, b - a - 0.02), "concrete", 0.018)
-    # Betonstreifen und Rinne vor dem Tor
-    plate(p, rect(-DW - 0.5, DW + 0.5, z0, z0 + 1.1), -0.01, 0.018, "concrete", plane="xz")
-    quad_up(p, -DW, DW, z0 + 0.8, z0 + 0.95, 0.0195, "ink")
-    for i in range(41):
-        plain(p, (-DW + DW * 2 * i / 40, 0.0215, z0 + 0.875), (0.045, 0.005, 0.15), "engine", "YxX")
-    # Parkbuchten mit Querstrich, Pfeile in der Zufahrt
-    for px in (-7.5, -5.0, 5.0, 7.5):
-        quad_up(p, px - 0.05, px + 0.05, z0 + 0.95, z0 + 3.95, 0.0165, "white")
-    for m in (-1, 1):
-        quad_up(p, m * 6.25 - 1.3, m * 6.25 + 1.3, z0 + 0.95, z0 + 1.05, 0.0165, "white")
-        put(p, at(m * 1.4, 0.0165, z0 + 5.6, 0.0 if m < 0 else math.pi, -math.pi * 0.5), poly,
-            [(-0.08, -0.9), (0.08, -0.9), (0.08, 0.1), (0.28, 0.1), (0.0, 0.7), (-0.28, 0.1), (-0.08, 0.1)], 0.0, "white")
-    # Schachtdeckel
-    turned(p, [(0.36, 0.014), (0.35, 0.02), (0.3, 0.02), (0.29, 0.017), (0.0, 0.017)], "engine", (3.4, 0, z0 + 4.6), 24)
-    p.build(SOFT)
-
+# --- Schild -----------------------------------------------------------------------------------------------
 
 def to_let():
     """Maklerschild auf zwei Pfosten, Ursprung am Boden, Vorderseite +Z; Texte setzt world/hall.gd."""
@@ -480,7 +451,6 @@ room()
 steel()
 lamps()
 fittings()
-yard()
 to_let()
 result = stage.finish()
 print("HALL", result["total"], result["tris"])

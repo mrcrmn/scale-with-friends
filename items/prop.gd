@@ -20,6 +20,7 @@ var visual: Node3D
 var _inertia := 1.0
 var cut_progress := 0.0          ## Kisten: 0..1 aufgeschnitten
 var _sound_cooldown := 0.0
+var _speed_before := 0.0         ## Tempo vor dem Physikschritt: beim Aufprall ist es schon weg
 
 
 static func create(it: ItemInstance) -> Prop:
@@ -76,6 +77,7 @@ func grab(carrier_id: int, pos: Vector3, yaw: float) -> void:
 	holds[carrier_id] = {"pos": pos, "vel": Vector3.ZERO, "yaw": yaw, "power": 1.0}
 	can_sleep = false
 	sleeping = false
+	Fx.lift(self)
 	carriers_changed.emit()
 
 
@@ -121,6 +123,7 @@ func interaction_prompt(blob: Node) -> String:
 
 func _physics_process(delta: float) -> void:
 	_sound_cooldown = maxf(_sound_cooldown - delta, 0.0)
+	_speed_before = linear_velocity.length()
 	if holds.is_empty():
 		return
 	var target := hold_target()
@@ -152,12 +155,8 @@ func _physics_process(delta: float) -> void:
 func _on_body_entered(_body: Node) -> void:
 	if _sound_cooldown > 0.0:
 		return
-	var v := linear_velocity.length()
+	var v := maxf(linear_velocity.length(), _speed_before)
 	if v < IMPACT_SOUND_SPEED:
 		return
 	_sound_cooldown = 0.15
-	var loud := clampf((v - IMPACT_SOUND_SPEED) * 3.0 - 12.0, -12.0, 2.0)
-	if mass > 8.0:
-		Sfx.play("thud", global_position, loud, randf_range(0.85, 1.0))
-	else:
-		Sfx.play("clack", global_position, loud, randf_range(0.9, 1.3))
+	Fx.impact(self, v)

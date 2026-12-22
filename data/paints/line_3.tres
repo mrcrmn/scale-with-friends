@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="PaintData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/paint_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"line_3"
+display_name = "Line 3"
+pattern = 6
+mains = PackedColorArray(0.984, 0.973, 0.949, 1)
+seconds = PackedColorArray(0.498, 0.627, 0.478, 1)
+accents = PackedColorArray(0.949, 0.722, 0.400, 1)
+gloss = PackedFloat32Array(0.4)
+rim_colors = PackedColorArray(0.788, 0.784, 0.839, 1, 0.984, 0.973, 0.949, 1)
+weight = 1.00
+front_text = "3 Mill"
+text_color = Color(0.2, 0.196, 0.239, 1)
+care = 0.6
+side_text = "Verdia GPUs. Sell a kidney today."

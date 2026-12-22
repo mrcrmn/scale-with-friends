@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="GroundSurface" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/ground/ground_surface.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"asphalt_new"
+display_name = "Fresh asphalt"
+color = Color(0.3686, 0.3725, 0.4039, 1)
+accent = Color(0.3098, 0.3137, 0.3490, 1)
+aged = Color(0.4431, 0.4392, 0.4627, 1)
+joint = Color(0.2275, 0.2314, 0.2627, 1)
+roughness = 0.860
+pattern = 0
+cell = Vector2(1, 1)
+stagger = 0.00
+joint_width = 0.020
+relief = 0.25
+cracks = 0.00
+moss = 0.00
+fray = 0.030
+grip = 1.080
+roll = 0.014
+bump = 0.0000
+roll_sound = &"asphalt"

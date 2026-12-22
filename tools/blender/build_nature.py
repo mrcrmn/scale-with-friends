@@ -26,7 +26,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import swf_lib as lib  # noqa: E402
 
 TAU = math.tau
-stage = lib.Stage("SWF_Nature", "nature.glb", "Nature")
 
 
 # --- Bausteine ----------------------------------------------------------------------------
@@ -222,13 +221,12 @@ def tree_round_c(at):
     return finish(p, nearest_puff(puffs), at=at)
 
 
-def conifer(name, at, height, tiers, spread, lobes, seed):
-    """Nadelbaum: Röcke übereinander, unten weit und wellig, jeder leicht verdreht."""
+def conifer(name, at, height, tiers, spread, lobes, seed, foot=0.95):
+    """Nadelbaum: Röcke übereinander, unten weit und wellig, jeder leicht verdreht. foot = Höhe des untersten."""
     rnd = random.Random(seed)
     p = lib.Part(name)
-    limb(p, [(0, -0.15, 0), (0, 0.3, 0), (0, 1.5, 0)], [0.28, 0.19, 0.15], "bark", 7, 0.5, cap=False)
+    limb(p, [(0, -0.15, 0), (0, 0.3, 0), (0, foot + 0.55, 0)], [0.28, 0.19, 0.15], "bark", 7, 0.5, cap=False)
     seg = lobes * 2
-    foot = 0.95
     info = []
     for t in range(tiers):
         u = t / (tiers - 1.0)
@@ -458,31 +456,37 @@ def stump(at):
 
 # --- Bauen --------------------------------------------------------------------------------
 
-tree_round(at=(0, 0))
-tree_round_b((4.0, 0))
-tree_round_c((7.4, 0))
-conifer("tree_pine", (11.0, 0), 6.5, 4, 1.8, 7, 2)
-conifer("tree_pine_b", (14.6, 0), 7.3, 5, 1.42, 6, 6)
-bush((-1.0, 4.5))
-bush_b((1.8, 4.5))
-rock((4.6, 4.5))
-rock_b((7.4, 4.5))
-cactus("cactus", (10.2, 4.5), 2.75, [(0.0, 1.15, 0.72, 1.05), (math.pi, 1.55, 0.68, 0.8)])
-cactus("cactus_b", (12.8, 4.5), 3.0, [(0.5, 1.75, 0.66, 0.7)])
-grass_tuft((-1.0, 6.8))
-flower((0.2, 6.8))
-mushroom((1.2, 6.8))
-reed((2.6, 6.8))
-stump((4.4, 6.8))
+def main():
+    stage = lib.Stage("SWF_Nature", "nature.glb", "Nature")
+    tree_round(at=(0, 0))
+    tree_round_b((4.0, 0))
+    tree_round_c((7.4, 0))
+    conifer("tree_pine", (11.0, 0), 6.5, 4, 1.8, 7, 2)
+    conifer("tree_pine_b", (14.6, 0), 7.3, 5, 1.42, 6, 6)
+    bush((-1.0, 4.5))
+    bush_b((1.8, 4.5))
+    rock((4.6, 4.5))
+    rock_b((7.4, 4.5))
+    cactus("cactus", (10.2, 4.5), 2.75, [(0.0, 1.15, 0.72, 1.05), (math.pi, 1.55, 0.68, 0.8)])
+    cactus("cactus_b", (12.8, 4.5), 3.0, [(0.5, 1.75, 0.66, 0.7)])
+    grass_tuft((-1.0, 6.8))
+    flower((0.2, 6.8))
+    mushroom((1.2, 6.8))
+    reed((2.6, 6.8))
+    stump((4.4, 6.8))
 
-lib.pack_materials()
-lib.tint_material()
-result = stage.finish()
-if "--preview" in sys.argv:
-    folder = sys.argv[sys.argv.index("--preview") + 1]
-    lib.unpack_materials()
-    lib.closeups(stage, folder, {
-        "baeume": ["tree_round", "tree_round_b", "tree_round_c"], "nadel": ["tree_pine", "tree_pine_b"],
-        "busch": ["bush", "bush_b", "rock", "rock_b"], "kaktus": ["cactus", "cactus_b"],
-        "klein": ["grass_tuft", "flower", "mushroom"], "ufer": ["reed", "stump"]})
-print(result)
+    lib.pack_materials()
+    lib.tint_material()
+    result = stage.finish()
+    if "--preview" in sys.argv:
+        folder = sys.argv[sys.argv.index("--preview") + 1]
+        lib.unpack_materials()
+        lib.closeups(stage, folder, {
+            "baeume": ["tree_round", "tree_round_b", "tree_round_c"], "nadel": ["tree_pine", "tree_pine_b"],
+            "busch": ["bush", "bush_b", "rock", "rock_b"], "kaktus": ["cactus", "cactus_b"],
+            "klein": ["grass_tuft", "flower", "mushroom"], "ufer": ["reed", "stump"]})
+    print(result)
+
+
+if __name__ == "__main__":        # build_variants.py nutzt nur die Bausteine
+    main()

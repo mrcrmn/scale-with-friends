@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="veg_bed"]
+script = ExtResource("form")
+piece = &"veg_bed"
+weight = 1.3
+
+[sub_resource type="Resource" id="veg_bed_beans"]
+script = ExtResource("form")
+piece = &"veg_bed_beans"
+file = "variants_props.glb"
+weight = 1.1
+
+[sub_resource type="Resource" id="veg_bed_new"]
+script = ExtResource("form")
+piece = &"veg_bed_new"
+file = "variants_props.glb"
+
+[resource]
+script = ExtResource("family")
+id = &"veg_bed"
+near = 14.0
+forms = Array[ExtResource("form")]([SubResource("veg_bed"), SubResource("veg_bed_beans"), SubResource("veg_bed_new")])

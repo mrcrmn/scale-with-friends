@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PaintData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/paint_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"diner"
+display_name = "Diner Two-Tone"
+pattern = 2
+weight = 2
+mains = PackedColorArray(0.247, 0.612, 0.612, 1, 0.788, 0.337, 0.416, 1, 0.851, 0.698, 0.290, 1, 0.290, 0.471, 0.659, 1, 0.184, 0.176, 0.212, 1)
+seconds = PackedColorArray(0.961, 0.945, 0.902, 1, 0.925, 0.886, 0.788, 1)
+accents = PackedColorArray(0.776, 0.792, 0.827, 1, 0.961, 0.945, 0.902, 1)
+gloss = PackedFloat32Array(0.8, 0.95)
+rim_colors = PackedColorArray(0.776, 0.792, 0.827, 1)

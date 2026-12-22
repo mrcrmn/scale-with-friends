@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PaintData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/paint_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"crumb_and_co"
+display_name = "Crumb & Co."
+pattern = 6
+mains = PackedColorArray(0.812, 0.541, 0.369, 1)
+seconds = PackedColorArray(0.965, 0.945, 0.906, 1)
+accents = PackedColorArray(0.949, 0.722, 0.400, 1)
+gloss = PackedFloat32Array(0.35)
+rim_colors = PackedColorArray(0.984, 0.973, 0.949, 1, 0.788, 0.784, 0.839, 1)
+weight = 1.00
+side_text = "Crumb & Co."
+text_color = Color(0.812, 0.541, 0.369, 1)

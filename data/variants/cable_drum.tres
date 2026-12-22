@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="cable_drum"]
+script = ExtResource("form")
+piece = &"cable_drum"
+weight = 1.5
+
+[sub_resource type="Resource" id="cable_drum_half"]
+script = ExtResource("form")
+piece = &"cable_drum_half"
+file = "variants_props.glb"
+weight = 1.2
+
+[sub_resource type="Resource" id="cable_drum_empty"]
+script = ExtResource("form")
+piece = &"cable_drum_empty"
+file = "variants_props.glb"
+weight = 1.2
+
+[resource]
+script = ExtResource("family")
+id = &"cable_drum"
+near = 14.0
+forms = Array[ExtResource("form")]([SubResource("cable_drum"), SubResource("cable_drum_half"), SubResource("cable_drum_empty")])

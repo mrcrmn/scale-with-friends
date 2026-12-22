@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="grass_tuft"]
+script = ExtResource("form")
+piece = &"grass_tuft"
+weight = 3.0
+common = true
+
+[sub_resource type="Resource" id="grass_tall"]
+script = ExtResource("form")
+piece = &"grass_tall"
+weight = 1.5
+places = Dictionary[StringName, float]({
+&"wueste": 2.0
+})
+size = Vector2(0.9, 1.25)
+
+[sub_resource type="Resource" id="grass_low"]
+script = ExtResource("form")
+piece = &"grass_low"
+weight = 1.4
+common = true
+size = Vector2(1, 1.4)
+
+[sub_resource type="Resource" id="grass_leaf"]
+script = ExtResource("form")
+piece = &"grass_leaf"
+weight = 1.2
+places = Dictionary[StringName, float]({
+&"wueste": 0.0
+})
+size = Vector2(0.9, 1.3)
+
+[resource]
+script = ExtResource("family")
+id = &"grass_tuft"
+near = 1.6
+forms = Array[ExtResource("form")]([SubResource("grass_tuft"), SubResource("grass_tall"), SubResource("grass_low"), SubResource("grass_leaf")])
+region = 32.0
+variety = 3
+tone = 0.08

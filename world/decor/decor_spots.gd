@@ -1,23 +1,35 @@
 class_name DecorSpots
 extends RefCounted
-## Freie Plätze für Deko im Freien, ohne Szene testbar. Hält Abstand zu Straßen, Parzellen, Wasser,
-## Bäumen und zu allem, was andere Deko schon belegt hat. Dieselben Daten auf Host und Gast ergeben
+## Freie Plätze für Deko im Freien, ohne Szene testbar. Hält Abstand zu Straßen, Wegen, Parzellen,
+## Wasser, Bäumen und zu allem, was andere Deko schon belegt hat. Dieselben Daten auf Host und Gast ergeben
 ## dieselben Plätze; Zufall deshalb nur mit festem Seed.
 
 const CELL := 8.0
 
 var town: TownPlan
 var layout: ValleyLayout
+var paving: Material             ## damit malen Deko-Gruppen eigenen Boden (GroundLook.paved), in Tests leer
+var ways: WayPlan                ## Auffahrten und Wege, bleiben frei
 var _taken := {}                 ## Vector2i → Array[Vector3] (x, z, Radius)
 
 
-func _init(plan: TownPlan, nature: NaturePlan = null) -> void:
+func _init(plan: TownPlan, nature: NaturePlan = null, street: StreetPlan = null) -> void:
 	town = plan
 	layout = plan.layout
+	for t in Landmarks.taken(layout):
+		claim(Vector2(t.x, t.y), t.z)
+	ways = street.ground.ways if street else WayPlan.new(plan)
 	if nature:
 		for it in nature.items:
 			if it.kind != &"bush":
 				claim(Vector2(it.pos.x, it.pos.z), 0.6 * float(it.scale))
+	if street:
+		for p in street.posts:
+			claim(Vector2(p.x, p.y), p.z)
+		for s in street.solids:
+			var r: float = s.radius if s.has("radius") else maxf(s.size.x, s.size.z) * 0.5
+			if r < 1.0:   # Laternen, Bäume, Bänke; an Zäune und Hecken hält sich GardenPlan selbst
+				claim(Vector2(s.xf.origin.x, s.xf.origin.z), r + 0.1)
 
 
 ## Ist hier ein Kreis frei? road_gap: Abstand zum Fahrbahnrand. lot_gap < 0 erlaubt Plätze auf Parzellen.
@@ -30,6 +42,8 @@ func is_free(p: Vector2, radius: float, road_gap := 0.6, lot_gap := 0.5) -> bool
 	for r in TownPlan.RESERVED:
 		if r.intersects(box):
 			return false
+	if not ways.at(p, radius).is_empty():
+		return false
 	if lot_gap >= 0.0:
 		for lot in town.lots:
 			if TownPlan.footprint(lot).grow(lot_gap).intersects(box):

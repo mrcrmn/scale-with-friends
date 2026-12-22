@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="hedge_cut"]
+script = ExtResource("form")
+piece = &"hedge_cut"
+weight = 6.0
+common = true
+level = true
+
+[sub_resource type="Resource" id="hedge_cut_b"]
+script = ExtResource("form")
+piece = &"hedge_cut_b"
+level = true
+
+[resource]
+script = ExtResource("family")
+id = &"hedge_cut"
+near = 7.0
+forms = Array[ExtResource("form")]([SubResource("hedge_cut"), SubResource("hedge_cut_b")])

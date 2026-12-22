@@ -6,7 +6,7 @@ const FLAGS := {
 	"--host": "host", "--steam": "steam", "--no-steam": "no_steam", "--offline": "offline", "--smoke": "smoke",
 	"--autotest": "autotest", "--tools": "tools", "--dummy": "dummy", "--flop": "flop", "--kit": "kit",
 	"--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
-	"--gas": "gas",
+	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test",
 }
 ## Option mit einem Wert → Variable (deren Typ bestimmt die Umwandlung)
 const VALUES := {
@@ -14,6 +14,7 @@ const VALUES := {
 	"--lobby": "steam_lobby", "--screenshot": "screenshot_path", "--shot-at": "shot_at", "--time": "start_hour",
 	"--seat": "seat", "--trunk": "trunk", "--open": "open", "--perf": "perf", "--drive": "drive", "--bail": "bail",
 	"--minigame": "minigame", "--minigame-bot": "minigame_bot", "--scroll": "scroll", "--event": "event", "--hat": "hat",
+	"--music": "music",
 }
 
 var host := false
@@ -31,6 +32,9 @@ var starter := false         ## --starter: altes Startpaket (Rack steht, Werkzeu
 var intro := ""              ## --intro / --no-intro: Vorfahrt-Intro erzwingen bzw. abschalten (sonst nur bei neuem Spiel mit Fenster)
 var kit := false             ## --kit: Rack-Bausatz in den Händen, Werkzeug im Inventar, nach 2 s E (Aufbau prüfen)
 var gas := false          ## --gas: Lachgasflasche in der Hand, nach kurzer Zeit wird inhaliert
+var whiteboard := ""         ## --whiteboard [draw|full|wipe|clear|tray|hold|hall]: am Board beginnen, ein Bot malt
+var board_test := false      ## --boardtest: Host und Gast malen und wischen gleichzeitig, vergleichen, laden neu (check.sh)
+var plain := false           ## --plain: ohne Oberflächenstruktur und Decals (Vergleich, Leistung messen)
 var dummy := false           ## Test-Blob vor die Kamera stellen (Aussehen prüfen)
 var flop := false            ## eigener Blob fällt nach kurzer Zeit als Ragdoll um (Kamera prüfen)
 var screenshot_path := ""
@@ -55,6 +59,9 @@ var scroll := 0            ## --scroll px: geöffnete Laptop-App so weit nach un
 var hat := ""              ## --hat <id>: Wunschhut (data/hats/); am Dummy auch gesperrte Hüte zum Ansehen
 var wardrobe := false      ## --wardrobe: Kleiderschrank sofort öffnen
 var friends := false       ## --friends: Freundesliste zum Einladen sofort öffnen (ohne Steam mit Beispielfreunden)
+var traffic := 1.0         ## --traffic <0–2> / --no-traffic: Dichte des Straßenverkehrs (1 = normal)
+var cars := ""             ## --cars [typ]: alle Fahrzeugtypen (bzw. Lackierungen eines Typs) vor der Garage aufstellen
+var music := &""           ## --music <stimmung>: Musik dieser Stimmung erzwingen (MusicDirector.MOODS), „off“ schaltet sie ab
 var minigame_bot := -1.0   ## --minigame-bot s: ein Bot mit Können s (0–1) spielt es
 var spawn := Vector4(INF, 0, 0, 0)   ## --spawn x,y,z[,yaw]: Startpunkt zum Testen (yaw in Grad)
 var window_pos := Vector2i(-1, -1)
@@ -93,6 +100,17 @@ func parse(a: PackedStringArray) -> void:
 				"--phone":
 					takes = v != "" and not v.begins_with("--")
 					phone = v if takes else "home"
+				"--whiteboard":
+					takes = v != "" and not v.begins_with("--")
+					whiteboard = v if takes else "draw"
+				"--no-traffic":
+					takes = false
+					traffic = 0.0
+				"--traffic":
+					traffic = clampf(float(v), 0.0, 2.0)
+				"--cars":
+					takes = v != "" and not v.begins_with("--")
+					cars = v if takes else "all"
 				"--intro", "--no-intro":
 					takes = false
 					intro = "on" if k == "--intro" else "off"
@@ -108,7 +126,7 @@ func _ready() -> void:
 		return
 	if window_size.x > 0:
 		DisplayServer.window_set_size(window_size)
-	if window_pos.x >= 0:
+	if window_pos != Vector2i(-1, -1):   # links vom Hauptbildschirm ist x negativ
 		DisplayServer.window_set_position(window_pos)
 
 

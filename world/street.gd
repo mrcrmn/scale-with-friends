@@ -1,8 +1,10 @@
 class_name Street
 extends Node3D
 ## Alles, was entlang der Straßen steht (StreetPlan): Laternen, Bäume, Vorgärten, Straßenmöbel,
-## Leitpfosten und Leitplanken, dazu die Hecke neben der Garage. Gleiche Teile einer Kachel
-## liegen in einer MultiMesh, Kollision sind einfache Formen in einem Körper je Kachel.
+## Leitpfosten und Leitplanken, dazu die Hecke neben der Garage. Jedes Teil gibt es in mehreren
+## Ausführungen; damit das keine Zeichenaufrufe kostet, sind die Teile einer Kachel zu einem Netz je
+## Schicht verschmolzen (LAYERS). Nur Bäume liegen in MultiMeshes, denn sie wiegen sich im Wind.
+## Kollision sind einfache Formen in einem Körper je Kachel.
 ## Laternen gehen in der Dämmerung an. Fahrbahn und Gehweg baut RoadBuilder.
 ## Ohne Autoloads beim Namen (Game, Args): TownPlan und damit die Skripte in tools/ laden diese Datei.
 
@@ -10,15 +12,16 @@ const Z := 19.5            ## Mitte der Fahrbahn (= Main Street im RoadNetwork)
 const WIDTH := 7.0
 
 const TILE := 160.0
-## Sichtweite je Teil in Metern bis zur Mitte der Kachel
-const RANGE := {&"lamp": 460.0, &"tree_round": 700.0, &"tree_round_b": 700.0, &"tree_round_c": 700.0,
-	&"fence": 260.0, &"fence_post": 200.0, &"hedge": 300.0, &"guardrail": 420.0, &"delineator": 260.0}
-const RANGE_SMALL := 190.0
+## Schichten je Kachel: welche Teile, Sichtweite in Metern bis zur Mitte der Kachel, Schatten
+const LAYERS := {
+	&"lamps": {"kinds": [&"lamp"], "range": 460.0, "shadow": true},
+	&"long": {"kinds": [&"fence", &"fence_post", &"hedge", &"guardrail", &"guardrail_start", &"guardrail_end"], "range": 320.0, "shadow": true},
+	&"flat": {"kinds": [&"path_slab", &"manhole", &"delineator"], "range": 240.0, "shadow": false},
+	&"small": {"kinds": [], "range": 190.0, "shadow": true},      # alles andere
+}
+const TREE_RANGE := 700.0
 const FADE := 25.0
-## Flache oder sehr kleine Teile werfen keinen Schatten
-const NO_SHADOW := [&"path_slab", &"manhole", &"fence_post", &"guardrail_end", &"guardrail_start", &"delineator"]
 const TREE_WIND := [0.012, 1.6]
-const TREES := [&"tree_round", &"tree_round_b", &"tree_round_c"]
 
 const LAMP_ON := 20.7      ## Laternen brennen von der Dämmerung …
 const LAMP_OFF := 5.8      ## … bis nach Sonnenaufgang
@@ -32,23 +35,35 @@ var _lit := false
 var _game: Node
 
 
-func _ready() -> void:
+func _init(street_plan: StreetPlan) -> void:
+	plan = street_plan
 	name = "Strasse"
+
+
+func _ready() -> void:
 	set_process(false)
-	# Der Ortsplan entsteht in World erst nach diesem Knoten
-	_build.call_deferred()
-
-
-func _build() -> void:
-	var town := get_parent().get(&"town") as TownPlan
-	if town == null:
-		return
-	plan = StreetPlan.new(town)
 	_lamp_mat = Instances.material().duplicate()
 	var tiles := Instances.tiles(plan.items, TILE)
 	for key: Vector2i in tiles:
+		var center := Instances.center(key, TILE)
+		var layers := {}
 		for piece: StringName in tiles[key]:
-			_tile(piece, tiles[key][piece], Instances.center(key, TILE))
+			var list: Array = tiles[key][piece]
+			if list[0].kind in [&"tree_round", NaturePlan.BIRCH]:
+				var mmi := Instances.batch(piece, list, center, Instances.material.callv(TREE_WIND))
+				Instances.limit(mmi, TREE_RANGE, FADE)
+				add_child(mmi)
+				continue
+			var layer := layer_of(list[0].kind)
+			if not layers.has(layer):
+				layers[layer] = []
+			layers[layer].append_array(list)
+		for layer: StringName in layers:
+			var mi := Instances.merged(layers[layer], center, _lamp_mat if layer == &"lamps" else Instances.material())
+			Instances.limit(mi, LAYERS[layer].range, FADE)
+			if not LAYERS[layer].shadow:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mi)
 	_build_solids()
 	if DisplayServer.get_name() != "headless":
 		_game = get_node_or_null(^"/root/Game")
@@ -56,19 +71,11 @@ func _build() -> void:
 		set_process(true)
 
 
-func _tile(piece: StringName, list: Array, center: Vector3) -> void:
-	var mat: Material = null
-	if piece == &"lamp":
-		mat = _lamp_mat
-	elif piece in TREES:
-		mat = Instances.material.callv(TREE_WIND)
-	var mmi := Instances.batch(piece, list, center, mat)
-	if mmi == null:
-		return
-	Instances.limit(mmi, RANGE.get(piece, RANGE_SMALL), FADE)
-	if piece in NO_SHADOW:
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mmi)
+static func layer_of(kind: StringName) -> StringName:
+	for layer: StringName in LAYERS:
+		if kind in LAYERS[layer].kinds:
+			return layer
+	return &"small"
 
 
 func _build_solids() -> void:

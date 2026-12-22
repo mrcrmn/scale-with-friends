@@ -40,6 +40,17 @@ PREVIEW = {
     "light": (1.0, 0.953, 0.77), "rear": (1.0, 0.48, 0.48), "blink": (0.95, 0.65, 0.35),
     "seat": (0.953, 0.89, 0.78), "wood": (0.847, 0.659, 0.47), "led": (0.49, 1.0, 0.69),
     "plate": (0.984, 0.973, 0.949),
+    # --- Fahrzeuge
+    "rim": (0.93, 0.92, 0.90), "accent": (0.98, 0.83, 0.45), "paint2": (0.965, 0.945, 0.906), "chrome": (0.80, 0.82, 0.88),
+    "sign": (1.0, 0.76, 0.35), "bench": (0.42, 0.66, 0.70), "car": (1.0, 1.0, 1.0),
+    "car_beacon": (1.0, 0.62, 0.20), "car_orange": (0.95, 0.45, 0.20), "car_cloth": (0.78, 0.38, 0.33),
+    # --- Ampeln und Verkehrszeichen
+    "sig_white": (0.969, 0.965, 0.949), "sig_black": (0.169, 0.165, 0.2), "sig_red": (0.847, 0.263, 0.231),
+    "sig_yellow": (1.0, 0.773, 0.18), "sig_blue": (0.169, 0.424, 0.722), "sig_green": (0.208, 0.643, 0.373),
+    "sig_grey": (0.663, 0.671, 0.71), "sig_brown": (0.478, 0.31, 0.208), "sig_cream": (0.965, 0.918, 0.824),
+    "sig_zinc": (0.655, 0.671, 0.714), "sig_pole": (0.365, 0.42, 0.447), "sig_dark": (0.227, 0.239, 0.278),
+    "sig_box": (0.604, 0.659, 0.624), "sig_paving": (0.725, 0.659, 0.576), "sig_stone": (0.639, 0.624, 0.612),
+    "sig_lens": (1.0, 0.9, 0.6),
     # --- Technik und Gegenstände
     "card": (0.851, 0.706, 0.561), "tape": (0.949, 0.82, 0.478),
     "tint": (0.62, 0.68, 0.80), "tint_dark": (0.50, 0.55, 0.67), "tint_light": (0.78, 0.83, 0.90),
@@ -59,38 +70,115 @@ PREVIEW = {
     "kit_tint": (0.95, 0.83, 0.69), "kit_trim": (0.98, 0.97, 0.95), "kit_glass": (1.0, 0.9, 0.66), "kit_door": (0.6, 0.65, 0.78),
     "kit_metal": (0.66, 0.68, 0.76), "kit_base": (0.85, 0.82, 0.77), "kit_accent": (1.0, 0.706, 0.635),
     "kit_fence": (0.66, 0.68, 0.76), "kit_wood": (0.678, 0.525, 0.376),
+    # --- Wahrzeichen (build_town.py)
+    "townstone": (0.91, 0.84, 0.74), "lilacroof": (0.71, 0.63, 0.89), "harborcoral": (0.94, 0.56, 0.50),
+    "townglass": (0.55, 0.69, 0.80), "redrock": (0.87, 0.60, 0.47), "redrock2": (0.80, 0.52, 0.42),
+    "sandstone": (0.94, 0.78, 0.59), "solar": (0.36, 0.43, 0.66), "water": (0.49, 0.75, 0.87),
     # --- Natur und Straße
     "grass": (0.659, 0.835, 0.635), "bark": (0.678, 0.525, 0.376),
     # --- Grafikkarten
     "gpu_neon_pink": (1.0, 0.31, 0.69), "gpu_neon_cyan": (0.24, 0.85, 1.0), "gpu_neon_red": (1.0, 0.35, 0.24), "gpu_copper": (0.76, 0.52, 0.40),
     "gpu_gold": (0.80, 0.68, 0.48), "gpu_rust": (0.52, 0.34, 0.26), "gpu_board_old": (0.54, 0.50, 0.32),
-    "gpu_glass": (0.75, 0.9, 1.0),
+    "gpu_brass": (0.85, 0.62, 0.24), "gpu_nickel": (0.73, 0.71, 0.66), "gpu_velvet": (0.50, 0.14, 0.21), "gpu_cold": (0.27, 0.53, 0.70), "gpu_hot": (0.75, 0.29, 0.24),
     # (Ende Grafikkarten)
     # --- Server und Netzwerk
+    "signal_red": (0.80, 0.30, 0.26),
     # (Ende Server und Netzwerk)
     # --- Kühlung
+    "cold": (0.36, 0.60, 0.82), "warm": (0.85, 0.42, 0.34), "copper": (0.80, 0.53, 0.37), "coolant": (0.40, 0.86, 0.80),
     # (Ende Kühlung)
     # --- Werkzeug, Logistik und Industrie
+    "ind_orange": (0.941, 0.541, 0.235), "ind_yellow": (0.945, 0.710, 0.180), "ind_red": (0.741, 0.396, 0.353),
+    "ind_blue": (0.255, 0.510, 0.745), "ind_rust": (0.660, 0.415, 0.290), "ind_rope": (0.804, 0.722, 0.541),
+    "ind_zinc": (0.725, 0.741, 0.761), "ind_lamp": (1.0, 0.63, 0.24), "ind_lcd": (0.70, 0.80, 0.62), "ind_film": (0.90, 0.93, 0.95),
     # (Ende Werkzeug, Logistik und Industrie)
     # --- Garagen-Deko
+    "gar_sofa": (0.741, 0.565, 0.502), "gar_sofa_dark": (0.612, 0.447, 0.388), "gar_walnut": (0.604, 0.416, 0.290),
+    "gar_navy": (0.353, 0.420, 0.580), "gar_mustard": (0.863, 0.737, 0.471), "gar_red": (0.812, 0.455, 0.424),
+    "gar_ginger": (0.910, 0.643, 0.408), "gar_ginger_dark": (0.769, 0.478, 0.271), "gar_tarp": (0.435, 0.592, 0.784),
+    "gar_gold": (0.902, 0.741, 0.384), "gar_bottle": (0.310, 0.478, 0.333), "gar_coffee": (0.353, 0.239, 0.180),
+    "gar_leaf": (0.435, 0.651, 0.353), "gar_leaf_dry": (0.761, 0.639, 0.408), "gar_screen": (0.13, 0.14, 0.19),
+    "gar_neon": (1.0, 0.36, 0.54), "gar_neon_blue": (0.36, 0.84, 1.0), "gar_marquee": (1.0, 0.80, 0.42),
     # (Ende Garagen-Deko)
     # --- Hallen-Deko
+    "hall_red": (0.72, 0.23, 0.2), "hall_teal": (0.13, 0.45, 0.45), "hall_ochre": (0.82, 0.55, 0.14), "hall_navy": (0.17, 0.25, 0.42),
+    "hall_pink": (0.80, 0.36, 0.48), "hall_lime": (0.60, 0.72, 0.16), "hall_blue": (0.12, 0.35, 0.66), "hall_felt": (0.36, 0.39, 0.45),
+    "hall_oak": (0.68, 0.50, 0.33), "hall_clay": (0.70, 0.36, 0.22), "hall_soil": (0.28, 0.19, 0.14), "hall_mud": (0.52, 0.41, 0.29),
+    "hall_leaf": (0.23, 0.45, 0.20), "hall_leaf2": (0.44, 0.60, 0.25), "hall_gold": (0.85, 0.62, 0.20), "hall_water": (0.45, 0.70, 0.85),
+    "hall_lamp": (1.0, 0.87, 0.62), "hall_screen": (0.08, 0.09, 0.13), "hall_glass": (0.80, 0.90, 0.97),
     # (Ende Hallen-Deko)
     # --- Läden
+    "shop_red": (0.86, 0.27, 0.27), "shop_yellow": (0.97, 0.76, 0.25), "shop_teal": (0.27, 0.66, 0.62), "shop_blue": (0.29, 0.47, 0.77),
+    "shop_glow": (0.98, 0.89, 0.75), "shop_pink": (0.96, 0.54, 0.68), "shop_green": (0.42, 0.68, 0.35), "shop_choco": (0.45, 0.27, 0.19), "shop_bun": (0.90, 0.66, 0.36),
+    "shop_board": (0.22, 0.28, 0.27), "shop_chrome": (0.80, 0.82, 0.87), "shop_bulb": (1.0, 0.86, 0.55), "shop_bulb_b": (1.0, 0.80, 0.42),
+    "shop_bulb_c": (1.0, 0.90, 0.65), "shop_neon": (1.0, 0.36, 0.48), "shop_neon_b": (0.35, 0.90, 0.92), "shop_screen": (0.26, 0.36, 0.72),
     # (Ende Läden)
     # --- Wohngebiet
+    "home_leaf": (0.482, 0.682, 0.376), "home_leaf_dark": (0.353, 0.565, 0.329), "home_salad": (0.612, 0.788, 0.353), "home_cactus": (0.361, 0.604, 0.384),
+    "home_soil": (0.478, 0.353, 0.267), "home_stone": (0.663, 0.639, 0.604), "home_stone_dark": (0.498, 0.478, 0.471), "home_timber": (0.612, 0.478, 0.369),
+    "home_sand": (0.902, 0.812, 0.604), "home_rope": (0.847, 0.749, 0.561), "home_terra": (0.784, 0.443, 0.306), "home_rust": (0.690, 0.439, 0.290),
+    "home_sun": (0.949, 0.753, 0.294), "home_orange": (0.937, 0.541, 0.235), "home_red": (0.851, 0.341, 0.290), "home_pink": (0.941, 0.561, 0.659),
+    "home_rose": (0.867, 0.400, 0.533), "home_beet": (0.541, 0.290, 0.486), "home_blue": (0.310, 0.525, 0.776), "home_sky": (0.647, 0.812, 0.902),
+    "home_night": (0.180, 0.227, 0.369), "home_water": (0.373, 0.690, 0.812), "home_panel": (0.184, 0.294, 0.486), "home_skin": (0.949, 0.757, 0.608),
+    "home_fur": (0.788, 0.561, 0.337), "home_sausage": (0.710, 0.325, 0.235), "home_steak": (0.490, 0.267, 0.212), "home_net": (0.231, 0.227, 0.290),
+    "home_glass": (0.812, 0.914, 0.949), "home_bulb": (1.000, 0.875, 0.604),
+    "home_neon_pink": (1.0, 0.36, 0.47), "home_neon_blue": (0.35, 0.72, 1.0), "home_neon_green": (0.40, 0.90, 0.48), "home_neon_gold": (1.0, 0.75, 0.29),
+    "kit_wall": (1.0, 0.98, 0.95), "kit_room": (0.42, 0.52, 0.60), "kit_lamp": (1.0, 0.90, 0.66),
     # (Ende Wohngebiet)
     # --- Stadt
+    "city_stone": (0.72, 0.70, 0.67), "city_bronze": (0.60, 0.44, 0.29), "city_soil": (0.52, 0.38, 0.27), "city_sand": (0.93, 0.80, 0.55),
+    "city_leaf": (0.40, 0.60, 0.35), "city_red": (0.86, 0.30, 0.27), "city_coral": (0.93, 0.50, 0.44), "city_teal": (0.34, 0.60, 0.58),
+    "city_amber": (0.95, 0.58, 0.11), "city_joint": (0.55, 0.53, 0.50),
     # (Ende Stadt)
     # --- Freizeit und Natur
+    "od_plank": (0.671, 0.592, 0.502), "od_red": (0.851, 0.282, 0.231), "od_blue": (0.310, 0.525, 0.776),
+    "od_bone": (0.914, 0.863, 0.753), "od_green": (0.247, 0.541, 0.373), "od_moss": (0.498, 0.651, 0.353),
+    "od_straw": (0.886, 0.745, 0.408), "od_fur": (0.710, 0.506, 0.310), "od_feather": (0.353, 0.290, 0.263),
+    "od_rust": (0.690, 0.404, 0.247), "od_scorch": (0.420, 0.329, 0.271), "od_solar": (0.176, 0.290, 0.490),
+    "od_ember": (0.847, 0.263, 0.000), "od_flame": (0.961, 0.573, 0.071), "od_gold": (0.949, 0.757, 0.306),
     # (Ende Freizeit und Natur)
+    # --- Land und Landstraße
+    "land_barn": (0.635, 0.271, 0.227), "land_plank": (0.604, 0.498, 0.408), "land_plank_dark": (0.427, 0.345, 0.290),
+    "land_log": (0.690, 0.541, 0.376), "land_straw": (0.804, 0.698, 0.455), "land_straw_dark": (0.651, 0.549, 0.341),
+    "land_galv": (0.663, 0.690, 0.714), "land_galv_dark": (0.459, 0.490, 0.522), "land_rust": (0.604, 0.357, 0.247),
+    "land_stone": (0.639, 0.616, 0.576), "land_stone_dark": (0.467, 0.447, 0.424), "land_moss": (0.455, 0.522, 0.290),
+    "land_slate": (0.349, 0.376, 0.427), "land_leaf": (0.416, 0.604, 0.298), "land_leaf_dark": (0.278, 0.459, 0.243),
+    "land_soil": (0.396, 0.286, 0.227), "land_grape": (0.396, 0.251, 0.435), "land_apple": (0.769, 0.271, 0.227),
+    "land_pumpkin": (0.867, 0.478, 0.188), "land_corn": (0.910, 0.741, 0.290), "land_white": (0.922, 0.894, 0.839),
+    "land_black": (0.196, 0.184, 0.224), "land_pink": (0.863, 0.612, 0.565), "land_horn": (0.851, 0.780, 0.627), "land_wool": (0.902, 0.863, 0.784),
+    "land_face": (0.294, 0.259, 0.259), "land_yellow": (0.910, 0.690, 0.188), "land_orange": (0.886, 0.439, 0.165), "land_red": (0.761, 0.227, 0.188),
+    "land_blue": (0.184, 0.416, 0.651), "land_green": (0.173, 0.463, 0.314), "land_cloth": (0.310, 0.416, 0.525),
+    "land_gravel": (0.580, 0.553, 0.510), "land_rubber": (0.239, 0.231, 0.271),
+    "land_glass": (0.80, 0.90, 0.93), "land_lamp": (1.0, 0.84, 0.55), "land_grow": (0.93, 0.42, 0.80), "land_beacon": (1.0, 0.30, 0.22),
+    "land_led": (0.45, 0.95, 0.55), "land_screen": (0.12, 0.16, 0.25), "land_lens": (0.10, 0.12, 0.18),
+    # (Ende Land und Landstraße)
     # --- Lachgas
     "gas_teal": (0.184, 0.788, 0.733), "gas_yellow": (1.0, 0.804, 0.235), "gas_red": (0.937, 0.345, 0.333),
     "gas_brass": (0.87, 0.71, 0.40), "gas_hose": (0.93, 0.90, 0.86),
     # (Ende Lachgas)
+    # --- Whiteboard
+    "board_alu": (0.80, 0.82, 0.85), "board_back": (0.70, 0.71, 0.73), "board_black": (0.17, 0.165, 0.20), "board_blue": (0.13, 0.33, 0.76),
+    "board_red": (0.82, 0.20, 0.18), "board_green": (0.13, 0.56, 0.31), "board_shell": (0.96, 0.62, 0.20), "board_foam": (0.93, 0.84, 0.62),
+    "board_felt": (0.40, 0.41, 0.46), "board_dust": (0.34, 0.35, 0.41), "board_smear": (0.36, 0.42, 0.62),
+    "board_stain": (0.62, 0.65, 0.72), "board_wine": (0.56, 0.30, 0.34), "board_moss": (0.27, 0.46, 0.38),
+    # (Ende Whiteboard)
     "tint": (0.624, 0.831, 0.659), "leaf": (0.447, 0.741, 0.424), "birch": (0.94, 0.92, 0.89),
     "pollen": (0.965, 0.82, 0.42), "blossom": (1.0, 0.706, 0.635),
     "red": (0.89, 0.49, 0.44), "pole": (0.549, 0.541, 0.627),
+    # --- Casino
+    "casino_gold": (0.886, 0.678, 0.271), "casino_chrome": (0.79, 0.80, 0.85), "casino_sign": (0.95, 0.55, 0.25),
+    "casino_bulb": (1.0, 0.90, 0.62), "casino_beacon": (1.0, 0.45, 0.20), "casino_flash": (1.0, 0.95, 0.75),
+    "casino_screen": (0.10, 0.12, 0.20), "casino_button": (0.95, 0.30, 0.25), "casino_paper": (0.98, 0.95, 0.88),
+    "casino_violet": (0.62, 0.45, 0.88), "casino_pink": (0.97, 0.42, 0.62), "casino_yellow": (0.98, 0.76, 0.24),
+    "casino_blue": (0.20, 0.50, 0.85), "casino_sky": (0.62, 0.84, 0.98), "casino_green": (0.24, 0.66, 0.42),
+    "casino_red": (0.85, 0.27, 0.24),
+    "casino_wine": (0.62, 0.23, 0.29), "casino_wall": (0.18, 0.41, 0.43), "casino_panel": (0.42, 0.26, 0.20),
+    "casino_ceiling": (0.36, 0.24, 0.31), "casino_velvet": (0.76, 0.21, 0.27), "casino_carpet": (0.49, 0.17, 0.24),
+    "casino_carpet_a": (0.79, 0.56, 0.24), "casino_carpet_b": (0.18, 0.50, 0.51), "casino_window": (0.75, 0.9, 1.0),
+    "casino_letters": (1.0, 0.86, 0.50), "casino_neon": (1.0, 0.36, 0.55), "casino_leaf": (0.35, 0.58, 0.32),
+    "casino_token": (0.96, 0.72, 0.25), "casino_glow": (1.0, 0.93, 0.76), "casino_amber": (0.95, 0.62, 0.28),
+    "casino_violet_cloth": (0.42, 0.29, 0.62), "casino_exit": (0.22, 0.68, 0.42), "casino_visor": (0.25, 0.72, 0.45), "casino_steel_blue": (0.24, 0.38, 0.55), "casino_marquee": (1.0, 0.93, 0.78), "casino_afar": (0.78, 0.48, 0.24),
+    # (Ende Casino)
     # --- Blobs
     "white": (0.984, 0.973, 0.949),
     "skin": (1.0, 0.604, 0.635), "foot": (0.82, 0.49, 0.52), "brow": (0.62, 0.33, 0.37), "sole": (1.0, 0.85, 0.86),
@@ -99,13 +187,14 @@ PREVIEW = {
     "hat": (1.0, 0.42, 0.42), "hat_dark": (0.88, 0.35, 0.35), "hat_accent": (0.984, 0.973, 0.949),
 }
 MATS = list(PREVIEW)
-GLOWING = ("light", "rear", "led", "window", "lamp")
+GLOWING = ("light", "rear", "led", "window", "lamp", "sign")
 
 # Godot (x, y, z) -> Blender (x, -z, y)
 G2B = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 B2G = G2B.inverted()
 
 STAGE = None                  # aktive Bühne, setzt Stage()
+SOLVER = "EXACT"              # Boolesche Schnitte; „MANIFOLD“ braucht dichte Körper, ist dann aber robuster
 PARTS = {}                    # Name -> Part der aktiven Bühne
 
 
@@ -242,8 +331,9 @@ def cut(ob, cutter, op, keep_cutter=False):
     """Boolesche Operation direkt anwenden; op: DIFFERENCE, INTERSECT oder UNION."""
     mod = ob.modifiers.new("Schnitt", "BOOLEAN")
     mod.operation = op
-    mod.solver = "EXACT"
-    mod.material_mode = "INDEX"
+    mod.solver = SOLVER
+    if SOLVER == "EXACT":
+        mod.material_mode = "INDEX"
     mod.object = cutter
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
@@ -263,7 +353,7 @@ def copy(ob, name="tmp"):
     return c
 
 
-def soften(ob, width=0.007):
+def soften(ob, width=0.007, seg=2):
     """Schnittkanten leicht runden, damit die Fugen weich wirken."""
     bm = bmesh.new()
     bm.from_mesh(ob.data)
@@ -271,7 +361,7 @@ def soften(ob, width=0.007):
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0008)
     bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=0.0008)
     edges = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(55)]
-    bmesh.ops.bevel(bm, geom=edges, offset=width, segments=2, profile=0.5, affect="EDGES", clamp_overlap=False)
+    bmesh.ops.bevel(bm, geom=edges, offset=width, segments=seg, profile=0.5, affect="EDGES", clamp_overlap=False)
     # An spitzen Ecken schießt das Runden über: solche Punkte zurück aufs Blech setzen
     for v in bm.verts:
         near, _n, _i, dist = before.find_nearest(v.co)

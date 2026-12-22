@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CrateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/crate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"kiste_monolith"
+display_name = "Verdia Monolith crate"
+description = "Very black, very serious. Gold straps, no handles worth mentioning. Definitely two people."
+category = 2
+color = Color(0.83, 0.68, 0.42, 1)
+weight_kg = 64.0
+size = Vector3(0.68, 0.58, 1.0)
+icon = "package"
+contents = &"server_monolith_8u"
+open_time = 2.4

@@ -18,8 +18,9 @@ const OPENING := 0.486                   ## lichte Weite zwischen den Schienen (
 const HEIGHT := BASE + RackModel.UNITS * RackModel.UNIT_HEIGHT + 0.07
 const MODELS := "rack.glb"
 const HEADER_Y := HEIGHT - 0.0345        ## Mitte der Kopfblende: Typenschild und Statusleuchte
-## GPU-Leuchten auf dem Bedienfeld der Serverblende: erste Leuchte ab Gerätemitte, Abstand der nächsten
-const GPU_LED := Vector3(-0.1795, -0.017, 0.331)
+## GPU-Leuchten auf der Serverblende (Modellkoordinaten): erste Leuchte und Abstand der nächsten. Gilt für
+## den RackLord R2; andere Gehäuse nennen ihre Stellen selbst (ItemVisual.leds)
+const GPU_LED := Vector3(0.1795, -0.017, -0.331)
 const GPU_LED_STEP := 0.015
 const WORK_HEIGHT := 1.0                 ## bevorzugte Einbauhöhe über dem Boden (Brusthöhe)
 
@@ -107,8 +108,7 @@ func set_built(on: bool, animate := false) -> void:
 		_frame.scale = Vector3(1, 0.05, 1)
 		var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.tween_property(_frame, "scale", Vector3.ONE, 0.7)
-		Sfx.play("clack", global_position + Vector3.UP, 0.0, 0.8)
-		tw.tween_callback(func() -> void: Sfx.play("clack", global_position + Vector3.UP * 1.6, -2.0, 1.1))
+		Fx.rack_built(self)
 	else:
 		_frame.scale = Vector3.ONE
 
@@ -142,6 +142,7 @@ func _build_frame() -> void:
 	led.position = Vector3(WIDTH * 0.5 - 0.06, HEADER_Y, DEPTH * 0.5 - 0.004)
 	led.material_override = Palette.mat(Palette.LED_YELLOW, 2.0)
 	_frame.add_child(led)
+	_frame.add_child(RackTop.new(self))
 
 
 ## Höhe der Unterkante einer HE in lokalen Koordinaten
@@ -310,15 +311,25 @@ func _rebuild_devices() -> void:
 		v.position = Vector3(0, unit_local_y(int(d.unit)) + data.size.y * 0.5 + 0.001, DEPTH * 0.5 - 0.04 - data.size.z * 0.5)
 		_devices.add_child(v)
 		# Eine kleine Leuchte pro eingesetzter GPU an der Front
+		var spots := led_spots(v, int(d.gpu_slots))
 		for i in int(d.gpu_slots):
 			var on: bool = i < d.gpus.size()
 			var led := ModelShelf.take(MODELS, &"GpuLed")
 			led.material_override = Palette.mat(Palette.LED_GREEN, 2.5) if on else Palette.mat(Palette.RACK_RAIL)
-			led.position = v.position + GPU_LED + Vector3.RIGHT * GPU_LED_STEP * i
+			led.position = v.transform * spots[i]
+			led.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # Blinken zeichnet sonst die Schatten neu
 			_devices.add_child(led)
 			if on:
 				_gpu_leds.append({"mesh": led, "server": uid, "phase": randf() * TAU})
 	_status_t = 0.0
+
+
+## Stellen der GPU-Leuchten je Platz, in den Koordinaten des Server-Modells.
+static func led_spots(visual: Node3D, slots: int) -> PackedVector3Array:
+	var spots := ItemVisual.leds(visual)
+	for i in range(spots.size(), slots):
+		spots.append(GPU_LED + Vector3.LEFT * GPU_LED_STEP * i)
+	return spots
 
 
 ## Leuchten und Brummen aus der Simulation: aus ohne Strom, grün im Normalbetrieb,
@@ -363,11 +374,11 @@ func _update_status(delta: float) -> void:
 func _update_hum(on: bool, util: float, temp: float) -> void:
 	if _hum == null:
 		_hum = AudioStreamPlayer3D.new()
-		_hum.stream = Sfx.streams.get("hum")
+		_hum.stream = Sfx.loop("hum")
 		_hum.position = Vector3(0, 1.0, 0)
 		_hum.unit_size = 2.5
 		_hum.max_distance = 30.0
-		_hum.bus = &"Master"
+		_hum.bus = Sfx.BUS_WORLD
 		add_child(_hum)
 	if not on or _hum.stream == null:
 		if _hum.playing:

@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="CarData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/car_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bus"
+display_name = "City Bus"
+order = 6
+width = 2.37
+height = 3.02
+span = Vector2(-4.17, 4.16)
+wheel_radius = 0.45
+wheel_half = 0.14
+wheel_x = 0.98
+front_z = -2.45
+rear_z = 2.3
+frequency = 0.5
+day = PackedVector2Array(0, 0.2, 5, 0.6, 7, 1.2, 19, 1, 23, 0.4, 24, 0.2)
+most = 5
+pace = 0.84
+accel = 1.1
+min_road_width = 6.4
+can_turn_around = false
+engine_pitch = 0.55
+honk_pitch = 0.66
+zones = Vector4(2.42, 1.04, 0.80, 0.14)
+paints = Array[StringName]([&"line_1", &"line_2", &"line_3", &"line_4", &"line_5", &"line_6", &"line_404", &"line_8"])
+rims = Array[StringName]([&"truck"])
+extras = Dictionary[StringName, Vector2]({
+&"BikeRack": Vector2(0.3, 0),
+&"RoofAd": Vector2(0.5, 0)
+})
+dirt = 0.25
+side_text = Vector4(0.645, 3.14, 0, 2.75)
+side_text_part = &"RoofAd"
+front_text = Vector4(2.505, -3.985, 1.15, 22)
+sticker = Vector4(0.7, 0.52, 4.093, 0)
+seats = Array[Vector3]([Vector3(-0.62, 0.69, -2.7)])
+seat_scale = 1
+headroom = 2.7

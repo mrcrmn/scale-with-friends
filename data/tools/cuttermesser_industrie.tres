@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ToolData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/tool_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cuttermesser_industrie"
+display_name = "Disruptor power cutter"
+description = "Battery-powered rotary blade. Disrupts cardboard at scale."
+category = 0
+color = Color(0.910, 0.698, 0.227, 1)
+weight_kg = 1.1
+price = 289
+size = Vector3(0.051, 0.096, 0.224)
+icon = "cutter-industrial"
+tool_kind = &"cutter"
+tier = 2
+speed_factor = 2.6
+tolerance_factor = 1.0

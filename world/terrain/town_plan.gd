@@ -17,18 +17,45 @@ const SHOP := Vector3(-300.0, 0.0, 23.3)
 ## Gewerbehalle auf eigener Parzelle im Gewerbegebiet, Nordseite (Hall.ORIGIN, Tor nach +Z)
 const HALL := Vector3(-345.0, 0.0, 1.0)
 
+## Casino „The Lucky Token“ in der Altstadt neben dem Rathaus (Casino.position, Eingang nach -Z)
+const CASINO := Vector3(-41.0, 0.0, 211.5)
+
 ## Flächen, die nicht bebaut werden (x, z, Breite, Tiefe): Garage mit Nachbarhaus und Hecke,
-## Hof der Gewerbehalle, Händler mit Parkplatz.
+## Hof der Gewerbehalle, Händler mit Parkplatz, Casino mit Vorplatz und Parkplatz.
 const RESERVED: Array[Rect2] = [
 	Rect2(-14.0, -8.0, 30.0, 22.0),
 	Rect2(HALL.x - 11.0, HALL.z - 7.0, 22.0, 22.0),
 	Rect2(SHOP.x - 10.0, SHOP.z - 0.5, 20.0, 14.5),
+	Rect2(CASINO.x - 15.0, CASINO.z - 6.5, 22.0, 17.0),
+]
+## Freie Flächen in der Stadt: Achse der Freitreppen, Marktplatz, Aussicht, Sprungschneise „Park & Fly“
+const OPEN: Array[Rect2] = [
+	Rect2(-1.0, 23.0, 6.0, 181.0), Rect2(-24.0, 204.0, 48.0, 22.0), Rect2(26.0, 244.0, 44.0, 18.0), Rect2(62.0, 60.0, 16.0, 101.0),
+]
+const PARK := Rect2(38.0, -72.0, 56.0, 40.0)      ## Bäume ja, Häuser nein
+
+## Ebene Bauplätze für später: {id, name, zone, center, size (x, z), access (Zufahrt an der Straße)}.
+## Bis dort gebaut wird, stecken Pflöcke und ein Schild den Platz ab (Landmarks).
+const PLOTS: Array[Dictionary] = [
+	{"id": &"datacenter", "name": "Data Center Site", "zone": &"industrie", "center": Vector2(-448, -524), "size": Vector2(90, 60),
+		"access": Vector2(-448, -474)},
+	{"id": &"logistics", "name": "Logistics Hub Site", "zone": &"hafen", "center": Vector2(560, 713), "size": Vector2(80, 50),
+		"access": Vector2(560, 672)},
+	{"id": &"lakeside", "name": "Lakeside Site", "zone": &"ufer", "center": Vector2(334, 470), "size": Vector2(36, 48),
+		"access": Vector2(296, 470)},
+	{"id": &"campus", "name": "Desert Campus Site", "zone": &"wueste", "center": Vector2(652, -628), "size": Vector2(150, 100),
+		"access": Vector2(650, -706)},
+	{"id": &"birch_lot", "name": "Birch Road Lot", "zone": &"wohngebiet", "center": Vector2(-38, -44), "size": Vector2(28, 24),
+		"access": Vector2(-64, -44)},
+	{"id": &"terrace_lot", "name": "Terrace Lot", "zone": &"hang_2", "center": Vector2(-34, 129), "size": Vector2(30, 13),
+		"access": Vector2(-34, 142)},
 ]
 
 ## Bis Etappe 3 standen Händler und Halle im Wohngebiet (für alte Spielstände)
 const OLD_SHOP := Vector3(36.0, 0.0, 23.3)
 const OLD_HALL := Vector3(-40.0, 0.0, 1.0)
-const LAYOUT_VERSION := 2
+## 1 = alles im Wohngebiet, 2 = Gewerbegebiet, 3 = Stadt am Hang (Höhen, neues Straßennetz)
+const LAYOUT_VERSION := 3
 
 ## Sanfte Pastelltöne für Kulissen
 const HOUSE_WALLS: Array[Color] = [Color("f6d3b0"), Color("f7c4bc"), Color("c3d8f0"), Color("cfe6bf"), Color("f3e3c7"), Color("d9caf0")]
@@ -38,10 +65,12 @@ const CONTAINERS: Array[Color] = [Color("ff9aa2"), Color("8fd8d2"), Color("b5a6f
 const CRANE := Color("f7b267")
 
 ## Arten, die auch neben ebenen Flächen stehen dürfen (Fuß sinkt ins Gelände)
-const LOOSE := [&"pylon"]
+const LOOSE := [&"pylon", &"turbine", &"arch"]
 
 var layout: ValleyLayout
 var lots: Array[Dictionary] = []
+var junctions: JunctionPlan    ## Kreuzungen, Spuren, Tempolimits (trägt auch die Aufweitungen ins Straßennetz ein)
+var signals: SignalPlan        ## Ampelschaltung dazu, mit der gemeinsamen Zeit
 var _rng := RandomNumberGenerator.new()
 
 
@@ -49,10 +78,14 @@ func _init(valley: ValleyLayout, seed_value := 31) -> void:
 	layout = valley
 	_rng.seed = seed_value
 	_wohngebiet()
+	_altstadt()
 	_gewerbegebiet()
 	_industrie()
 	_hafen()
 	_wueste()
+	_windpark()
+	junctions = JunctionPlan.new(layout.roads, self)
+	signals = SignalPlan.new(junctions)
 
 
 # --- Abfragen ---------------------------------------------------------------------------
@@ -70,10 +103,10 @@ static func front(lot: Dictionary) -> Vector2:
 	return Vector2(sin(float(lot.yaw)), cos(float(lot.yaw)))
 
 
-## Alter Spielstand: Gegenstände (und Van), die in der alten Halle oder beim alten Händler
-## lagen, ziehen mit an den neuen Ort. Alles andere bleibt, wo es ist.
+## Spielstand der Version 1: Gegenstände (und Van), die in der alten Halle oder beim alten Händler
+## lagen, ziehen mit an den neuen Ort. Alles Weitere erledigt LayoutMigration.
 static func moved(xf: Transform3D, version: int) -> Transform3D:
-	if version >= LAYOUT_VERSION:
+	if version >= 2:
 		return xf
 	var p := xf.origin
 	if absf(p.x - OLD_HALL.x) < 10.5 and p.z > OLD_HALL.z - 7.0 and p.z < Street.Z - Street.WIDTH * 0.5:
@@ -81,6 +114,17 @@ static func moved(xf: Transform3D, version: int) -> Transform3D:
 	elif absf(p.x - OLD_SHOP.x) < 10.0 and p.z > Street.Z + Street.WIDTH * 0.5 and p.z < OLD_SHOP.z + 14.0:
 		xf.origin += SHOP - OLD_SHOP
 	return xf
+
+
+static func plot(id: StringName) -> Dictionary:
+	for p in PLOTS:
+		if p.id == id:
+			return p
+	return {}
+
+
+static func plot_rect(p: Dictionary) -> Rect2:
+	return Rect2(Vector2(p.center) - Vector2(p.size) * 0.5, p.size)
 
 
 func of_kind(kind: StringName) -> Array[Dictionary]:
@@ -101,8 +145,11 @@ func in_zone(zone: StringName) -> Array[Dictionary]:
 
 ## Ist die Fläche frei: eben (sofern nötig), abseits der Straßen, nicht reserviert, nicht belegt?
 func fits(rect: Rect2, kind: StringName, zone: StringName) -> bool:
-	for r in RESERVED:
+	for r: Rect2 in RESERVED + OPEN + ([PARK] as Array[Rect2]):
 		if r.intersects(rect):
+			return false
+	for p in PLOTS:
+		if plot_rect(p).grow(2.0).intersects(rect):
 			return false
 	for l in lots:
 		if footprint(l).grow(1.0).intersects(rect):
@@ -132,6 +179,14 @@ static func _samples(rect: Rect2) -> PackedVector2Array:
 
 # --- Zonen ------------------------------------------------------------------------------
 
+## Wahrzeichen: steht genau dort, auch auf einer reservierten Fläche (Rathaus am Marktplatz).
+func _landmark(zone: StringName, kind: StringName, pos: Vector2, size: Vector2, yaw := 0.0, sink := 0.0) -> void:
+	lots.append({
+		"id": "%s_%d" % [kind, lots.size()], "zone": zone, "kind": kind, "pos": pos, "size": size, "yaw": yaw,
+		"floors": 1, "height": layout.height(pos.x, pos.y) - sink, "color": Color.WHITE, "roof": Color.WHITE, "seed": lots.size(),
+	})
+
+
 ## Legt eine Parzelle an, wenn sie passt. Gibt sie zurück (leer, wenn nicht).
 func _place(zone: StringName, kind: StringName, pos: Vector2, size: Vector2, yaw: float, extra := {}) -> Dictionary:
 	var lot := {
@@ -149,14 +204,14 @@ func _place(zone: StringName, kind: StringName, pos: Vector2, size: Vector2, yaw
 
 
 ## Häuserzeile an einer Straße entlang X (side -1 = Nordseite, +1 = Südseite).
-func _house_row_x(zone: StringName, road_z: float, half: float, side: float, x0: float, x1: float) -> void:
+func _house_row_x(zone: StringName, road_z: float, half: float, side: float, x0: float, x1: float, gap := Vector2(5, 9), setback := SETBACK) -> void:
 	var x := x0
 	while x < x1:
 		var w := MODULE * _rng.randi_range(3, 4)
 		var depth := MODULE * 3.0
-		var cz := road_z + side * (half + SETBACK + depth * 0.5)
+		var cz := road_z + side * (half + setback + depth * 0.5)
 		var lot := _place(zone, &"house", Vector2(x + w * 0.5, cz), Vector2(w, depth), 0.0 if side < 0.0 else PI, _house_look())
-		x += (w if not lot.is_empty() else MODULE) + _rng.randf_range(5.0, 9.0)
+		x += w + _rng.randf_range(gap.x, gap.y) if not lot.is_empty() else 1.5
 
 
 ## Häuserzeile an einer Straße entlang Z (side -1 = Westseite, +1 = Ostseite).
@@ -183,35 +238,49 @@ func _hall_look(floors := 1) -> Dictionary:
 
 
 func _wohngebiet() -> void:
-	var main := Vector2(Street.Z, Street.WIDTH * 0.5)
+	const Z := &"wohngebiet"
 	for side: float in [-1.0, 1.0]:
-		_house_row_x(&"wohngebiet", main.x, main.y, side, -118.0, 118.0)
-	var birch := layout.roads.roads[layout.roads.road_index(&"birch_n")]
-	var bx: float = (birch.line as PackedVector2Array)[0].x
-	var bh: float = birch.half
-	for side: float in [-1.0, 1.0]:
-		_house_row_z(&"wohngebiet", bx, bh, side, -56.0, 0.0)
-		_house_row_z(&"wohngebiet", bx, bh, side, 40.0, 66.0)
+		_house_row_x(Z, Street.Z, Street.WIDTH * 0.5, side, -92.0, 118.0)
+		_house_row_z(Z, -62.0, 3.25, side, -44.0, 2.0)
+		_house_row_z(Z, 146.0, 3.5, side, -66.0, 0.0)
+
+
+## Altstadt am Hang: enge Zeilen auf den Terrassen, oben Marktplatz und Rathaus auf der Achse
+## der Freitreppe (genau gegenüber der Garage).
+func _altstadt() -> void:
+	const TIGHT := Vector2(1.5, 4.0)
+	for t: Array in [[&"hang_1", 84.0], [&"hang_2", 142.0], [&"altstadt", 200.0]]:
+		for side: float in [-1.0, 1.0]:
+			_house_row_x(t[0], t[1], 3.25, side, -54.0, 99.0, TIGHT, 2.6)
+	const Z := &"altstadt"
+	_landmark(Z, &"townhall", Vector2(2, 239), Vector2(26, 16), PI)
+	_landmark(Z, &"fountain", Vector2(-14, 215), Vector2(7, 7))
+	_landmark(Z, &"pavilion", Vector2(48, 252), Vector2(9, 9))
+	_landmark(&"wohngebiet", &"pavilion", Vector2(42.6, -43.5), Vector2(9, 9))
+	_landmark(&"hang_2", &"park_fly", Vector2(70, 128), Vector2(12, 18))
 
 
 func _gewerbegebiet() -> void:
 	const Z := &"gewerbegebiet"
 	var north := Street.Z - Street.WIDTH * 0.5 - SETBACK      # Vorderkante Nordseite
 	var south := Street.Z + Street.WIDTH * 0.5 + SETBACK      # Vorderkante Südseite
-	# Nordseite: leere Hallen links und rechts der Gewerbehalle, dahinter Büros
-	_place(Z, &"warehouse", Vector2(-300, north - 9.0), Vector2(24, 18), 0.0, _hall_look())
+	const BIRCH := -66.0 + 3.25 + SETBACK                     # Vorderkante zur Birch Road
+	# Nordseite: leere Hallen links und rechts der Gewerbehalle, dahinter Büros an der Birch Road
+	_place(Z, &"warehouse", Vector2(-308, north - 9.0), Vector2(24, 18), 0.0, _hall_look())
 	_place(Z, &"warehouse", Vector2(-391.5, north - 7.5), Vector2(27, 15), 0.0, _hall_look())
 	_place(Z, &"warehouse", Vector2(-454.5, north - 9.0), Vector2(21, 18), 0.0, _hall_look())
-	_place(Z, &"office", Vector2(-300, -40), Vector2(21, 12), 0.0, _hall_look(3))
-	_place(Z, &"warehouse", Vector2(-382.5, -42), Vector2(30, 21), 0.0, _hall_look())
+	_place(Z, &"office", Vector2(-303, BIRCH + 6.0), Vector2(21, 12), PI, _hall_look(3))
+	_place(Z, &"office", Vector2(-340, BIRCH + 6.0), Vector2(27, 12), PI, _hall_look(4))
+	_place(Z, &"warehouse", Vector2(-386, BIRCH + 9.0), Vector2(36, 18), PI, _hall_look())
 	_place(Z, &"office", Vector2(-454.5, -45), Vector2(15, 12), PI * 0.5, _hall_look(2))
 	# Südseite: Café neben dem Händler, Hallen, ein Bürohaus am Ortsrand
 	_place(Z, &"cafe", Vector2(-330, south + 4.5), Vector2(12, 9), PI, {"color": Color("fbe0d4"), "roof": Color("f6efe6")})
 	_place(Z, &"warehouse", Vector2(-373.5, south + 10.5), Vector2(30, 21), PI, _hall_look())
 	_place(Z, &"warehouse", Vector2(-430.5, south + 9.0), Vector2(24, 18), PI, _hall_look())
-	_place(Z, &"office", Vector2(-270, south + 6.0), Vector2(15, 12), PI, _hall_look(2))
-	_place(Z, &"warehouse", Vector2(-400, 85), Vector2(36, 21), PI, _hall_look())
-	_place(Z, &"warehouse", Vector2(-315, 85), Vector2(27, 18), PI, _hall_look())
+	_place(Z, &"office", Vector2(-268, south + 6.0), Vector2(15, 12), PI, _hall_look(2))
+	_place(Z, &"warehouse", Vector2(-400, 92), Vector2(36, 21), PI, _hall_look())
+	_place(Z, &"warehouse", Vector2(-330, 92), Vector2(27, 18), PI, _hall_look())
+	_landmark(Z, &"gas_station", Vector2(-262, -44), Vector2(16, 20), -PI * 0.5)
 
 
 func _industrie() -> void:
@@ -223,54 +292,64 @@ func _industrie() -> void:
 		var width := MODULE * _rng.randi_range(10, 14)
 		var rx := _road_x_at(mill, z)
 		_place(Z, &"factory", Vector2(rx - 3.5 - SETBACK - 4.0 - depth * 0.5, z), Vector2(width, depth), PI * 0.5, _hall_look(2))
-	_place(Z, &"smokestack", Vector2(-655, -510), Vector2(5, 5), 0.0)
-	_place(Z, &"smokestack", Vector2(-655, -585), Vector2(5, 5), 0.0)
-	# Umspannwerk östlich der Straße, dazu eine Lagerhalle
-	_place(Z, &"substation", Vector2(-465, -545), Vector2(48, 39), -PI * 0.5)
-	var rx2 := _road_x_at(mill, -430.0)
-	_place(Z, &"warehouse", Vector2(rx2 + 3.5 + SETBACK + 4.0 + 10.5, -430), Vector2(36, 21), -PI * 0.5, _hall_look())
-	_place(Z, &"warehouse", Vector2(-450, -610), Vector2(30, 18), -PI * 0.5, _hall_look())
+	_place(Z, &"smokestack", Vector2(-632, -476), Vector2(5, 5), 0.0)
+	_place(Z, &"smokestack", Vector2(-632, -548), Vector2(5, 5), 0.0)
+	# Umspannwerk neben dem Bauplatz fürs Rechenzentrum, dahinter Kühltürme
+	_place(Z, &"substation", Vector2(-505, -600), Vector2(48, 39), 0.0)
+	for x: float in [-452.0, -414.0]:
+		_landmark(Z, &"cooling_tower", Vector2(x, -604), Vector2(26, 26))
+	_place(Z, &"warehouse", Vector2(-450, -446), Vector2(36, 21), 0.0, _hall_look())
 	# Strommasten vom Umspannwerk Richtung Gewerbegebiet
-	var a := Vector2(-440, -545)
-	var b := Vector2(-345, -60)
-	var n := 9
+	var a := Vector2(-392, -560)
+	var b := Vector2(-352, -84)
+	var n := 10
 	for i in n:
 		var p := a.lerp(b, float(i) / float(n - 1))
-		_place(Z if i < 2 else &"", &"pylon", p, Vector2(6, 6), atan2(b.x - a.x, b.y - a.y))
+		_place(Z if i < 3 else &"", &"pylon", p, Vector2(6, 6), atan2(b.x - a.x, b.y - a.y))
 
 
 func _hafen() -> void:
 	const Z := &"hafen"
-	# Kräne an der Nordkante zum See, Ausleger über das Wasser (-Z)
-	for x: float in [455.0, 500.0, 545.0]:
-		_place(Z, &"crane", Vector2(x, 576), Vector2(18, 12), PI, {"color": CRANE})
-	# Containerstapel und Lagerhallen südlich der Straße
+	# Kräne am Kai, Ausleger über das Becken (-Z)
+	for x: float in [486.0, 536.0, 586.0]:
+		_place(Z, &"crane", Vector2(x, 645), Vector2(18, 12), PI, {"color": CRANE})
 	for i in 4:
-		_place(Z, &"containers", Vector2(415 + i * 16.0, 628), Vector2(13, 6), PI)
-		_place(Z, &"containers", Vector2(415 + i * 16.0, 642), Vector2(13, 6), PI)
-	_place(Z, &"warehouse", Vector2(510, 635), Vector2(36, 21), PI, _hall_look())
-	_place(Z, &"warehouse", Vector2(560, 635), Vector2(27, 21), PI, _hall_look())
-	_place(Z, &"office", Vector2(372, 640), Vector2(12, 9), PI, _hall_look(2))
+		_place(Z, &"containers", Vector2(396 + i * 16.0, 645), Vector2(13, 6), PI)
+		_place(Z, &"containers", Vector2(396 + i * 16.0, 655), Vector2(13, 6), PI)
+	_place(Z, &"containers", Vector2(511, 652), Vector2(13, 6), PI)
+	_place(Z, &"containers", Vector2(561, 652), Vector2(13, 6), PI)
+	_place(Z, &"office", Vector2(396, 690), Vector2(12, 9), PI, _hall_look(2))
+	_place(Z, &"warehouse", Vector2(432, 698), Vector2(36, 21), PI, _hall_look())
+	_place(Z, &"warehouse", Vector2(481, 698), Vector2(30, 21), PI, _hall_look())
+	_place(Z, &"warehouse", Vector2(640, 698), Vector2(36, 21), PI, _hall_look())
+	for i in 5:
+		_place(Z, &"containers", Vector2(400 + i * 20.0, 732), Vector2(13, 6), PI)
+	_landmark(&"", &"lighthouse", Vector2(648, 550), Vector2(9, 9))
+	lots[-1].height = RoadNetwork.PIER_TOP          # steht am Kopf der Mole, nicht auf dem Grund
 
 
 func _wueste() -> void:
 	const Z := &"wueste"
+	_place(Z, &"diner", Vector2(782, -500), Vector2(15, 9), PI * 0.5, {"color": Color("dfe9f5"), "roof": Color("f6efe6")})
+	_place(Z, &"water_tower", Vector2(764, -522), Vector2(8, 8), 0.0, {"color": Color("c7b8ea")})
+	_place(Z, &"shack", Vector2(552, -560), Vector2(9, 6), -PI * 0.5, {"color": Color("f0e2cf"), "roof": Color("e8a598")})
+	_landmark(Z, &"solar_field", Vector2(650, -508), Vector2(130, 72))
+	# Felsbogen über der Mesa Road am Eingang der Schlucht
 	var mesa := layout.roads.road_index(&"mesa")
-	var rz := _road_z_at(mesa, 595.0)
-	_place(Z, &"diner", Vector2(595, rz - 3.25 - SETBACK - 4.5), Vector2(15, 9), 0.0, {"color": Color("dfe9f5"), "roof": Color("f6efe6")})
-	_place(Z, &"water_tower", Vector2(625, rz - 22.0), Vector2(8, 8), 0.0, {"color": Color("c7b8ea")})
-	var rz2 := _road_z_at(mesa, 548.0)
-	_place(Z, &"shack", Vector2(548, rz2 + 3.25 + SETBACK + 3.0), Vector2(9, 6), PI, {"color": Color("f0e2cf"), "roof": Color("e8a598")})
+	var at := _road_point(mesa, func(p: Vector2) -> float: return p.distance_to(Vector2(552, -292)))
+	var d := layout.roads.direction_at(mesa, float(layout.roads.nearest_on(mesa, at).s))
+	_landmark(&"", &"arch", at, Vector2(34, 12), atan2(d.x, d.y))
+
+
+## Windräder auf dem Kamm nördlich der Ridge Road.
+func _windpark() -> void:
+	for p: Vector2 in [Vector2(-44, -462), Vector2(44, -474), Vector2(132, -484), Vector2(218, -494), Vector2(300, -492)]:
+		_landmark(&"", &"turbine", p, Vector2(6, 6), 0.35, 0.6)
 
 
 ## x der Straße an einer z-Koordinate (für Straßen, die grob nach Norden laufen).
 func _road_x_at(ri: int, z: float) -> float:
 	return _road_point(ri, func(p: Vector2) -> float: return absf(p.y - z)).x
-
-
-## z der Straße an einer x-Koordinate (für Straßen, die grob nach Osten laufen).
-func _road_z_at(ri: int, x: float) -> float:
-	return _road_point(ri, func(p: Vector2) -> float: return absf(p.x - x)).y
 
 
 ## Punkt auf der Straßenmitte, der das Maß cost am kleinsten macht (in 1-m-Schritten).

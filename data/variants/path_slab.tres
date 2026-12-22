@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="path_slab"]
+script = ExtResource("form")
+piece = &"path_slab"
+weight = 4.0
+common = true
+
+[sub_resource type="Resource" id="path_crack"]
+script = ExtResource("form")
+piece = &"path_crack"
+weight = 1.2
+
+[sub_resource type="Resource" id="path_round"]
+script = ExtResource("form")
+piece = &"path_round"
+
+[resource]
+script = ExtResource("family")
+id = &"path_slab"
+near = 1.3
+forms = Array[ExtResource("form")]([SubResource("path_slab"), SubResource("path_crack"), SubResource("path_round")])

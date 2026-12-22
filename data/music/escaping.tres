@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MusicTrack" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/music_track.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+file = "escaping"
+title = "Escaping"
+artist = "Komiku"
+license = "CC0 1.0"
+source = "https://freemusicarchive.org/music/Komiku/Poupis_incredible_adventures_/Komiku_-_Poupis_incredible_adventures__-_54_Escaping_like_Indiana_Jones/"
+moods = Array[StringName]([&"crisis"])
+gain_db = 0.0
+loop = false
+loop_start = 0.0
+loop_end = 0.0

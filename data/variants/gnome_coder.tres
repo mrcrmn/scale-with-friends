@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="gnome_coder"]
+script = ExtResource("form")
+piece = &"gnome_coder"
+
+[resource]
+script = ExtResource("family")
+id = &"gnome_coder"
+near = 18.0
+forms = Array[ExtResource("form")]([SubResource("gnome_coder")])
+colors = Dictionary[StringName, PackedColorArray]({
+&"": PackedColorArray(0.8156863, 0.3137255, 0.24705882, 1, 0.24705882, 0.49803922, 0.72156864, 1, 0.30980393, 0.6039216, 0.3529412, 1, 0.8627451, 0.5803922, 0.1882353, 1, 0.49019608, 0.41568628, 0.65882355, 1)
+})

@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="gnome"]
+script = ExtResource("form")
+piece = &"gnome"
+weight = 1.4
+
+[sub_resource type="Resource" id="gnome_fish"]
+script = ExtResource("form")
+piece = &"gnome_fish"
+file = "variants_props.glb"
+weight = 1.1
+
+[sub_resource type="Resource" id="gnome_shades"]
+script = ExtResource("form")
+piece = &"gnome_shades"
+file = "variants_props.glb"
+
+[sub_resource type="Resource" id="gnome_nap"]
+script = ExtResource("form")
+piece = &"gnome_nap"
+file = "variants_props.glb"
+
+[resource]
+script = ExtResource("family")
+id = &"gnome"
+near = 18.0
+forms = Array[ExtResource("form")]([SubResource("gnome"), SubResource("gnome_fish"), SubResource("gnome_shades"), SubResource("gnome_nap")])
+colors = Dictionary[StringName, PackedColorArray]({
+&"": PackedColorArray(0.8156863, 0.3137255, 0.24705882, 1, 0.24705882, 0.49803922, 0.72156864, 1, 0.30980393, 0.6039216, 0.3529412, 1, 0.8627451, 0.5803922, 0.1882353, 1, 0.49019608, 0.41568628, 0.65882355, 1)
+})

@@ -71,8 +71,7 @@ func _build_left() -> void:
 	var host := UiKit.button(host_text, &"secondary", "host", 56, _on_host)
 	var join := UiKit.button(tr("Join game"), &"secondary", "join", 56, _toggle_join)
 	_join_panel = _build_join_panel()
-	var settings := UiKit.button(tr("Settings"), &"secondary", "settings", 52, func() -> void:
-		_show_status(tr("Settings are coming soon. Until then, everything is on max."), &"info"))
+	var settings := UiKit.button(tr("Settings"), &"secondary", "settings", 52, func() -> void: add_child(FxPanel.new()))
 	var quit := UiKit.button(tr("Quit"), &"secondary", "quit", 52, func() -> void: get_tree().quit())
 	for b: Button in [cont, solo, host, join, settings, quit]:
 		if b:

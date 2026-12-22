@@ -22,6 +22,8 @@ var world: Node
 var owners := {}
 ## Gast: Snapshot vom Host erhalten, Welt ist vollständig
 var has_snapshot := false
+## peer_id → [id, Züge in der Flasche] des Gegenstands in der rechten Hand
+var held := {}
 
 var _targets := {}       ## uid → {pos, rot, vel, age}
 var _last_sent := {}     ## uid → Vector3
@@ -37,6 +39,7 @@ var _van_t := 0.0
 func _init(w: Node) -> void:
 	world = w
 	name = "Sync"
+	process_physics_priority = 1     # nach dem Van, sonst hinkt seine Ladung einen Schritt hinterher
 
 
 func online() -> bool:
@@ -58,8 +61,16 @@ static func _known_site(site: StringName) -> bool:
 
 
 ## Letzter bekannter Zustand eines fremd simulierten Gegenstands
-func _set_target(uid: int, pos: Vector3, rot: Quaternion, vel := Vector3.ZERO) -> void:
-	_targets[uid] = {"pos": pos, "rot": rot, "vel": vel, "age": 0.0}
+## rides: liegt im Van, pos und rot gelten dann im Laderaum.
+func _set_target(uid: int, pos: Vector3, rot: Quaternion, vel := Vector3.ZERO, rides := false) -> void:
+	var t := {"pos": pos, "rot": rot, "vel": vel, "age": 0.0, "rides": rides}
+	if rides:
+		var old: Dictionary = _targets.get(uid, {})
+		var p: Prop = world.prop(uid)
+		t.at = pos
+		t.shown = old.shown if old.get("rides", false) else (world.van.global_transform.affine_inverse() * p.global_transform).orthonormalized()
+		t.pos = p.global_position
+	_targets[uid] = t
 
 
 func owner_of(uid: int) -> int:
@@ -135,6 +146,8 @@ func _physics_process(delta: float) -> void:
 	if not online():
 		return
 	var blob: Blob = world.local_blob
+	if blob:
+		_send_held(blob)
 	_blob_t += delta
 	if blob and _blob_t >= BLOB_RATE:
 		_blob_t = 0.0
@@ -167,6 +180,7 @@ func _physics_process(delta: float) -> void:
 
 func _send_props(full: bool) -> void:
 	var list := []
+	var k: Van = world.van
 	for p: Prop in world.all_props():
 		var uid := p.uid()
 		if owner_of(uid) != me():
@@ -175,6 +189,12 @@ func _send_props(full: bool) -> void:
 		if not full and not moved and p.sleeping:
 			continue
 		_last_sent[uid] = p.global_position
+		# Ladung im eigenen Van: Lage im Laderaum schicken. Van und Kisten reisen in verschiedenen
+		# Paketen; in Weltkoordinaten wanderten sie bei Tempo sichtbar gegeneinander.
+		if k and k.simulating and not p.is_carried() and k.in_cargo(p.global_position):
+			var at := k.global_transform.affine_inverse() * p.global_transform
+			list.append([uid, at.origin, at.basis.get_rotation_quaternion(), p.linear_velocity, true])
+			continue
 		list.append([uid, p.global_position, p.global_basis.get_rotation_quaternion(), p.linear_velocity])
 	if not list.is_empty():
 		_prop_states.rpc(list)
@@ -190,6 +210,13 @@ func _follow_props(delta: float) -> void:
 			continue
 		var t: Dictionary = _targets[uid]
 		t.age += delta
+		if t.rides:
+			var shown: Transform3D = t.shown
+			var near := k if shown.origin.distance_to(t.at) < 3.0 else 1.0
+			t.shown = Transform3D(Basis(shown.basis.get_rotation_quaternion().slerp(t.rot, near)), shown.origin.lerp(t.at, near))
+			p.global_transform = world.van.global_transform * t.shown
+			t.pos = p.global_position      # für eine Übernahme
+			continue
 		if t.age < EXTRAPOLATE:
 			t.pos += t.vel * delta
 		var pos := p.global_position
@@ -203,7 +230,47 @@ func _follow_props(delta: float) -> void:
 func _blob_state(pos: Vector3, vel: Vector3, yaw: float, pitch: float, carrying: int, rag: bool, rot: Quaternion, gas_phase: int) -> void:
 	var b: Blob = world.blobs.get(multiplayer.get_remote_sender_id())
 	if b and not b.local:
-		b.apply_net_state(pos, vel, yaw, pitch, carrying != 0, rag, rot, gas_phase)
+		b.apply_net_state(pos, vel, yaw, pitch, world.prop(carrying), rag, rot, gas_phase)
+		_show_held(b)
+
+
+## Gegenstand in der rechten Hand: [id, Züge in der Flasche oder -1], nur bei Wechsel verschickt.
+## Der Host legt den Stand aller Spieler dem Snapshot für später Beitretende bei.
+static func held_state(it: ItemInstance) -> Array:
+	if it == null or it.data == null or not it.data.is_small():
+		return [&"", -1]
+	return [it.data.id, (it.data as BoostData).puffs_left(it) if it.data is BoostData else -1]
+
+
+## Gegenstück: Exemplar nur zum Anzeigen, null für die leere Hand oder eine unbekannte id.
+static func held_item(state: Array) -> ItemInstance:
+	var data := ItemDB.get_item(state[0]) if state[0] != &"" else null
+	if data == null:
+		return null
+	var it := ItemInstance.new(data)
+	if int(state[1]) >= 0:
+		it.extra.puffs = int(state[1])
+	return it
+
+
+func _send_held(blob: Blob) -> void:
+	var state := held_state(blob.inventory.selected_item())
+	if held.get(me()) == state:
+		return
+	held[me()] = state
+	_held_changed.rpc(state[0], state[1])
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _held_changed(id: StringName, puffs: int) -> void:
+	held[multiplayer.get_remote_sender_id()] = [id, puffs]
+
+
+## Läuft mit jedem Zustand des Mitspielers mit: Der Blob kann später da sein als die Meldung.
+func _show_held(b: Blob) -> void:
+	var state: Array = held.get(b.peer_id, [&"", -1])
+	if b.visual and held_state(b.visual.held()) != state:
+		b.visual.hold_item(held_item(state))
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
@@ -213,7 +280,7 @@ func _prop_states(list: Array) -> void:
 		var uid: int = e[0]
 		if owner_of(uid) != sender or not world.props.has(uid):
 			continue
-		_set_target(uid, e[1], e[2], e[3])
+		_set_target(uid, e[1], e[2], e[3], e.size() > 4 and world.van != null)
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
@@ -360,6 +427,7 @@ func _host_release(id: int, uid: int, xf: Transform3D, lin: Vector3, ang: Vector
 
 ## Spieler weg: seine Gegenstände übernimmt der Host, seine Hände verschwinden.
 func host_player_left(id: int) -> void:
+	held.erase(id)
 	for p: Prop in world.all_props():
 		var uid := p.uid()
 		if p.holds.has(id):
@@ -746,7 +814,9 @@ func host_send_snapshot(id: int, spawn: Transform3D) -> void:
 		"panels": world.van.panels,
 		"rack_built": world.garage.rack.built,
 		"doors": doors_dict(),
-		"inventory": world.saver.inventory_for(id),
+		"inventory": world.saver.returned_inventory(id),
+		"boards": world.boards.state(),
+		"held": held.duplicate(),
 	}
 	_snapshot.rpc_id(id, data)
 
@@ -770,6 +840,10 @@ func _snapshot(data: Dictionary) -> void:
 	world.garage.rack.set_built(bool(data.get("rack_built", true)))
 	apply_doors(data)
 	world.day_night.set_time(data.hours, data.day)
+	for id: int in data.get("held", {}):
+		if id != me():
+			held[id] = data.held[id]
 	has_snapshot = true
+	world.boards.apply_state(data.get("boards"))
 	var inv: Variant = data.get("inventory", {})
 	world.on_snapshot(data.spawn, inv if inv is Dictionary else {})

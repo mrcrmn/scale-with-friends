@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CrateData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/crate_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"kiste_margherita"
+display_name = "Suspiciously heavy pizza"
+description = "Best served in a rack. Needs a box cutter, not a pizza cutter."
+category = 2
+color = Color(0.87, 0.76, 0.6, 1)
+weight_kg = 16.0
+size = Vector3(0.58, 0.088, 0.78)
+icon = "package"
+contents = &"server_margherita_1u"
+open_time = 1.0

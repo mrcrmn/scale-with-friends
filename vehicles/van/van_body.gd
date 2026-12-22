@@ -85,6 +85,6 @@ static func _wheels(k: Van) -> void:
 			w.radius = WHEEL_RADIUS
 			w.tag = ("F" if front else "R") + ("L" if left else "R")
 			w.center = Vector3(-WHEEL_X if left else WHEEL_X, WHEEL_RADIUS, WHEEL_FRONT_Z if front else WHEEL_REAR_Z)
-			w.mount = w.center + Vector3.UP * k.travel_up
-			w.length = k.travel_up
+			w.mount = w.center + Vector3.UP * k.tune.travel_up
+			w.length = k.tune.travel_up
 			k.wheels.append(w)

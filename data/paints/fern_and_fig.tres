@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PaintData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/paint_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fern_and_fig"
+display_name = "Fern & Fig"
+pattern = 2
+mains = PackedColorArray(0.561, 0.710, 0.608, 1)
+seconds = PackedColorArray(0.984, 0.973, 0.949, 1)
+accents = PackedColorArray(0.941, 0.663, 0.741, 1)
+gloss = PackedFloat32Array(0.35)
+rim_colors = PackedColorArray(0.984, 0.973, 0.949, 1, 0.788, 0.784, 0.839, 1)
+weight = 1.00
+side_text = "Fern & Fig"
+text_color = Color(0.498, 0.627, 0.478, 1)

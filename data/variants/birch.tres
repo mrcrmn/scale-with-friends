@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="tree_round_c"]
+script = ExtResource("form")
+piece = &"tree_round_c"
+weight = 3.0
+size = Vector2(0.9, 1.12)
+
+[sub_resource type="Resource" id="tree_birch_twin"]
+script = ExtResource("form")
+piece = &"tree_birch_twin"
+weight = 1.6
+far = &"tree_round_c"
+
+[sub_resource type="Resource" id="tree_birch_young"]
+script = ExtResource("form")
+piece = &"tree_birch_young"
+weight = 1.5
+size = Vector2(0.85, 1.2)
+girth = 0.6
+far = &"tree_round_c"
+
+[sub_resource type="Resource" id="tree_birch_lean"]
+script = ExtResource("form")
+piece = &"tree_birch_lean"
+weight = 1.3
+places = Dictionary[StringName, float]({
+&"wohngebiet": 0.4
+})
+far = &"tree_round_c"
+
+[resource]
+script = ExtResource("family")
+id = &"birch"
+near = 12.0
+forms = Array[ExtResource("form")]([SubResource("tree_round_c"), SubResource("tree_birch_twin"), SubResource("tree_birch_young"), SubResource("tree_birch_lean")])
+colors = Dictionary[StringName, PackedColorArray]({
+&"": PackedColorArray(0.62352943, 0.83137256, 0.65882355, 1, 0.56078434, 0.76862746, 0.6039216, 1, 0.72156864, 0.8784314, 0.627451, 1, 0.65882355, 0.8352941, 0.63529414, 1, 0.6392157, 0.8117647, 0.56078434, 1, 0.5254902, 0.7294118, 0.5254902, 1, 0.7529412, 0.85490197, 0.54901963, 1, 0.6117647, 0.76862746, 0.54901963, 1)
+})
+tone = 0.07

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="HardwareData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/hardware_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"server_monolith_8u"
+display_name = "Verdia Monolith (8U)"
+description = "Sixteen GPU slots behind a gold honeycomb. Weighs as much as an intern. Nobody lifts it alone. Ape not included."
+category = 2
+color = Color(0.83, 0.68, 0.42, 1)
+weight_kg = 58.0
+size = Vector3(0.48, 0.354, 0.82)
+icon = "server"
+hardware_kind = &"server"
+height_units = 8
+screw_count = 4
+gpu_slots = 16
+price = 14900
+base_failure_rate = 0.002
+idle_kw = 0.7

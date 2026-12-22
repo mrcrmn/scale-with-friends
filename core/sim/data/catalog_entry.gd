@@ -18,6 +18,8 @@ enum Delivery { PAKET, ABHOLUNG }
 @export var site: StringName
 ## Nur in data/catalog/: erst ab diesem Meilenstein (GameSim.milestone_flags) oder dieser Forschung
 @export var unlock: StringName
+## Ware für Rechenzentren: Der Shop kennzeichnet Grafikkarten damit als „Enterprise“ statt „Consumer“
+@export var enterprise := false
 
 
 func price() -> int:

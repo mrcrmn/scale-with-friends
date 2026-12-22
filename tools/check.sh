@@ -84,6 +84,19 @@ check_smoke() {
 	run_pair Smoke "$PORT" SMOKE ""
 }
 
+check_board() {
+	local e a b bad=0
+	step "Whiteboard-Test: gleichzeitig malen und wischen, Beitritt, Spielstand (Port $((PORT + 2)))"
+	run_pair Whiteboard "$((PORT + 2))" BOARDTEST "--save ${SAVE}_board" || bad=1
+	"$GODOT" --headless --path . -- --offline --boardtest --load "${SAVE}_board" >"$TMP/board-load.log" 2>&1 || bad=1
+	e="$(errors_in "$TMP/board-load.log")"
+	if [ -n "$e" ]; then echo "$e"; bad=1; fi
+	a="$(grep -h "BOARDTEST Summe" "$TMP/Whiteboard-host.log")"
+	b="$(grep -h "BOARDTEST Summe" "$TMP/board-load.log")"
+	if [ -n "$a" ] && [ "$a" = "$b" ]; then echo "Bild nach dem Neuladen gleich"; else echo "Bild nach dem Neuladen anders: '$a' / '$b'"; bad=1; fi
+	return $bad
+}
+
 check_flow() {
 	local line e bad=0
 	step "Ablauf-Test: Kiste, Tragen, Einbau, GPU, Seed-Runde (Port $((PORT + 1)))"
@@ -131,6 +144,7 @@ if [ $PARALLEL -eq 1 ]; then
 	if [ $QUICK -eq 0 ]; then
 		spawn smoke check_smoke
 		spawn flow check_flow
+		spawn board check_board
 	fi
 	for i in "${!PIDS[@]}"; do
 		wait "${PIDS[$i]}" || FAIL=1
@@ -142,6 +156,7 @@ else
 	if [ $QUICK -eq 0 ]; then
 		check_smoke || FAIL=1
 		check_flow || FAIL=1
+		check_board || FAIL=1
 	fi
 fi
 

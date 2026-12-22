@@ -23,10 +23,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import swf_lib as lib  # noqa: E402
 
 TAU = math.tau
-stage = lib.Stage("SWF_Street", "street.glb", "Street")
 
 
 def finish(p, at, shade=None, angle=32.0):
+    """Teil bauen. Möbel mit „extra“ nehmen vorher Anbauten auf (build_variants.py: Zettel, Aufkleber, Müll)."""
     ob = p.build(angle)
     ob.location = (at[0], -at[1], 0)
     lib.shade_vertices(ob, shade)
@@ -70,9 +70,9 @@ def rect(w, h, cx=0.0, cy=0.0):
 
 # --- Straßenmöbel -------------------------------------------------------------------------
 
-def lamp(at):
+def lamp(at, name="lamp", extra=None):
     """Laterne: Sockel, schlanker Mast, Schwanenhals zur Straße, Glocke mit leuchtendem Glas."""
-    p = lib.Part("lamp")
+    p = lib.Part(name)
     turned(p, [(0.0, 0.17), (0.05, 0.17), (0.09, 0.14), (0.55, 0.105), (0.6, 0.115), (0.65, 0.105), (0.68, 0.075)], "pole", 14)
     p.box((0, 0.36, 0.115), (0.09, 0.2, 0.03), "dark", r=0.01, seg=1)
     turned(p, [(0.66, 0.068), (3.72, 0.047)], "pole", 12)
@@ -84,12 +84,14 @@ def lamp(at):
     head = (0, end.y, end.z + 0.02)
     turned(p, [(-0.2, 0.0), (-0.19, 0.15), (-0.12, 0.215)], "light", 16, head)
     turned(p, [(-0.12, 0.2), (-0.15, 0.27), (-0.12, 0.285), (-0.03, 0.2), (0.05, 0.1), (0.1, 0.065), (0.15, 0.05), (0.16, 0.0)], "white", 16, head)
+    if extra:
+        extra(p)
     return finish(p, at)
 
 
-def mailbox(at):
+def mailbox(at, name="mailbox", extra=None):
     """Briefkasten auf Pfosten: Tonnendach, Klappe mit Griff, rote Fahne."""
-    p = lib.Part("mailbox")
+    p = lib.Part(name)
     p.box((0, 0.4, 0), (0.1, 0.92, 0.1), "wood", r=0.018, seg=1)
     p.box((0, 0.84, 0), (0.12, 0.05, 0.42), "wood", r=0.012, seg=1)
     r = 0.14
@@ -103,12 +105,14 @@ def mailbox(at):
     p.box((0.155, 1.05, 0.02), (0.02, 0.05, 0.05), "dark", r=0.006, seg=1)
     p.box((0.158, 1.15, 0.02), (0.014, 0.2, 0.025), "red", r=0.004, seg=1)
     p.box((0.158, 1.215, -0.04), (0.014, 0.075, 0.12), "red", r=0.004, seg=1)
+    if extra:
+        extra(p)
     return finish(p, at, lambda v: 0.86 + 0.14 * lib.smooth((v.y - 0.85) / 0.3))
 
 
-def bin_wheelie(at):
+def bin_wheelie(at, name="bin", extra=None):
     """Mülltonne: nach unten schmaler, Deckel mit Griffleiste, zwei Räder hinten."""
-    p = lib.Part("bin")
+    p = lib.Part(name)
     bm = bmesh.new()
     rings = []
     for y, w, d, z in ((0.1, 0.42, 0.44, 0.02), (0.9, 0.55, 0.62, 0.0), (0.9, 0.6, 0.68, 0.0), (0.97, 0.6, 0.68, 0.0)):
@@ -132,12 +136,14 @@ def bin_wheelie(at):
         p.cyl((s * 0.327, 0.13, -0.22), 0.06, 0.012, "steel", axis="x", seg=10, r=0)
         p.box((s * 0.13, 0.52, 0.262), (0.035, 0.5, 0.02), "tint", r=0, rot=(0.112, 0, 0), seg=1)
     p.box((0, 0.68, 0.3), (0.16, 0.12, 0.012), "white", r=0.004, rot=(0.112, 0, 0), seg=1)
+    if extra:
+        extra(p)
     return finish(p, at, lambda v: 0.78 if 0.955 < v.y and v.y < 0.972 else (0.84 + 0.16 * lib.smooth(v.y / 0.8) if v.y < 0.95 else 0.92))
 
 
-def litter(at):
+def litter(at, name="litter", extra=None):
     """Papierkorb an der Bank: runder Korb mit Lamellen, offener Ring als Haube."""
-    p = lib.Part("litter")
+    p = lib.Part(name)
     turned(p, [(0.0, 0.16), (0.05, 0.18), (0.08, 0.18), (0.1, 0.15)], "dark", 12)
     turned(p, [(0.1, 0.19), (0.72, 0.215), (0.74, 0.0)], "dark", 12)
     for k in range(12):
@@ -145,6 +151,8 @@ def litter(at):
         c = Vector((math.cos(a), 0, math.sin(a)))
         p.box(c * 0.215 + Vector((0, 0.42, 0)), (0.02, 0.58, 0.07), "wood", r=0, rot=(0, -a, 0), seg=1)
     turned(p, [(0.71, 0.205), (0.71, 0.24), (0.77, 0.24), (0.78, 0.205), (0.74, 0.17)], "steel", 14)
+    if extra:
+        extra(p)
     return finish(p, at)
 
 
@@ -166,9 +174,9 @@ def hydrant(at):
     return finish(p, at)
 
 
-def bench(at):
+def bench(at, name="bench", extra=None):
     """Parkbank: zwei gegossene Wangen, drei Sitz- und zwei Lehnenlatten."""
-    p = lib.Part("bench")
+    p = lib.Part(name)
     side = [Vector(q) for q in ((0, 0.62, 0.2), (0, 0.635, -0.05), (0, 0.62, -0.17))]
     for s in (-1, 1):
         x = s * 0.68
@@ -183,6 +191,8 @@ def bench(at):
         p.box((0, 0.435, z), (1.56, 0.035, 0.125), "wood", r=0.012, seg=1)
     for y, z in ((0.62, -0.215), (0.79, -0.265)):
         p.box((0, y, z), (1.56, 0.13, 0.035), "wood", r=0.012, rot=(-0.3, 0, 0), seg=1)
+    if extra:
+        extra(p)
     return finish(p, at)
 
 
@@ -307,9 +317,9 @@ def planter(at):
 
 # --- Landstraße ---------------------------------------------------------------------------
 
-def guardrail(at):
+def guardrail(at, name="guardrail", extra=None):
     """Leitplanke, 4 m: gewelltes Stahlband vor zwei Pfosten, Reflektor in der Mitte."""
-    p = lib.Part("guardrail")
+    p = lib.Part(name)
     prof = [(-0.02, 0.44), (0.015, 0.46), (0.055, 0.5), (0.055, 0.54), (0.01, 0.585), (0.01, 0.615), (0.055, 0.66), (0.055, 0.7), (0.015, 0.74), (-0.02, 0.76),
             (-0.04, 0.755), (-0.04, 0.445)]
     bm = lib.prism(prof, lib.Z, lib.Y, lib.X, -2.0, 2.0)
@@ -318,6 +328,8 @@ def guardrail(at):
         p.box((x, 0.3, -0.1), (0.09, 0.9, 0.06), "pole", r=0, seg=1)
         p.box((x, 0.6, -0.055), (0.11, 0.2, 0.05), "pole", r=0, seg=1)
     p.box((0, 0.6, 0.02), (0.12, 0.05, 0.04), "red", r=0, seg=1)
+    if extra:
+        extra(p)
     return finish(p, at, None, 50.0)
 
 
@@ -348,9 +360,9 @@ def guardrail_start(at):
     return guardrail_tip("guardrail_start", at, -1)
 
 
-def delineator(at):
+def delineator(at, name="delineator", extra=None):
     """Leitpfosten: weiß, oben schräg, dunkle Binde mit Reflektor."""
-    p = lib.Part("delineator")
+    p = lib.Part(name)
     foot = [(-0.06, -0.045), (0.06, -0.045), (0.045, 0.045), (-0.045, 0.045)]
     bm = lib.prism(foot, lib.X, lib.Z, lib.Y, -0.1, 0.98)
     for v in bm.verts:
@@ -361,6 +373,8 @@ def delineator(at):
     p.merge(lib.prism(band, lib.X, lib.Z, lib.Y, 0.68, 0.86), "ink")
     p.box((0, 0.77, 0.05), (0.045, 0.11, 0.008), "pollen", r=0, seg=1)
     p.box((0, 0.77, -0.05), (0.045, 0.11, 0.008), "pollen", r=0, seg=1)
+    if extra:
+        extra(p)
     return finish(p, at)
 
 
@@ -577,19 +591,27 @@ def thermos(at):
 BUILDERS = [lamp, mailbox, bin_wheelie, litter, hydrant, bench, fence, fence_post, hedge, path_slab, manhole, planter,
             guardrail, guardrail_end, guardrail_start, delineator, sign_post, sign_joint, sign_clamp, blade_mid, blade_end, finger_mid,
             finger_tip, finger_tail, sign_yield, note, yard_sign, protest_sign, banner, thermos]
-for i, fn in enumerate(BUILDERS):
-    fn(((i % 6) * 3.2, (i // 6) * 3.0))
 
-lib.pack_materials()
-lib.tint_material()
-result = stage.finish()
-if "--preview" in sys.argv:
-    folder = sys.argv[sys.argv.index("--preview") + 1]
-    lib.unpack_materials()
-    lib.closeups(stage, folder, {
-        "laterne": ["lamp"], "post": ["mailbox"], "tonne": ["bin"], "korb": ["litter", "hydrant"], "bank": ["bench"],
-        "zaun": ["fence", "fence_post"], "hecke": ["hedge", "path_slab"], "schacht": ["manhole", "planter"],
-        "planke": ["guardrail", "guardrail_end", "guardrail_start"], "pfosten": ["delineator"], "mast": ["sign_yield", "sign_post"],
-        "schilder": ["blade_mid", "blade_end", "finger_mid", "finger_tip", "finger_tail", "sign_joint", "sign_clamp"],
-        "zettel": ["note"], "garten": ["yard_sign"], "protest": ["protest_sign", "banner"], "kanne": ["thermos"]})
-print(result)
+
+def main():
+    stage = lib.Stage("SWF_Street", "street.glb", "Street")
+    for i, fn in enumerate(BUILDERS):
+        fn(((i % 6) * 3.2, (i // 6) * 3.0))
+
+    lib.pack_materials()
+    lib.tint_material()
+    result = stage.finish()
+    if "--preview" in sys.argv:
+        folder = sys.argv[sys.argv.index("--preview") + 1]
+        lib.unpack_materials()
+        lib.closeups(stage, folder, {
+            "laterne": ["lamp"], "post": ["mailbox"], "tonne": ["bin"], "korb": ["litter", "hydrant"], "bank": ["bench"],
+            "zaun": ["fence", "fence_post"], "hecke": ["hedge", "path_slab"], "schacht": ["manhole", "planter"],
+            "planke": ["guardrail", "guardrail_end", "guardrail_start"], "pfosten": ["delineator"], "mast": ["sign_yield", "sign_post"],
+            "schilder": ["blade_mid", "blade_end", "finger_mid", "finger_tip", "finger_tail", "sign_joint", "sign_clamp"],
+            "zettel": ["note"], "garten": ["yard_sign"], "protest": ["protest_sign", "banner"], "kanne": ["thermos"]})
+    print(result)
+
+
+if __name__ == "__main__":        # build_variants.py nutzt nur die Bausteine
+    main()

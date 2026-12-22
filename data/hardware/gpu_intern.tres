@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="HardwareData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/hardware_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gpu_intern"
+display_name = "Verdia Intern N12"
+description = "Answers questions all day on the power of a light bulb. Not licensed for gaming or lunch."
+category = 1
+color = Color(0.765, 0.788, 0.82, 1)
+weight_kg = 1.1
+size = Vector3(0.24, 0.018, 0.112)
+icon = "gpu-enterprise"
+hardware_kind = &"gpu"
+esd_sensitive = true
+price = 6600
+base_failure_rate = 0.004
+compute_ce = 12.0
+idle_kw = 0.02
+max_kw = 0.24

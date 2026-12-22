@@ -15,7 +15,7 @@ func before_all() -> void:
 
 
 func test_orte_vorhanden() -> void:
-	for id: StringName in [&"garage", &"shop", &"hall", &"cafe", &"diner", &"hafen", &"industrie", &"lake"]:
+	for id: StringName in [&"garage", &"shop", &"hall", &"cafe", &"diner", &"old_town", &"lighthouse", &"dam", &"hafen", &"industrie", &"lake"]:
 		assert_false(places.get_place(id).is_empty(), "Ort %s" % id)
 	assert_eq(places.get_place(&"shop").name, "Blitzbyte")
 

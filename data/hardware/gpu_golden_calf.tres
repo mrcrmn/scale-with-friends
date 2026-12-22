@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="HardwareData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/hardware_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gpu_golden_calf"
+display_name = "Verdia Golden Calf G96"
+description = "Price on request. You requested. The waiting list has a waiting list. Not for gaming."
+category = 1
+color = Color(0.859, 0.647, 0.227, 1)
+weight_kg = 4.0
+size = Vector3(0.27, 0.04, 0.12)
+icon = "gpu-enterprise"
+hardware_kind = &"gpu"
+esd_sensitive = true
+price = 79000
+base_failure_rate = 0.001
+compute_ce = 96.0
+idle_kw = 0.16
+max_kw = 2.4

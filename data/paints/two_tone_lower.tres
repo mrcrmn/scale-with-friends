@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PaintData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://vehicles/cars/paint_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"two_tone_lower"
+display_name = "Two-Tone Lower"
+pattern = 2
+weight = 1.4
+mains = PackedColorArray(0.961, 0.945, 0.902, 1, 0.941, 0.875, 0.741, 1, 0.839, 0.741, 0.522, 1, 0.718, 0.761, 0.776, 1, 0.604, 0.698, 0.612, 1, 0.867, 0.612, 0.259, 1, 0.416, 0.565, 0.675, 1)
+seconds = PackedColorArray(0.184, 0.373, 0.400, 1, 0.184, 0.247, 0.420, 1, 0.659, 0.267, 0.184, 1, 0.310, 0.420, 0.271, 1, 0.478, 0.184, 0.271, 1, 0.239, 0.275, 0.329, 1, 0.541, 0.310, 0.173, 1)
+accents = PackedColorArray(0.961, 0.945, 0.902, 1, 0.788, 0.784, 0.839, 1)
+gloss = PackedFloat32Array(0.4, 0.7)

@@ -21,6 +21,7 @@ Args="*res://core/args.gd"
 Net="*res://core/net.gd"
 Sfx="*res://core/sfx.gd"
 Game="*res://core/game.gd"
+Music="*res://core/music.gd"
 
 [display]
 

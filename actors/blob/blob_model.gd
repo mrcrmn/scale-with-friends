@@ -21,7 +21,7 @@ static var _skin: Shader
 var color := Color.WHITE
 var hat: StringName
 var pivot := Node3D.new()              ## Drehpunkt unten: Quetschen und Neigen (ohne Füße)
-var arms: Array[Node3D] = []
+var arms: Array[BlobArm] = []
 var feet: Array[Node3D] = []
 var arm_rest: Array[Vector3] = []
 var antenna: Node3D                    ## null, wenn der Blob einen Hut trägt
@@ -58,8 +58,9 @@ func _init(c: Color, hat_id := &"") -> void:
 		var brow := _take(src, "Brow" + tag, pivot, skins, true)
 		_brows.append(brow)
 		_brow_rest.append(brow.position)
-		var arm := _take(src, "Arm" + tag, pivot, skins)
-		_part(arm, Vector4(arm.position.x, arm.position.y, arm.position.z, 0))
+		var arm := _arm(src, tag, skins)
+		pivot.add_child(arm)
+		_part(arm.mesh, Vector4(arm.position.x, arm.position.y, arm.position.z, 0))
 		arms.append(arm)
 		arm_rest.append(arm.position)
 		feet.append(_take(src, "Foot" + tag, self, skins))
@@ -123,15 +124,30 @@ func set_shadow_only(only: bool) -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
-## Hand für die Ich-Ansicht: side -1 links, 1 rechts; grip = Faust um ein Werkzeug.
-static func hand(c: Color, side: float, grip: bool) -> MeshInstance3D:
+## Einzelner Arm für die Ich-Ansicht: side -1 links, 1 rechts.
+static func arm(c: Color, side: float) -> BlobArm:
 	var src := ModelLib.scene(FILE)
-	var n := "Hand%s%s" % ["Grip" if grip else "Open", "L" if side < 0.0 else "R"]
-	var mi := _take(src, n, null, materials(c)) as MeshInstance3D
-	_part(mi, Vector4(0, 0.75, 0, 0))
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var a := _arm(src, "L" if side < 0.0 else "R", materials(c))
+	a.position = Vector3.ZERO
+	_part(a.mesh, Vector4(0, 0.75, 0, 0))
+	a.mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	src.free()
-	return mi
+	return a
+
+
+## Arm samt Skelett aus der geladenen Szene lösen.
+static func _arm(src: Node3D, tag: String, skins: Dictionary) -> BlobArm:
+	var rig := src.find_child("Rig" + tag, true, false) as Node3D
+	var bones := rig.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	for mi in ModelLib.meshes(bones):
+		ModelLib.paint(mi, skins)
+		mi.owner = null
+	bones.owner = null
+	bones.get_parent().remove_child(bones)
+	var a := BlobArm.new(bones, tag == "R")
+	a.name = "Arm" + tag
+	a.position = rig.position
+	return a
 
 
 ## Alle Materialien eines Blobs in dieser Farbe, Schlüssel wie in Blender.

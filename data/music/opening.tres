@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MusicTrack" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/music_track.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+file = "opening"
+title = "Opening"
+artist = "Komiku"
+license = "CC0 1.0"
+source = "https://freemusicarchive.org/music/Komiku/Its_time_for_adventure__vol_4/Komiku_-_Its_time_for_adventure_vol_4_-_01_Opening/"
+moods = Array[StringName]([&"menu"])
+gain_db = 0.0
+loop = false
+loop_start = 0.0
+loop_end = 0.0

@@ -34,7 +34,7 @@ func test_wasser_steht_voll_ausser_am_rand_ueber_tiefem_land() -> void:
 
 func test_kein_wasser_an_land() -> void:
 	assert_false(_covered(0.0, 0.0), "Garage")
-	assert_false(_covered(470.0, 610.0), "Hafenfläche")
+	assert_false(_covered(470.0, 665.0), "Hafenfläche")
 	# Jede Zelle liegt am Wasser: in ihr oder direkt daneben ist Gelände unter dem Spiegel
 	var r := Water.bounds()
 	for k: Vector2i in cells:

@@ -25,6 +25,12 @@ func _ready() -> void:
 	mi.name = "Oberflaeche"
 	mi.mesh = build_mesh(layout)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.material_override = make_material()
+	add_child(mi)
+
+
+## Material der Wasserfläche (auch für Stausee und Teich in Landmarks).
+static func make_material() -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
 	var noise := FastNoiseLite.new()
@@ -38,8 +44,7 @@ func _ready() -> void:
 	tex.bump_strength = 6.0
 	tex.noise = noise
 	mat.set_shader_parameter("ripples", tex)
-	mi.material_override = mat
-	add_child(mi)
+	return mat
 
 
 ## Rechteck, das See, Fluss und Hafenbecken umschließt.

@@ -37,7 +37,7 @@ Die Welt ist eine zusammenhängende, stilisierte Region von etwa 2 × 2 km („V
 
 ### Zonen der Karte
 
-- **Wohngebiet:** Start-Garage, Nachbarn als NPC-Blobs, die sich über Lüfterlärm beschweren.
+- **Wohngebiet:** Start-Garage, Nachbarn als NPC-Blobs, die sich über Lüfterlärm beschweren. Jedes Haus hat erkennbare Bewohner: Familien, Gartenfreunde, Grillfans, Bastler, Technikfans und Ruhesuchende („No humming“). Mähroboter drehen tagsüber ihre Runden, abends leuchten Lichterketten, Gartenzwerge und Flamingos lassen sich umrennen. Vor Nr. 42 steht das Planschbecken der Kühlungsforschung.
 - **Gewerbegebiet:** leerstehende Hallen zum Mieten, Elektronikhändler, Café als Treffpunkt.
 - **Industriegebiet und Umspannwerk:** große Parzellen mit Netzanschluss bis in den Megawatt-Bereich.
 - **Logistikzentrum und Hafen:** hier kommen Großlieferungen an und müssen abgeholt werden.
@@ -79,6 +79,21 @@ Die Werte sind Startwerte fürs Balancing.
 
 Ladung ist physikalisch simuliert: Wer zu schnell fährt oder nicht festzurrt, verliert Kisten, und beschädigte Hardware hat eine höhere Ausfallrate. Fahrzeuge haben Platz für mehrere Blobs, damit die Gruppe gemeinsam zur Abholung fährt.
 
+**Fahren:** Der Van ist gutmütig, aber spürbar schwer: Er nickt, wankt und wird mit voller Ladung träge. Die Lenkung ist im Ort flink und auf der Landstraße ruhig. Mit der Handbremse driftet er, und wer ihn sauber abfängt, macht dem Wackelblob am Armaturenbrett eine Freude. Stille Hilfen (Gegenlenken, Berganfahren, ABS) helfen Einsteigern. Schotter, Gras und Sand rutschen und bremsen schlechter.
+
+### Lebendige Welt
+
+- **Nachbarschaft mit Geschichten:** Jedes Haus gehört jemandem, und man erkennt in fünf Sekunden, wem: am Vorgarten, an der Fassade, am Türschild und an dem, was die Bewohner gerade tun. Lichter, Fernseher und Wege folgen der Spieluhr. Wer in Hörweite der Garage wohnt, zeigt seinen Ärger ab der passenden Nachbarschaftsstufe am eigenen Haus. Bewohner sind Kulisse und beeinflussen den Spielablauf nicht.
+- **Verkehr:** Auf den Straßen fahren Blobs in 13 Fahrzeugtypen. Sie bremsen und hupen für Spieler; wer angefahren wird, plumpst um, mehr passiert nicht. Der Verkehr erzählt die Tageszeit: Morgens hält die Müllabfuhr „Heap & Sons“ am Straßenrand, nachmittags fahren Familienkombis, abends Heckflossen-Coupés, nachts die Robotaxis von „Pardon“, die sich für alles entschuldigen. Gepäck, Beulen, Schmutz und Aufkleber sorgen dafür, dass kaum zwei Autos gleich aussehen.
+- **Orte zum Anhalten:** Vor Blitzbyte campen Blobs für den nächsten Kartenverkauf, daneben tanzt ein Schlauchmann. Im Café Bean There wechseln die Startup-Witze auf der Kreidetafel, das Mesa Diner lockt mit Leuchtreklame. Foodtruck, Bauernmarkt, Flohmarkt und Zeitungskästen mit den aktuellen Schlagzeilen stehen entlang der Straßen. Alles ist Kulisse; Automaten und Foodtruck eignen sich später für kleine Käufe.
+- **Satire am Rand:** Brunnen „The Cloud“, Denkmal „The Founder“ (Moved fast. Broke this plaza.), Glasfaser-Baustelle seit 2019, Wahlplakate mit KI-Kandidat.
+- **Entdecken:** Entlang der Landstraßen gibt es etwa alle 120–240 m etwas zu sehen, dazu fünf versteckte Fundstücke, je einmal pro Welt. Am Seesteg steht eine Pegellatte: Später soll der See durch Kühlwasser sinken und die Tretboote auf Grund setzen.
+- **Geschichten am Weg:** Abseits der Stadt stehen kleine Szenen, die vom Scheitern und Weitermachen erzählen: ein Friedhof für Start-ups („Exit Strategy“), eine Krypto-Mine, die keine sein will, ein Gründerbus an Tag 412 ohne Umsatz, ein Glasfasergraben, der zu früh aufhört. Dazwischen Weiden, Hofladen und Weinberg. Jede Szene steht auf der heutigen Karte einmal; Tiere und Roboter leben nach der Weltuhr, also bei allen gleich.
+- **Verkehrsregeln:** Autos halten an Rot und Stoppschildern, ordnen sich zum Abbiegen ein und richten sich nach den Tempolimits. Für Spieler hat eine rote Ampel keine Folgen außer dem Verkehr, der gerade Grün hat.
+- **Straßen mit Geschichte:** Geflickter Asphalt, verwaschene Linien, Risse mit Gras und ab und zu ein Schlagloch, das den Van durchrüttelt, aber nie umwirft. Schotter und Sand fahren sich spürbar anders als frischer Asphalt.
+- **Nichts wirkt gestempelt:** Bäume, Steine, Zäune, Laternen und Gartendeko gibt es in mehreren Formen, Zuständen und Farben, passend zum Ort.
+- **The Lucky Token:** kleines Casino mit Bar und drei Spielautomaten (GPU Fever, Unicorn Rush, Burn Rate) neben dem Rathaus. Gespielt wird nur mit dem Geld der Firma, der Erwartungswert ist 0,99 je Einsatz: Auf Dauer verliert man langsam, mit Glück rettet ein Dreh die Runway.
+
 ## Infrastruktur: Räume, Racks, Kühlung, Strom
 
 Jedes Rack braucht drei Dinge, damit es Compute liefert: einen Stellplatz, genug Strom und genug Kühlung. Fehlt eines davon, drosselt die Hardware, fällt aus oder fängt im schlimmsten Fall Feuer.
@@ -88,6 +103,7 @@ Jedes Rack braucht drei Dinge, damit es Compute liefert: einen Stellplatz, genug
 - Innenräume nutzen ein Raster aus Doppelboden-Kacheln (60 × 60 cm), auf das Racks, Kühlgeräte und Kabeltrassen einrasten.
 - Racks sind 42 HE hoch und werden in Reihen gestellt; Warmgang/Kaltgang-Ausrichtung gibt einen Kühlbonus.
 - Räume haben Typen: Serverraum, Technikraum (USV, Verteilung), Lager (Kisten), Büro (Forschung, Kundenservice), Aufenthaltsraum (Kaffee = Tempo-Buff), Besprechungsraum (Whiteboard, Planung).
+- **Die Halle wächst mit der Firma.** Vor der Miete steht dort nur Kram des Vormieters. Nach dem Einzug kommen Schreibtische und Umzugskartons, mit den ersten Angestellten Küche, Besprechungsecke und Monitorwand, nach der Series A Pokalvitrine, Kicker und Firmenlogo. Reine Dekoration ohne Spielwerte; neue Möbel erscheinen, während niemand hinsieht.
 - Kabel werden sichtbar über Trassen gezogen. Lose Kabel auf dem Boden sind Stolperfallen für Ragdolls.
 
 ### Stromversorgung
@@ -187,7 +203,7 @@ Zwei Werkzeuge helfen der Gruppe beim Planen und Überblicken: ein Besprechungsb
 - Zeichnungen bleiben im Spielstand erhalten und sind für alle Mitspieler sichtbar; ein Foto davon landet auf Wunsch im Smartphone.
 - Mitarbeiter-Blobs halten dort Meetings ab. Ein Meeting zu Beginn eines Spieltags gibt einen kleinen Motivations-Bonus, zu viele Meetings kosten Produktivität.
 
-Technisch werden Striche als Punktlisten pro Spieler synchronisiert und lokal in eine Textur gezeichnet (SubViewport mit Line2D), nicht als Bild übertragen. Das hält den Netzwerkverkehr klein.
+Striche werden als gepackte Punktlisten übertragen, der Host legt die Reihenfolge fest, und jeder Rechner zeichnet nur das Neue in eine Textur (SubViewport, die nie geleert wird). Wischen ist ebenfalls ein Strich, deshalb sieht das Board bei allen gleich aus. Vier Stifte und ein Schwamm gehören zu jedem Board und finden von selbst zur Ablage zurück. Noch offen: Magnete, projizierter Hintergrund, Foto aufs Smartphone und Meetings.
 
 ### Smartphone
 
@@ -217,7 +233,8 @@ Hardware wird nie automatisch platziert: Sie wird bestellt, geliefert oder abgeh
 - Jedes Produkt hat Preis, Lieferzeit, Verfügbarkeit und Leistungsdaten (Compute, Stromaufnahme, Wärme, Ausfallrate).
 - Neue GPU-Generationen sind knapp: Zuteilungen, Wartelisten und Gebrauchtmarkt mit höherem Ausfallrisiko.
 - Großaufträge sind günstiger pro Stück, binden aber viel Kapital.
-- Grafikkarten: Nach dem ersten Release gibt es Gebrauchtware (Gankmaster, Hodler: billig je CE, stromhungrig, fallen oft aus) und die sparsame T25 Lite für enge Garagenkreise. Nach der Seed-Runde kommt die T90 Tricera (doppelte T40), mit der Halle der lüfterlose Monolith M24 (effizient, sehr zuverlässig), ab Series A der Leviathan L48 (höchste Dichte, vorbereitet für Flüssigkühlung). Am vollen Server ersetzt eine neue Karte die ausgefallene oder schwächste.
+- Grafikkarten: Der Shop trennt Consumer (Lüfter, Plastik, Licht) und Enterprise (geschlossenes Metall, „not for gaming“). Nach dem ersten Release gibt es Gebrauchtware (Gankmaster, Hodler: billig je CE, stromhungrig, fallen oft aus), die sparsame T25 Lite und den Obelisk B14 aus einer Rechenzentrums-Auflösung (viel Leistung je Platz, viel Strom). Quantization schaltet den Intern N12 frei (beste Leistung je Watt, teuer), Fast Network den Ziggurat Z36 (sparsam, fällt fast nie aus, lange Lieferzeit). Nach der Seed-Runde kommt die T90 Tricera, mit der Halle der Monolith M24, ab Series A der Leviathan L48 (vorbereitet für Flüssigkühlung) und mit Halle das Golden Calf G96 (ein Stück am Tag, sprengt jeden Garagenkreis). Enterprise kostet mehr je CE und spart Strom und Ausfälle. Am vollen Server ersetzt eine neue Karte die ausgefallene oder schwächste.
+- Servergehäuse sind eine Abwägung: 1 HE (2 GPUs, leicht, teuer je Platz), 2 HE (4), 4 HE (8, ab Gewerbehalle), 8 HE (16, ab Series A, nur zu zweit tragbar), dazu ein billiger Bürorechner-Umbau (3), in dem GPUs deutlich öfter ausfallen.
 
 ### Lieferung
 
@@ -522,9 +539,12 @@ Empfehlung: **„Soft Toy Tech“ draußen, „Neon Server Glow“ drinnen.** Di
 ### Leitlinien
 
 - **Formen:** Alles hat abgerundete Kanten, auch Racks und Fahrzeuge. Nichts ist ganz gerade, Gebäude stehen leicht schief.
-- **Farben:** Außen warme Pastelltöne, innen Kälte und Leuchten. Statusfarben sind konsistent: Grün läuft, Gelb drosselt, Rot fällt aus.
+- **Farben:** Außen natürliche, satte Farben bei weichem Tageslicht (nicht pastellig oder künstlich hell), innen Kälte und Leuchten. Statusfarben sind konsistent: Grün läuft, Gelb drosselt, Rot fällt aus.
+- **Jedes Gebäude erzählt eine Geschichte:** Man sieht, wer dort wohnt oder arbeitet, an Garten, Fassade, Fenstern und Licht. Keine zwei gleichen Nachbarn.
+- **Organischer Boden:** Auffahrten laufen nahtlos von der Straße bis ans Haus. Beläge wechseln, Linien verwaschen, Straßen haben Flicken und mal ein Schlagloch, Gras und Erde fransen an den Kanten aus.
 - **Wachstum zeigen:** Garage voller Pizzakartons und Kabelsalat, später aufgeräumte Hallen; Kabelmanagement-Qualität ist sichtbar.
 - **Diegetische UI:** Kennzahlen auf Whiteboards, Monitoren und Rack-Displays; Management am In-Game-Laptop, den man in der Hand hält. Das klassische HUD bleibt minimal (Hotbar, Fadenkreuz, Benachrichtigungen).
+- **Spielgefühl:** Alles antwortet, in vier Stufen: klein (Schritt, Aufheben), mittel (Kiste, Schraube, Bestellung), groß (Server läuft, Training fertig), riesig (Veröffentlichung, Seed, Series A). Serien klingen mit jedem Treffer höher. Übertrieben, aber nie im Weg: Bildmitte und Hinweise bleiben lesbar, höchstens drei Blitze je Sekunde, alles regelbar.
 - **Sound als Feedback:** Lüfterrauschen steigt mit der Temperatur, Racks summen bei Last, ein Ausfall hat einen eindeutigen Warnton.
 - **Musik:** entspannter Lo-Fi in der Garage, elektronischer und größer mit jeder Standortstufe.
 

@@ -45,7 +45,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_since += delta
-	if _since < REFRESH_S and not _dirty:
+	if (_since < REFRESH_S and not _dirty) or not is_visible_in_tree():
 		return
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		return

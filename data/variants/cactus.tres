@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="cactus"]
+script = ExtResource("form")
+piece = &"cactus"
+weight = 3.0
+
+[sub_resource type="Resource" id="cactus_b"]
+script = ExtResource("form")
+piece = &"cactus_b"
+weight = 3.0
+
+[sub_resource type="Resource" id="cactus_many"]
+script = ExtResource("form")
+piece = &"cactus_many"
+weight = 1.8
+far = &"cactus"
+
+[sub_resource type="Resource" id="cactus_young"]
+script = ExtResource("form")
+piece = &"cactus_young"
+weight = 0.9
+size = Vector2(0.8, 1.3)
+far = &"cactus_young"
+
+[sub_resource type="Resource" id="cactus_barrel"]
+script = ExtResource("form")
+piece = &"cactus_barrel"
+weight = 1.3
+size = Vector2(0.9, 1.3)
+far = &"cactus_barrel"
+
+[sub_resource type="Resource" id="cactus_prickly"]
+script = ExtResource("form")
+piece = &"cactus_prickly"
+weight = 1.5
+far = &"cactus_barrel"
+
+[resource]
+script = ExtResource("family")
+id = &"cactus"
+near = 22.0
+forms = Array[ExtResource("form")]([SubResource("cactus"), SubResource("cactus_b"), SubResource("cactus_many"), SubResource("cactus_young"), SubResource("cactus_barrel"), SubResource("cactus_prickly")])
+colors = Dictionary[StringName, PackedColorArray]({
+&"": PackedColorArray(0.54901963, 0.76862746, 0.6039216, 1, 0.62352943, 0.8117647, 0.62352943, 1, 0.49803922, 0.7490196, 0.58431375, 1, 0.6392157, 0.76862746, 0.5411765, 1)
+})
+tone = 0.08

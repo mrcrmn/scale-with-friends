@@ -23,7 +23,9 @@ Jede Etappe endet mit grünem `tools/check.sh`, GUT-Tests für die neue Logik un
 - **Modelle aus Blender** (per MCP) für größere Gebäude, als `.glb` in `assets/models/`. Kleinkram
   bleibt aus Primitiven (`core/shapes.gd`).
 
-## Karte (Entwurf, Ursprung = Garage)
+## Karte (erster Entwurf, Ursprung = Garage)
+
+Den heutigen Stand mit Höhen, Straßen und Fahrzeiten beschreibt Etappe 6.
 
 | Zone | Lage | Gelände |
 | --- | --- | --- |
@@ -161,3 +163,108 @@ Umgesetzt:
   Beifahrer: beide 75 fps (Bildwiederholrate), längster Frame 19 ms, kein Ruckler über 33 ms.
   Nachgeladen wird nichts: Terrain3D, Natur und Kulissen liegen ab Start im Speicher, die
   Natur blendet nur über Sichtweiten ein und aus.
+
+## Etappe 6: Karte mit Höhen ✅
+
+Aus der flachen Ebene ist eine Stadt am Hang geworden, dazu ein Straßennetz aus Rundkursen und je
+Zone eine eigene Silhouette. Kartenbild: `assets/map/valley_map.png`. Garage, Main Street davor,
+Blitzbyte und Unit 7 stehen unverändert auf Höhe 0.
+
+### Zonen
+
+| Zone | Höhe | Charakter | Wahrzeichen |
+| --- | --- | --- | --- |
+| Unterstadt (Garage, Main Street, Birch Road) | 0 m | Gärten, Park mit Teich und Pavillon | Freitreppe „The Hundred Steps“ genau gegenüber der Garage |
+| Altstadt | 7, 14 und 21 m | drei Terrassen mit Stützmauern, enge Zeilen, Marktplatz | Rathaus mit Uhrturm (die Uhr geht), Aussichtsplatz mit Fernrohren |
+| Gewerbegebiet | 0 m | Hallen, Büros, Café, Tankstelle | Blitzbyte und Unit 7 |
+| Industrie | 12 m | Plateau, Fabriken, Umspannwerk | Kühltürme, Schornsteine |
+| Stausee und Kamm | 21 bis 36 m | Memory Leak Dam mit Wasserfall, Ridge Road | Staumauer, fünf Windräder |
+| Wüste | 32 m | Tafelberg mit Schlucht, Solarfeld, Diner | Felsbogen über der Mesa Road |
+| Hafen und See | 1 m | Kai, Container, Mole | Leuchtturm (dreht nachts), Schrägseilbrücke |
+| Forst im Südwesten | 0 bis 11 m | dichter Wald, Schotter | Timber Trail |
+
+### Straßen
+
+Von 31 Kreuzungen haben drei eine Ampel, eine ist ein Kreisverkehr. Im Wohnhang gilt rechts vor links,
+sonst Vorfahrt achten oder Stopp. Kleinere Ampelkreuzungen blinken von 23:00 bis 5:30 gelb.
+
+Zwanzig Straßen, 31 Kreuzungen; jedes Straßenende mündet in eine andere Straße (Ausnahme: die Mole
+am Leuchtturm). Hauptwege steigen höchstens 8 % (Viaduct Road 9 %), Abkürzungen beißen mehr:
+
+- **Easy Street** (16 %): gerade den Berg hinauf, über alle drei Terrassen. „It isn't.“
+- **Winding Way** (7 %): dieselbe Höhe in weiten Bögen, führt über den Tunnel der Lakeshore Road.
+- **Snake Lane** (9 %): Serpentine von der Altstadt hinunter zum Fluss, Anschluss an den Towpath.
+- **Viaduct Road** (9 %): vom Marktplatz auf sechs Bögen über Fluss und Towpath zum See.
+- **Dam Road** (11 %) über die Staumauer, **Ridge Road** (11 %) auf dem Kamm bis zur Wüste.
+- **Rattlesnake Trail** (15 %, Schotter): Abkürzung auf den Tafelberg. **Timber Trail** (13 %, Schotter):
+  durch den Forst vom Gewerbegebiet zum Viadukt. Auf Schotter ist der Grip schlechter.
+- **Sunrise Road** (8 %): östlicher Bogen zwischen Wüste und Hafen mit Schrägseilbrücke.
+- Auf der zweiten Terrasse steht „Park & Fly“: eine Sprungrampe, die ihren Namen verdient.
+
+### Fahrzeiten
+
+Gemessen mit `tools/drive_test.gd`: echter Van mit Fahrphysik, Gelände und Brücken, Autopilot mit etwa
+45 km/h im Ort und 60 km/h über Land, vom Stand bis zum Stand. „Beladen“ = acht Serverkisten (264 kg);
+auf allen Fahrten blieben alle acht an Bord.
+
+| Strecke | Soll | Weg | leer | beladen | anderer Weg | leer |
+| --- | --- | --- | --- | --- | --- | --- |
+| Garage → Blitzbyte | 30–50 s | Main Street | 26 s | 26 s | Birch Road, Depot Lane | 43 s |
+| Garage → Unit 7 | 30–50 s | Main Street | 29 s | 30 s | Birch Road, Depot Lane | 47 s |
+| Garage → Industrie | 60–90 s | Main Street, Mill Road | 72 s | 73 s | Dam Road | 89 s |
+| Garage → Rechenzentrum | 60–90 s | Dam Road | 78 s | 79 s | Mill Road | 79 s |
+| Garage → Hafen | 80–110 s | Lakeshore Road (Tunnel) | 80 s | 81 s | Easy Street, Viaduct Road | 82 s |
+| Garage → Logistik | 80–110 s | Lakeshore Road (Tunnel) | 82 s | 83 s | Easy Street, Viaduct Road | 83 s |
+| Garage → Campus | 100–140 s | Mesa Road | 101 s | 102 s | Rattlesnake Trail 104 s, Ridge Road | 129 s |
+| Garage → Uferplatz | – | Lakeshore Road | 55 s | 56 s | Easy Street, Viaduct Road | 58 s |
+| Garage → Altstadt | – | Easy Street | 25 s | 26 s | Winding Way | 47–93 s |
+| Industrie → Hafen | – | Mill Road, Main Street | 150 s | 151 s | Ridge Road, Sunrise Road | 208 s |
+| Industrie → Campus | – | Dam Road, Ridge Road | 106 s | 108 s | Mesa Road | 171 s |
+| Hafen → Campus | – | Sunrise Road | 114 s | 115 s | Lakeshore Road, Mesa Road | 159 s |
+
+Blitzbyte und Unit 7 stehen fest und liegen deshalb knapp unter dem Soll.
+
+Der beladene Van kommt überall aus dem Stand den Berg hinauf, am langsamsten auf dem Schotter des
+Rattlesnake Trail (7 m in den ersten vier Sekunden, Easy Street 15 m). Die Soll-Zeiten des Tests stehen
+in `RoadRoutes.GOALS`.
+
+### Bauplätze
+
+Abgesteckt, eben, mit Zufahrt, für spätere Etappen reserviert (`TownPlan.PLOTS`):
+
+| id | Zone | Größe |
+| --- | --- | --- |
+| `datacenter` | Industrie, neben dem Umspannwerk | 90 × 60 m |
+| `logistics` | Hafen, am Kai | 80 × 50 m |
+| `lakeside` | Westufer des Sees | 36 × 48 m |
+| `campus` | Wüste | 150 × 100 m |
+| `birch_lot`, `terrace_lot`, `market_lot` | Unterstadt, zweite Terrasse, Marktplatz | 28 × 24, 30 × 13, 26 × 28 m |
+
+### Aufbau
+
+- `ValleyLayout`: Terrassen und Plateaus in `FLATS` (`edge` = Breite des Übergangs je Seite; an einer
+  Stützmauer genau eine Zelle von 2 m), Landformen (Stadtberg, Kamm, Talschultern, Tafelberg), stehendes
+  Wasser mit eigenem Spiegel in `POOLS`, Pflaster in `PAVED`.
+- `RoadNetwork.ROADS`: Höhen über `keys`, Bauwerke über `spans` (Brücke, Damm, Tunnel, Mole). `nearest`,
+  `on_road` und `road_height` nehmen wahlweise die Höhe des Fragenden: Unter einer Brücke zählt nur die
+  untere Straße.
+- `world/road_structures.gd` baut Brücken, Staumauer, Tunnel, Stützmauern und Treppen aus denselben Höhen
+  (`world/solid_builder.gd`, alle matten Farben eines Bauwerks in einem Zeichenaufruf), Kollision inklusive. Am Tunnelmund hat das Gelände ein Loch
+  (`ValleyLayout.portals`); die Münder liegen auf einem Raster von 8 m, damit auch grobe Stufen des
+  Geländes das Loch zeigen.
+- `world/landmarks.gd` setzt Wahrzeichen, Laternen, Tafeln und Schilder; Modelle aus
+  `tools/blender/build_town.py` → `assets/models/town.glb` (32 000 Dreiecke für 16 Teile). Schilder verschwinden ab 180 m, ihre Schrift ab 90 m.
+- `world/terrain/road_routes.gd` sucht schnellste und zweite Wege und schätzt die Fahrzeit.
+- `world/terrain/layout_migration.gd`: Spielstände der alten Karte kommen beim Laden auf den heutigen
+  Boden; der Van rollt notfalls auf die nächste Straße und nimmt seine Ladung mit.
+
+Nach Änderungen an der Karte: `tools/build_terrain.gd`, dann `tools/drive_test.gd` (Aufruf steht im Kopf von
+`tools/drive_run.gd`).
+
+## Boden ✅
+
+Jede Straße besteht aus Abschnitten mit eigenem Belag und Alter, Kreuzungen sind immer in einem Zug
+asphaltiert. Auffahrten laufen von der Fahrbahnkante über den abgesenkten Bordstein bis vors Haus.
+Schlaglöcher gibt es nur auf altem Asphalt, mit Abstand zu Kreuzungen und Toren und nie im Startbereich.
+Gewerbehöfe und Plätze aus `ValleyLayout.PAVED` bekommen Platten. Alles hängt an festen Seeds, Host und
+Gast fahren über denselben Boden. Aufbau: `docs/ARCHITEKTUR.md`, Abschnitt „Boden“.

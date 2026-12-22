@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GripData" format=3]
+
+[ext_resource type="Script" path="res://items/grip_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+style = 0
+at = Vector3(0, -0.002, 0.033)
+thumb = Vector3(0.542, 0.542, -0.643)
+palm = Vector3(0.7, -0.7, 0)
+scale = 1.1
+gap = 0.0
+wrist = Vector3(0, -20, 0)

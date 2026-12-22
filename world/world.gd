@@ -14,6 +14,7 @@ var hall: Hall
 var racks: Array[Rack] = []
 var street: Street
 var shop: Shop
+var casino: Casino
 var van: Van
 var blobs := {}          ## peer_id → Blob
 var props := {}          ## uid → Prop
@@ -26,11 +27,14 @@ var goals: GoalTracker
 var saver: WorldSaver
 var rack_work: RackWork
 var options: StartOptions
+var boards: BoardSync              ## Whiteboards in Garage und Halle
 var deliveries := Deliveries.new()
+var traffic: Traffic               ## Autos auf den Straßen
 var valley := ValleyLayout.new()   ## Karte von Valley County (Höhen, Bodenarten)
 var town: TownPlan                 ## Händler, Halle und Kulisse je Zone
 var places: Places                 ## benannte Orte (Karte, Wegweiser)
 var terrain: Terrain3D
+var ground: GroundPlan             ## Straßen, Auffahrten und Wege: Belag und Zustand
 var _clip_target := Node3D.new()   ## folgt der aktiven Kamera; Terrain3D braucht es auch ohne Kamera
 var _next_uid := 1
 var _pickups := 0
@@ -75,6 +79,8 @@ func _ready() -> void:
 	add_child(garage)
 	hall = Hall.new()
 	add_child(hall)
+	boards = BoardSync.new(self)
+	add_child(boards)
 	racks.append(garage.rack)
 	racks.append_array(hall.racks)
 	rack_work = RackWork.new(self)
@@ -91,33 +97,52 @@ func _ready() -> void:
 	devices = GarageDevices.new(self)
 	add_child(devices)
 	Game.sim_event.connect(_on_sim_event)
-	street = Street.new()
-	add_child(street)
 	town = TownPlan.new(valley)
+	ground = GroundPlan.new(town)
 	places = Places.new(valley, town)
-	add_child(RoadBuilder.new(valley, Signposts.new(valley.roads, places.signed())))
+	var signs := SignPlan.new(town, places.signed(), ground.ways)
+	var street_plan := StreetPlan.new(town, ground, StreetPlan.SEED, signs)
+	street = Street.new(street_plan)
+	add_child(street)
+	var look := GroundLook.new()
+	var probe := GroundProbe.new(valley, terrain)
+	add_child(RoadBuilder.new(ground, look, probe, Signposts.new(valley.roads, places.signed())))
+	add_child(RoadSigns.new(valley, town, signs))
+	add_child(Signals.new(valley, town, day_night.clock))
+	add_child(RoadStructures.new(valley))
+	add_child(GroundDetail.new(ground, look, probe))
 	add_child(Scenery.new(town))
+	add_child(Landmarks.new(valley, town, day_night.clock))
 	var nature := NaturePlan.new(valley, town)
-	add_child(Nature.new(nature))
+	add_child(Nature.new(nature, ground))
+	if not Args.is_headless():
+		look.dress(terrain, GroundMask.paint(ground, nature, street_plan))
 	add_child(Water.new(valley))
 	shop = Shop.new()
 	shop.position = TownPlan.SHOP
 	add_child(shop)
-	add_child(Decor.new(DecorSpots.new(town, nature), garage, hall))
+	_build_casino()
+	var spots := DecorSpots.new(town, nature, street_plan)
+	spots.paving = look.paved
+	add_child(Decor.new(spots, garage, hall))
 	Van.ensure_input_actions()
 	van = Van.new()
 	van.name = "Van"
-	van.surface_provider = surface_at
+	van.surface_provider = ground.surface_at
+	van.dip_provider = ground.dip
 	add_child(van)
 	van.global_transform = VAN_START
 	van.seats.changed.connect(_on_van_seats)
 	van.refresh_authority()
 	options = StartOptions.new(self)
 	add_child(options)
+	traffic = Traffic.new(self)
+	add_child(traffic)
 	Net.player_registered.connect(_on_player_registered)
 	Net.players_changed.connect(_sync_remote_blobs)
 	Net.player_left.connect(_on_player_left)
 	if Net.is_host():
+		boards.start_pictures()
 		# Nur der Host legt Gegenstände an und vergibt uids; Gäste bekommen einen Snapshot
 		if saved_world.is_empty():
 			if Args.starter or Args.autotest or Args.smoke or Args.minigame != &"":
@@ -141,6 +166,8 @@ func _ready() -> void:
 		add_child(SmokeCheck.new(self))
 	if Args.autotest:
 		add_child(AutoTest.new(self))
+	if Args.board_test:
+		add_child(BoardCheck.new(self))
 	options.world_ready()
 	print("WORLD bereit (%s)" % ("Host" if Net.is_host() else "Gast, warte auf Snapshot"))
 
@@ -177,19 +204,28 @@ func _process(delta: float) -> void:
 			report_setup()
 
 
+## „The Lucky Token“ am Rathausplatz: Gebäude und die Bedienung der drei Automaten.
+func _build_casino() -> void:
+	casino = Casino.new()
+	var at := TownPlan.CASINO
+	casino.position = Vector3(at.x, valley.height(at.x, at.z), at.z)
+	add_child(casino)
+	var play := CasinoPlay.new()
+	var spots: Array[Transform3D] = []
+	for i in casino.machines.size():
+		spots.append(casino.machine_transform(i))
+	play.setup(casino.machines, spots)
+	casino.add_child(play)
+
+
 ## Untergrund für die Reifen (Van.Surface).
-func surface_at(pos: Vector3, _collider: Object) -> int:
-	var asphalt := valley.roads.on_road(pos.x, pos.z, 0.3) \
-		or (absf(pos.x) < 2.3 and pos.z > 3.5 and pos.z < Street.Z) \
-		or (absf(pos.x) < 3.6 and absf(pos.z) < 4.2) \
-		or (absf(pos.x - TownPlan.SHOP.x) < 9.5 and pos.z > Street.Z and pos.z < TownPlan.SHOP.z + 4.2) \
-		or Hall.is_paved(pos)
-	if asphalt:
-		return Van.Surface.ASPHALT
-	match valley.ground(pos.x, pos.z):
-		ValleyLayout.Ground.SAND, ValleyLayout.Ground.SHORE, ValleyLayout.Ground.LAKEBED:
+func surface_at(pos: Vector3, _collider: Object = null) -> int:
+	match ground.surface_at(pos).id:
+		&"sand":
 			return Van.Surface.SAND
-	return Van.Surface.GRASS
+		&"grass", &"earth", &"gravel":
+			return Van.Surface.GRASS
+	return Van.Surface.ASPHALT
 
 
 ## Sitzbelegung hat sich geändert: Blobs ein- bzw. aussteigen lassen.
@@ -231,6 +267,7 @@ func _spawn_local_blob(xf: Transform3D) -> void:
 	goals.step_done.connect(func(title: String) -> void:
 		hud.toast(tr("Done: %s") % title, UiKit.MINT)
 		Sfx.play("success", null, -8.0))
+	Fx.start(self)
 	options.blob_ready(xf)
 
 
@@ -293,6 +330,7 @@ func _on_player_left(id: int) -> void:
 	print("NET Spieler %d hat das Spiel verlassen" % id)
 	if Net.is_host():
 		sync.host_player_left(id)
+		boards.host_player_left(id)
 	_remove_blob(id)
 
 
@@ -421,8 +459,7 @@ func open_crate(crate: Prop) -> void:
 func play_fx(kind: StringName, pos: Vector3, args: Array) -> void:
 	match kind:
 		&"crate":
-			Sfx.play("pop", pos, -2.0, 0.8)
-			CardboardBurst.spawn(self, pos, args[0], args[1])
+			Fx.crate(pos, args[0], args[1])
 		&"sound":
 			Sfx.play(args[0], pos, args[1], args[2])
 		&"courier":
@@ -561,12 +598,14 @@ func _deliver(order: Dictionary) -> void:
 		if item == null:
 			return
 		item.condition = parcel.condition
+		var lift := Vector3.UP * maxf(0.0, item.data.size.y * 0.5 + 0.03 - 0.35)   # hohe Kartons stünden sonst im Boden
 		var xf: Transform3D
 		if pickup:
 			xf = shop.pickup_transform(_pickups)
 			_pickups += 1
 		else:
-			xf = Transform3D(Basis(Vector3.UP, randf_range(-0.4, 0.4)), door + Vector3(-0.7 * i, 0.4 * i, 0))
+			var step := Vector3(-maxf(0.7, item.data.size.x + 0.12), maxf(0.4, item.data.size.y + 0.02), 0)   # große Kisten brauchen mehr Platz
+			xf = Transform3D(Basis(Vector3.UP, randf_range(-0.4, 0.4)), door + lift + step * i)
 		var p := spawn_prop(item, xf)
 		if p:
 			deliveries.remember(p.uid(), int(order.get("id", -1)))

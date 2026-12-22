@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="GroundSurface" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/ground/ground_surface.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"brick"
+display_name = "Brick"
+color = Color(0.7059, 0.5451, 0.4784, 1)
+accent = Color(0.6196, 0.4510, 0.3961, 1)
+aged = Color(0.5608, 0.4510, 0.4039, 1)
+joint = Color(0.5176, 0.4392, 0.3686, 1)
+roughness = 0.900
+pattern = 1
+cell = Vector2(0.12, 0.24)
+stagger = 0.50
+joint_width = 0.013
+relief = 0.40
+cracks = 0.00
+moss = 0.70
+fray = 0.040
+grip = 1.000
+roll = 0.020
+bump = 0.0015
+roll_sound = &"pavers"

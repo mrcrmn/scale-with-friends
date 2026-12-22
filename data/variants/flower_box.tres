@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="flower_box"]
+script = ExtResource("form")
+piece = &"flower_box"
+weight = 1.4
+
+[sub_resource type="Resource" id="flower_box_hang"]
+script = ExtResource("form")
+piece = &"flower_box_hang"
+file = "variants_props.glb"
+weight = 1.3
+
+[sub_resource type="Resource" id="flower_box_herbs"]
+script = ExtResource("form")
+piece = &"flower_box_herbs"
+file = "variants_props.glb"
+weight = 0.7
+
+[sub_resource type="Resource" id="flower_box_tulips"]
+script = ExtResource("form")
+piece = &"flower_box_tulips"
+file = "variants_props.glb"
+
+[resource]
+script = ExtResource("family")
+id = &"flower_box"
+near = 7.0
+forms = Array[ExtResource("form")]([SubResource("flower_box"), SubResource("flower_box_hang"), SubResource("flower_box_herbs"), SubResource("flower_box_tulips")])

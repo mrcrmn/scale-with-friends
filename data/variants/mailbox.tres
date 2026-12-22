@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="VariantFamily" format=3]
+
+[ext_resource type="Script" path="res://world/variants/variant_form.gd" id="form"]
+[ext_resource type="Script" path="res://world/variants/variant_family.gd" id="family"]
+
+[sub_resource type="Resource" id="mailbox"]
+script = ExtResource("form")
+piece = &"mailbox"
+weight = 2.0
+
+[sub_resource type="Resource" id="mailbox_dented"]
+script = ExtResource("form")
+piece = &"mailbox_dented"
+weight = 1.2
+
+[sub_resource type="Resource" id="mailbox_house"]
+script = ExtResource("form")
+piece = &"mailbox_house"
+weight = 1.4
+
+[sub_resource type="Resource" id="mailbox_brick"]
+script = ExtResource("form")
+piece = &"mailbox_brick"
+weight = 1.1
+colors = PackedColorArray(0.70980394, 0.45882353, 0.3764706, 1, 0.67058825, 0.5411765, 0.44705883, 1, 0.6117647, 0.41568628, 0.34509805, 1)
+
+[sub_resource type="Resource" id="mailbox_tower"]
+script = ExtResource("form")
+piece = &"mailbox_tower"
+weight = 0.7
+colors = PackedColorArray(0.7882353, 0.7647059, 0.69803923, 1, 0.3019608, 0.31764707, 0.34901962, 1, 0.5529412, 0.57254905, 0.59607846, 1)
+
+[resource]
+script = ExtResource("family")
+id = &"mailbox"
+near = 40.0
+forms = Array[ExtResource("form")]([SubResource("mailbox"), SubResource("mailbox_dented"), SubResource("mailbox_house"), SubResource("mailbox_brick"), SubResource("mailbox_tower")])
+colors = Dictionary[StringName, PackedColorArray]({
+&"": PackedColorArray(0.37254903, 0.5529412, 0.6901961, 1, 0.72156864, 0.38039216, 0.30588236, 1, 0.42745098, 0.56078434, 0.41960785, 1, 0.8156863, 0.63529414, 0.2901961, 1, 0.3019608, 0.3529412, 0.4, 1, 0.54901963, 0.43529412, 0.6117647, 1, 0.7882353, 0.7490196, 0.65882355, 1)
+})

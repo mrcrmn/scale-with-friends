@@ -6,6 +6,18 @@ extends RefCounted
 
 const DIR := "res://assets/models/"
 
+## Woraus die Materialien bestehen (data/finishes/); was fehlt, bleibt glatt wie Plastik und Lack
+const SURFACES := {
+	"wood": &"wood", "timber": &"wood", "hall_oak": &"wood", "home_timber": &"wood", "casino_panel": &"wood",
+	"cream": &"plaster", "wall": &"plaster", "wainscot": &"plaster", "ceiling": &"plaster", "blush": &"plaster",
+	"mint": &"plaster", "shop": &"plaster", "casino_wall": &"plaster", "casino_ceiling": &"plaster",
+	"concrete": &"concrete", "floor": &"concrete", "stain": &"concrete", "sheetfloor": &"concrete",
+	"steel": &"metal", "silver": &"metal", "pewter": &"metal", "gate": &"metal", "frame": &"metal",
+	"rack_dark": &"metal", "bezel": &"metal", "ind_zinc": &"metal",
+	"card": &"card", "hall_felt": &"fabric", "seat": &"fabric", "casino_velvet": &"fabric",
+	"roof": &"tiles", "sheet": &"tiles",
+}
+
 static var _mats := {}
 
 
@@ -34,6 +46,17 @@ static func material(blender_name: String) -> StandardMaterial3D:
 		"seat": m = Palette.mat(Palette.CREAM)
 		"wood": m = Palette.mat(Palette.WOOD)
 		"led": m = Palette.mat(Palette.LED_GREEN, 0.5)
+		# --- Fahrzeuge (Lack, Felgen und Leuchten färbt CarPaint)
+		"rim": m = Palette.mat(Color("eeebe6"))
+		"accent": m = Palette.mat(Palette.TOOLS.cuttermesser)
+		"paint2": m = Palette.mat(Palette.VAN_TRIM)
+		"chrome": m = Palette.mat(Color("ccd1e0"))
+		"sign": m = Palette.mat(Color("ffc25a"), 0.4)
+		"bench": m = Palette.mat(Color("6aa9b0"))
+		"plate": m = Palette.mat(Palette.WHITE)
+		"car_beacon": m = Palette.mat(Color("ff9a2e"), 0.25)
+		"car_orange": m = Palette.mat(Color("ee6a2c"))
+		"car_cloth": m = Palette.mat(Color("b8503f"))
 		# --- Technik und Gegenstände
 		"card": m = Palette.mat(Palette.CARDBOARD)
 		"tape": m = Palette.mat(Palette.TAPE)
@@ -58,7 +81,6 @@ static func material(blender_name: String) -> StandardMaterial3D:
 		"gate": m = Palette.mat(Color("e8edf2"))
 		"groove": m = Palette.mat(Color("b0bcca"))
 		"shop": m = Palette.mat(Palette.SHOP)
-		"pcb": m = Palette.mat(Palette.PCB)
 		"silver": m = Palette.mat(Color("d9dbe6"))
 		"pewter": m = Palette.mat(Color("c3c6d4"))
 		"sheet": m = Palette.mat(Hall.WALL_COLOR)
@@ -70,6 +92,16 @@ static func material(blender_name: String) -> StandardMaterial3D:
 		"note": m = Palette.mat(Color("fff07a"))
 		"blush": m = Palette.mat(Color("ffb3c7"))
 		"mint": m = Palette.mat(Color("b8f0c8"))
+		# --- Wahrzeichen (build_town.py)
+		"townstone": m = Palette.mat(Color("e8d6bd"))
+		"lilacroof": m = Palette.mat(Color("b5a1e3"))
+		"harborcoral": m = Palette.mat(Color("f08f7f"))
+		"townglass": m = Palette.mat(Color("8cb0cc"))
+		"redrock": m = Palette.mat(Color("de9a78"))
+		"redrock2": m = Palette.mat(Color("cc856b"))
+		"sandstone": m = Palette.mat(Color("f0c896"))
+		"solar": m = Palette.mat(Color("5c6ea8"))
+		"water": m = Palette.mat(Color("7ec0dd"))
 		# --- Natur und Straße
 		"grass": m = Palette.mat(Palette.GRASS)
 		"bark": m = Palette.mat(Palette.WOOD.darkened(0.2))
@@ -81,26 +113,230 @@ static func material(blender_name: String) -> StandardMaterial3D:
 		"gpu_gold": m = Palette.mat(Color("ccae7a"))
 		"gpu_rust": m = Palette.mat(Color("855742"))
 		"gpu_board_old": m = Palette.mat(Color("8a8052"))
-		"gpu_glass": m = Palette.mat(Color(0.7, 0.9, 1.0, 0.16))
+		"gpu_brass": m = Palette.mat(Color("d9a03c"))
+		"gpu_nickel": m = Palette.mat(Color("bab5a8"))
+		"gpu_velvet": m = Palette.mat(Color("80263a"))
+		"gpu_cold": m = Palette.mat(Color("4488b3"))
+		"gpu_hot": m = Palette.mat(Color("c04b3c"))
 		# (Ende Grafikkarten)
 		# --- Server und Netzwerk
+		"signal_red": m = Palette.mat(Color("cc4d42"))
 		# (Ende Server und Netzwerk)
+		# --- Ampeln und Verkehrszeichen
+		"sig_white": m = Palette.mat(Color("f7f6f2"))
+		"sig_black": m = Palette.mat(Color("2b2a33"))
+		"sig_red": m = Palette.mat(Color("d8433b"))
+		"sig_yellow": m = Palette.mat(Color("ffc52e"))
+		"sig_blue": m = Palette.mat(Color("2b6cb8"))
+		"sig_green": m = Palette.mat(Color("35a45f"))
+		"sig_grey": m = Palette.mat(Color("a9abb5"))
+		"sig_brown": m = Palette.mat(Color("7a4f35"))
+		"sig_cream": m = Palette.mat(Color("f6ead2"))
+		"sig_zinc": m = Palette.mat(Color("a7abb6"))
+		"sig_pole": m = Palette.mat(Color("5d6b72"))
+		"sig_dark": m = Palette.mat(Color("3a3d47"))
+		"sig_box": m = Palette.mat(Color("9aa89f"))
+		"sig_paving": m = Palette.mat(Color("b9a893"))
+		"sig_stone": m = Palette.mat(Color("a39f9c"))
+		"sig_lens": m = Palette.mat(Color("ffffff"), 1.0)
+		# (Ende Ampeln und Verkehrszeichen)
 		# --- Kühlung
+		"cold": m = Palette.mat(Color("5c99d1"))
+		"warm": m = Palette.mat(Color("d96b57"))
+		"copper": m = Palette.mat(Color("cc875e"))
+		"coolant": m = Palette.mat(Color(0.40, 0.86, 0.80, 0.32), 0.12)
 		# (Ende Kühlung)
 		# --- Werkzeug, Logistik und Industrie
+		"ind_orange": m = Palette.mat(Color("f08a3c"))
+		"ind_yellow": m = Palette.mat(Color("f1b52e"))
+		"ind_red": m = Palette.mat(Color("bd655a"))
+		"ind_blue": m = Palette.mat(Color("4182be"))
+		"ind_rust": m = Palette.mat(Color("a86a4a"))
+		"ind_rope": m = Palette.mat(Color("cdb88a"))
+		"ind_zinc": m = Palette.mat(Color("b9bdc2"))
+		"ind_lamp": m = Palette.mat(Color("ff8f2a"), 0.9)
+		"ind_lcd": m = Palette.mat(Color("b4cf9c"), 0.15)
+		"ind_film": m = Palette.mat(Color(0.93, 0.95, 0.97, 0.22))
 		# (Ende Werkzeug, Logistik und Industrie)
 		# --- Garagen-Deko
+		"gar_sofa": m = Palette.mat(Color("bd9080"))
+		"gar_sofa_dark": m = Palette.mat(Color("9c7263"))
+		"gar_walnut": m = Palette.mat(Color("9a6a4a"))
+		"gar_navy": m = Palette.mat(Color("5a6b94"))
+		"gar_mustard": m = Palette.mat(Color("dcbc78"))
+		"gar_red": m = Palette.mat(Color("cf746c"))
+		"gar_ginger": m = Palette.mat(Color("e8a468"))
+		"gar_ginger_dark": m = Palette.mat(Color("c47a45"))
+		"gar_tarp": m = Palette.mat(Color("6f97c8"))
+		"gar_gold": m = Palette.mat(Color("e6bd62"))
+		"gar_bottle": m = Palette.mat(Color("4f7a55"))
+		"gar_coffee": m = Palette.mat(Color("5a3d2e"))
+		"gar_leaf": m = Palette.mat(Color("6fa65a"))
+		"gar_leaf_dry": m = Palette.mat(Color("c2a368"))
+		"gar_screen": m = _eye(Color("21242f"), 0.5, 0.0)
+		"gar_neon": m = Palette.mat(Color("ff4d80"), 1.7)
+		"gar_neon_blue": m = Palette.mat(Color("4fc8ff"), 1.5)
+		"gar_marquee": m = Palette.mat(Color("ffcc6b"), 1.2)
 		# (Ende Garagen-Deko)
 		# --- Hallen-Deko
+		"hall_red": m = Palette.mat(Color("c25d52"))
+		"hall_teal": m = Palette.mat(Color("4b928b"))
+		"hall_ochre": m = Palette.mat(Color("dbaa5e"))
+		"hall_navy": m = Palette.mat(Color("34466e"))
+		"hall_pink": m = Palette.mat(Color("e0718f"))
+		"hall_lime": m = Palette.mat(Color("a5c738"))
+		"hall_blue": m = Palette.mat(Color("2f62a8"))
+		"hall_felt": m = Palette.mat(Color("6d7482"))
+		"hall_oak": m = Palette.mat(Color("c49c74"))
+		"hall_clay": m = Palette.mat(Color("c07f63"))
+		"hall_soil": m = Palette.mat(Color("5a4234"))
+		"hall_mud": m = Palette.mat(Color("93785a"))
+		"hall_leaf": m = Palette.mat(Color("5f9a4f"))
+		"hall_leaf2": m = Palette.mat(Color("8db85a"))
+		"hall_water": m = Palette.mat(Color("7fb8dc"))
+		"hall_screen": m = Palette.mat(Color("20242f"))
+		"hall_glass": m = Palette.mat(Color(0.82, 0.93, 1.0, 0.2))
+		"hall_lamp": m = Palette.mat(Color("ffdf9e"), 1.6)
+		"hall_gold":   # Messing, Gong und Pokale: leicht metallisch
+			m = Palette.mat(Color("f0c560")).duplicate()
+			m.metallic = 0.3
+			m.roughness = 0.35
 		# (Ende Hallen-Deko)
 		# --- Läden
+		"shop_red": m = Palette.mat(Color("dc4646"))
+		"shop_yellow": m = Palette.mat(Color("f7c340"))
+		"shop_teal": m = Palette.mat(Color("45a89e"))
+		"shop_blue": m = Palette.mat(Color("4a78c4"))
+		"shop_pink": m = Palette.mat(Color("f58aad"))
+		"shop_green": m = Palette.mat(Color("6bad59"))
+		"shop_choco": m = Palette.mat(Color("734530"))
+		"shop_bun": m = Palette.mat(Color("e6a85c"))
+		"shop_board": m = Palette.mat(Color("384745"))
+		"shop_chrome":
+			m = Palette.mat(Color("ccd1de")).duplicate()
+			m.metallic = 0.65
+			m.roughness = 0.28
+		# Leuchten: jede ein eigenes Material, ShopsDecor schaltet und blinkt über die Leuchtstärke
+		"shop_glow": m = Palette.mat(Color("fbe3c0"), 0.31).duplicate()
+		"shop_bulb": m = Palette.mat(Color("ffdb8c"), 0.31).duplicate()
+		"shop_bulb_b": m = Palette.mat(Color("ffcc6b"), 0.31).duplicate()
+		"shop_bulb_c": m = Palette.mat(Color("ffe6a6"), 0.31).duplicate()
+		"shop_neon": m = Palette.mat(Color("ff5c7a"), 0.31).duplicate()
+		"shop_neon_b": m = Palette.mat(Color("5ae6eb"), 0.31).duplicate()
+		"shop_screen": m = Palette.mat(Color("425cb8"), 0.31).duplicate()
 		# (Ende Läden)
 		# --- Wohngebiet
+		"home_leaf": m = Palette.mat(Color("7bae60"))
+		"home_leaf_dark": m = Palette.mat(Color("5a9054"))
+		"home_salad": m = Palette.mat(Color("9cc95a"))
+		"home_cactus": m = Palette.mat(Color("5c9a62"))
+		"home_soil": m = Palette.mat(Color("7a5a44"))
+		"home_stone": m = Palette.mat(Color("a9a39a"))
+		"home_stone_dark": m = Palette.mat(Color("7f7a78"))
+		"home_timber": m = Palette.mat(Color("9c7a5e"))
+		"home_sand": m = Palette.mat(Color("e6cf9a"))
+		"home_rope": m = Palette.mat(Color("d8bf8f"))
+		"home_terra": m = Palette.mat(Color("c8714e"))
+		"home_rust": m = Palette.mat(Color("b0704a"))
+		"home_sun": m = Palette.mat(Color("f2c04b"))
+		"home_orange": m = Palette.mat(Color("ef8a3c"))
+		"home_red": m = Palette.mat(Color("d9574a"))
+		"home_pink": m = Palette.mat(Color("f08fa8"))
+		"home_rose": m = Palette.mat(Color("dd6688"))
+		"home_beet": m = Palette.mat(Color("8a4a7c"))
+		"home_blue": m = Palette.mat(Color("4f86c6"))
+		"home_sky": m = Palette.mat(Color("a5cfe6"))
+		"home_night": m = Palette.mat(Color("2e3a5e"))
+		"home_water": m = Palette.mat(Color("5fb0cf"))
+		"home_panel": m = Palette.mat(Color("2f4b7c"))
+		"home_skin": m = Palette.mat(Color("f2c19b"))
+		"home_fur": m = Palette.mat(Color("c98f56"))
+		"home_sausage": m = Palette.mat(Color("b5533c"))
+		"home_steak": m = Palette.mat(Color("7d4436"))
+		"home_net": m = Palette.mat(Color("3b3a4a42"))
+		"home_glass": m = Palette.mat(Color("cfe9f238"))
+		"home_bulb": m = Palette.mat(Color("ffdf9a"), 0.35)
+		"home_neon_pink": m = Palette.mat(Color("ff5c78"))
+		"home_neon_blue": m = Palette.mat(Color("5ab8ff"))
+		"home_neon_green": m = Palette.mat(Color("66e67a"))
+		"home_neon_gold": m = Palette.mat(Color("ffc04a"))
 		# (Ende Wohngebiet)
 		# --- Stadt
+		"city_stone": m = Palette.mat(Color("b8b3ab"))
+		"city_bronze": m = Palette.mat(Color("99704a"))
+		"city_joint": m = Palette.mat(Color("8c8780"))
+		"city_soil": m = Palette.mat(Color("856145"))
+		"city_sand": m = Palette.mat(Color("edcc8c"))
+		"city_leaf": m = Palette.mat(Color("669959"))
+		"city_red": m = Palette.mat(Color("db4d45"))
+		"city_coral": m = Palette.mat(Color("ed8070"))
+		"city_teal": m = Palette.mat(Color("579994"))
+		"city_amber": m = Palette.mat(Color("f2951c"), 0.25)
 		# (Ende Stadt)
 		# --- Freizeit und Natur
+		"od_plank": m = Palette.mat(Color("ab9780"))      # verwittertes Holz
+		"od_red": m = Palette.mat(Color("d9483b"))
+		"od_blue": m = Palette.mat(Color("4f86c6"))
+		"od_bone": m = Palette.mat(Color("e9dcc0"))      # Knochen, Hanf
+		"od_green": m = Palette.mat(Color("3f8a5f"))      # Erpel, Zwerg, Moos
+		"od_moss": m = Palette.mat(Color("7fa65a"))
+		"od_straw": m = Palette.mat(Color("e2be68"))
+		"od_fur": m = Palette.mat(Color("b5814f"))
+		"od_feather": m = Palette.mat(Color("5a4a43"))
+		"od_rust": m = Palette.mat(Color("b0673f"))
+		"od_scorch": m = Palette.mat(Color("6b5445"))      # verbrannte Erde, Abdrücke im Sand
+		"od_solar": m = Palette.mat(Color("2d4a7d"))
+		"od_ember": m = Palette.flat(Color("d84300"))
+		"od_flame": m = Palette.flat(Color("f59212"))
+		"od_gold":
+			m = Palette.mat(Color("ffbe2e")).duplicate()
+			m.metallic = 0.35
+			m.metallic_specular = 0.8
+			m.roughness = 0.28
 		# (Ende Freizeit und Natur)
+		# --- Land und Landstraße
+		"land_barn": m = Palette.mat(Color("a2453a"))
+		"land_plank": m = Palette.mat(Color("9a7f68"))
+		"land_plank_dark": m = Palette.mat(Color("6d584a"))
+		"land_log": m = Palette.mat(Color("b08a60"))
+		"land_straw": m = Palette.mat(Color("cdb274"))
+		"land_straw_dark": m = Palette.mat(Color("a68c57"))
+		"land_galv": m = Palette.mat(Color("a9b0b6"))
+		"land_galv_dark": m = Palette.mat(Color("757d85"))
+		"land_rust": m = Palette.mat(Color("7e5848"))
+		"land_stone": m = Palette.mat(Color("a39d93"))
+		"land_stone_dark": m = Palette.mat(Color("77726c"))
+		"land_moss": m = Palette.mat(Color("74854a"))
+		"land_slate": m = Palette.mat(Color("59606d"))
+		"land_leaf": m = Palette.mat(Color("6a9a4c"))
+		"land_leaf_dark": m = Palette.mat(Color("47753e"))
+		"land_soil": m = Palette.mat(Color("65493a"))
+		"land_grape": m = Palette.mat(Color("65406f"))
+		"land_apple": m = Palette.mat(Color("c4453a"))
+		"land_pumpkin": m = Palette.mat(Color("dd7a30"))
+		"land_corn": m = Palette.mat(Color("e8bd4a"))
+		"land_white": m = Palette.mat(Color("ebe4d6"))
+		"land_black": m = Palette.mat(Color("322f39"))
+		"land_pink": m = Palette.mat(Color("dc9c90"))
+		"land_horn": m = Palette.mat(Color("d9c7a0"))
+		"land_wool": m = Palette.mat(Color("e6dcc8"))
+		"land_face": m = Palette.mat(Color("4b4242"))
+		"land_yellow": m = Palette.mat(Color("e8b030"))
+		"land_orange": m = Palette.mat(Color("e2702a"))
+		"land_red": m = Palette.mat(Color("c23a30"))
+		"land_blue": m = Palette.mat(Color("2f6aa6"))
+		"land_green": m = Palette.mat(Color("2c7650"))
+		"land_cloth": m = Palette.mat(Color("4f6a86"))
+		"land_gravel": m = Palette.mat(Color("948d82"))
+		"land_rubber": m = Palette.mat(Color("3d3b45"))
+		"land_glass": m = Palette.mat(Color(0.82, 0.92, 0.95, 0.24))
+		"land_lamp": m = Palette.mat(Color("ffd68c"), 0.5)
+		"land_grow": m = Palette.mat(Color("ee6bcc"), 0.5)
+		"land_beacon": m = Palette.mat(Color("ff4d38"), 0.8)
+		"land_led": m = Palette.mat(Color("73f28c"), 0.8)
+		"land_screen": m = Palette.mat(Color("1f2940"))
+		"land_lens": m = Palette.mat(Color("1a1f2e"))
+		# (Ende Land und Landstraße)
 		# --- Lachgas
 		"gas_teal": m = Palette.mat(Color("2fc9bb"))
 		"gas_yellow": m = Palette.mat(Color("ffcd3c"))
@@ -108,14 +344,68 @@ static func material(blender_name: String) -> StandardMaterial3D:
 		"gas_brass": m = Palette.mat(Color("deb566"))
 		"gas_hose": m = Palette.mat(Color("ede6db"))
 		# (Ende Lachgas)
+		# --- Whiteboard
+		"board_alu": m = _shiny(Color("d6d9de"), 0.35, 0.42)
+		"board_back": m = Palette.mat(Color("b4b6ba"))
+		"board_black": m = _shiny(BoardToolData.INKS[0], 0.0, 0.4)
+		"board_blue": m = _shiny(BoardToolData.INKS[1], 0.0, 0.4)
+		"board_red": m = _shiny(BoardToolData.INKS[2], 0.0, 0.4)
+		"board_green": m = _shiny(BoardToolData.INKS[3], 0.0, 0.4)
+		"board_shell": m = _shiny(Color("f5a03a"), 0.0, 0.45)
+		"board_foam": m = Palette.mat(Color("ead7a2"))
+		"board_felt": m = Palette.mat(Color("666873"))
+		"board_dust": m = Palette.mat(Color("595b68"))
+		"board_smear": m = Palette.mat(Color("6573a4"))
+		"board_stain": m = Palette.mat(Color("a9afbd"))
+		"board_wine": m = Palette.mat(Color("93555d"))
+		"board_moss": m = Palette.mat(Color("527d68"))
+		# (Ende Whiteboard)
 		"birch": m = Palette.mat(Color("efeae2"))
 		"leaf":
-			m = Palette.mat(Color("72bd6c")).duplicate()
-			m.albedo_color = Instances.foliage(Color("72bd6c"))
+			m = Palette.mat(Color("88b87a")).duplicate()
+			m.albedo_color = Instances.foliage(Color("88b87a"))
 		"pollen": m = Palette.mat(Palette.TAPE)
 		"blossom": m = Palette.mat(Palette.SHOP_SIGN)
-		"red": m = Palette.mat(Color("e37d70"))
 		"pole": m = Palette.mat(Color("8c8aa0"))
+		# --- Casino
+		"casino_gold": m = _shiny(Color("edc068"), 0.35, 0.35)
+		"casino_chrome": m = _shiny(Color("dfe2ea"), 0.5, 0.25)
+		"casino_sign": m = Palette.mat(Color("f29a4a"), 0.6)
+		"casino_bulb": m = Palette.mat(Color("ffe6a0"), 1.2)
+		"casino_beacon": m = Palette.mat(Color(1.0, 0.42, 0.18, 0.55))
+		"casino_flash": m = Palette.mat(Color("ffedb8"), 0.3)
+		"casino_screen": m = Palette.mat(Color("1b1f33"), 0.25)
+		"casino_button": m = Palette.mat(Color("f0473c"), 0.5)
+		"casino_paper": m = Palette.mat(Color("f7efdc"), 0.28)
+		"casino_violet": m = Palette.mat(Color("9b6fe0"), 0.28)
+		"casino_pink": m = Palette.mat(Color("f2669c"), 0.28)
+		"casino_yellow": m = Palette.mat(Color("f5bd3a"), 0.28)
+		"casino_blue": m = Palette.mat(Color("2f78c8"), 0.28)
+		"casino_sky": m = Palette.mat(Color("9fd4f5"), 0.28)
+		"casino_green": m = Palette.mat(Color("3c9f66"), 0.28)
+		"casino_red": m = Palette.mat(Color("d8453c"), 0.28)
+		"casino_wine": m = Palette.mat(Color("a2505a"))
+		"casino_wall": m = Palette.mat(Color("4f7a7a"))
+		"casino_panel": m = Palette.mat(Color("7a5240"))
+		"casino_ceiling": m = Palette.mat(Color("6a5563"))
+		"casino_velvet": m = Palette.mat(Color("b24650"))
+		"casino_carpet": m = Palette.mat(Color("6e3a48"))
+		"casino_carpet_a": m = Palette.mat(Color("c79a56"))
+		"casino_carpet_b": m = Palette.mat(Color("4c8a8a"))
+		"casino_window": m = Palette.mat(Color(1.0, 0.92, 0.78, 0.16))
+		"casino_letters": m = Palette.mat(Color("ffdc8a"), 1.3)
+		"casino_neon": m = Palette.mat(Color("ff5c8d"), 1.3)
+		"casino_leaf": m = Palette.mat(Palette.leaf(Color("6fae62")))
+		"casino_token": m = Palette.mat(Color("f2b437"), 0.45)
+		"casino_glow": m = Palette.mat(Color("fff0c8"), 2.2)
+		"casino_amber": m = Palette.mat(Color("e8963c"), 0.8)
+		"casino_violet_cloth": m = Palette.mat(Color("6c4a9e"))
+		"casino_exit": m = Palette.mat(Color("2f9f5f"), 0.8)
+		"casino_marquee": m = Palette.mat(Color("ffeccb"), 0.75)
+		"casino_afar": m = _backlit(Color("4a3428"), Color("e8963c"), 0.55)
+		"casino_steel_blue": m = Palette.mat(Color("44638a"))
+		"casino_visor": m = Palette.mat(Color(0.25, 0.72, 0.45, 0.75))
+		# (Ende Casino)
 		# --- Blobs
 		"white": m = Palette.mat(Palette.WHITE)
 		"eye": m = _eye(Color("fdfbf6"), 0.35, 0.16)
@@ -124,8 +414,23 @@ static func material(blender_name: String) -> StandardMaterial3D:
 		"mouth": m = Palette.mat(Color("5c2c3e"))
 		"tongue": m = Palette.mat(Color("fa8590"))
 		_: m = Palette.mat(Palette.WHITE)
+	if SURFACES.has(key):
+		m = surface(m, SURFACES[key])
 	_mats[key] = m
 	return m
+
+
+## Struktur (data/finishes/<id>.tres) über ein Material legen; --plain lässt alles glatt.
+static func surface(m: StandardMaterial3D, id: StringName, in_world := false, tile := 0.0) -> StandardMaterial3D:
+	if is_plain():
+		return m
+	return (load("res://data/finishes/%s.tres" % id) as SurfaceData).dress(m, in_world, tile)
+
+
+## --plain: alles ohne gemalte Struktur. Liest die Startargumente selbst, damit auch Werkzeuge ohne
+## Autoloads (tools/build_map.gd) die Modelle laden können.
+static func is_plain() -> bool:
+	return OS.get_cmdline_user_args().has("--plain")
 
 
 ## Auge: glatt und etwas selbstleuchtend, damit es auch im Schatten wach aussieht. Der Glanz
@@ -138,6 +443,22 @@ static func _eye(c: Color, shine: float, glow: float) -> StandardMaterial3D:
 	m.emission_enabled = glow > 0.0
 	m.emission = c
 	m.emission_energy_multiplier = glow
+	return m
+
+
+## Metall mit Glanz (Chrom, Messing): spiegelt Himmel und Raumlicht.
+static func _shiny(c: Color, metallic: float, roughness: float) -> StandardMaterial3D:
+	var m := Palette.mat(c).duplicate() as StandardMaterial3D
+	m.metallic = metallic
+	m.roughness = roughness
+	m.metallic_specular = 0.5
+	return m
+
+
+## Dunkle Fläche mit Licht dahinter (Fenster aus der Ferne): tags zurückhaltend, nachts leuchtend.
+static func _backlit(c: Color, light: Color, energy: float) -> StandardMaterial3D:
+	var m := Palette.mat(c, energy).duplicate() as StandardMaterial3D
+	m.emission = light
 	return m
 
 

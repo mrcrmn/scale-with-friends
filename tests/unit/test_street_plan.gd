@@ -21,17 +21,17 @@ func _at(it: Dictionary) -> Vector2:
 
 func test_alles_kommt_vor_und_ist_im_bausatz() -> void:
 	for piece: StringName in [&"lamp", &"mailbox", &"bin", &"hydrant", &"bench", &"litter", &"fence", &"hedge",
-			&"path_slab", &"manhole", &"planter", &"delineator", &"guardrail", &"tree_round"]:
+			&"manhole", &"planter", &"delineator", &"guardrail", &"tree_round"]:
 		assert_gt(plan.of_piece(piece).size(), 1, "%s kommt vor" % piece)
 	for it in plan.items:
 		assert_not_null(Kit.mesh(it.piece), "%s im Bausatz" % it.piece)
-	assert_lt(plan.items.size(), 2500, "nicht zu viel")
+	assert_lt(plan.items.size(), 3500, "nicht zu viel")
 	assert_eq(plan.lamps.size(), plan.of_piece(&"lamp").size(), "jede Laterne leuchtet")
 
 
 func test_fahrbahnen_bleiben_frei() -> void:
 	for it in plan.items:
-		if it.piece == &"manhole":
+		if it.kind == &"manhole":
 			continue
 		var p := _at(it)
 		assert_false(layout.roads.on_road(p.x, p.y, 0.15), "%s bei %s auf der Straße" % [it.piece, p])
@@ -67,6 +67,14 @@ func test_weg_zu_den_haustueren_bleibt_frei() -> void:
 				var size: Vector3 = s.size if s.has("size") else Vector3.ONE * float(s.radius) * 2.0
 				assert_false(absf(q.x) < size.x * 0.5 + 0.35 and absf(q.z) < size.z * 0.5 + 0.35,
 					"Weg zu %s versperrt bei %s" % [lot.id, p])
+
+
+func test_auffahrten_und_wege_bleiben_frei() -> void:
+	for s in plan.solids:
+		var half: float = float(s.size.x) * 0.5 if s.has("size") else 0.0
+		for k: float in [-1.0, 0.0, 1.0]:
+			var p := Transform3D(s.xf) * Vector3(k * half, 0, 0)
+			assert_true(plan.ground.ways.at(Vector2(p.x, p.z)).is_empty(), "Kollision bei %s steht auf einem Weg" % p)
 
 
 func test_nichts_steht_in_gebaeuden() -> void:

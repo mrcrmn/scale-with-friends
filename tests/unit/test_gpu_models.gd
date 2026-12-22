@@ -1,7 +1,9 @@
 extends GutTest
 ## Modelle der Grafikkarten und ihrer Kartons (assets/models/gpus.glb).
 
-const CARDS: Array[StringName] = [&"gpu_blitzbyte", &"gpu_hodler", &"gpu_verdia_lite", &"gpu_verdia_tri", &"gpu_monolith", &"gpu_leviathan"]
+const GAMING: Array[StringName] = [&"gpu_blitzbyte", &"gpu_hodler", &"gpu_verdia_lite", &"gpu_verdia_tri"]
+const ENTERPRISE: Array[StringName] = [&"gpu_obelisk", &"gpu_intern", &"gpu_monolith", &"gpu_ziggurat", &"gpu_leviathan", &"gpu_golden_calf"]
+const CARDS: Array[StringName] = GAMING + ENTERPRISE
 
 
 func test_karten_und_kartons_laden_im_budget() -> void:
@@ -33,6 +35,36 @@ func test_jede_karte_ist_eigenstaendig() -> void:
 		assert_ne(card.description, "")
 	assert_eq(colors.size(), CARDS.size() + 1, "eigene Farbe")
 	assert_eq(texts.size(), CARDS.size() + 1, "eigener Text")
+
+
+## Rechenzentrumskarten leuchten nicht: nur die Status-LED, und die bleibt winzig.
+func test_enterprise_leuchtet_nur_mit_der_status_led() -> void:
+	for id in ENTERPRISE:
+		var glowing := 0.0
+		var model: Node3D = autofree(ModelShelf.take("gpus.glb", id))
+		for mi in ModelLib.meshes(model):
+			for s in mi.mesh.get_surface_count():
+				var m := mi.get_active_material(s) as BaseMaterial3D
+				if m and m.emission_enabled:
+					glowing += _area(mi.mesh, s)
+		assert_lt(glowing, 0.00005, "%s: höchstens 0,5 cm² Licht" % id)
+
+
+## Hotbar und Shop zeigen die beiden Klassen mit eigenen Icons.
+func test_enterprise_hat_ein_eigenes_icon() -> void:
+	for id in CARDS:
+		assert_eq(ItemDB.get_item(id).icon, "gpu-enterprise" if ENTERPRISE.has(id) else "gpu", id)
+	assert_not_null(UiKit.icon_tex("gpu-enterprise"))
+
+
+func _area(mesh: Mesh, surface: int) -> float:
+	var arrays := mesh.surface_get_arrays(surface)
+	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var sum := 0.0
+	for i in range(0, idx.size(), 3):
+		sum += (v[idx[i + 1]] - v[idx[i]]).cross(v[idx[i + 2]] - v[idx[i]]).length() * 0.5
+	return sum
 
 
 func _check(id: StringName, budget: int) -> void:

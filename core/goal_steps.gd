@@ -103,7 +103,10 @@ static func _ordered_by_kind(snap: Dictionary) -> Dictionary:
 			ordered[o.get("item_id", &"")] = true
 	var out := {}
 	for c: Dictionary in snap.get("catalog", []):
-		var n: Array = out.get_or_add((c.get("spec", {}) as Dictionary).get("kind", &""), [0, 0])
+		var spec: Dictionary = c.get("spec", {})
+		if int(spec.get("tier", 0)) > 0:
+			continue   # bessere Werkzeuge gehören nicht zum ersten Einkauf
+		var n: Array = out.get_or_add(spec.get("kind", &""), [0, 0])
 		n[0] += 1 if ordered.has(c.id) else 0
 		n[1] += 1
 	return out
