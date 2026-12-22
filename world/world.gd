@@ -15,6 +15,7 @@ var racks: Array[Rack] = []
 var street: Street
 var shop: Shop
 var casino: Casino
+var bar: Bar                       ## „The Stand-up“ an der Birch Road
 var van: Van
 var blobs := {}          ## peer_id → Blob
 var props := {}          ## uid → Prop
@@ -89,6 +90,7 @@ func _ready() -> void:
 	hall = Hall.new()
 	hall.turnkey.world = self
 	add_child(hall)
+	_build_bar()                       # vor den Whiteboards: Eins hängt dort
 	boards = BoardSync.new(self)
 	add_child(boards)
 	fun = FunSync.new(self)
@@ -145,6 +147,7 @@ func _ready() -> void:
 		lamps.add_building(garage, PorchLights.GARAGE, ["Outside", "House"])
 		lamps.add_building(hall, PorchLights.HALL, ["Shell"])
 		lamps.add_building(shop, PorchLights.SHOP, ["Shell", "Sign"])
+		lamps.add_building(bar, PorchLights.BAR, ["Outside", "Bulbs"])
 	_build_casino()
 	var spots := DecorSpots.new(town, nature, street_plan)
 	spots.paving = look.paved
@@ -258,6 +261,14 @@ func _build_casino() -> void:
 	play.setup(casino.machines, spots)
 	casino.add_child(play)
 	casino.add_child(BarCounter.new(self))
+
+
+## Bar „The Stand-up“: Gebäude mit Tresen, Eingang nach Westen zur Birch Road.
+func _build_bar() -> void:
+	bar = Bar.new()
+	bar.transform = Transform3D(Basis(Vector3.UP, PI * 0.5), TownPlan.BAR + Vector3.UP * valley.height(TownPlan.BAR.x, TownPlan.BAR.z))
+	add_child(bar)
+	bar.add_child(BarCounter.new(self, [Bar.COUNTER, Bar.KEEPER_ROOM]))
 
 
 ## Untergrund für die Reifen (Van.Surface).

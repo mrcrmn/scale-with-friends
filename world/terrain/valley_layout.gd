@@ -107,7 +107,8 @@ const PAVED: Array[Array] = [
 	[Rect2(766, -516, 40, 32), SLAB],
 	# Zufahrten der Bauplätze (TownPlan.PLOTS)
 	[Rect2(299, 463, 18, 14), GRAVEL], [Rect2(641, -704, 18, 26), GRAVEL], [Rect2(-456, -495, 16, 21), GRAVEL],
-	[Rect2(550, 674, 20, 15), GRAVEL], [Rect2(-60, -49, 9, 10), GRAVEL],
+	[Rect2(550, 674, 20, 15), GRAVEL],
+	[Rect2(-62, -51, 24, 14), GRAVEL],   # Parkplatz der Bar (TownPlan.BAR_LOT)
 ]
 const GRID := 64.0             ## Raster für die Suche nach ebenen Flächen und Flussabschnitten
 

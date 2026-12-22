@@ -104,7 +104,7 @@ func test_abholplaetze_liegen_vor_dem_laden() -> void:
 
 
 func test_bauplaetze_sind_eben_und_anfahrbar() -> void:
-	assert_eq(TownPlan.PLOTS.size(), 6)
+	assert_eq(TownPlan.PLOTS.size(), 5)
 	for p in TownPlan.PLOTS:
 		var r := TownPlan.plot_rect(p)
 		var f := layout.flat(p.zone)

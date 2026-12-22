@@ -35,6 +35,7 @@ func _init(w: Node) -> void:
 func _ready() -> void:
 	_place(&"garage", world.garage, Garage.BOARD, false)
 	_place(&"hall", world.hall, Hall.BOARD, true)
+	_place(&"bar", world.bar, Bar.BOARD, false)
 
 
 func _exit_tree() -> void:

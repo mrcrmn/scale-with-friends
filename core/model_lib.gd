@@ -16,6 +16,10 @@ const SURFACES := {
 	"rack_dark": &"metal", "bezel": &"metal", "ind_zinc": &"metal",
 	"card": &"card", "hall_felt": &"fabric", "seat": &"fabric", "casino_velvet": &"fabric",
 	"roof": &"tiles", "sheet": &"tiles",
+	"bar_green": &"wood", "bar_wains": &"wood", "bar_cream": &"wood", "bar_plank": &"wood", "bar_plank_b": &"wood",
+	"bar_oak": &"wood", "bar_oak_b": &"wood", "bar_oak_c": &"wood", "bar_walnut": &"wood",
+	"bar_plaster": &"plaster", "bar_ceiling": &"plaster", "bar_stone": &"concrete", "bar_tin": &"metal",
+	"bar_roof": &"tiles",
 }
 
 static var _mats := {}
@@ -445,6 +449,50 @@ static func material(blender_name: String) -> StandardMaterial3D:
 		"casino_steel_blue": m = Palette.mat(Color("44638a"))
 		"casino_visor": m = Palette.mat(Color(0.25, 0.72, 0.45, 0.75))
 		# (Ende Casino)
+		# --- Bar „The Stand-up“ (build_bar.py)
+		"bar_green": m = Palette.mat(Color("3f5e4e"))
+		"bar_cream": m = Palette.mat(Color("d9c69e"))
+		"bar_plank": m = Palette.mat(Color("8d6748"))
+		"bar_plank_b": m = Palette.mat(Color("75543c"))
+		"bar_oak": m = Palette.mat(Color("9a6c46"))
+		"bar_oak_b": m = Palette.mat(Color("855c3b"))
+		"bar_oak_c": m = Palette.mat(Color("ae8055"))
+		"bar_walnut": m = Palette.mat(Color("5c3b29"))
+		"bar_wains": m = Palette.mat(Color("3d574a"))
+		"bar_plaster": m = Palette.mat(Color("cca874"))
+		"bar_ceiling": m = Palette.mat(Color("705442"))
+		"bar_brick": m = Palette.mat(Color("9e5742"))
+		"bar_stone": m = Palette.mat(Color("857d75"))
+		"bar_roof": m = Palette.mat(Color("664745"))
+		"bar_tin": m = Palette.mat(Color("8f918c"))
+		"bar_rust": m = Palette.mat(Color("995c3d"))
+		"bar_iron": m = _shiny(Color("38383f"), 0.3, 0.55)
+		"bar_steel": m = _shiny(Color("b2b7c2"), 0.45, 0.35)
+		"bar_brass": m = _shiny(Color("cc9947"), 0.45, 0.35)
+		"bar_copper": m = _shiny(Color("c7754c"), 0.45, 0.35)
+		"bar_red": m = Palette.mat(Color("b83d33"))
+		"bar_red_dark": m = Palette.mat(Color("752926"))
+		"bar_yellow": m = Palette.mat(Color("e0a83d"))
+		"bar_leather": m = _shiny(Color("7a452e"), 0.0, 0.5)
+		"bar_slate": m = Palette.mat(Color("2b3333"))
+		"bar_card": m = Palette.mat(Color("cca87a"))
+		"bar_rubber": m = Palette.mat(Color("26262b"))
+		"bar_faded": m = Palette.mat(Color("ccc2a8"))
+		"bar_glaze": m = Palette.mat(Color("5c858f"))
+		"bar_bottle": m = _shiny(Color("5c381f"), 0.0, 0.25)
+		"bar_log": m = Palette.mat(Color("664a36"))
+		"bar_ember": m = Palette.mat(Color("ff7324"), 2.0)
+		"bar_letters": m = Palette.mat(Color("ffd680"), 0.55)
+		"bar_neon": m = Palette.mat(Color("ff6b4d"), 1.6)
+		"bar_neon_flat": m = Palette.mat(Color("f27359"))
+		"bar_lid": m = _shiny(Color("5c6b85"), 0.4, 0.4)
+		"bar_gold_lid": m = _shiny(Color("ccad85"), 0.4, 0.4)
+		"bar_keeper": m = Palette.mat(Color("e08f5c"))
+		"bar_dart_black": m = Palette.mat(Color("1f1c1f"))
+		"bar_dart_sisal": m = Palette.mat(Color("d6bd8a"))
+		"bar_dart_red": m = Palette.mat(Color("c23329"))
+		"bar_dart_green": m = Palette.mat(Color("297545"))
+		# (Ende Bar)
 		# --- Blobs
 		"white": m = Palette.mat(Palette.WHITE)
 		"eye": m = _eye(Color("fdfbf6"), 0.35, 0.16)

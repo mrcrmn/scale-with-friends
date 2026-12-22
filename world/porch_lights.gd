@@ -22,6 +22,9 @@ const HALL := [[Vector3(-3.25, 3.08, 6.62), Vector3.BACK], [Vector3(3.25, 3.08, 
 	[Vector3(6.45, 1.88, 6.5), Vector3.BACK]]
 const SHOP := [[Vector3(-4.3, 3.04, 3.7), Vector3.FORWARD], [Vector3(4.3, 3.04, 3.7), Vector3.FORWARD],
 	[Vector3(-0.3, 2.21, 13.24), Vector3.BACK]]
+const BAR := [[Vector3(0.86, 2.78, -0.30), Vector3.FORWARD], [Vector3(3.64, 2.78, -0.30), Vector3.FORWARD],
+	[Vector3(-4.75, 2.78, -0.30), Vector3.FORWARD], [Vector3(2.3, 4.50, -0.45), Vector3.FORWARD],
+	[Vector3(5.4, 2.60, -2.0), Vector3.FORWARD]]
 
 static var _glass: StandardMaterial3D
 static var _bulbs := {}                ## Bausatzteil → Orte seiner Lampengläser

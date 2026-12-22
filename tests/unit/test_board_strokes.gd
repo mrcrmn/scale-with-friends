@@ -121,7 +121,7 @@ func test_schwamm_ist_breit() -> void:
 
 
 func test_handschrift_kann_alle_zeichen_der_startbilder() -> void:
-	for id: StringName in [&"garage", &"hall"]:
+	for id: StringName in [&"garage", &"hall", &"bar"]:
 		var seen := []
 		var log := BoardScript.start_picture(id, func(t: String) -> String:
 			seen.append(t)
@@ -136,7 +136,7 @@ func test_handschrift_kann_alle_zeichen_der_startbilder() -> void:
 
 
 func test_lange_uebersetzungen_bleiben_auf_dem_board() -> void:
-	for id: StringName in [&"garage", &"hall"]:
+	for id: StringName in [&"garage", &"hall", &"bar"]:
 		var log := BoardScript.start_picture(id, func(t: String) -> String: return t + " ÄÖÜß und noch viel mehr Text")
 		for p in log.pieces:
 			var b := p.bounds().grow(-8.0)

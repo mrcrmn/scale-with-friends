@@ -404,7 +404,7 @@ static func expand(c: Control) -> Control:
 	return c
 
 
-static func bar(fraction: float, fill := MINT, height := 14, marks: Array = []) -> Bar:
+static func bar(fraction: float, fill := MINT, height := 14, marks: Array = []) -> UiKit.Bar:
 	var b := Bar.new()
 	b.fraction = fraction
 	b.fill = fill
@@ -414,7 +414,7 @@ static func bar(fraction: float, fill := MINT, height := 14, marks: Array = []) 
 
 
 ## Balken in einer Zeile neben Text: füllt die Breite, sitzt senkrecht mittig.
-static func row_bar(fraction: float, fill := MINT, height := 10) -> Bar:
+static func row_bar(fraction: float, fill := MINT, height := 10) -> UiKit.Bar:
 	var b := bar(fraction, fill, height)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER

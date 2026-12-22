@@ -189,6 +189,23 @@ PREVIEW = {
     "casino_token": (0.96, 0.72, 0.25), "casino_glow": (1.0, 0.93, 0.76), "casino_amber": (0.95, 0.62, 0.28),
     "casino_violet_cloth": (0.42, 0.29, 0.62), "casino_exit": (0.22, 0.68, 0.42), "casino_visor": (0.25, 0.72, 0.45), "casino_steel_blue": (0.24, 0.38, 0.55), "casino_marquee": (1.0, 0.93, 0.78), "casino_afar": (0.78, 0.48, 0.24),
     # (Ende Casino)
+    # --- Bar „The Stand-up“ (build_bar.py)
+    "bar_green": (0.24, 0.36, 0.30), "bar_cream": (0.86, 0.78, 0.62), "bar_plank": (0.55, 0.40, 0.28),
+    "bar_plank_b": (0.46, 0.33, 0.24), "bar_oak": (0.60, 0.42, 0.27), "bar_oak_b": (0.52, 0.36, 0.23),
+    "bar_oak_c": (0.68, 0.50, 0.33), "bar_walnut": (0.36, 0.23, 0.16), "bar_wains": (0.24, 0.34, 0.29),
+    "bar_plaster": (0.80, 0.66, 0.46), "bar_ceiling": (0.44, 0.33, 0.26), "bar_brick": (0.62, 0.34, 0.26),
+    "bar_stone": (0.52, 0.49, 0.46), "bar_roof": (0.40, 0.28, 0.27), "bar_tin": (0.56, 0.57, 0.55),
+    "bar_rust": (0.60, 0.36, 0.24), "bar_iron": (0.22, 0.22, 0.25), "bar_steel": (0.70, 0.72, 0.76),
+    "bar_brass": (0.80, 0.60, 0.28), "bar_copper": (0.78, 0.46, 0.30), "bar_red": (0.72, 0.24, 0.20),
+    "bar_red_dark": (0.46, 0.16, 0.15), "bar_yellow": (0.88, 0.66, 0.24), "bar_leather": (0.48, 0.27, 0.18),
+    "bar_slate": (0.17, 0.20, 0.20), "bar_card": (0.80, 0.66, 0.48), "bar_rubber": (0.15, 0.15, 0.17),
+    "bar_faded": (0.80, 0.76, 0.66), "bar_glaze": (0.36, 0.52, 0.56), "bar_bottle": (0.36, 0.22, 0.12),
+    "bar_log": (0.40, 0.29, 0.21), "bar_ember": (1.0, 0.45, 0.14), "bar_letters": (1.0, 0.84, 0.50),
+    "bar_neon": (1.0, 0.42, 0.30), "bar_neon_flat": (0.95, 0.45, 0.35), "bar_lid": (0.36, 0.42, 0.52),
+    "bar_gold_lid": (0.80, 0.68, 0.52), "bar_keeper": (0.88, 0.56, 0.36),
+    "bar_dart_black": (0.12, 0.11, 0.12), "bar_dart_sisal": (0.84, 0.74, 0.54), "bar_dart_red": (0.76, 0.20, 0.16),
+    "bar_dart_green": (0.16, 0.46, 0.27),
+    # (Ende Bar)
     # --- Blobs
     "white": (0.984, 0.973, 0.949),
     "skin": (1.0, 0.604, 0.635), "foot": (0.82, 0.49, 0.52), "brow": (0.62, 0.33, 0.37), "sole": (1.0, 0.85, 0.86),
