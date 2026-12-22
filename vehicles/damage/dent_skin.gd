@@ -10,6 +10,7 @@ const GLASS := preload("res://vehicles/damage/dented_glass.gdshader")
 const PAINTED: Array[String] = ["paint", "trim", "steel", "plate", "frame"]
 
 var _mats := {}                ## Vorlage → ShaderMaterial
+var _twins := []               ## Kopien davon, die jemand anders benutzt (Regentropfen auf dem Glas)
 
 
 ## Fassung eines Materials mit Dellen.
@@ -26,6 +27,19 @@ func of(plain: Material) -> Material:
 	m.resource_name = plain.resource_name
 	_mats[plain] = m
 	return m
+
+
+## Kopie eines Materials am Auto, z. B. mit Regentropfen darüber. Gehört das Vorbild zur verbeulten Haut,
+## bekommt auch die Kopie jeden neuen Treffer zu sehen, bis release() sie wieder abmeldet.
+func twin(m: Material) -> Material:
+	var copy := m.duplicate() as Material
+	if _mats.values().has(m):
+		_twins.append(copy)
+	return copy
+
+
+func release(copy: Material) -> void:
+	_twins.erase(copy)
 
 
 static func _copy(p: StandardMaterial3D, m: ShaderMaterial) -> void:
@@ -68,7 +82,7 @@ func show(d: CarDamage) -> void:
 		else:
 			at.append(Vector4.ZERO)
 			dir.append(Vector4(1, 0, 0, 0))
-	for m: Material in _mats.values():
+	for m: Material in _mats.values() + _twins:
 		var s := m as ShaderMaterial
 		s.set_shader_parameter(&"hit_at", at)
 		s.set_shader_parameter(&"hit_dir", dir)

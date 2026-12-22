@@ -49,6 +49,15 @@ func test_tempoverlust_haelt_den_van_nicht_an() -> void:
 		assert_between(BreakHit.strength(kind, 15.0), 0.05, 1.0, kind.id)
 
 
+func test_nur_was_schwer_ist_verbeult_den_van() -> void:
+	var dents := {}
+	for kind in BreakTable.kinds():
+		dents[kind.id] = BreakHit.dent(kind, 50.0 / 3.6)
+	assert_lt(dents[&"leicht"], CarDamage.LEAST, "Hütchen")
+	assert_between(dents[&"holz"], 0.1, 0.3, "Zaunfeld: Schramme")
+	assert_gt(dents[&"laterne"], 0.6, "Laterne: Beule")
+
+
 func test_zweiter_treffer_biegt_weiter_aber_nie_flach() -> void:
 	var kind := BreakTable.of_piece(&"lamp")
 	var v := Vector3(0, 0, -15)

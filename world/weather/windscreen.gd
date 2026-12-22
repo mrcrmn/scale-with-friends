@@ -21,7 +21,8 @@ var phase := 0.0                  ## Stand der Wischer 0–TAU, 0 = Ruhelage
 
 var _van: Van
 var _drops: Array[ShaderMaterial] = []
-var _glass: Array[Dictionary] = []   ## {mesh, surface, drops, dry}, dry = Überschreibung ohne Regen
+var _glass: Array[Dictionary] = []   ## {mesh, drops, on, surface, dry, coat}: Netz, auf dem die Tropfen gerade liegen, seine Glasfläche,
+                                     ## die Überschreibung ohne Regen und das Glas mit Tropfen
 var _shown := false
 var _clock := 0.0
 
@@ -47,11 +48,8 @@ func mount(van: Van) -> void:
 				drops.set_shader_parameter(&"pivot_%d" % i, Vector2(at.x, at.dot(UP)))
 			drops.set_shader_parameter(&"sweep", SWEEP)
 		_drops.append(drops)
-		for i in mi.mesh.get_surface_count():
-			var plain := mi.get_active_material(i) as BaseMaterial3D
-			if plain == null or plain.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
-				continue   # Gummi und Rahmen
-			_glass.append({"mesh": mi, "surface": i, "drops": drops, "dry": null})
+		if _pane(mi) >= 0:
+			_glass.append({"mesh": mi, "drops": drops, "on": null, "surface": -1, "dry": null, "coat": null})
 
 
 ## rain: Regen, der den Van gerade trifft (0–1).
@@ -83,17 +81,41 @@ static func angle(at: float) -> float:
 	return SWEEP * (0.5 - 0.5 * cos(at))
 
 
+## Tropfen auf die Scheiben oder wieder herunter. Eine Beule tauscht das Netz der Scheibe samt Glas
+## (VanDamage), auch mitten im Regen: Dann kommen die Tropfen auf das neue.
 func _show(on: bool) -> void:
-	if on == _shown:
-		return
-	_shown = on
-	# Erst jetzt nachsehen, wie das Glas gerade aussieht: Es kann inzwischen ein anderes sein (z. B. gesprungen)
 	for g in _glass:
 		var mi: MeshInstance3D = g.mesh
-		if not on:
-			mi.set_surface_override_material(g.surface, g.dry)
+		var laid: bool = g.coat != null and g.on == mi.mesh and mi.get_surface_override_material(g.surface) == g.coat
+		if on == laid:
 			continue
-		g.dry = mi.get_surface_override_material(g.surface)
-		var coat := mi.get_active_material(g.surface).duplicate() as Material
-		coat.next_pass = g.drops
-		mi.set_surface_override_material(g.surface, coat)
+		if g.coat:
+			_van.damage.skin.release(g.coat)
+			if laid:
+				mi.set_surface_override_material(g.surface, g.dry)
+			g.coat = null
+		if on:
+			_lay(g, mi)
+	_shown = on
+
+
+func _lay(g: Dictionary, mi: MeshInstance3D) -> void:
+	g.on = mi.mesh
+	g.surface = _pane(mi)
+	if g.surface < 0:
+		return
+	g.dry = mi.get_surface_override_material(g.surface)
+	g.coat = _van.damage.skin.twin(mi.get_active_material(g.surface))
+	g.coat.next_pass = g.drops
+	mi.set_surface_override_material(g.surface, g.coat)
+
+
+## Fläche mit dem Glas; Gummi und Rahmen bleiben ohne Tropfen.
+static func _pane(mi: MeshInstance3D) -> int:
+	for i in mi.mesh.get_surface_count():
+		var m := mi.get_active_material(i)
+		if m is BaseMaterial3D and (m as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+			return i
+		if m is ShaderMaterial and (m as ShaderMaterial).shader == DentSkin.GLASS:
+			return i
+	return -1

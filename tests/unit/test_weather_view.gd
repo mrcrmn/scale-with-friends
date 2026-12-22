@@ -240,6 +240,32 @@ func test_scheibe_wird_nass_und_wieder_trocken() -> void:
 	assert_eq(glass.get_active_material(0), plain, "trocken kostet sie nichts mehr")
 
 
+## Im Regen gegen etwas gefahren: Die Tropfen liegen auf dem gesprungenen Glas, jeder weitere Treffer kommt
+## auch dort an, und trocken bleibt das gesprungene Glas.
+func test_risse_sind_durch_die_tropfen_zu_sehen() -> void:
+	var van := _van()
+	var w := Windscreen.new()
+	add_child_autofree(w)
+	w.mount(van)
+	var glass := van.model.part(&"Windscreen")
+	w.advance(1.0, 0.8, van.global_position, 0.0)
+	for hits in [1, 2]:
+		van.damage.state.add(Vector3(0.2 * hits, 1.5, -1.7), Vector3(0, 0, 1), 0.4 + 0.2 * hits)
+		van.damage.show_state()
+		while not van.damage.settled():
+			await wait_process_frames(2)
+		w.advance(0.1, 0.8, van.global_position, 0.0)
+		var pane := glass.get_active_material(Windscreen._pane(glass)) as ShaderMaterial
+		assert_not_null(pane, "Glas mit Rissen")
+		assert_not_null(pane.next_pass, "mit Tropfen")
+		assert_eq(pane.get_shader_parameter(&"hit_count"), van.damage.state.power.size())
+	for i in 40:
+		w.advance(1.0, 0.0, van.global_position, 0.0)
+	var dry := glass.get_active_material(Windscreen._pane(glass)) as ShaderMaterial
+	assert_not_null(dry, "die Risse bleiben")
+	assert_null(dry.next_pass, "die Tropfen nicht")
+
+
 func test_wischer_laufen_nur_mit_fahrer_und_kehren_zurueck() -> void:
 	var van := _van()
 	var w := Windscreen.new()

@@ -124,6 +124,7 @@ func _ready() -> void:
 	add_child(PropRescue.new(self))
 	damage = DamageSync.new(self)
 	add_child(damage)
+	wreck.van_struck.connect(func(at: Vector3, dir: Vector3, power: float) -> void: van.damage.hit(at, dir, power))
 	racks.append(garage.rack)
 	racks.append_array(hall.racks)
 	rack_work = RackWork.new(self)

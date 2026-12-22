@@ -50,6 +50,12 @@ static func lean(before: Vector2, kind: BreakKind, velocity: Vector3) -> Vector2
 	return (before + flat.normalized() * angle).limit_length(LEAN_MAX)
 
 
-## Wucht für Effekte und Dellen: 0 (gerade so) bis 1.
+## Wucht für die Effekte: 0 (gerade so) bis 1.
 static func strength(kind: BreakKind, speed: float) -> float:
 	return clampf(speed / FULL, 0.1, 1.0) * clampf(0.35 + kind.loss * 0.35, 0.0, 1.0)
+
+
+## Wie stark ein umgefahrenes Stück den Van verbeult, 0–1 wie bei VanDamage.hit(): Hütchen und Blumen
+## gar nicht, ein Zaunfeld gibt eine Schramme, der Laternenmast eine ordentliche Beule.
+static func dent(kind: BreakKind, speed: float) -> float:
+	return clampf(speed / FULL, 0.0, 1.0) * clampf((kind.loss - 0.15) * 0.6, 0.0, 1.0)

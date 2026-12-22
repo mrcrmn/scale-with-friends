@@ -248,18 +248,6 @@ func _dress() -> void:
 				_signs.append([sign, sign.transform, origin_of(part), Vector2(0.30, 0.27)])
 
 
-## Den Scheiben ihr Glas mit Rissen zurückgeben, wenn jemand anders ihr Material kurz ersetzt hat
-## (Regentropfen). Ohne Schaden passiert nichts.
-func restore_glass() -> void:
-	if not _dressed:
-		return
-	for part in BODYWORK:
-		var mi := van.model.part(part)
-		if mi and String(part) in ["Windscreen", "GlassDoorL", "GlassDoorR", "GlassTailgate"]:
-			for i in mi.mesh.get_surface_count():
-				mi.set_surface_override_material(i, mi.mesh.surface_get_material(i))
-
-
 ## Ursprung eines Bauteils am Fahrzeug (Scheiben hängen an ihrer Tür).
 func origin_of(part: StringName) -> Vector3:
 	var at := van.model.rest(part).origin

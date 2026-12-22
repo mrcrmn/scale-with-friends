@@ -118,7 +118,7 @@ func _strike(van: Van, p: BreakPiece, v: Vector3) -> void:
 	var local := van.global_transform.affine_inverse() * p.frame * low.get_center()
 	var point := van.global_transform * Vector3(clampf(local.x, -HALF.x, HALF.x), clampf(local.y, 0.35, 1.3), clampf(local.z, -HALF.z, HALF.z))
 	_break(p, lean, v)
-	van_struck.emit(point, v.normalized(), BreakHit.strength(p.kind, speed))
+	van_struck.emit(point, v.normalized(), BreakHit.dent(p.kind, speed))
 	if decides():
 		_judge(Net.my_id(), p.id, p.foot(), lean, v)
 	else:
