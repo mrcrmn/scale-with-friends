@@ -10,6 +10,14 @@ class FakeWorld:
 	var day_night: DayNight
 
 
+var _dn: DayNight
+
+
+func after_all() -> void:
+	if _dn:
+		_dn.free()
+
+
 func _roof(at: Vector3, size: Vector3) -> void:
 	var holder := Node3D.new()
 	add_child_autofree(holder)
@@ -64,8 +72,10 @@ func test_dachkarte_laeuft_als_ring() -> void:
 # --- Himmel ----------------------------------------------------------------------------------
 
 func _look(id: StringName, hours: float, indoors := 0.0) -> Dictionary:
-	var dn := DayNight.new()
-	add_child_autofree(dn)
+	if _dn == null:                       # einmal für alle: Der Himmel braucht zum Aufbauen am längsten
+		_dn = DayNight.new()
+		add_child(_dn)
+	var dn := _dn
 	dn.weather.now = _state(id)
 	dn.weather.indoors = indoors
 	dn.set_time(hours, 1)
@@ -167,6 +177,7 @@ func test_klang_nach_standort() -> void:
 	assert_gt(van[&"roof"], room[&"roof"], "auf dem Blech ist es am lautesten")
 	assert_eq(tunnel[&"roof"], 0.0, "unter dem Berg trommelt nichts")
 	assert_lt(room.cutoff, out.cutoff * 0.1)
+	assert_lt(room.thunder, out.thunder, "auch der Donner bleibt draußen")
 	var clear := WeatherSound.mix(_state(&"clear"), 1.0, 0.0, INF)
 	assert_eq([clear[&"rain"], clear[&"roof"], clear[&"wind"]], [0.0, 0.0, 0.0], "bei Sonne still")
 
@@ -175,15 +186,16 @@ func test_klang_uebersteuert_nicht() -> void:
 	var peak := {}
 	for id: StringName in [&"rain", &"roof", &"wind"]:
 		var s := WeatherSound.load_loop(id)
+		var data := s.data                # einmal holen: Jeder Zugriff auf s.data kopiert alles
 		assert_eq(s.loop_mode, AudioStreamWAV.LOOP_FORWARD)
-		assert_eq(s.loop_end, s.data.size() / 2 - WeatherSound.TAIL, "%s endet vor dem Überhang" % id)
+		assert_eq(s.loop_end, data.size() / 2 - WeatherSound.TAIL, "%s endet vor dem Überhang" % id)
 		var top := 0
-		for i in range(0, s.data.size(), 2):
-			top = maxi(top, absi(s.data.decode_s16(i)))
+		for i in range(0, data.size(), 2):
+			top = maxi(top, absi(data.decode_s16(i)))
 		peak[id] = top / 32768.0
 		assert_lt(peak[id], 0.95)
 		# Naht: Der erste Wert folgt auf den letzten wie jeder andere
-		assert_eq(s.data.decode_s16(0), s.data.decode_s16(s.loop_end * 2), "%s läuft nahtlos weiter" % id)
+		assert_eq(data.decode_s16(0), data.decode_s16(s.loop_end * 2), "%s läuft nahtlos weiter" % id)
 	var storm := _state(&"storm")
 	for place: Array in [[1.0, 0.0, INF], [0.0, 0.0, 1.5], [1.0, 1.0, INF]]:
 		var m := WeatherSound.mix(storm, place[0], place[1], place[2])

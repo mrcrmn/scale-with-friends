@@ -57,6 +57,16 @@ static func _all() -> Array:
 
 
 func _run() -> void:
+	var world := await _open()
+	for s in _shots:
+		await _shoot(world, s)
+	if _columns > 0:
+		_montage()
+	get_tree().quit()
+
+
+## Wartet auf die Welt und stellt die eigene Kamera hinein.
+func _open() -> Node:
 	var world: Node = null
 	while world == null or world.get("local_blob") == null:
 		await get_tree().process_frame
@@ -66,31 +76,17 @@ func _run() -> void:
 	_cam.fov = 75.0
 	world.hud.visible = false
 	world.local_blob.visible = false
-	for s in _shots:
-		await _shoot(world, s)
-	if _columns > 0:
-		_montage()
-	get_tree().quit()
+	return world
 
 
 func _shoot(world: Node, s: PackedStringArray) -> void:
 	var id := s[0].trim_suffix("!")
 	var sim := Game.sim
-	var place: Array = PLACES[s[2]]
-	var in_van := place.size() > 2
-	if in_van and world.van.seats.driver() == 0:
+	if PLACES[s[2]].size() > 2 and world.van.seats.driver() == 0:
 		world.sync.request_seat(0)
 		await get_tree().create_timer(0.5).timeout
-	sim.clock.hours = float(s[1])
-	sim.weather.set_hold(StringName(id), sim.clock.total_hours())
-	if in_van:
-		_cam.global_position = world.van.global_transform * (place[0] as Vector3)
-		_cam.look_at(world.van.global_transform * (place[1] as Vector3))
-	else:
-		_cam.global_position = _over_ground(world, place[0])
-		_cam.look_at(_over_ground(world, place[1]))
-	_cam.make_current()
-	_cam.reset_physics_interpolation()
+	_set_weather(id, float(s[1]))
+	_aim(world, s[2])
 	await get_tree().create_timer(SETTLE).timeout
 	if s[0].ends_with("!"):
 		var away := _cam.global_position - _cam.global_basis.z * 500.0
@@ -103,6 +99,23 @@ func _shoot(world: Node, s: PackedStringArray) -> void:
 	else:
 		img.save_png(_out.path_join("%s_%s_%s.png" % [s[0].replace("!", "_blitz"), s[2], s[1]]))
 	print("WETTERBILD ", ":".join(s), " Regen %.2f nass %.2f" % [float(sim.weather.at(sim.clock.total_hours()).rain), sim.weather.wet])
+
+
+func _set_weather(id: String, hour: float) -> void:
+	Game.sim.clock.hours = hour
+	Game.sim.weather.set_hold(StringName(id), Game.sim.clock.total_hours())
+
+
+func _aim(world: Node, at: String) -> void:
+	var place: Array = PLACES[at]
+	if place.size() > 2:
+		_cam.global_position = world.van.global_transform * (place[0] as Vector3)
+		_cam.look_at(world.van.global_transform * (place[1] as Vector3))
+	else:
+		_cam.global_position = _over_ground(world, place[0])
+		_cam.look_at(_over_ground(world, place[1]))
+	_cam.make_current()
+	_cam.reset_physics_interpolation()
 
 
 static func _over_ground(world: Node, p: Vector3) -> Vector3:

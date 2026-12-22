@@ -90,7 +90,8 @@ static func mix(now: Dictionary, outside: float, cabin: float, roof_gap: float) 
 	var muffle := db_to_linear(ROOM_DB * room + VAN_OUT_DB * cabin)
 	var drum := room * (1.0 - smoothstep(DRUM_GAP.x, DRUM_GAP.y, roof_gap)) * db_to_linear(ROOF_DB) + cabin * outside * db_to_linear(VAN_DB)
 	var cutoff := exp(log(CUTOFF_OUTSIDE) * out + log(CUTOFF_ROOM) * room + log(CUTOFF_VAN) * cabin)
-	return {&"rain": rain * db_to_linear(RAIN_DB) * muffle, &"roof": rain * drum, &"wind": wind * db_to_linear(WIND_DB) * muffle, "cutoff": cutoff}
+	return {&"rain": rain * db_to_linear(RAIN_DB) * muffle, &"roof": rain * drum, &"wind": wind * db_to_linear(WIND_DB) * muffle, "cutoff": cutoff,
+		"thunder": sqrt(muffle)}
 
 
 static func thunder_level(gone: float, power: float) -> float:
@@ -101,7 +102,7 @@ func _roll(t: Dictionary) -> void:
 	for p in _thunder:
 		if not p.playing:
 			p.stream = load(DIR + (THUNDER[&"far" if t.far else &"near"] as Array).pick_random() + ".wav")
-			p.volume_db = linear_to_db(t.level)
+			p.volume_db = linear_to_db(t.level * levels.get("thunder", 1.0))
 			p.pitch_scale = randf_range(0.9, 1.08)
 			p.play()
 			return

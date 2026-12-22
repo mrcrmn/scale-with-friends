@@ -5,6 +5,7 @@ extends SceneTree
 ##     --out <ordner> --shots clear:13:street,rain:13:street [--sheet <spalten>]
 ## Ein Bild heißt <lage>:<stunde>:<ort>; „storm!“ löst kurz vorher einen Blitz aus, „all“ steht für alle
 ## neun Lagen. Mit --sheet landen alle Bilder als Übersicht in <ordner>/sheet.png.
+## Mit --ab misst es stattdessen die Bildzeit, siehe weather_ab.gd.
 
 
 func _init() -> void:
@@ -14,4 +15,5 @@ func _init() -> void:
 
 func _start() -> void:
 	# Erst jetzt laden, vorher kennt Godot die Autoloads nicht
-	root.add_child(load("res://tools/weather_sheet.gd").new())
+	var job := "weather_ab" if "--ab" in OS.get_cmdline_user_args() else "weather_sheet"
+	root.add_child(load("res://tools/%s.gd" % job).new())

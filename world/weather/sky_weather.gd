@@ -8,6 +8,8 @@ extends RefCounted
 const COVER := Vector2(0.2, 1.0)
 ## Sonnenlicht: bei sun = 0 bleibt dieser Anteil
 const SUN_LEFT := 0.1
+const SUN_VEILED := 0.5                     ## durch eine geschlossene Decke kommt kaum noch gerichtetes Licht
+const DISK := 30.0                          ## Helligkeit der Sonnenscheibe (Vorgabe von Sky3D)
 const SUN_TINT := Color(1.0, 0.965, 0.9)    ## wie in DayNight._style
 const SUN_VEIL := Color(0.84, 0.92, 1.0)    ## durch die Wolkendecke kühler, sonst wird sie beige
 const SUN_WARM := Color(1.0, 0.9, 0.7)
@@ -25,6 +27,7 @@ const DAY_TINT := Color(0.88, 0.93, 1.0)    ## wie in DayNight._style
 ## Farbe des verhangenen Himmels: blaugrau, nie schwarz
 const VEIL_TINT := Color(0.8, 0.87, 0.95)
 const HORIZON_VEIL := Color(0.78, 0.8, 0.86)
+const DUSK_VEIL := Color(0.74, 0.7, 0.76)   ## Abendrot hinter Wolken
 ## Wellenlängen, nach denen die Luft streut: verhangen fast alle gleich, dann ist der Himmel grau statt blau
 const AIR := Vector3(680.0, 550.0, 440.0)
 const AIR_VEIL := Vector3(585.0, 550.0, 520.0)
@@ -34,6 +37,7 @@ const HAZE_BEGIN := Vector3(180.0, 30.0, 2.0)
 const HAZE_END := Vector3(2000.0, 700.0, 90.0)
 ## Von drinnen gesehen beginnt er erst vor der Tür (m)
 const HAZE_ROOM := 14.0
+const HAZE_LOW := 0.55
 const HAZE_COLOR := Color(0.78, 0.86, 0.96)
 const HAZE_GREY := Color(0.72, 0.77, 0.83)
 const HAZE_FOG := Color(0.83, 0.86, 0.88)
@@ -67,9 +71,13 @@ func apply(sky: Sky3D, dark: float, noon: float) -> void:
 	# DayNight setzt die Farben am Horizont nur, wenn sich der Sonnenstand ändert: deshalb von dort ausgehen
 	dome.atm_horizon_light_tint = DayNight.HORIZON.lerp(DayNight.HORIZON_NIGHT, night).lerp(HORIZON_VEIL, veil * day)
 	dome.ground_color = GROUND.lerp(Color.WHITE, veil)      # sonst liegt unter dem Horizont ein dunkler Strich
+	dome.sun_horizon_light_color = DayNight.DUSK.lerp(DayNight.NIGHT, night).lerp(DUSK_VEIL, veil * day * 0.75)
 	dome.sun_light_color = SUN_TINT.lerp(SUN_WARM, warm).lerp(SUN_VEIL, veil)
 
-	sky.sun_energy = DayNight.SUN * lerpf(SUN_LEFT, 1.0, now.sun) * lerpf(1.0, 1.12, warm)
+	sky.sun_energy = DayNight.SUN * lerpf(SUN_LEFT, 1.0, now.sun) * lerpf(1.0, SUN_VEILED, veil) * lerpf(1.0, 1.12, warm)
+	sky.sun.light_specular = 1.0 - veil                    # kein Sonnenstreif auf nasser Straße unter Wolken
+	dome.sun_disk_intensity = lerpf(DISK, 0.0, smoothstep(0.2, 0.8, maxf(veil, now.haze)))
+	dome.atm_sun_mie_intensity = lerpf(1.0, 0.15, maxf(veil, now.haze * 0.6))
 	sky.moon_energy = DayNight.MOON * lerpf(0.35, 1.0, now.sun)
 	sky.ambient_energy *= lerpf(1.0, lerpf(AMBIENT_VEIL, AMBIENT_VEIL_NIGHT, night), veil) * lerpf(1.0, STORM_AMBIENT, float(now.storm) * day)
 	sky.tonemap_exposure *= lerpf(1.0, EXPOSURE_VEIL * lerpf(1.0, NOON_VEIL, noon), veil)
@@ -84,6 +92,9 @@ func apply(sky: Sky3D, dark: float, noon: float) -> void:
 	env.fog_aerial_perspective = lerpf(lerpf(0.75, 0.25, haze), 0.3, warm)
 	env.fog_sky_affect = lerpf(haze * 0.5, 0.94, smoothstep(0.5, 1.0, haze))
 	env.fog_light_energy *= lerpf(1.0, lerpf(0.8, 0.8, night), maxf(veil, haze)) * lerpf(1.0, 0.8, float(now.storm) * day)
+	# Bei tiefer Sonne leuchtet der Dunst nicht mehr heller als der Himmel dahinter
+	var low := (1.0 - smoothstep(0.0, 0.4, sky.sun.global_basis.z.normalized().y)) * day
+	env.fog_light_energy *= lerpf(1.0, HAZE_LOW, low * maxf(veil, haze))
 
 
 ## Zwischenwert auf drei Stützen: 0, 0,4 und 1.
