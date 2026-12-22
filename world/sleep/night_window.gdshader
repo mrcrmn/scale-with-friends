@@ -13,10 +13,13 @@ float since_six(float h) {
 	return h < 12.0 ? h + 6.0 : h - 18.0;
 }
 
+// Zufall je Rasterfeld. Mit ganzen Zahlen: Gebrochene runden je Aufrufstelle anders, das gäbe Kanten.
 float hash(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
+	uvec2 q = uvec2(ivec2(floor(p)) + 4096);
+	uint n = (q.x * 1597334677u) ^ (q.y * 3812015801u);
+	n = (n ^ (n >> 15u)) * 2246822519u;
+	n = (n ^ (n >> 13u)) * 3266489917u;
+	return float((n ^ (n >> 16u)) & 0xffffu) / 65535.0;
 }
 
 float noise(vec2 p) {
@@ -91,7 +94,7 @@ void fragment() {
 	col += vec3(0.42, 0.50, 0.72) * (exp(-r * 9.0) * 0.35 + exp(-r * 30.0) * 0.4) * (1.0 - disc) * (1.0 - day);
 
 	// Wolken jagen vorbei, vom Mond, vom Abend oder vom Morgen angeleuchtet
-	float c = cloud(vec2(p.x * 1.6 - h * 1.55, p.y * 3.4 + h * 0.12));
+	float c = cloud(vec2(p.x * 1.6 + 60.0 - h * 1.55, p.y * 3.4 + 20.0 + h * 0.12));
 	float cover = smoothstep(0.52, 0.74, c) * 0.85;
 	vec3 lit = vec3(0.030, 0.042, 0.105) + vec3(0.20, 0.23, 0.32) * exp(-r * 5.0) * clear;
 	lit = mix(lit, vec3(0.42, 0.12, 0.13), dusk);

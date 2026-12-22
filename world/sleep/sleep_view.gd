@@ -101,9 +101,9 @@ static func outside_light(hour: float) -> Color:
 	var dusk := 1.0 - smoothstep(2.4, 4.6, h)
 	var dawn := smoothstep(9.8, 11.3, h)
 	var day := smoothstep(11.6, 13.0, h)
-	var c := Color(0.34, 0.46, 1.0, 0.45)
+	var c := Color(0.40, 0.50, 0.96, 0.42)
 	c = c.lerp(Color(1.0, 0.52, 0.34, 0.75), dusk)
-	c = c.lerp(Color(1.0, 0.55, 0.36, 1.1), dawn)
+	c = c.lerp(Color(1.0, 0.66, 0.50, 0.95), dawn)
 	return c.lerp(Color(1.0, 0.86, 0.66, 2.0), day)
 
 
