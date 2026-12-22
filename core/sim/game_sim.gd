@@ -60,6 +60,8 @@ var orders := OrderBook.new()
 var funding := Funding.new()
 ## Firmenkunden mit Vertrag und SLA (nach der Seed-Runde)
 var clients := EnterpriseBook.new()
+## Eigene Kraftwerke und Speicher (Strom, ab Etappe 3)
+var sources := SourceRoster.new()
 ## Firmenname, Modellfamilie, Logo-Farben (Etappe 7)
 var brand := Brand.new()
 var training: TrainingRun = null
@@ -200,6 +202,15 @@ func _step_power(dt: float) -> void:
 		(s.cooling as Cooling).units = running
 	if any_tripped and pool.total_ce() < ce_before - 0.0001:
 		_rollback(&"power")
+	_step_sources(dt)
+
+
+## Eigene Quellen decken den Verbrauch aller Standorte, der Rest kommt aus dem Netz.
+func _step_sources(dt: float) -> void:
+	var need := 0.0
+	for s: Dictionary in sites.rented():
+		need += (s.grid as PowerGrid).total_kw
+	sources.step(dt, need, {"time_h": time_h, "hour": clock.hours, "sun": sun_share(), "wind": wind_share(), "price_kwh": power_price()})
 
 
 ## Verteilt die Rechenleistung auf Firmenkunden, Markt, Training und Forschung (jeder Standort
@@ -301,7 +312,7 @@ func _step_team(dt: float) -> void:
 func _step_climate(dt: float) -> void:
 	weather.step(dt, clock.total_hours())
 	var outside := outside_temp()
-	var kwh := 0.0
+	var kwh := sources.bought_kw * dt * ECON_SCALE
 	for s: Dictionary in sites.rented():
 		var cool: Cooling = s.cooling
 		var was_critical := cool.critical
@@ -309,9 +320,9 @@ func _step_climate(dt: float) -> void:
 		cool.step(dt, heat, outside)
 		if cool.critical != was_critical:
 			_emit({"type": &"overheat" if cool.critical else &"cooled_down", "temp": cool.temp, "site": s.id, "site_name": s.name})
-		kwh += (s.grid as PowerGrid).total_kw * dt * ECON_SCALE
 		_step_footprint(s, dt)
 	ledger.book(-kwh * power_price(), &"strom", "Electricity", time_h)
+	ledger.book(-sources.cost_h * dt * ECON_SCALE, &"strom", "Own power plants", time_h)
 	ledger.book(-sites.rent_per_hour() * dt * ECON_SCALE, &"miete", "Rent", time_h)
 
 
@@ -1273,7 +1284,7 @@ func stats() -> Dictionary:
 		"gpus": pool.working_gpus(),
 		"temp": cooling.temp, "outside": cooling.outside, "throttle": cooling.throttle_factor(),
 		"critical": cooling.critical, "door_open": cooling.door_open,
-		"power_kw": power, "price_kwh": power_price(), "events": events.active_public(),
+		"power_kw": power, "price_kwh": power_price(), "own_kw": sources.own_kw, "surplus_kw": sources.surplus_kw, "sources": sources.public(), "events": events.active_public(),
 		"regulation": events.has(&"regulation"), "regulation_blocks": regulation_blocks(),
 		"pue": Cooling.pue(it, cooling_kw), "sites_rented": sites.rented().size(),
 		"team": staff.size(), "rp": staff.research_points, "research": tech.active,
@@ -1320,6 +1331,7 @@ func to_dict() -> Dictionary:
 		"brand": brand.to_dict(), "setup": setup.duplicate(), "clients": clients.to_dict(),
 		"slots": slots.to_dict(), "coin": coin.to_dict(), "bench": bench.to_dict(),
 		"floor_racks": floor_racks.to_dict(),
+		"sources": sources.to_dict(),
 	}
 
 
@@ -1336,6 +1348,7 @@ func load_dict(d: Dictionary) -> void:
 	site_tier = maxi(_base_tier, sites.max_tier())
 	pool.load_dict(d.get("pool", {}))
 	floor_racks.load_dict(d.get("floor_racks", {}))
+	sources.load_dict(d.get("sources", {}))
 	market.load_dict(d.get("market", {}))
 	staff.load_dict(d.get("staff", {}))
 	orders.load_dict(d.get("orders", {}))
