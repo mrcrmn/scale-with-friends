@@ -13,10 +13,11 @@ Alle offenen Punkte, Stand 22.12.2026. Neue Funktionen sind bis zum nächsten Pl
 | Wind in Bäumen und Gräsern | nur Entwurf | unten |
 | Strom, Etappen 2 bis 6 | geplant | `docs/plaene/STROM.md` |
 | Bar, Dart, Pitch & Guess, Billard, Bogenplatz | geplant | `docs/plaene/MINISPIELE.md` |
+| Ideen aus dem Playtest: Schlafen, Erkunden, Gespräche, Fahren | geplant | `docs/plaene/PLAYTEST.md` |
 | Raytracing für Spiegel und Pfützen | erst auf der RTX 3080 prüfen | unten |
 | Kleinere Restpunkte | offen | unten |
 
-Vorgeschlagene Reihenfolge: Rückmeldungen aus dem Playtest, Look auswählen, Rechenzentrum, Wetter, Wind, Strom bis Etappe 3, Bar mit Dart, danach der Rest.
+Vorgeschlagene Reihenfolge: Rückmeldungen aus dem Playtest, Look auswählen, Ideen aus dem Playtest 1 bis 4 (sie helfen gegen den Leerlauf am Anfang), Rechenzentrum, Wetter, Wind, Strom bis Etappe 3, Bar mit Dart, danach der Rest.
 
 ## Auf einem anderen Rechner weitermachen
 
@@ -42,6 +43,20 @@ Absprache, die sonst nirgends steht: Spieltexte sind englisch, eine deutsche Üb
 ## Paketbote mit Postvan
 
 Der Bote kommt mit seinem Postvan, trägt das Paket zur Tür, geht dabei um den geparkten Van herum, fährt wieder weg und verschwindet erst außerhalb des Blickfelds. Wird gerade gebaut und folgt mit dem nächsten Push.
+
+## Ideen aus dem Playtest
+
+Plan in `docs/plaene/PLAYTEST.md`, noch nichts umgesetzt. Anlass ist der Leerlauf, während das erste Modell trainiert.
+
+- [ ] Van kommt nach dem Aussteigen zügig zum Stehen, statt lange weiterzurollen (klein, zuerst)
+- [ ] Schlafen bis zum Morgen auf dem Sofa oder im Bett, sobald alle in der Lobby liegen
+- [ ] Wohnhaus Nr. 42 begehbar machen, mit Schlafzimmern und Betten
+- [ ] Gespräche mit allen Leuten, als Untertitel am unteren Bildschirmrand
+- [ ] Gefallen für Bewohner (Bier, Kuchen, Werkzeug); Belohnung: Geld, nützliche Dinge oder gute, günstige Mitarbeiter
+- [ ] Alte Grafikkarten finden: mit der Schaufel ausgraben, in der Wüste aus einem alten Rack ausbauen
+- [ ] Zerbrechliches am Straßenrand umfahren: Ein Agent sieht alle Modelle durch und macht Passendes zerstörbar
+- [ ] Schäden an allen Autos: eingedelltes Blech, Schrammen und Beulen
+- [ ] `docs/GDD.md` anpassen: Bewohner sind dann nicht mehr nur Kulisse
 
 ## Grafik-Looks (`wip/looks`)
 
