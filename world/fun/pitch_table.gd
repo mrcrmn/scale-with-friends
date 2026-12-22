@@ -386,7 +386,9 @@ func _apply(index: int, view: Dictionary, quiet := false) -> void:
 	if was.get("turn") != view.get("turn") or was.get("stage") != view.get("stage"):
 		picked = -1
 		_sure = 0.0
-		_want_pen = draws(me()) and stage() in [S.READY, S.DRAW]
+	if was.get("turn") != view.get("turn"):
+		last_guess = -1
+		_want_pen = draws(me())
 	if not quiet:
 		fest.react(was)
 	if _lent and (index < 0 or not plays(me())):
