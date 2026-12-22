@@ -27,6 +27,22 @@ func test_host_prueft_die_weite() -> void:
 	assert_false(JumpCourse.believable(null, landed))
 
 
+## Ohne Fahrer bremst der Van von selbst, aber nicht im Anlauf, in der Luft und bis zur Wertung.
+func test_abspringen_nimmt_niemandem_den_sprung() -> void:
+	var P := JumpMeter.Phase
+	var run_up := Transform3D(Basis(), Vector3(70, 0, 160))
+	var beside := Transform3D(Basis(), Vector3(82, 0, 160))
+	var away := Transform3D(Basis(Vector3.UP, PI), Vector3(70, 0, 160))
+	assert_true(JumpCourse.lets_roll(P.IDLE, run_up, 12.0), "Anlauf")
+	assert_false(JumpCourse.lets_roll(P.IDLE, run_up, 3.0), "zu langsam für einen Sprung")
+	assert_false(JumpCourse.lets_roll(P.IDLE, beside, 12.0), "daneben")
+	assert_false(JumpCourse.lets_roll(P.IDLE, away, 12.0), "fährt weg")
+	assert_true(JumpCourse.lets_roll(P.READY, beside, 12.0), "auf der Rampe")
+	assert_false(JumpCourse.lets_roll(P.READY, run_up, 0.0), "steht auf der Rampe")
+	assert_true(JumpCourse.lets_roll(P.AIR, beside, 0.0), "in der Luft")
+	assert_true(JumpCourse.lets_roll(P.DONE, beside, 9.0), "Wertung läuft noch")
+
+
 func test_modelle_haben_ihre_teile() -> void:
 	for part: Array in [[&"JumpArrow", "ArrowLamp"], [&"JumpGate", "GateLamp"], [&"JumpFlag", "FlagCloth"], [&"JumpSock", "SockCloth"]]:
 		var m: MeshInstance3D = autofree(ModelShelf.take(JumpCourse.FILE, part[0]))

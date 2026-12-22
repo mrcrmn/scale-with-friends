@@ -126,7 +126,9 @@ func _take_seat() -> void:
 	if Args.navi:
 		_after(1.0, func() -> void: world.local_blob._toggle_nav())
 	if Args.bail >= 0.0:
-		_after(Args.bail, func() -> void: world.sync.request_seat(-1))
+		_after(Args.bail, func() -> void:
+			world.van.auto_input = {}          # der Autopilot steigt mit aus
+			world.sync.request_seat(-1))
 
 
 ## --kit: Bausatz in die Hände, Werkzeug in die Taschen, dann E drücken.

@@ -149,6 +149,9 @@ var _rear := 0.0                        # Anteil der Kraft, der gerade nach hint
 var _drift := 0.0                       # 1 bei gezogener Handbremse, klingt danach ab
 var _anchor := Vector3.INF              # hier haftet er im Stand
 var _weigh_t := 0.0
+## Park & Fly (JumpCourse): Für einen Sprung rollt er auch ohne Fahrer ungebremst weiter
+var free_roll := false
+var _park := 0.0                        # Bremse ohne Fahrer, 0..1
 
 ## Netz: simuliert dieser Rechner den Van? Sonst folgt er dem Zustand des Simulierenden.
 var simulating := true
@@ -485,6 +488,9 @@ func _read_input(dt: float) -> void:
 		s = local_driver.tipsy.steer(dt, s)
 	steering.step(dt, s, speed)
 	handbrake = hb
+	# Der Fahrer ist weg (auch wenn noch jemand daneben sitzt): Er bremst von selbst, siehe _park_torque
+	var left := auto_input.is_empty() and seats.driver() == 0 and not free_roll
+	_park = move_toward(_park, 1.0, dt / tune.park_soft) if left else 0.0
 
 	# Gas + Bremse gleichzeitig im Stand = Burnout, immer im Vorwärtsgang
 	var gas := t
@@ -555,6 +561,7 @@ func _distribute_torque(total: float) -> void:
 	var burnout := is_burnout()
 	# Berganfahrhilfe: Räder drehen beim Anfahren nicht gegen den eingelegten Gang
 	var hold := tune.hill_hold and throttle > 0.01 and absf(speed) < 2.0 and not burnout
+	var park := _park_torque()
 	for w in wheels:
 		w.drive_t = total * w.share
 		var bt := 0.0
@@ -569,7 +576,19 @@ func _distribute_torque(total: float) -> void:
 			w.drive_t = 0.0      # Handbremse kuppelt hinten aus
 		if hold and w.omega * signf(gearbox.ratio()) < 0.0:
 			bt += HOLD_TORQUE
+		if w.grounded:
+			bt += park
 		w.brake_t = bt
+
+
+## Bremsmoment je Rad ohne Fahrer: gleichmäßig verzögern, das Gefälle kommt obendrauf. So steht er
+## bergab genauso schnell; im Stand hält ihn _stand_still.
+func _park_torque() -> float:
+	if _park <= 0.0:
+		return 0.0
+	var fall := 9.81 * global_basis.z.y
+	fall = absf(fall) if absf(speed) < 1.0 else fall * signf(speed)
+	return mass * maxf(tune.park_brake + fall, 0.0) * wheels[0].radius * 0.25 * _park
 
 
 func _step_wheel(w: Wheel, h: float) -> void:

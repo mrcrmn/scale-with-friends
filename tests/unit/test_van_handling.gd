@@ -138,6 +138,47 @@ func test_beladen_am_berg_auf_asphalt_und_schotter() -> void:
 	assert_gt(r.speed, 15.0, "18 % Schotter nach 6 s")
 
 
+## Wer aus dem rollenden Van aussteigt, sieht ihn nach etwa zwei Sekunden stehen, auch am Hang.
+func test_ohne_fahrer_bremst_er_sanft_und_bleibt_stehen() -> void:
+	for e: Array in [[0.0, false], [0.0, true], [0.18, false]]:
+		var r := await bench.abandoned(15.0, e[0], e[1])
+		var what := "Gefälle %d %%, beladen %s" % [e[0] * 100.0, e[1]]
+		assert_between(r.time, 1.4, 2.7, "steht nach s, " + what)
+		assert_lt(r.dive, 3.0, "nickt nicht wie bei einer Vollbremsung, " + what)
+		assert_lt(r.creep, 0.05, "rollt danach nicht wieder an, " + what)
+
+
+func test_bei_hohem_tempo_rollt_er_noch_ein_stueck() -> void:
+	var r := await bench.abandoned(50.0)
+	assert_between(r.dist, 30.0, 55.0, "Auslauf aus 50")
+	var free := await bench.abandoned(50.0, 0.0, false, true)
+	assert_gt(free.speed, 20.0, "Park & Fly: Mit free_roll bremst nichts")
+
+
+## Der Gast fuhr und steigt aus: Der Host übernimmt mitten im Rollen und muss ihn anhalten. Wer daneben
+## sitzen bleibt, ändert daran nichts.
+func test_nach_dem_aussteigen_des_gastes_haelt_der_host_den_van_an() -> void:
+	for passenger: int in [0, 7]:
+		await bench.fresh()
+		var van := bench.van
+		van.auto_input = {}
+		van.seats.set_all(PackedInt32Array([5, passenger]))
+		van.set_simulating(false)
+		var pos := van.global_position
+		var v := Vector3(0, 0, -15.0 / 3.6)
+		for i in 60:
+			pos += v * DriveBench.TICK
+			van.apply_net_state(pos, Quaternion.IDENTITY, v, 0.0, 1100.0, 0.4)
+			await bench.hold(DriveBench.TICK)
+		van.seats.leave(5)
+		assert_eq(van.seats.authority(), 1, "jetzt rechnet der Host")
+		van.set_simulating(true)
+		await bench.hold(0.2)
+		assert_gt(bench.flat_speed(), 2.5, "übernimmt den Schwung")
+		await bench.hold(2.6)
+		assert_lt(bench.flat_speed(), 0.1, "steht")
+
+
 func test_weicher_boden_bremst_schlechter_und_rutscht_eher() -> void:
 	var road := await bench.brake_from(50.0)
 	bench.surface = Van.Surface.GRASS
