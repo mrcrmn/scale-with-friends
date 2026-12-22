@@ -140,3 +140,13 @@ func _triangles(node: Node) -> int:
 		for s in mi.mesh.get_surface_count():
 			n += (mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 	return n
+
+
+func test_aussenlampen_leuchten_nur_nachts() -> void:
+	var bar := Bar.new()
+	autofree(bar)
+	var out := bar.get_node("Outside") as MeshInstance3D
+	var glass := 0
+	for s in out.mesh.get_surface_count():
+		glass += 1 if out.get_active_material(s) == PorchLights.glass() else 0
+	assert_eq(glass, 1, "das Lampenglas ist nicht mit eingebacken")

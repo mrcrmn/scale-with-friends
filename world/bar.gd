@@ -63,7 +63,7 @@ func _init() -> void:
 	name = "Bar"
 	# Shell und Room behalten ihre Materialien: Holz, Putz und Stein haben eine Struktur
 	add_child(ModelShelf.take(MODELS, &"Shell"))
-	_baked(&"Outside", self)
+	_baked(&"Outside", self, PorchLights.glass())
 	_shadeless(_baked(&"Glass", self))
 	_glow = _shadeless(_baked(&"Glow", self))
 	_glow.visible = false
@@ -87,8 +87,13 @@ func inside() -> Node3D:
 	return _inside
 
 
-func _baked(model: StringName, to: Node3D) -> MeshInstance3D:
+## lamp_glass: Glas der Außenlampen. Es bleibt eine eigene Fläche und leuchtet nur nachts (PorchLights).
+func _baked(model: StringName, to: Node3D, lamp_glass: Material = null) -> MeshInstance3D:
 	var mi := ModelShelf.take(MODELS, model)
+	if lamp_glass:
+		for s in mi.mesh.get_surface_count():
+			if mi.get_active_material(s) == ModelLib.material("light"):
+				mi.set_surface_override_material(s, lamp_glass)
 	BakedMesh.bake(mi)
 	to.add_child(mi)
 	return mi
