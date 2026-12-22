@@ -37,8 +37,8 @@ vec4 look_press(vec3 p, vec3 n, float seed) {
 
 vec3 look_paint(vec3 c, float height) {
 	vec3 h = look_hsv(c);
-	h.y = h.y * (h.y > 0.6 ? 0.92 : 1.02);
-	h.z = 0.055 + pow(h.z, 0.90) * 0.93;                            // Knete kennt kein Schwarz
+	h.y = h.y * mix(1.22, 0.90, smoothstep(0.25, 0.85, h.y));
+	h.z = 0.055 + pow(h.z, 0.84) * 0.95;                            // Knete kennt kein Schwarz
 	c = look_rgb(h) * vec3(1.03, 1.0, 0.955);
 	return c * (0.93 + 0.14 * height);
 }

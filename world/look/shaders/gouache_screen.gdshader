@@ -8,7 +8,7 @@ global uniform sampler2D look_pattern : repeat_enable, filter_linear_mipmap;   /
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
 uniform sampler2D normal_tex : hint_normal_roughness_texture, filter_nearest, repeat_disable;
-uniform float dab = 3.2;                 // Größe der Farbflecken in Bildpunkten bei 1000 Zeilen
+uniform float dab = 2.6;                 // Größe der Farbflecken in Bildpunkten bei 1000 Zeilen
 uniform float fray = 2.2;                // wie weit Kanten ausfransen
 
 void vertex() {
@@ -68,7 +68,15 @@ void fragment() {
 		c *= want / light * (0.97 + 0.08 * stroke.g);
 	} else {
 		vec2 off = (stroke.rg - 0.5) * fray * scale * smoothstep(0.5, 4.0, w);
-		c = dabs(SCREEN_UV + off * px, px, dab * scale * mix(1.0, 1.5, smoothstep(30.0, 200.0, w)));
+		c = dabs(SCREEN_UV + off * px, px, dab * scale);
+		// Dünnes (Masten, Speichen, Kabel) nicht wegmalen: wo beide Nachbarn weiter hinten liegen
+		vec2 o = px * 2.2 * scale;
+		float left = texture(depth_tex, SCREEN_UV - vec2(o.x, 0.0)).r * a + b;
+		float right = texture(depth_tex, SCREEN_UV + vec2(o.x, 0.0)).r * a + b;
+		float up = texture(depth_tex, SCREEN_UV - vec2(0.0, o.y)).r * a + b;
+		float down = texture(depth_tex, SCREEN_UV + vec2(0.0, o.y)).r * a + b;
+		float thin = max(min(here - left, here - right), min(here - up, here - down)) * w;
+		c = mix(c, texture(screen_tex, SCREEN_UV).rgb, smoothstep(0.02, 0.08, thin) * 0.85);
 	}
 	ALBEDO = c;
 }

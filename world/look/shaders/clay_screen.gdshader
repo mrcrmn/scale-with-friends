@@ -28,7 +28,12 @@ void fragment() {
 	vec3 c = texture(screen_tex, SCREEN_UV).rgb;
 
 	float far = smoothstep(sharp_until, soft_from, w);
-	if (far > 0.02) {
+	if (here <= 0.0) {
+		// Himmel: gemalter Hintergrund im Studio, Wolken aus Watte
+		vec3 soft = textureLod(screen_tex, SCREEN_UV, 3.0).rgb * 0.6 + textureLod(screen_tex, SCREEN_UV, 4.0).rgb * 0.4;
+		float light = dot(soft, vec3(0.3, 0.55, 0.15));
+		c = mix(vec3(light), soft, 0.80) * vec3(1.10, 1.06, 0.98) * 1.12;
+	} else if (far > 0.02) {
 		float r = far * blur * scale;
 		float keep = 1.0 / sharp_until;
 		vec3 sum = c;

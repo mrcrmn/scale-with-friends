@@ -16,6 +16,7 @@ const FOOT := [
 	[["X"], "Take a closer look, change the bet", ["inspect"]],
 	[["G"], "Fall over", ["ragdoll"]],
 	[["I"], "Invite Steam friends", ["invite"]],
+	[["F9"], "Next graphics look", ["look"]],
 ]
 const VAN := [
 	[["W", "S"], "Accelerate, brake and reverse", ["car_throttle", "car_brake"]],

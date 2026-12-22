@@ -1,7 +1,6 @@
-// Steckplatz für den Look (LookSwitch). Diese Fassung ist „Classic“: Die drei Makros sind leer, die
-// Shader übersetzen genau so, als stünden sie nicht da. Beim Umschalten legt LookSwitch zur Laufzeit
-// den Text eines anderen Looks (comic, clay, gouache .gdshaderinc) in diese Datei; Godot übersetzt
-// dann alle Shader neu, die sie einbinden.
+// Steckplatz für den Look. Diese Fassung ist „Classic“: Die Makros sind leer, die Shader übersetzen
+// genau so, als stünden sie nicht da. Für einen anderen Look legt LookMaterials eine zweite Fassung
+// des Shaders an, die statt dieser Datei dessen Licht einbindet (comic, clay, gouache .gdshaderinc).
 //
 // In jeden beleuchteten Shader gehören deshalb vier Zeilen:
 //   #include "res://world/look/shaders/look.gdshaderinc"   oben

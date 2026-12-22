@@ -4,6 +4,7 @@ extends RefCounted
 ## Materials und schreibt daraus den kurzen Kopf für toy_surface.gdshaderinc.
 
 const BODY := "res://world/look/shaders/toy_surface.gdshaderinc"
+const SLOT := "res://world/look/shaders/look.gdshaderinc"
 
 
 ## Schlüssel des Shaders, leer = Material so lassen: unbeleuchtet (Bildschirme, Schrift, Leuchten)
@@ -52,8 +53,9 @@ static func key(m: BaseMaterial3D) -> String:
 	return "|".join(parts) if not parts.is_empty() else "plain"
 
 
-## Shader-Text zum Schlüssel: klein geschriebene Teile sind render_modes, große sind Schalter.
-static func code(k: String) -> String:
+## Shader-Text zum Schlüssel mit dem Licht des Looks (surface): klein geschriebene Teile sind
+## render_modes, große sind Schalter.
+static func code(k: String, surface: String) -> String:
 	var modes: PackedStringArray = ["blend_mix", "diffuse_burley", "specular_schlick_ggx"]
 	var defines := ""
 	for part in k.split("|", false):
@@ -63,4 +65,17 @@ static func code(k: String) -> String:
 			defines += "#define WITH_%s\n" % part
 		else:
 			modes.append(part)
-	return "shader_type spatial;\nrender_mode %s;\n%s#include \"%s\"\n" % [", ".join(modes), defines, BODY]
+	return "shader_type spatial;\nrender_mode %s;\n%s#include \"%s\"\n#include \"%s\"\n" % [", ".join(modes), defines, surface, BODY]
+
+
+## Ein eigener Shader noch einmal, mit dem Licht des Looks im Steckplatz; "" = er hat keinen. Die neue
+## Fassung liegt in keinem Ordner, deshalb bekommen Includes ohne res:// den des Originals (path).
+static func with_look(own: String, path: String, surface: String) -> String:
+	if not own.contains(SLOT):
+		return ""
+	var text := own.replace(SLOT, surface)
+	var parts := text.split("#include \"")
+	for i in range(1, parts.size()):
+		if not parts[i].begins_with("res://"):
+			parts[i] = path.get_base_dir().path_join(parts[i])
+	return "#include \"".join(parts)

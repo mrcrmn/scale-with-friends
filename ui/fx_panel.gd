@@ -1,6 +1,6 @@
 class_name FxPanel
 extends CanvasLayer
-## Einstellungen für Klang und Effekte: im Hauptmenü unter „Settings“, im Spiel mit F10.
+## Einstellungen für Grafik-Look, Klang und Effekte: im Hauptmenü unter „Settings“, im Spiel mit F10.
 ## Jeder Regler wirkt sofort und gibt eine Kostprobe; gespeichert wird beim Schließen.
 
 const ROWS := [
@@ -17,6 +17,8 @@ const ROWS := [
 var world: Node          ## null im Hauptmenü
 var _root: Control
 var _sliders := {}       ## Schlüssel → HSlider
+var _looks := {}         ## Look → Button
+var _blurb: Label
 var _had_mouse := false
 var _had_input := true   ## vorher frei? Aus dem Pausenmenü heraus bleibt der Blob gesperrt
 
@@ -58,6 +60,7 @@ func close() -> void:
 	_root.queue_free()
 	_root = null
 	_sliders.clear()
+	_looks.clear()
 	var b := _blob()
 	if b:
 		b.input_enabled = _had_input
@@ -118,6 +121,8 @@ func _build() -> void:
 	head.add_child(hv)
 	v.add_child(head)
 	v.add_child(UiKit.rule())
+	v.add_child(_look_row())
+	v.add_child(UiKit.rule())
 	for row: Array in ROWS:
 		v.add_child(_row(row[0], tr(row[1]), row[2]))
 	v.add_child(UiKit.rule())
@@ -135,6 +140,45 @@ func _build() -> void:
 	done.pressed.connect(close)
 	foot.add_child(done)
 	v.add_child(foot)
+
+
+## Ein Knopf je Look; gewählt wirkt er sofort (im Hauptmenü beim nächsten Spielstart).
+func _look_row() -> Control:
+	var box := UiKit.vbox(8)
+	var head := UiKit.hbox(12)
+	head.add_child(UiKit.expand(UiKit.label(tr("Graphics look"), 16, UiKit.INK, &"bold")))
+	head.add_child(UiKit.mono("F9", 14, UiKit.SOFT))
+	box.add_child(head)
+	var row := UiKit.hbox(8)
+	for id in LookSwitch.IDS:
+		var b := UiKit.button(tr(LookSwitch.load_data(id).display_name), &"secondary", "", 38, _pick_look.bind(id))
+		b.toggle_mode = true
+		b.add_theme_stylebox_override("pressed", UiKit.button_box("normal", UiKit.BUTTER, 10))
+		b.add_theme_stylebox_override("hover_pressed", UiKit.button_box("hover", UiKit.BUTTER, 10))
+		row.add_child(UiKit.expand(b))
+		_looks[id] = b
+	box.add_child(row)
+	_blurb = UiKit.para("", 14)
+	box.add_child(_blurb)
+	_mark_look(_look())
+	return box
+
+
+func _look() -> StringName:
+	return world.looks.data.id if world and world.get("looks") else FxSettings.shared().look
+
+
+func _pick_look(id: StringName) -> void:
+	if world and world.get("looks"):
+		world.looks.use(id, false)
+	FxSettings.shared().look = id
+	_mark_look(id)
+
+
+func _mark_look(id: StringName) -> void:
+	for key: StringName in _looks:
+		(_looks[key] as Button).set_pressed_no_signal(key == id)
+	_blurb.text = tr(LookSwitch.load_data(id).blurb) if LookSwitch.IDS.has(id) else ""
 
 
 func _row(key: StringName, text: String, sample: String) -> Control:

@@ -16,6 +16,7 @@ const KEYS := {
 	"pause": [KEY_ESCAPE],
 	"phone": [KEY_TAB],
 	"invite": [KEY_I],
+	"look": [KEY_F9],
 	"slot_1": [KEY_1], "slot_2": [KEY_2], "slot_3": [KEY_3],
 	"slot_4": [KEY_4], "slot_5": [KEY_5], "slot_6": [KEY_6],
 	"rotate_left": [KEY_Q],

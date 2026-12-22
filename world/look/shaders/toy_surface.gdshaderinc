@@ -1,7 +1,6 @@
 // Nachbau von StandardMaterial3D für die Looks: dieselben Namen der Uniforms, deshalb übernimmt er
 // die Werte des Materials, dem LookMaterials ihn unterschiebt. Was gebraucht wird, sagen die
-// Schalter (LookSurface.code).
-#include "res://world/look/shaders/look.gdshaderinc"
+// Schalter; davor bindet LookSurface.code das Licht des Looks ein.
 
 uniform vec4 albedo : source_color;
 uniform float roughness;
