@@ -31,8 +31,8 @@ func _init() -> void:
 	arrow = ModelShelf.take(FILE, &"Arrow")
 	add_child(arrow)
 	var mesh := CylinderMesh.new()
-	mesh.top_radius = 0.0032
-	mesh.bottom_radius = 0.0032
+	mesh.top_radius = 0.0024
+	mesh.bottom_radius = 0.0024
 	mesh.height = 1.0
 	mesh.radial_segments = 6
 	mesh.rings = 0

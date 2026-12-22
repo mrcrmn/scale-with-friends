@@ -664,6 +664,17 @@ def retired():
     ob["texts"] = {"kpi": [-0.97, 0.84, 0.594, 0, 0, 0.8, 0.13], "note": [-0.965, 0.70, 0.594, 0, 0, 0.8, 0.09]}
 
 
+def spot():
+    """Alter Autoscheinwerfer auf einem Holzpflock, strahlt abends auf den Laufweg. Leuchtet nach −Z, Ursprung am Boden."""
+    p = Model("Spot")
+    p.cyl((0, 0.10, 0), 0.045, 0.46, "land_log", seg=10, r2=0.05)
+    p.box((0, 0.335, 0), (0.10, 0.02, 0.10), "steel", 0.006, seg=1)
+    p.turned([(0.10, 0.0), (0.085, 0.055), (0.02, 0.105), (-0.07, 0.125), (-0.075, 0.0)], "ink", (0, 0.45, 0), "z", 18)
+    p.torus((0, 0.45, -0.075), 0.120, 0.012, "steel", "z", 20, 8)
+    p.cyl((0, 0.45, -0.080), 0.110, 0.012, "light", "z", seg=18, r=0.0)
+    p.build(45)
+
+
 stage = lib.Stage("SWF_Archery", "archery.glb", "Archery")
 bow()
 arrow()
@@ -683,6 +694,7 @@ arch()
 fence()
 bales()
 retired()
+spot()
 tech.shelve(0.8)
 result = stage.finish()
 print("ARCHERY", {k: v for k, v in result.items() if k != "parts"})
@@ -695,5 +707,5 @@ if "--preview" in sys.argv:
     lib.closeups(stage, folder, {"ziel%d" % i: ["Target%d" % i] + ["%s%s%d" % (k, s, i) for k in kinds for s in "LR"] for i in range(3)}, (0.35, 0.12, 1.0))
     lib.closeups(stage, folder, {"boje": ["Buoy", "BuoyLamp"], "tafel": ["Board"], "tor": ["Arch"], "ruhestand": ["Retired"]}, (0.3, 0.15, 1.0))
     lib.closeups(stage, folder, {"stand": ["Stand", "StandBulbs"], "steg": ["Walk0"], "staender": ["BowRack"]}, (0.35, 0.3, -1.0))
-    lib.closeups(stage, folder, {"stand_hinten": ["Stand", "StandBulbs"], "zaun": ["Fence"], "ballen": ["Bales"], "koecher": ["Quiver"],
+    lib.closeups(stage, folder, {"stand_hinten": ["Stand", "StandBulbs"], "zaun": ["Fence"], "ballen": ["Bales"], "koecher": ["Quiver"], "strahler": ["Spot"],
                                  "fahne": ["Flag"] + ["Cloth%d" % k for k in range(FLAG_PARTS)]}, (-0.5, 0.3, 0.9))

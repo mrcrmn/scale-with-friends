@@ -3,7 +3,7 @@ extends RefCounted
 ## Bogen in der Ich-Ansicht: locker vor dem Bauch, beim Spannen vor dem Auge. Der Pfeil zeigt dann genau
 ## auf das wandernde Visier (ArcherHand.offset). Wird vom Viewmodel nach den Armen gerufen.
 
-const LOW := [Vector3(-0.10, -0.30, -0.56), Vector3(-0.34, 0.16, -0.62)]   ## Stelle, Drehung (rad) ohne Zug
+static var LOW := [Vector3(-0.08, -0.33, -0.62), Vector3(0.28, -0.10, -0.55)]   ## Stelle, Drehung (rad) ohne Zug
 const LINE := Vector2(0.018, -0.080)           ## hier läuft der gespannte Pfeil am Auge vorbei
 const GRIP_Z := -0.60
 const CANT := -0.24                            ## so weit neigt sich der Bogen nach rechts

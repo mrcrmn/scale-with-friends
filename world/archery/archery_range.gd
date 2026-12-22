@@ -9,7 +9,8 @@ const FLAPS := 20                              ## Klappen je Zeile der Tafel
 const SEEN := 230.0                            ## m, ab denen hier alles stillsteht
 const LETTERS := 60.0                          ## so weit sind kleine Schilder zu lesen
 const BOARD := Vector3(7.7, 0.0, -5.4)
-const FLAG := Vector3(0.7, 0.0, -15.6)
+const FLAG := Vector3(7.9, 0.0, -17.6)            ## neben allen Schusslinien
+const SPOTS := [[-3.0, -9.4], [3.7, -17.2], [-4.8, -27.0], [0.8, -27.0]]   ## x, z der Strahler vor den Laufwegen
 const RACK := Vector3(-2.75, 0.06, 1.35)
 const GATE := 7.1                              ## z des Tors zwischen Parkplatz und Stand
 const ROOF_SLOPE := 0.1178                     ## Neigung des Blechdachs (rad)
@@ -17,6 +18,8 @@ const STEP_T := 0.045                          ## s je Stück beim Abtasten der 
 const INK_ON := Color("ffe9b8")                ## Schrift auf den Klappen
 ## Was einen Pfeil aufhält: Bauten und Van, Mitspieler, Gegenstände
 const BLOCKS := 1 | 2 | 4 | 8
+
+static var _skin: TriangleMesh                   ## Körper der Blobs, für Pfeile an Freunden
 
 var world: Node
 var targets: Array[ArcheryTarget] = []
@@ -121,7 +124,7 @@ static func rows(play: ArcheryRound, book: ArcheryBoard, who: Callable) -> Array
 			var order := s.players.duplicate()
 			order.sort_custom(func(a: int, b: int) -> bool: return s.score(a) > s.score(b))
 			for p: int in order:
-				out.append(_wide(("&" if s.winners.has(p) else " ") + _short(who.call(p)), str(s.score(p))))
+				out.append(_wide(("+" if s.winners.has(p) else " ") + _short(who.call(p)), str(s.score(p))))
 		_:
 			if s.players.is_empty():
 				out.append(Fmt.t("BEST QUARTERS"))
@@ -171,7 +174,12 @@ func hang(view: ArrowView, hit: Dictionary, fresh := true) -> bool:
 			if not is_instance_valid(b) or (b as Blob).visual == null or (b as Blob).visual.model == null:
 				return false
 			var blob := b as Blob
-			view.stick(blob.visual.model.pivot, (hit.at as Vector3) / BlobVisual.SIZE, dir, fresh)
+			var pivot := blob.visual.model.pivot
+			var spot := (hit.at as Vector3) / BlobVisual.SIZE
+			if fresh:                              # beim Zielen steht der Körper seitlich
+				spot = pivot.global_transform.affine_inverse() * (blob.global_transform * (hit.at as Vector3))
+				dir = (pivot.global_basis.inverse() * blob.global_basis * dir).normalized()
+			view.stick(pivot, blob_skin(pivot, spot, dir), dir, fresh)
 			blob.visual.model.set_shadow_only(blob.visual._first_person)
 		&"van":
 			view.stick(world.van, hit.at, dir, fresh)
@@ -185,6 +193,21 @@ func hang(view: ArrowView, hit: Dictionary, fresh := true) -> bool:
 	_trim()
 	return true
 
+
+## Die Kollision ist weiter als der Körper: Stelle auf der Haut, die der Pfeil von at aus erreicht.
+static func blob_skin(pivot: Node3D, at: Vector3, dir: Vector3) -> Vector3:
+	var body := pivot.get_node_or_null(^"Body") as MeshInstance3D
+	if body == null:
+		return at
+	if _skin == null:
+		_skin = body.mesh.generate_triangle_mesh()
+	var back := body.transform.affine_inverse()
+	for aim: Vector3 in [dir, Vector3(-at.x, 0.0, -at.z)]:         # streift er vorbei, rückt er zur Mitte
+		var way := (back.basis * aim).normalized()
+		var hit := _skin.intersect_ray(back * at - way * 0.1, way)
+		if not hit.is_empty():
+			return body.transform * (hit.position as Vector3)
+	return at
 
 ## Nur die letzten Pfeile bleiben, die ältesten fallen ab.
 func _trim() -> void:
@@ -366,7 +389,7 @@ func _solid(parts: Array, at := Transform3D()) -> void:
 func _build_stand() -> void:
 	var stand := _put(&"Stand", Vector3.ZERO)
 	var t := texts_of(stand)
-	lettering(stand, t.name, Fmt.t("MOVING TARGETS"), &"title", UiKit.CREAM, 160.0)
+	lettering(stand, t.name, Fmt.t("MISS FAST. LEARN FAST."), &"title", UiKit.CREAM, 160.0)
 	lettering(stand, t.pivot, Fmt.t("DAYS SINCE LAST PIVOT"), &"bold", UiKit.CREAM)
 	lettering(stand, t.days, "0", &"title", INK_ON)
 	lettering(stand, t.cups, Fmt.t("PARTICIPATION"), &"bold", Palette.INK)
@@ -429,6 +452,12 @@ func _build_field() -> void:
 		var at := _ground(spot[0])
 		_put(&"Bales", at, spot[1])
 		_solid([[Vector3(0, 0.22, 0), Vector3(2.0, 0.44, 0.52)], [Vector3(0.03, 0.66, 0), Vector3(0.95, 0.44, 0.5)]], Transform3D(Basis(Vector3.UP, spot[1]), at))
+	var lamps: Variant = world.get("lamps")
+	for spot: Array in SPOTS:
+		var at := _ground(Vector3(spot[0], 0, spot[1]))
+		_glass(_put(&"Spot", at))
+		if lamps:
+			lamps.add(to_global(at + Vector3(0, 0.75, -0.9)), global_basis * Vector3.FORWARD, 0.5, PorchLights.ON, PorchLights.OFF)
 	var flag := _put(&"Flag", _ground(FLAG))
 	var part: Node3D = flag
 	for k in 5:

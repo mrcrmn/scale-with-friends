@@ -51,8 +51,11 @@ func _sight(c: Control, d: Dictionary) -> void:
 		var w := 13.0 - k * 1.6
 		c.draw_line(at - Vector2(w + 1.0, 0), at + Vector2(w + 1.0, 0), Color(UiKit.INK, 0.5 * show), 5.0)
 		c.draw_line(at - Vector2(w, 0), at + Vector2(w, 0), Color(tint, 0.95 * show), 2.4)
-		c.draw_string_outline(font, at + Vector2(w + 7.0, 5.0), str(MARKS[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(UiKit.INK, 0.7 * show))
-		c.draw_string(font, at + Vector2(w + 7.0, 5.0), str(MARKS[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(UiKit.PAPER, show))
+		var word := str(MARKS[k])
+		var right := k % 2 == 0                    # abwechselnd, sonst liegen 12 und 20 übereinander
+		var put := at + Vector2(w + 7.0 if right else -w - 7.0 - font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, 5.0)
+		c.draw_string_outline(font, put, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(UiKit.INK, 0.7 * show))
+		c.draw_string(font, put, word, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(UiKit.PAPER, show))
 		end = at
 	c.draw_line(mid + Vector2(0, r), end, Color(UiKit.INK, 0.35 * show), 3.0)
 	c.draw_line(mid + Vector2(0, r), end, Color(tint, 0.6 * show), 1.4)
@@ -104,16 +107,16 @@ func _arrow(c: Control, at: Vector2, left: bool) -> void:
 	c.draw_circle(at + Vector2(5, -9), 3.2, UiKit.CORAL if left else Color(UiKit.PAPER, 0.8))
 
 
-## Punktestand links, solange gespielt wird und danach.
+## Punktestand rechts unter den Anzeigen, solange gespielt wird und danach.
 func _scores(c: Control, d: Dictionary) -> void:
 	if int(d.phase) == MatchState.Phase.LOBBY:
 		return
 	var list: Array = d.players
 	var bold := UiKit.font(&"bold")
 	var mono := UiKit.font(&"mono")
-	var y := c.size.y * 0.36
+	var y := 104.0
 	for e: Dictionary in list:
-		var r := Rect2(Vector2(24.0, y), Vector2(WIDE, 38.0))
+		var r := Rect2(Vector2(c.size.x - 20.0 - WIDE, y), Vector2(WIDE, 38.0))
 		var bg := UiKit.BUTTER if e.turn or e.won else UiKit.PAPER
 		c.draw_style_box(UiKit.box(Color(bg, 0.95), 12, 3 if e.me else 2, UiKit.INK, 3, 0), r)
 		c.draw_string(bold, r.position + Vector2(14.0, 25.0), String(e.name), HORIZONTAL_ALIGNMENT_LEFT, WIDE - 92.0, 17, UiKit.INK)
@@ -121,7 +124,7 @@ func _scores(c: Control, d: Dictionary) -> void:
 		y += 44.0
 
 
-## Eigener Treffer: „+100 · Bullseye“ unter dem Visier.
+## Volltreffer und Boje groß im Bild; die übrigen Punkte steigen am Ziel auf (ArcheryRange.pop_points).
 func _praise(c: Control, d: Dictionary, dt: float) -> void:
 	_pop = maxf(_pop - dt * 3.5, 0.0)
 	var hit: Dictionary = d.hit
@@ -131,6 +134,8 @@ func _praise(c: Control, d: Dictionary, dt: float) -> void:
 		_seen = int(hit.id)
 		_pop = 1.0
 	var best := int(hit.ring) == TargetWalk.RINGS
+	if not best and int(hit.i) != TargetWalk.BUOY:
+		return
 	var a := clampf(float(d.fresh) * 4.0, 0.0, 1.0)
 	var font := UiKit.font(&"title")
 	var fs := roundi((40.0 if best else 30.0) * (1.0 + 0.25 * _pop))

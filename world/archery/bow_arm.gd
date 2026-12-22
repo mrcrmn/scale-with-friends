@@ -6,7 +6,7 @@ extends RefCounted
 
 const TURN := 0.8                              ## so weit dreht er sich beim Zielen zur Seite (rad)
 const LOW := [Vector3(-0.30, 0.50, -0.50), Vector3(-0.5, 0.35, -0.5)]
-const ANCHOR := Vector3(0.10, 0.80, -0.50)     ## hier landet die Sehne beim Spannen, vor dem Gesicht
+static var ANCHOR := Vector3(0.30, 0.80, -0.42)     ## hier landet die Sehne beim Spannen: neben dem Gesicht, der Arm geht außen herum
 const FETCH := Vector3(0.46, 0.34, 0.02)
 const RAISE := 6.0
 

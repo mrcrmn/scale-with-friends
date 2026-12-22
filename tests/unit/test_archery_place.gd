@@ -52,10 +52,32 @@ func test_modelle_haben_ihre_teile() -> void:
 		assert_not_null(m, part[0])
 		for child: String in part[1]:
 			assert_not_null(m.get_node_or_null(child), "%s/%s" % [part[0], child])
-	for id: StringName in [&"Arrow", &"BowRack", &"Quiver", &"Board", &"Arch", &"Fence", &"Bales", &"Retired", &"Walk0", &"Walk1", &"Walk2"]:
+	for id: StringName in [&"Arrow", &"BowRack", &"Quiver", &"Board", &"Arch", &"Fence", &"Bales", &"Retired", &"Spot", &"Walk0", &"Walk1", &"Walk2"]:
 		assert_true(ModelShelf.has(BowRig.FILE, id), id)
 	var rack: MeshInstance3D = autofree(ModelShelf.take(BowRig.FILE, &"BowRack"))
 	assert_eq(((rack.get_meta("extras") as Dictionary).bows as Dictionary).size(), 4, "ein Bogen je Spieler")
+
+
+## Der Fahnenmast steht keinem Pfeil im Weg, egal wo am Stand man schießt.
+func test_fahne_steht_neben_den_schusslinien() -> void:
+	for x: float in [-2.6, 0.0, 2.6]:
+		for i in TargetWalk.count():
+			for s: float in [-1.0, 1.0]:
+				var goal := TargetWalk.HOMES[i] + TargetWalk.side(i) * TargetWalk.LANE[i] * s
+				var t := (ArcheryRange.FLAG.z - 0.5) / (goal.z - 0.5)
+				if t < 1.0:
+					assert_gt(absf(lerpf(x, goal.x, t) - ArcheryRange.FLAG.x), TargetWalk.RADIUS[i] * t + 0.05, "Ziel %d von x = %.1f" % [i, x])
+
+
+## Die Kollision der Blobs ist weiter als ihr Körper: Der Saugnapf sitzt trotzdem auf der Haut.
+func test_pfeil_sitzt_auf_der_haut() -> void:
+	var model: BlobModel = autofree(BlobModel.new(Palette.blob(0)))
+	for at: Vector3 in [Vector3(0, 0.6, 0.5), Vector3(0.5, 0.9, 0), Vector3(0.43, 0.7, 0.3)]:
+		var skin := ArcheryRange.blob_skin(model.pivot, at, Vector3(-at.x, 0, -at.z).normalized())
+		assert_almost_eq(skin.y, at.y, 0.01)
+		assert_between(Vector2(skin.x, skin.z).length(), 0.15, 0.46, str(at))
+	var graze := ArcheryRange.blob_skin(model.pivot, Vector3(0.44, 0.7, 0.2), Vector3.FORWARD)
+	assert_lt(Vector2(graze.x, graze.z).length(), 0.46, "auch ein Streifschuss klebt")
 
 
 # --- Bogen ----------------------------------------------------------------------------------------
@@ -119,4 +141,4 @@ func test_tafel_passt_auf_die_klappen() -> void:
 			assert_lte(r.length(), ArcheryRange.FLAPS, r)
 			for letter in r:
 				assert_true(FlapText.DRUM.contains(letter), "„%s“ gibt es auf den Klappen nicht (%s)" % [letter, r])
-	assert_string_contains(ArcheryRange.rows(play, book, _who)[1], "&MAXIMILIAN-A   2700")
+	assert_string_contains(ArcheryRange.rows(play, book, _who)[1], "+MAXIMILIAN-A   2700")
