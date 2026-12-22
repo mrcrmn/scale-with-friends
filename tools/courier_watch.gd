@@ -31,6 +31,7 @@ var _low: Array[Vector3] = []    ## Deko ohne Kollision in der Nähe (x, z, Radi
 var _graze := INF                ## kleinster Abstand des Boten zu ihrem Rand
 var _from := Vector3.INF
 var _stats := {}                 ## Abschnitt → FrameStats
+var _cost := PackedFloat32Array()        ## Rechenzeit der Zustellung je Physikschritt (ms)
 var _cam: Camera3D
 var _snaps := {}
 
@@ -75,6 +76,18 @@ func _process(delta: float) -> void:
 	_film(c)
 
 
+## Die Zustellung von hier aus takten, um ihre Rechenzeit zu messen.
+func _physics_process(delta: float) -> void:
+	if not measure or world == null or world.get("courier") == null:
+		return
+	var service: CourierService = world.courier
+	service.set_physics_process(false)
+	var t0 := Time.get_ticks_usec()
+	service._physics_process(delta)
+	if not service.tours.is_empty():
+		_cost.append((Time.get_ticks_usec() - t0) / 1000.0)
+
+
 func _host(delta: float, c: Courier) -> void:
 	var ready := _t > SETTLE + (CALM if measure else 0.0) and (not Net.is_online() or Net.players.size() > 1)
 	if _t > SETTLE:
@@ -108,7 +121,13 @@ func _phase(c: Courier) -> String:
 		return "vorher"
 	if _done >= 0.0:
 		return "nachher"
-	return "Bote zu Fuß" if c else "Postvan fährt"
+	if c == null:
+		return "Postvan fährt"
+	if not measure:
+		return "Bote zu Fuß"
+	var shown := c.visible
+	c.visible = int(_t) % 2 == 0         # das Bild eben entstand noch mit dem alten Zustand
+	return "Bote sichtbar" if shown else "Bote versteckt"
 
 
 func _guest(c: Courier) -> void:
@@ -212,6 +231,13 @@ func _finish(ok: bool, text: String) -> void:
 	set_process(false)
 	for phase: String in _stats:
 		print("COURIER PERF %-14s %s" % [phase, _stats[phase].text()])
+	if not _cost.is_empty():
+		_cost.sort()
+		var sum := 0.0
+		for v in _cost:
+			sum += v
+		print("COURIER PERF Zustellung je Schritt: %.2f ms im Mittel, 99 %% unter %.2f ms, längster %.1f ms (%d Schritte)" % [
+			sum / _cost.size(), _cost[int(_cost.size() * 0.99)], _cost[-1], _cost.size()])
 	print("COURIER %d Büsche und kleine Deko in der Nähe, engster Abstand %.2f m" % [_low.size(), _graze])
 	print("COURIER %s: %s" % ["OK" if ok else "FEHLER", text])
 	get_tree().quit(0 if ok else 1)

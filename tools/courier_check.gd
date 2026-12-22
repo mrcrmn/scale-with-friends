@@ -3,7 +3,8 @@ extends SceneTree
 ## Startet das Spiel wie gewohnt und nimmt dieselben Startargumente, dazu:
 ##   --pieces <n>    so viele Stücke bestellen (Standard 8)
 ##   --shots <ordner> je Abschnitt ein Bild aus einer Kamera, die dem Boten folgt (nur mit Fenster)
-##   --measure       Bildzeit vor, während und nach der Lieferung im selben Lauf
+##   --measure       Bildzeit vor, während und nach der Lieferung im selben Lauf; der Bote ist dabei jede zweite
+##                   Sekunde unsichtbar (A/B unter gleicher Last), dazu die Rechenzeit der Zustellung je Schritt
 ##   --block         sobald der Bote an der Tür ist, die Schiebetür des Postvans mit Kisten zustellen
 ##   --trap <s>      ihn an der Tür mit Kisten einkreisen und ihm s Sekunden zusehen, dann wegschauen
 ##   --van-gone      den Postvan verschwinden lassen, während der Bote an der Tür steht
