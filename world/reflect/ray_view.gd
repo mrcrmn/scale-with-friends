@@ -7,7 +7,7 @@ extends Node
 const REACH := 60.0                   ## so weit sehen die Strahlen
 const AROUND := 45.0                  ## Umkreis, aus dem Netze geladen werden
 const RAYS := 4                       ## je Bildpunkt
-const SKY := Vector2i(256, 128)
+const SKY := Vector2i(512, 256)
 const SKY_EVERY := 12.0               ## Sekunden, bis der Himmel neu abgelesen wird
 const LAMPS := 24
 const ROOMS := 4
@@ -51,7 +51,7 @@ func _ready() -> void:
 	var range_id := kit.rd.hit_sbt_range_alloc(_sbt, 1)
 	kit.rd.hit_sbt_range_update(_sbt, range_id, 0, PackedInt32Array([0]))
 	scene.open(range_id)
-	_light = kit.storage(64 + ROOMS * 48 + LAMPS * 64 + DECALS * 64)
+	_light = kit.storage(96 + ROOMS * 48 + LAMPS * 64 + DECALS * 64)
 	_sky = kit.texture(SKY.x, SKY.y, RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT,
 			RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_CAN_UPDATE_BIT)
 	_sky_sampler = kit.sampler(false, true)
@@ -161,15 +161,16 @@ func _lay_ground(at: Vector3) -> void:
 ## Himmel als kleines Rundumbild (Strahlen ins Freie) und als Grundlicht von oben und unten.
 func _read_sky(env: Environment, delta: float) -> void:
 	_sky_wait -= delta
-	if _sky_wait > 0.0 or env == null:
+	if _sky_wait > 0.0 or env == null or env.sky == null:
 		return
 	_sky_wait = SKY_EVERY
-	var img := RenderingServer.environment_bake_panorama(env.get_rid(), false, SKY)
+	# nicht environment_bake_panorama: Das mischt schon das Grundlicht hinein
+	var img := RenderingServer.sky_bake_panorama(env.sky.get_rid(), env.background_energy_multiplier, false, SKY)
 	if img == null or img.is_empty():
 		return
 	img.convert(Image.FORMAT_RGBAH)
 	kit.rd.texture_update(_sky, 0, img.get_data())
-	var soft := RenderingServer.environment_bake_panorama(env.get_rid(), true, Vector2i(16, 8))
+	var soft := RenderingServer.sky_bake_panorama(env.sky.get_rid(), env.background_energy_multiplier, true, Vector2i(16, 8))
 	_sky_up = _row(soft, 0)
 	_sky_down = _row(soft, 7)
 
@@ -204,6 +205,8 @@ func _read_lights(env: Environment, center: Vector3) -> void:
 	for sky: Color in [_sky_up, _sky_down]:
 		var a := base.lerp(sky * power, share)
 		out.append_array([a.r, a.g, a.b, ink.size() / 16.0])
+	for sky: Color in [_sky_up, _sky_down]:
+		out.append_array([sky.r, sky.g, sky.b, 0.0])
 	for i in ROOMS:
 		var p: ReflectionProbe = scene.rooms[i] if i < scene.rooms.size() and is_instance_valid(scene.rooms[i]) else null
 		if p == null or p.ambient_mode != ReflectionProbe.AMBIENT_COLOR:
@@ -213,7 +216,7 @@ func _read_lights(env: Environment, center: Vector3) -> void:
 		var mid := box.get_center()
 		var half := box.size * 0.5
 		var a := p.ambient_color.srgb_to_linear() * p.ambient_color_energy
-		out.append_array([mid.x, mid.y, mid.z, 1.0, half.x, half.y, half.z, p.blend_distance, a.r, a.g, a.b, 0.0])
+		out.append_array([mid.x, mid.y, mid.z, p.intensity, half.x, half.y, half.z, p.blend_distance, a.r, a.g, a.b, 0.0])
 	for i in number:
 		var l := lamps[i]
 		var at := l.global_position
@@ -225,10 +228,10 @@ func _read_lights(env: Environment, center: Vector3) -> void:
 				hue.r, hue.g, hue.b, omni.omni_attenuation if omni else spot.spot_attenuation,
 				aim.x, aim.y, aim.z, -2.0 if omni else cos(deg_to_rad(spot.spot_angle)),
 				1.0 if l.shadow_enabled else 0.0, spot.spot_angle_attenuation if spot else 1.0, 0.0, 0.0])
-	out.resize(16 + ROOMS * 12 + LAMPS * 16)
+	out.resize(24 + ROOMS * 12 + LAMPS * 16)
 	out.append_array(ink)
 	if Args.reflect_lab != "" and Engine.get_process_frames() % 400 == 0:
-		print("REFLECT Licht ", out.slice(0, 16), " Lampen ", lamps.map(func(l: Light3D) -> String: return "%s %s E%.2f" % [l.get_path(), l.global_position, l.light_energy]))
+		print("REFLECT Licht ", out.slice(0, 24), " Lampen ", lamps.map(func(l: Light3D) -> String: return "%s %s E%.2f" % [l.get_path(), l.global_position, l.light_energy]))
 	kit.rd.buffer_update(_light, 0, out.size() * 4, out.to_byte_array())
 
 
