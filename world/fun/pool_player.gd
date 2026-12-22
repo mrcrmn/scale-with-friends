@@ -413,7 +413,8 @@ func _show_lamp(on: bool) -> void:
 
 ## Eigener Körper: beim Zielen nur die Arme am Queue, von oben ganz, sonst nur sein Schatten.
 func _show_body() -> void:
-	var what := 2 if _look == Look.TOP else (1 if view.holder() == view.sync.me() else 0)
+	# Wer selbst zielt, sieht von sich nur Arme und Queue: Von oben verdeckte der Körper sonst eine Tasche
+	var what := 1 if view.holder() == view.sync.me() else (2 if _look == Look.TOP else 0)
 	var model := blob.visual.model
 	# In den ersten Momenten blendet der Blob selbst noch zwischen seinen Ansichten um
 	if model == null or what == _body and _entered > 0.6:
