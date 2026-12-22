@@ -1,38 +1,10 @@
 // Look „Ink Pop“: Comic-Heft. Licht in zwei klaren Stufen, dazwischen ein Punktraster, das an der
 // Fläche haftet und auf dem Bildschirm überall gleich groß ist; Schatten violett statt grau.
 #include "res://world/look/shaders/look_tools.gdshaderinc"
+#include "res://world/look/shaders/look_raster.gdshaderinc"
 
 varying float look_kind;
 varying vec2 look_dot;                   // Rang dieses Bildpunkts im Raster (0 Mitte eines Punkts … 1 dazwischen), Weichheit
-
-// Punktraster mit fester Größe auf dem Bildschirm: Das Gitter verdoppelt seine Weite mit der
-// Entfernung, dabei schrumpfen drei von vier Punkten weg und der vierte wächst. So wandert oder
-// flimmert nichts, wenn sich Kamera oder Gegenstand bewegen.
-vec2 look_raster(vec2 uv, float pixel, float want) {
-	uv = mat2(vec2(0.866, 0.5), vec2(-0.5, 0.866)) * uv;
-	float level = log2(want * pixel);
-	float cell = exp2(floor(level));
-	float f = fract(level);
-	float big = 4.0 / (1.0 + 3.0 * (1.0 - f));
-	float small = max(big * (1.0 - f), 1.0e-3);
-	vec2 g = uv / cell;
-	vec2 i = floor(g);
-	vec2 r = g - i;
-	float rank = 9.0;
-	float steep = 1.0;
-	for (int k = 0; k < 4; k++) {
-		vec2 c = vec2(float(k & 1), float(k >> 1));
-		vec2 odd = mod(i + c, 2.0);
-		float w = odd.x + odd.y < 0.5 ? big : small;
-		float d = length(r - c);
-		float v = 3.1416 * d * d / w;
-		if (v < rank) {
-			rank = v;
-			steep = 6.2832 * d / w;
-		}
-	}
-	return vec2(rank, steep * pixel / cell);
-}
 
 vec3 look_paint(vec3 c, int kind) {
 	vec3 h = look_hsv(c);
@@ -51,21 +23,23 @@ vec3 look_paint(vec3 c, int kind) {
 void light() { \
 	int lk_kind = int(look_kind + 0.5); \
 	float lk_facing = dot(NORMAL, LIGHT); \
-	vec3 lk_sum = vec3(0.0); \
 	if (lk_kind == LOOK_CALM) { \
-		lk_sum = LIGHT_COLOR * clamp(lk_facing, 0.0, 1.0) * ATTENUATION; \
-	} else if (LIGHT_IS_DIRECTIONAL) { \
-		float lk_tone = smoothstep(-0.06, 0.34, lk_facing) * smoothstep(0.1, 0.9, ATTENUATION); \
-		float lk_lit = lk_kind == LOOK_LEAF ? smoothstep(0.42, 0.58, lk_tone) : smoothstep(look_dot.x - look_dot.y, look_dot.x + look_dot.y, lk_tone * 1.2 - 0.05); \
-		float lk_full = smoothstep(0.62, 0.66, lk_facing) * 0.14; \
-		lk_sum = LIGHT_COLOR * mix(vec3(0.10, 0.07, 0.22), vec3(0.66 + lk_full), lk_lit); \
+		DIFFUSE_LIGHT += LIGHT_COLOR * clamp(lk_facing, 0.0, 1.0) * ATTENUATION / PI; \
 	} else { \
-		float lk_fall = ATTENUATION * smoothstep(-0.12, 0.16, lk_facing); \
-		lk_sum = LIGHT_COLOR * lk_fall * 0.62; \
+		float lk_shine = 1.0 - ROUGHNESS; \
+		float lk_glint = pow(max(dot(NORMAL, normalize(VIEW + LIGHT)), 0.0), mix(24.0, 420.0, lk_shine)); \
+		float lk_hit = 0.0; \
+		if (LIGHT_IS_DIRECTIONAL) { \
+			float lk_tone = smoothstep(-0.08, 0.30, lk_facing) * smoothstep(0.08, 0.92, ATTENUATION); \
+			float lk_lit = lk_kind == LOOK_LEAF ? smoothstep(0.42, 0.58, lk_tone) : smoothstep(look_dot.x - look_dot.y, look_dot.x + look_dot.y, lk_tone * 1.9 - 0.08); \
+			float lk_full = smoothstep(0.66, 0.70, lk_facing) * 0.16; \
+			DIFFUSE_LIGHT += LIGHT_COLOR * mix(vec3(0.10, 0.07, 0.22), vec3(0.70 + lk_full), lk_lit) / PI; \
+			SPECULAR_LIGHT += LIGHT_COLOR * (1.0 - lk_lit) * vec3(0.012, 0.004, 0.030) / PI; \
+			lk_hit = lk_lit; \
+		} else { \
+			lk_hit = ATTENUATION * smoothstep(-0.12, 0.16, lk_facing); \
+			DIFFUSE_LIGHT += LIGHT_COLOR * lk_hit * 0.62 / PI; \
+		} \
+		SPECULAR_LIGHT += LIGHT_COLOR * lk_hit * smoothstep(0.45, 0.55, lk_glint) * lk_shine * 0.5 * step(ROUGHNESS, 0.7) / PI; \
 	} \
-	DIFFUSE_LIGHT += lk_sum / PI; \
-	vec3 lk_half_way = normalize(VIEW + LIGHT); \
-	float lk_shine = 1.0 - ROUGHNESS; \
-	float lk_glint = pow(max(dot(NORMAL, lk_half_way), 0.0), mix(24.0, 420.0, lk_shine)); \
-	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * smoothstep(0.45, 0.55, lk_glint) * lk_shine * 0.5 * step(ROUGHNESS, 0.7) / PI; \
 }
