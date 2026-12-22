@@ -218,6 +218,8 @@ func _hint() -> Control:
 	var text := ""
 	if table.leaving():
 		text = table.tr("X again: Leave the game")
+	elif table.stage() == S.REVEAL or table.live() and not table.draws(table.me()) and not table.may_guess():
+		text = table.tr("X: Leave")
 	elif table.live():
 		text = table.tr("LMB: Draw · X: Leave") if table.draws(table.me()) else table.tr("1–6: Guess · X: Leave")
 	elif table.players().size() < 2:

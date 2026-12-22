@@ -72,7 +72,7 @@ func _reveal() -> void:
 		_word(table.tr(now.word), b.to_global(Vector3(0, 0.72, 0.12)), UiKit.BUTTER if hits > 0 else UiKit.MUTE, 0.26, WORD_S)
 	for peer: int in now.gains:
 		if now.gains[peer] > 0:
-			_word("+%d" % now.gains[peer], _head(peer) + Vector3.UP * 0.22, UiKit.BUTTER, 0.24, 2.4)
+			_word("+%d" % now.gains[peer], _head(peer) + Vector3.UP * 0.75, UiKit.BUTTER, 0.24, 2.4)
 			_cheer(peer, 3.0)
 	if hits == 0:
 		Sfx.play("fail", null, -6.0)
@@ -80,9 +80,9 @@ func _reveal() -> void:
 	Sfx.play("success", null, -4.0)
 	if hits == (now.players as Array).size() - 1:
 		Sfx.play("confetti", null, -8.0)
-		_confetti(b, 60)
+		_confetti(b, 130)
 	else:
-		_confetti(b, 24)
+		_confetti(b, 56)
 
 
 ## Aus den oberen Ecken des Boards, damit das Bild frei bleibt.
@@ -93,9 +93,9 @@ func _confetti(b: Whiteboard, count: int) -> void:
 	for s: float in [-1.0, 1.0]:
 		var at := b.to_global(Vector3(s * 0.9, 0.45, 0.1))
 		var dir := b.global_basis * Vector3(-s * 0.25, 1.0, 0.55)
-		Fx.stage.burst(FxParticles.Form.CONFETTI, count / 2, at, {"colors": Fx.PARTY, "dir": dir, "spread": 0.35, "speed": Vector2(1.6, 4.2),
-			"gravity": 4.6, "life": Vector2(1.6, 2.8), "size": Vector2(0.03, 0.06), "ground": ground, "over": 0.1})
-		Fx.stage.burst(FxParticles.Form.STAR, 5, at, {"colors": Fx.GOLD, "dir": dir, "spread": 0.4, "speed": Vector2(1.4, 3.0),
+		Fx.stage.burst(FxParticles.Form.CONFETTI, count / 2, at, {"colors": Fx.PARTY, "dir": dir, "spread": 0.35, "speed": Vector2(1.8, 5.0),
+			"gravity": 4.6, "life": Vector2(1.6, 2.8), "size": Vector2(0.04, 0.075), "ground": ground, "over": 0.1})
+		Fx.stage.burst(FxParticles.Form.STAR, 9, at, {"colors": Fx.GOLD, "dir": dir, "spread": 0.4, "speed": Vector2(1.4, 3.0),
 			"gravity": 4.0, "life": Vector2(0.8, 1.4), "size": Vector2(0.06, 0.11), "ground": ground})
 
 
