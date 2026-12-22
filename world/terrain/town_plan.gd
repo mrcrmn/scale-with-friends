@@ -20,6 +20,9 @@ const HALL := Vector3(-345.0, 0.0, 1.0)
 ## Casino „The Lucky Token“ in der Altstadt neben dem Rathaus (Casino.position, Eingang nach -Z)
 const CASINO := Vector3(-41.0, 0.0, 211.5)
 
+## Altes Atomkraftwerk hinter dem Umspannwerk (PowerStation.position, Tor nach +X zum Foundry Loop)
+const POWER_STATION := Vector3(-430.0, 0.0, -600.0)
+
 ## Flächen, die nicht bebaut werden (x, z, Breite, Tiefe): Garage mit Nachbarhaus und Hecke,
 ## Hof der Gewerbehalle, Händler mit Parkplatz, Casino mit Vorplatz und Parkplatz.
 const RESERVED: Array[Rect2] = [
