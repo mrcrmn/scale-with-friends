@@ -171,3 +171,38 @@ func test_wall_in_between_saves_the_picture() -> void:
 	assert_false(s.behind_wall(Vector3(500, 1, 2)), "davor ist nichts im Weg")
 	s._check_at = -1000
 	assert_false(s.behind_wall(Vector3(510, 1, 6)), "an der Wand vorbei")
+
+
+func test_mirror_sun_follows_the_real_one() -> void:
+	var sun := DirectionalLight3D.new()
+	add_child_autofree(sun)
+	sun.rotation = Vector3(-0.8, 0.4, 0)
+	sun.light_energy = 2.3
+	var view := PlanarView.new()
+	view.light_by([sun])
+	add_child(view)
+	assert_eq(sun.layers, MirrorSun.LAYER_REAL, "die echte Sonne liegt auf eigener Ebene")
+	assert_eq(view.camera.cull_mask & MirrorSun.LAYER_REAL, 0, "die Spiegelkamera sieht sie nicht")
+	assert_ne(view.camera.cull_mask & MirrorSun.LAYER, 0)
+	view.suns[0].follow()
+	assert_true(view.suns[0].visible)
+	assert_almost_eq(view.suns[0].global_basis.z, sun.global_basis.z, Vector3.ONE * 0.001)
+	assert_eq(view.suns[0].light_energy, sun.light_energy)
+	view.rest()
+	assert_false(view.suns[0].visible, "sonst schiene die Sonne doppelt")
+	view.free()
+	assert_eq(sun.layers, 1)
+
+
+func test_sky_picture_runs_backwards() -> void:
+	assert_almost_eq(RayView.sky_uv(Vector3.UP).y, 0.0, 0.001)
+	assert_almost_eq(RayView.sky_uv(Vector3.FORWARD).x, 0.0, 0.001)
+	assert_almost_eq(RayView.sky_uv(Vector3.LEFT).x, 0.25, 0.001)
+	assert_almost_eq(RayView.sky_uv(Vector3.RIGHT).x, 0.75, 0.001)
+
+
+func test_sky_is_read_again_when_the_clock_jumps() -> void:
+	var noon := Vector3.UP
+	assert_true(RayView.sky_jumped(Vector3.ZERO, noon), "beim ersten Mal immer")
+	assert_false(RayView.sky_jumped(noon, noon.rotated(Vector3.RIGHT, deg_to_rad(1.0))), "die Uhr läuft nur weiter")
+	assert_true(RayView.sky_jumped(noon, noon.rotated(Vector3.RIGHT, deg_to_rad(60.0))), "vorgespult")

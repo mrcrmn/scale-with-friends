@@ -11,10 +11,8 @@ layout(set = 0, binding = 1, rgba16f) uniform writeonly image2D dest;
 layout(set = 0, binding = 6, std430) restrict readonly buffer Light {
 	vec4 sun_way;            // Richtung zur Sonne, Leuchtkraft
 	vec4 sun_color;          // Farbe, Zahl der Lampen
-	vec4 sky_up;             // Grundlicht des Himmels von oben
-	vec4 sky_down;           // und von unten, Zahl der Abziehbilder
-	vec4 gloss_up;           // derselbe Himmel für den Glanz matter Flächen, ohne Grundfarbe
-	vec4 gloss_down;
+	vec4 base;               // feste Farbe des Grundlichts, Anteil des Himmels daran
+	vec4 sky[6];             // Himmelslicht aus +x -x +y -y +z -z; sky[0].w Zahl der Abziehbilder
 	vec4 room[4][3];         // Räume: Mitte und Gewicht (0 = keiner), halbe Maße und Übergang, Grundlicht
 	vec4 lamp[24][4];        // Lampen: Ort und Reichweite, Farbe und Abfall, Richtung und Kegel, Schatten
 	vec4 decal[16][4];       // Abziehbilder: drei Zeilen Welt → Bild (-1 bis 1), Farbe, Ebene und Deckkraft
@@ -53,9 +51,11 @@ float open_way(vec3 from, vec3 way, float far) {
 	return hit.color.w < 0.0 ? 1.0 : 0.0;
 }
 
-// Grundlicht am Ort at aus Richtung n; down und up: Himmel von unten und oben
-vec3 around(vec3 at, vec3 n, vec3 down, vec3 up) {
-	vec3 c = mix(down, up, n.y * 0.5 + 0.5);
+// Grundlicht am Ort at aus Richtung n. bare: Himmel allein, so wie er sich in matten Flächen spiegelt
+vec3 around(vec3 at, vec3 n, bool bare) {
+	vec3 k = n * n;
+	vec3 c = k.x * light.sky[n.x > 0.0 ? 0 : 1].rgb + k.y * light.sky[n.y > 0.0 ? 2 : 3].rgb + k.z * light.sky[n.z > 0.0 ? 4 : 5].rgb;
+	c = bare ? c : light.base.rgb + c * light.base.w;
 	for (int i = 0; i < 4; i++) {
 		vec4 mid = light.room[i][0];
 		if (mid.w > 0.0) {
@@ -83,7 +83,7 @@ float spread(float facing, float soft) {
 
 // Risse, Flecken und Aufkleber liegen als Decal über den Flächen (wie Decal der Engine, ohne Normalen)
 vec3 decals(vec3 c, vec3 at, vec3 n) {
-	int number = int(light.sky_down.w);
+	int number = int(light.sky[0].w);
 	for (int i = 0; i < number; i++) {
 		vec4 p = vec4(at, 1.0);
 		vec3 q = vec3(dot(light.decal[i][0], p), dot(light.decal[i][1], p), dot(light.decal[i][2], p));
@@ -106,7 +106,7 @@ vec3 lit(vec3 at, vec3 way, Hit h, vec2 blur) {
 		return h.glow.rgb;
 	}
 	vec3 off = at + n * 0.004;
-	vec3 sum = around(at, n, light.sky_down.rgb, light.sky_up.rgb);
+	vec3 sum = around(at, n, false);
 	vec3 raw = light.sun_color.rgb * light.sun_way.w;        // alles Licht ohne Winkel und Schatten, für den Saum
 	float sun = dot(n, light.sun_way.xyz);
 	sun = spread(sun, soft);
@@ -149,7 +149,7 @@ vec3 lit(vec3 at, vec3 way, Hit h, vec2 blur) {
 	bool skin = soft > 0.0 && soft < 0.7;               // Haut: Rauheit 0,62, sonst 0,8 (Palette.mat)
 	float rim = PI * h.normal.w * pow(max(1.0 - max(dot(n, -way), 0.0), 0.0001), skin ? 6.1 : 3.2);
 	vec3 color = decals(h.color.rgb, at, n);
-	return color * (sum + rim * mix(vec3(1.0), color, skin ? 0.6 : 0.8) * raw) + around(at, reflect(way, n), light.gloss_down.rgb, light.gloss_up.rgb) * sheen(clamp(dot(n, -way), 0.0, 1.0)) + h.glow.rgb;
+	return color * (sum + rim * mix(vec3(1.0), color, skin ? 0.6 : 0.8) * raw) + around(at, reflect(way, n), true) * sheen(clamp(dot(n, -way), 0.0, 1.0)) + h.glow.rgb;
 }
 
 void main() {

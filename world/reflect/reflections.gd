@@ -45,6 +45,8 @@ func set_mode(to: ReflectChoice.Mode) -> void:
 	if mode == ReflectChoice.Mode.SIMPLE and planar == null:
 		planar = PlanarView.new()
 		add_child(planar)
+		if world.day_night and world.day_night.sky:
+			planar.light_by([world.day_night.sky.sun, world.day_night.sky.moon])
 	elif mode != ReflectChoice.Mode.SIMPLE and planar:
 		planar.rest()
 		if not _comparing():
@@ -116,7 +118,7 @@ func _sky() -> Environment:
 ## Vor einem Spiegel ist der eigene Blob ganz da, aber nicht für die eigene Kamera; dafür fehlen im
 ## Spiegel die Arme der Ich-Ansicht.
 func _show_self(cam: Camera3D) -> void:
-	cam.cull_mask &= ~BlobModel.LAYER_SELF
+	cam.cull_mask &= ~(BlobModel.LAYER_SELF | MirrorSun.LAYER)
 	for n: GeometryInstance3D in cam.find_children("*", "GeometryInstance3D", true, false):
 		n.layers = BlobModel.LAYER_HANDS
 	var me := _me()

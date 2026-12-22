@@ -8,10 +8,12 @@ const REACH := 60.0                   ## so weit sehen die Strahlen
 const AROUND := 45.0                  ## Umkreis, aus dem Netze geladen werden
 const RAYS := 4                       ## je Bildpunkt
 const SKY := Vector2i(512, 256)
-const SKY_EVERY := 12.0               ## Sekunden, bis der Himmel neu abgelesen wird
+const SKY_EVERY := 12000              ## ms, bis der Himmel neu abgelesen wird
+const SKY_TURN := 4.0                  ## Grad: wandert die Sonne weiter (Uhr springt), sofort neu
 const LAMPS := 24
 const ROOMS := 4
 const DECALS := 16
+const HEAD := 36                      ## Zahlen vor den Räumen: Sonne, Grundfarbe, Himmel
 
 var world: Node
 var kit: RayKit
@@ -25,9 +27,9 @@ var _sky: RID
 var _sky_sampler: RID
 var _picture_sampler: RID
 var _views := {}                      ## MirrorSurface → {tex, out, set, size}
-var _sky_wait := 0.0
-var _sky_up := Color.BLACK
-var _sky_down := Color.BLACK
+var _sky_read := -SKY_EVERY           ## ms, wann zuletzt
+var _sky_sun := Vector3.ZERO          ## Sonnenstand dabei
+var _sky_light: Array[Color] = []     ## Licht des Himmels aus +x -x +y -y +z -z
 var _ground: MeshInstance3D
 var _ground_at := Vector3.INF
 var _updated := -1
@@ -51,7 +53,7 @@ func _ready() -> void:
 	var range_id := kit.rd.hit_sbt_range_alloc(_sbt, 1)
 	kit.rd.hit_sbt_range_update(_sbt, range_id, 0, PackedInt32Array([0]))
 	scene.open(range_id)
-	_light = kit.storage(96 + ROOMS * 48 + LAMPS * 64 + DECALS * 64)
+	_light = kit.storage(HEAD * 4 + ROOMS * 48 + LAMPS * 64 + DECALS * 64)
 	_sky = kit.texture(SKY.x, SKY.y, RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT,
 			RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_CAN_UPDATE_BIT)
 	_sky_sampler = kit.sampler(false, true)
@@ -77,7 +79,7 @@ func paint(s: MirrorSurface, eye: Vector3, pixels: Vector2i, env: Environment, s
 		last_cpu = 0.0
 		_lay_ground(plane.origin)
 		scene.update(get_process_delta_time(), world.get_world_3d().scenario, plane.origin, AROUND)
-		_read_sky(env, get_process_delta_time())
+		_read_sky(env)
 		_read_lights(env, plane.origin)
 	var v := _view(s, pixels)
 	var image := MirrorView.image(plane, eye)
@@ -159,11 +161,18 @@ func _lay_ground(at: Vector3) -> void:
 
 
 ## Himmel als kleines Rundumbild (Strahlen ins Freie) und als Grundlicht von oben und unten.
-func _read_sky(env: Environment, delta: float) -> void:
-	_sky_wait -= delta
-	if _sky_wait > 0.0 or env == null or env.sky == null:
+func _read_sky(env: Environment) -> void:
+	if env == null or env.sky == null:
 		return
-	_sky_wait = SKY_EVERY
+	var now := Time.get_ticks_msec()
+	var sun: DirectionalLight3D = world.day_night.sky.sun
+	var to_sun: Vector3 = sun.global_basis.z.normalized() if sun else Vector3.UP
+	var jumped := sky_jumped(_sky_sun, to_sun)
+	if not jumped and now - _sky_read < SKY_EVERY:
+		return
+	_sky_sun = to_sun
+	# nach einem Sprung braucht die Engine ein paar Bilder für den neuen Himmel: gleich noch einmal lesen
+	_sky_read = now - SKY_EVERY + 500 if jumped else now
 	# nicht environment_bake_panorama: Das mischt schon das Grundlicht hinein
 	var img := RenderingServer.sky_bake_panorama(env.sky.get_rid(), env.background_energy_multiplier, false, SKY)
 	if img == null or img.is_empty():
@@ -171,15 +180,20 @@ func _read_sky(env: Environment, delta: float) -> void:
 	img.convert(Image.FORMAT_RGBAH)
 	kit.rd.texture_update(_sky, 0, img.get_data())
 	var soft := RenderingServer.sky_bake_panorama(env.sky.get_rid(), env.background_energy_multiplier, true, Vector2i(16, 8))
-	_sky_up = _row(soft, 0)
-	_sky_down = _row(soft, 7)
+	_sky_light.clear()
+	for way: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.BACK, Vector3.FORWARD]:
+		var at := sky_uv(way) * Vector2(soft.get_size())
+		_sky_light.append(soft.get_pixel(posmod(int(at.x), soft.get_width()), clampi(int(at.y), 0, soft.get_height() - 1)))
 
 
-static func _row(img: Image, y: int) -> Color:
-	var sum := Color(0, 0, 0)
-	for x in img.get_width():
-		sum += img.get_pixel(x, y)
-	return sum / float(img.get_width())
+## Ist die Sonne seit dem letzten Lesen so weit gewandert, dass der Himmel nicht mehr stimmt?
+static func sky_jumped(before: Vector3, now: Vector3) -> bool:
+	return before == Vector3.ZERO or before.angle_to(now) > deg_to_rad(SKY_TURN)
+
+
+## Stelle einer Richtung im Rundumbild von sky_bake_panorama (wie sky_color in ray_mirror.glsl).
+static func sky_uv(way: Vector3) -> Vector2:
+	return Vector2(fposmod(atan2(-way.x, -way.z) / TAU, 1.0), acos(clampf(way.y, -1.0, 1.0)) / PI)
 
 
 func _read_lights(env: Environment, center: Vector3) -> void:
@@ -202,11 +216,10 @@ func _read_lights(env: Environment, center: Vector3) -> void:
 	var share := env.ambient_light_sky_contribution if env else 0.0
 	var power := env.ambient_light_energy if env else 0.0
 	var ink := _read_decals(center)
-	for sky: Color in [_sky_up, _sky_down]:
-		var a := base.lerp(sky * power, share)
-		out.append_array([a.r, a.g, a.b, ink.size() / 16.0])
-	for sky: Color in [_sky_up, _sky_down]:
-		out.append_array([sky.r, sky.g, sky.b, 0.0])
+	out.append_array([base.r * (1.0 - share), base.g * (1.0 - share), base.b * (1.0 - share), power * share])
+	for i in 6:
+		var c6 := _sky_light[i] if i < _sky_light.size() else Color.BLACK
+		out.append_array([c6.r, c6.g, c6.b, ink.size() / 16.0])
 	for i in ROOMS:
 		var p: ReflectionProbe = scene.rooms[i] if i < scene.rooms.size() and is_instance_valid(scene.rooms[i]) else null
 		if p == null or p.ambient_mode != ReflectionProbe.AMBIENT_COLOR:
@@ -228,10 +241,8 @@ func _read_lights(env: Environment, center: Vector3) -> void:
 				hue.r, hue.g, hue.b, omni.omni_attenuation if omni else spot.spot_attenuation,
 				aim.x, aim.y, aim.z, -2.0 if omni else cos(deg_to_rad(spot.spot_angle)),
 				1.0 if l.shadow_enabled else 0.0, spot.spot_angle_attenuation if spot else 1.0, 0.0, 0.0])
-	out.resize(24 + ROOMS * 12 + LAMPS * 16)
+	out.resize(HEAD + ROOMS * 12 + LAMPS * 16)
 	out.append_array(ink)
-	if Args.reflect_lab != "" and Engine.get_process_frames() % 400 == 0:
-		print("REFLECT Licht ", out.slice(0, 24), " Lampen ", lamps.map(func(l: Light3D) -> String: return "%s %s E%.2f" % [l.get_path(), l.global_position, l.light_energy]))
 	kit.rd.buffer_update(_light, 0, out.size() * 4, out.to_byte_array())
 
 

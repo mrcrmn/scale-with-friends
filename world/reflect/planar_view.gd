@@ -14,6 +14,7 @@ var camera := Camera3D.new()
 var env: Environment
 var _from: Environment
 var sight := FAR
+var suns: Array[MirrorSun] = []
 
 
 func _init() -> void:
@@ -25,7 +26,7 @@ func _init() -> void:
 	gui_disable_input = true
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	camera.cull_mask &= ~BlobModel.LAYER_HANDS
+	camera.cull_mask &= ~(BlobModel.LAYER_HANDS | MirrorSun.LAYER_REAL)
 	add_child(camera)
 
 
@@ -35,11 +36,21 @@ func _ready() -> void:
 		RenderingServer.viewport_set_measure_render_time(get_viewport_rid(), true)
 
 
+## Sonne und Mond der Welt, in ihrer Reihenfolge.
+func light_by(real: Array[DirectionalLight3D]) -> void:
+	for l in real:
+		if l:
+			suns.append(MirrorSun.new(l))
+			add_child(suns.back())
+
+
 ## Bild für diese Fläche und dieses Auge im nächsten Bild malen.
 func paint(plane: Transform3D, extent: Vector2, eye: Vector3, pixels: Vector2i, sky: Environment) -> void:
 	if size != pixels:
 		size = pixels
 	_follow(sky)
+	for s in suns:
+		s.follow()
 	camera.global_transform = MirrorView.camera(plane, eye)
 	var f := MirrorView.frustum(plane, extent, eye, 0.002)
 	camera.set_frustum(f[0], f[1], f[2], f[2] + sight)
@@ -48,6 +59,8 @@ func paint(plane: Transform3D, extent: Vector2, eye: Vector3, pixels: Vector2i, 
 
 func rest() -> void:
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
+	for s in suns:
+		s.visible = false
 
 
 func busy() -> bool:
