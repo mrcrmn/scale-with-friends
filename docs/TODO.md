@@ -6,6 +6,7 @@ Alle offenen Punkte, Stand 22.12.2026. Neue Funktionen sind bis zum nächsten Pl
 
 | Aufgabe | Stand | Wo |
 |---|---|---|
+| Paketbote mit eigenem Postvan | in Arbeit, noch nicht im Repo | unten |
 | Grafik-Looks zur Auswahl | fast fertig, Auswahl offen | Branch `wip/looks` |
 | Rechenzentrum (Strom, Etappe 1) | Regeln fertig, Gebäude fehlt | Branch `wip/rechenzentrum` |
 | Wetter | Regeln fertig, Darstellung nie angesehen | Branch `wip/wetter` |
@@ -37,6 +38,10 @@ ditto -c -k --keepParent "$APP" build/ScaleWithFriends-mac.zip
 ```
 
 Absprache, die sonst nirgends steht: Spieltexte sind englisch, eine deutsche Übersetzung kommt später. Deshalb keine Texte in Grafiken backen und in Layouts etwa 30 % Platz lassen.
+
+## Paketbote mit Postvan
+
+Der Bote kommt mit seinem Postvan, trägt das Paket zur Tür, geht dabei um den geparkten Van herum, fährt wieder weg und verschwindet erst außerhalb des Blickfelds. Wird gerade gebaut und folgt mit dem nächsten Push.
 
 ## Grafik-Looks (`wip/looks`)
 
