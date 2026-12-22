@@ -8,10 +8,11 @@ extends Node3D
 
 const RADIUS := 2                ## Felder in jede Richtung
 const FADE := Vector2(44.0, 62.0)   ## ab hier schrumpfen die Halme, dort sind sie weg
+const SHIMMER := 0.35            ## so viel heller wird Gras, das eine Böe umlegt: So sieht man sie laufen
 
 var plan: MeadowPlan
 var _cells := {}                 ## Vector2i → Node3D
-var _mat: ShaderMaterial
+var _mats := {}                  ## Windwerte → Material: Jede Art geht anders mit dem Wind, Pilze gar nicht
 var _task := -1                  ## laufende Berechnung im WorkerThreadPool
 var _task_cell := Vector2i.ZERO
 var _task_items: Array[Dictionary] = []
@@ -20,10 +21,6 @@ var _task_items: Array[Dictionary] = []
 func _init(meadow: MeadowPlan) -> void:
 	plan = meadow
 	name = "Wiese"
-	_mat = Instances.material(0.09).duplicate()
-	_mat.set_shader_parameter("fade_begin", FADE.x)
-	_mat.set_shader_parameter("fade_end", FADE.y)
-	_mat.set_shader_parameter("upright", 0.75)
 
 
 func _process(_delta: float) -> void:
@@ -75,7 +72,7 @@ func _plant(cell: Vector2i, items: Array[Dictionary]) -> Node3D:
 			by_piece[it.piece] = []
 		by_piece[it.piece].append(it)
 	for piece: StringName in by_piece:
-		var mmi := Instances.batch(piece, by_piece[piece], root.position, _mat)
+		var mmi := Instances.batch(piece, by_piece[piece], root.position, _material(piece))
 		if mmi:
 			mmi.position = Vector3.ZERO
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -83,3 +80,15 @@ func _plant(cell: Vector2i, items: Array[Dictionary]) -> Node3D:
 			root.add_child(mmi)
 	add_child(root)
 	return root
+
+
+func _material(piece: StringName) -> ShaderMaterial:
+	var wind := PlantWind.material_args(piece)
+	if not _mats.has(wind):
+		var m := Instances.material.callv(wind).duplicate() as ShaderMaterial
+		m.set_shader_parameter("fade_begin", FADE.x)
+		m.set_shader_parameter("fade_end", FADE.y)
+		m.set_shader_parameter("upright", 0.75)
+		m.set_shader_parameter("shimmer", SHIMMER if wind[0] > 0.0 else 0.0)
+		_mats[wind] = m
+	return _mats[wind]

@@ -101,16 +101,18 @@ static func _model_parts(from: String, model: StringName) -> Array:
 		return out
 	for mi in ModelLib.meshes(root):
 		var mesh := mi.mesh.duplicate() as Mesh
+		var names := PackedStringArray()     # Material je Fläche, für PlantWind
 		for i in mesh.get_surface_count():
 			var src := mi.mesh.surface_get_material(i)
 			var mat := src.resource_name.trim_prefix("swf_") if src else ""
 			mesh.surface_set_material(i, Kit.material("tint") if mat == "tint" else ModelLib.material(mat))
+			names.append(mat)
 		var xf := Transform3D()
 		var n: Node3D = mi
 		while n != root:
 			xf = n.transform * xf
 			n = n.get_parent()
-		out.append({"mesh": mesh, "xf": xf})
+		out.append({"mesh": mesh, "xf": xf, "names": names})
 	root.free()
 	_parts[key] = out
 	return out

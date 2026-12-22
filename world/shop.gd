@@ -18,7 +18,9 @@ func _ready() -> void:
 	name = "Haendler"
 	var front_z := 4.0
 	var bpos := Vector3(0, BUILDING.y * 0.5, front_z + BUILDING.z * 0.5)
-	add_child(ModelLib.scene(FILE))
+	var model := ModelLib.scene(FILE)
+	PlantWind.plant(model.find_child("Shell", true, false), "grass", 0.47)        # Buchs im Kübel
+	add_child(model)
 	Garage.solid(self, BUILDING, bpos)
 	Garage.solid(self, Vector3(BUILDING.x + 0.6, 0.25, BUILDING.z + 0.6), bpos + Vector3(0, BUILDING.y * 0.5 + 0.12, 0))
 	var sub := Shapes.label(tr("Electronics · Servers · GPUs"), 56, Palette.INK)

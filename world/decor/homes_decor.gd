@@ -144,6 +144,7 @@ func _draw_garden(pieces: Array[Dictionary], step: float) -> void:
 	for p in pieces:
 		center += p.xf.origin / pieces.size()
 	var tools := {}
+	var windy := {}                          ## Netze mit Pflanzen darin
 	for p in pieces:
 		var model: StringName = p.model
 		var xf: Transform3D = p.xf
@@ -165,12 +166,16 @@ func _draw_garden(pieces: Array[Dictionary], step: float) -> void:
 			if not tools.has(layer):
 				tools[layer] = SurfaceTool.new()
 				(tools[layer] as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
-			(tools[layer] as SurfaceTool).append_from(meshes[kind], 0, xf)
+			(tools[layer] as SurfaceTool).append_from(PlantWind.along_wall(meshes[kind], xf.basis, p.get("look", model), p.get("look_file", GardenPlan.FILE)), 0, xf)
+			if kind == "solid" and PlantWind.moves(p.get("look", model), p.get("look_file", GardenPlan.FILE)):
+				windy[layer] = true
 	for layer: String in tools:
 		var mi := MeshInstance3D.new()
 		mi.mesh = (tools[layer] as SurfaceTool).commit()
 		mi.position = center
 		_finish(mi, layer)
+		if windy.has(layer):
+			mi.material_override = PlantWind.material()
 		add_child(mi)
 
 
@@ -225,6 +230,9 @@ static func baked(model: StringName, color: Color, from := GardenPlan.FILE) -> D
 		for channel: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_INDEX]:
 			lean[channel] = arrays[channel]
 		lean[Mesh.ARRAY_COLOR] = colors
+		var wind := PlantWind.weights(model, from, mat, arrays[Mesh.ARRAY_VERTEX]) if kind == "solid" else PackedVector2Array()
+		if not wind.is_empty():
+			lean[Mesh.ARRAY_TEX_UV2] = wind
 		var part := ArrayMesh.new()
 		part.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, lean)
 		if not tools.has(kind):
