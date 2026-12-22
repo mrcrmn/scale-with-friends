@@ -831,6 +831,9 @@ def control():
     plate(p, rect(x0, x1, z0, HZ - 0.02), 0.0, 0.05, "hall_oak", plane="xz", bevel=0.012)
     for i in range(18):
         quad_up(p, x0, x1 - 0.05, z0 + 0.1 + i * 0.215, z0 + 0.115 + i * 0.215, 0.0515, "hall_mud")
+    # Fußleiste: verdeckt den Spalt, durch den Sonne unter der Wand hereinscheint
+    soft(p, (mid, 0.13, HZ - 0.045), (w, 0.2, 0.07), "hall_oak", 0.015)
+    soft(p, (x0 + 0.045, 0.13, (z0 + HZ) * 0.5), (0.07, 0.2, HZ - z0), "hall_oak", 0.015)
     put(p, at(-12.6, 0.052, 12.1, 0.06), carpet)
     soft(p, (mid, 0.5, z0), (w, 0.95, 0.14), "hall_navy", 0.03)
     soft(p, (mid, 1.0, z0), (w + 0.04, 0.07, 0.24), "hall_oak", 0.02)

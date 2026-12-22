@@ -12,8 +12,8 @@ const HAIR := Color("5b4636")
 ## [Farbe, Größe, Helmfarbe]
 const BUILDERS := [[Color("e8925b"), 1.04, Color("f2b632")], [Color("7fa8c9"), 0.94, Color("f2b632")], [Color("9bb67a"), 1.0, Color("f1ede4")]]
 const OPERATOR := [Color("b79ad6"), [&"wear_glasses"], 0.96, Color("4a3b52")]
-## Weg des Trägers vom Materiallager durchs Tor
-const HAUL: PackedVector3Array = [Vector3(13.6, 0, 22.6), Vector3(8.6, 0, 22.2), Vector3(1.4, 0, 18.4), Vector3(0.4, 0, 9.0)]
+## Weg des Trägers vom Materiallager um den Zaunflügel der Einfahrt herum durchs Tor
+const HAUL: PackedVector3Array = [Vector3(13.6, 0, 22.6), Vector3(9.4, 0, 22.6), Vector3(8.4, 0, 18.8), Vector3(1.4, 0, 17.6), Vector3(0.4, 0, 9.0)]
 const DESK := Vector3(-14.0, 0.17, 12.2)       ## Stuhl im Leitstand
 
 var center: Node3D                ## Datacenter
@@ -30,6 +30,7 @@ func _init(building: Node3D, world: Node3D, inside: Node3D) -> void:
 	_inside = inside
 
 
+## Resident.step() setzt die Lage im Elternknoten, und der liegt hier schon am Gebäude: ohne weitere Verschiebung.
 func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var near := cam != null and center.to_local(cam.global_position).length() < SEEN
@@ -40,7 +41,7 @@ func _process(delta: float) -> void:
 		var r := _builders[i]
 		r.visible = at_work
 		if at_work:
-			r.step(delta, center.global_transform, builder_pose(i, _hours(), center.progress), _player(r))
+			r.step(delta, Transform3D.IDENTITY, builder_pose(i, _hours(), center.progress), _player(r))
 	var on_duty: bool = near and center.is_open_for_business() and _inside.visible
 	if on_duty and _operator == null:
 		_operator = Resident.new([OPERATOR[0], OPERATOR[1], OPERATOR[2], OPERATOR[3]], 7, Color("c9563c"))
@@ -48,7 +49,7 @@ func _process(delta: float) -> void:
 	if _operator:
 		_operator.visible = on_duty
 		if on_duty:
-			_operator.step(delta, center.global_transform, {"at": DESK, "yaw": PI, "act": &"sit", "walk": 0.0}, _player(_operator))
+			_operator.step(delta, Transform3D.IDENTITY, {"at": DESK, "yaw": PI, "act": &"sit", "walk": 0.0}, _player(_operator))
 
 
 func _hire() -> void:

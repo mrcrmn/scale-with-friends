@@ -66,6 +66,7 @@ const CRANE := Vector3(0.0, 0.0, -19.6)
 const POLE := Vector3(-41.0, 0.0, -46.0)        ## Mast zwischen Umspannwerk und Trafo
 const STELE := Vector3(9.5, 0.0, 33.4)          ## Stein mit dem Firmenlogo am Tor
 const DUCK := 3.8                               ## m Durchfahrtshöhe unter der Rohrbrücke im Westen
+const BODY_HEIGHT := 1.2                       ## so hoch ist ein Blob, der Platz machen muss
 ## Portal des Umspannwerks, an dem die Freileitung zum Rechenzentrum beginnt (dritte Spalte in build_substation)
 const PORTAL := Vector3(-47.0, 0.0, -85.5)
 
@@ -218,23 +219,29 @@ static func solids(part: String) -> Array:
 	return out
 
 
-## Wohin jemand rückt, der dort steht, wo gerade ein Teil entsteht: zur nächsten Seite heraus.
-## Vom Trafo aus geht es bis vor den Zaun, der ist rundherum zu.
+## Wohin jemand rückt, der dort steht, wo gerade ein Teil entsteht: zum nächsten Fleck, an dem von diesem
+## Teil nichts steht. Vom Trafo aus geht es bis vor den Zaun, der ist rundherum zu.
 static func push_out(part: String, p: Vector3, radius: float) -> Vector3:
 	var boxes := solids(part)
 	if part == "Trafo":
 		var mid := TRAFO.get_center()
-		boxes = [[Vector3(mid.x, 1.2, mid.y), Vector3(TRAFO.size.x, 2.4, TRAFO.size.y)]]
-	for b: Array in boxes:
+		boxes = boxes + [[Vector3(mid.x, 1.2, mid.y), Vector3(TRAFO.size.x, 2.4, TRAFO.size.y)]]
+	if not blocked(boxes, p, radius):
+		return p
+	for ring in range(1, 61):
+		for i in 16:
+			var q := p + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 16.0) * ring * 0.25
+			if not blocked(boxes, q, radius + 0.05):
+				return q
+	return p
+
+
+## Steckt jemand mit den Füßen auf p in einem dieser Kästen [Mitte, Größe]?
+static func blocked(boxes: Array, p: Vector3, radius: float) -> bool:
+	return boxes.any(func(b: Array) -> bool:
 		var half: Vector3 = (b[1] as Vector3) * 0.5
 		var d: Vector3 = p - (b[0] as Vector3)
-		if absf(d.y) > half.y + 0.4 or absf(d.x) >= half.x + radius or absf(d.z) >= half.z + radius:
-			continue
-		if half.x + radius - absf(d.x) < half.z + radius - absf(d.z):
-			p.x = (b[0] as Vector3).x + (half.x + radius + 0.05) * (1.0 if d.x >= 0.0 else -1.0)
-		else:
-			p.z = (b[0] as Vector3).z + (half.z + radius + 0.05) * (1.0 if d.z >= 0.0 else -1.0)
-	return p
+		return absf(d.x) < half.x + radius and absf(d.z) < half.z + radius and d.y < half.y and d.y + BODY_HEIGHT > -half.y)
 
 
 ## Sieht man von hier (Raum des Gebäudes) in die Halle? Sonst zeichnet niemand ihr Inneres.

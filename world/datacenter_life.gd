@@ -7,6 +7,11 @@ extends Node3D
 const LAMPS: Array[Vector3] = [Vector3(-8.7, 5.1, -7.0), Vector3(8.7, 5.1, -7.0), Vector3(-8.7, 5.1, 5.0), Vector3(8.7, 5.1, 5.0)]
 const LAMP := 1.9
 const LAMP_RANGE := 15.0
+## Nur was auf diesen Ebenen liegt, wirft Schatten der Hallenlampen. Ohne das zählt der wehende Rasen
+## ringsum als Werfer, und alle vier Schattenwürfel werden in jedem Bild neu gezeichnet (4000 Aufrufe).
+const HOUSE_LAYER := 1 << 19      ## das Gebäude: steht still, einmal zeichnen genügt
+const ACTOR_LAYER := 1 << 18      ## Blobs und Van: nur für die Lampe, unter der man gerade steht
+const LAMP_SWITCH := 2.5          ## m, die eine andere Lampe näher sein muss, bevor sie übernimmt
 const WORK_FROM := 7.0            ## Arbeitszeit auf der Baustelle
 const WORK_TO := 18.5
 const REACH := 130.0              ## m: weiter weg dreht sich nichts
@@ -34,6 +39,8 @@ var _t := 0.0
 var _next_noise := 0.0
 var _next_steam := [0.0, 0.0]
 var _weld_t := 0.0
+var _near := -1                   ## Lampe, unter der man steht; −1 = niemand in der Halle
+var _next_marks := 0.0
 var _porch: Array = []            ## [[Bauteil, Licht], …] am Portal, an der Einfahrt und am Firmenstein
 
 
@@ -53,8 +60,11 @@ func _ready() -> void:
 		l.omni_range = LAMP_RANGE
 		l.omni_attenuation = 0.8
 		l.shadow_enabled = true
+		l.shadow_caster_mask = HOUSE_LAYER
 		_inside.add_child(l)
 		_lights.append(l)
+	for n: Node in [center.get("_model"), _inside, center.door, center.get("_tap")]:
+		mark_layer(n, HOUSE_LAYER)
 	_tubes = ModelLib.material("lamp").duplicate()
 	ModelLib.paint(center.parts["Lamps"], {"lamp": _tubes})
 	_night = OmniLight3D.new()
@@ -158,6 +168,7 @@ func _process(delta: float) -> void:
 		l.light_energy = row[2] * dark
 	if center.is_open_for_business():
 		_light_hall(delta)
+		_cast(delta)
 		ModelLib.material("dc_glow").emission_energy_multiplier = lerpf(0.35, 1.7, dark)
 		if not far:
 			_cool(delta)
@@ -185,6 +196,43 @@ func _light_hall(delta: float) -> void:
 	_tubes.emission_energy_multiplier = 3.0 * level
 
 
+## Welche Lampe die Schatten der Blobs zeichnet: die nächste, mit etwas Trägheit in der Mitte der Gasse.
+func _cast(delta: float) -> void:
+	var world: Node3D = center.get("_world")
+	var blob: Node3D = world.get("local_blob") if world else null
+	var near := near_lamp(to_local(blob.global_position), _near) if is_instance_valid(blob) else -1
+	if near != _near:
+		_near = near
+		for i in _lights.size():
+			_lights[i].shadow_caster_mask = HOUSE_LAYER | (ACTOR_LAYER if i == near else 0)
+	_next_marks -= delta
+	if near < 0 or _next_marks > 0.0:
+		return
+	_next_marks = 2.0                 # neue Mitspieler und Hüte bekommen die Ebene hier auch noch
+	for b: Node3D in (world.get("blobs") as Dictionary).values():
+		mark_layer(b, ACTOR_LAYER)
+	if is_instance_valid(world.get("van")):
+		mark_layer(world.get("van"), ACTOR_LAYER)
+
+
+static func near_lamp(at: Vector3, last: int) -> int:
+	var half := DatacenterPlan.INNER * 0.5
+	if absf(at.x) > half.x + 1.0 or absf(at.z) > half.z + 1.0 or at.y < -1.0 or at.y > DatacenterPlan.INNER.y:
+		return -1
+	var best := 0
+	for i in LAMPS.size():
+		if LAMPS[i].distance_to(at) < LAMPS[best].distance_to(at):
+			best = i
+	return last if last >= 0 and LAMPS[last].distance_to(at) < LAMPS[best].distance_to(at) + LAMP_SWITCH else best
+
+
+static func mark_layer(root: Node, layer: int) -> void:
+	if root is GeometryInstance3D:
+		(root as GeometryInstance3D).layers |= layer
+	for n in root.find_children("*", "GeometryInstance3D", true, false):
+		(n as GeometryInstance3D).layers |= layer
+
+
 func _cool(delta: float) -> void:
 	var g: PowerGrid = center.grid()
 	var load := load_factor()
@@ -195,8 +243,8 @@ func _cool(delta: float) -> void:
 			f.rotate_y(_fan_speed[i] * delta)
 		_next_steam[i] -= delta
 		if on and _next_steam[i] <= 0.0 and not _fans[i].is_empty():
-			_next_steam[i] = lerpf(1.6, 0.22, load)
-			_steam((_fans[i].pick_random() as Node3D).global_position, load)
+			_next_steam[i] = lerpf(0.9, 0.3, sqrt(load))
+			_steam((_fans[i].pick_random() as Node3D).global_position, sqrt(load))
 	if not _hums.is_empty():
 		_hums[0].volume_db = lerpf(-14.0, -3.0, load)
 		_hums[1].volume_db = lerpf(-16.0, -4.0, (_fan_speed[0] + _fan_speed[1]) / (2.0 * FAN_FULL))
@@ -206,9 +254,9 @@ func _cool(delta: float) -> void:
 func _steam(at: Vector3, load: float) -> void:
 	if Fx.stage == null or DisplayServer.get_name() == "headless":
 		return
-	Fx.stage.burst(FxParticles.Form.PUFF, 2 + roundi(3.0 * load), at + Vector3.UP * 0.4, {"colors": STEAM, "box": Vector3(0.7, 0.1, 0.7),
-		"dir": Vector3.UP + Vector3(0.18, 0, 0.1), "speed": Vector2(0.9, 2.0 + 1.5 * load), "spread": 0.22, "gravity": -0.35, "life": Vector2(2.2, 4.0),
-		"size": Vector2(0.5, 1.0 + 0.6 * load), "over": 0.5, "alpha": 0.5})
+	Fx.stage.burst(FxParticles.Form.PUFF, 3 + roundi(2.0 * load), at + Vector3.UP * 0.4, {"colors": STEAM, "box": Vector3(0.8, 0.1, 0.8),
+		"dir": Vector3.UP + Vector3(0.18, 0, 0.1), "speed": Vector2(1.0, 2.2 + 1.8 * load), "spread": 0.2, "gravity": -0.3, "life": Vector2(3.0, 5.5),
+		"size": Vector2(0.8, 1.5 + 1.1 * load), "over": 0.5, "alpha": 0.55})
 
 
 # --- Baustelle -----------------------------------------------------------------------------------------

@@ -3,6 +3,7 @@ extends GutTest
 ## Laden oder spätes Beitreten denselben Stand zeigt wie zusehen.
 
 const BODY := 0.45
+const STEP := 0.25
 
 
 func after_each() -> void:
@@ -18,12 +19,13 @@ func _boxes(progress: float) -> Array:
 	return out
 
 
-## Teil, an das ein Blob mit den Füßen auf p stößt; leer = frei.
+## Teil, an das ein Blob mit den Füßen auf p stößt; leer = frei. Auf flache Teile (Podest, Dielen) steigt er hinauf.
 func _hit(boxes: Array, p: Vector3, radius := BODY) -> String:
 	for b: Array in boxes:
 		var half: Vector3 = (b[2] as Vector3) * 0.5
 		var d := (p + Vector3.UP * 0.7 - (b[1] as Vector3)).abs()
-		if d.x < half.x + radius and d.z < half.z + radius and d.y < half.y + 0.6:
+		var top := (b[1] as Vector3).y + half.y
+		if top > STEP and d.x < half.x + radius and d.z < half.z + radius and d.y < half.y + 0.6:
 			return b[0]
 	return ""
 
@@ -87,17 +89,18 @@ func test_in_den_leitstand_und_zu_den_reihen_ist_platz() -> void:
 			assert_eq(_hit(boxes, at + Vector3(x, 0, 0), 0.6), "", "auf Platz %d steht nichts" % (spot + 1))
 	assert_eq(_hit(boxes, Datacenter.BREAKER - Vector3(0, 1.5, 0.7)), "", "vor dem Sicherungskasten")
 	assert_eq(_hit(boxes, DatacenterPlan.PARCEL_SPOT * Vector3(1, 0, 1), 0.9), "", "Pakete haben Platz")
-	for x: float in [-6.6, -9.4, -13.0, -15.6]:
-		assert_eq(_hit(boxes, Vector3(x, 0.0, 12.9 if x < -7.0 else 12.0), 0.25), "", "im Leitstand bei %.1f" % x)
+	for at: Vector2 in [Vector2(-6.6, 12.0), Vector2(-8.0, 12.3), Vector2(-9.4, 12.6), Vector2(-12.6, 13.2), Vector2(-14.0, 13.2), Vector2(-15.6, 12.4)]:
+		assert_eq(_hit(boxes, Vector3(at.x, 0.0, at.y)), "", "im Leitstand bei %s" % at)
 
 
 func test_wer_im_weg_steht_landet_draussen() -> void:
 	for part in DatacenterPlan.all_parts():
 		for b: Array in DatacenterPlan.solids(part):
 			var c: Vector3 = b[0]
-			if c.y - (b[1] as Vector3).y * 0.5 > 1.0:
+			var foot := maxf(c.y - (b[1] as Vector3).y * 0.5, 0.0)
+			if foot > 1.0:
 				continue
-			var q := DatacenterPlan.push_out(part, Vector3(c.x + 0.05, c.y, c.z + 0.02), BODY)
+			var q := DatacenterPlan.push_out(part, Vector3(c.x + 0.05, foot, c.z + 0.02), BODY)
 			var own := DatacenterPlan.solids(part).map(func(e: Array) -> Array: return [part, e[0], e[1]])
 			assert_eq(_hit(own, q * Vector3(1, 0, 1), BODY - 0.05), "", "%s bei %s" % [part, c])
 
@@ -194,3 +197,30 @@ func test_aussenlampen_brennen_nachts_und_nur_wo_sie_haengen() -> void:
 	d.life._process(0.1)
 	for row: Array in d.life._porch:
 		assert_false((row[1] as OmniLight3D).visible, "mittags aus")
+
+
+func test_leute_stehen_auf_dem_gelaende() -> void:
+	var d := _building()
+	var cam := Camera3D.new()
+	add_child_autofree(cam)
+	cam.global_position = d.to_global(Vector3(0, 2, 0))
+	cam.make_current()
+	Game.sim.clock.hours = 12.0
+	_put_progress(d, 0.5)
+	d.crew._process(0.1)
+	assert_eq(d.crew._builders.size(), DatacenterCrew.BUILDERS.size())
+	for i in d.crew._builders.size():
+		var at := d.to_local(d.crew._builders[i].global_position)
+		assert_true(DatacenterPlan.LOT.has_point(Vector2(at.x, at.z)), "Bauarbeiter %d bei %s" % [i, at])
+	_put_progress(d, 1.0)
+	d._process(0.1)
+	d.crew._process(0.1)
+	assert_almost_eq(d.to_local(d.crew._operator.global_position), DatacenterCrew.DESK, Vector3.ONE * 0.05)
+
+
+func test_schatten_der_naechsten_lampe() -> void:
+	assert_eq(DatacenterLife.near_lamp(Vector3(0, 0, 40), 2), -1, "draußen zeichnet keine")
+	for i in DatacenterLife.LAMPS.size():
+		assert_eq(DatacenterLife.near_lamp(DatacenterLife.LAMPS[i] * Vector3(1, 0, 1), -1), i)
+	assert_eq(DatacenterLife.near_lamp(Vector3(-0.5, 0, 5), 3), 3, "in der Gasse springt der Schatten nicht hin und her")
+	assert_eq(DatacenterLife.near_lamp(Vector3(-6.0, 0, 5), 3), 2)
