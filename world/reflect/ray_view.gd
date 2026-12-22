@@ -113,7 +113,7 @@ func gpu_time() -> float:
 	return sum
 
 
-## Bild einer Fläche wegwerfen, die es nicht mehr gibt oder die keiner mehr sieht.
+## Bilder wegwerfen, deren Fläche es nicht mehr gibt oder die zu weit weg ist.
 func forget_unused(alive: Array[MirrorSurface]) -> void:
 	for s: Variant in _views.keys():
 		if not is_instance_valid(s) or s not in alive:

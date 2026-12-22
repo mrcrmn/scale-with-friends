@@ -46,7 +46,7 @@ var rooms: Array[ReflectionProbe] = []
 var decals: Array[Decal] = []
 var full := false                     ## ein Speicher ist voll, es fehlt etwas im Spiegel
 var _entries := {}                    ## Instanz-ID → Entry
-var _meshes := {}                     ## Vector2i(Netz-ID, Maske) → RayMesh (null: unbrauchbar)
+var _meshes := {}                     ## [Netz-ID, Maske] → RayMesh (null: unbrauchbar)
 var _queue: Array[GeometryInstance3D] = []
 var _known := {}                      ## Instanz-ID → Nummer der Suche, auch für Unbrauchbares
 var _look_at := {}                    ## Schlüssel → erste Zeile der Materialien
@@ -151,7 +151,7 @@ func text() -> String:
 func _look_around(scenario: RID, center: Vector3, reach: float) -> void:
 	if center.distance_to(_center) > 8.0:
 		_center = center
-		_start_over(_vertex_end > VERTICES * 0.6 or _index_end > INDICES * 0.6 or _part_end > PARTS * 0.6 or full)
+		_start_over(_vertex_end > VERTICES * 0.6 or _index_end > INDICES * 0.6 or _part_end > PARTS * 0.6 or _look_end > LOOKS * 0.6 or full)
 	_search += 1
 	lights.clear()
 	rooms.clear()
@@ -213,12 +213,16 @@ func _start_over(all: bool) -> void:
 		_vertex_end = 0
 		_index_end = 0
 		_part_end = 0
+		_look_end = 0
+		_look_at.clear()
+		_look_of.clear()
+		pictures.clear()
 		full = false
 
 
-## Netze freigeben, die eine Weile keiner mehr braucht; ihr Platz im Speicher zählt erst nach reset().
+## Netze freigeben, die eine Weile keiner mehr braucht; ihr Platz im Speicher zählt erst nach _start_over(true).
 func _sweep() -> void:
-	for key: Vector2i in _meshes.keys():
+	for key: Array in _meshes.keys():
 		var m: RayMesh = _meshes[key]
 		if m and (m.stale or _search - m.used > 40):
 			m.close(kit.rd)
@@ -233,6 +237,13 @@ func _remove(id: int) -> void:
 	_known.erase(id)
 	_checks.erase(e)
 	_changed = true
+
+
+## Knoten vergessen und gleich wieder einlesen.
+func _again(n: GeometryInstance3D) -> void:
+	_remove(n.get_instance_id())
+	_known[n.get_instance_id()] = _search
+	_queue.push_front(n)
 
 
 static func _blob_of(n: Node) -> BlobModel:
@@ -322,8 +333,11 @@ func _admit(n: GeometryInstance3D, center: Vector3) -> void:
 
 
 func _mesh(mesh: Mesh, skip: int) -> RayMesh:
-	var key := Vector2i(mesh.get_rid().get_id() & 0x7fffffff, skip)
-	if not _meshes.has(key) or (_meshes[key] and _meshes[key].mesh != mesh):
+	var key := [mesh.get_instance_id(), skip]
+	if _meshes.has(key) and _meshes[key] and _meshes[key].stale:
+		_meshes[key].close(kit.rd)
+		_meshes.erase(key)
+	if not _meshes.has(key):
 		var m := RayMesh.new(mesh)
 		m.skip = skip
 		if not m.load_from(self):
@@ -409,9 +423,14 @@ func _refresh_looks() -> void:
 			l.data = data
 			_upload(l.at, data)
 	for i in mini(6, _checks.size()):
+		if _checks.is_empty():
+			break
 		_check_turn = (_check_turn + 1) % _checks.size()
 		var e := _checks[_check_turn]
 		if is_instance_valid(e.node):
+			if e.node is MeshInstance3D and (e.node as MeshInstance3D).mesh != e.mesh.mesh:
+				_again(e.node)          # der Knoten zeigt jetzt ein anderes Netz
+				continue
 			var now := _looks_of(e, e.mesh.mesh)
 			if now.size() == e.looks.size() and now != e.looks:
 				for k in now.size():
@@ -422,6 +441,9 @@ func _refresh_looks() -> void:
 
 func _follow() -> void:
 	for e: Entry in _entries.values():
+		if e.mesh.stale and is_instance_valid(e.node):
+			_again(e.node)          # neu gebaut, die alte BLAS gilt nicht mehr
+			continue
 		if not e.lively or not is_instance_valid(e.node):
 			continue
 		_set_visible(e, e.node.is_visible_in_tree() and e.node.layers != BlobModel.LAYER_HANDS)

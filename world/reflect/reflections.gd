@@ -73,6 +73,8 @@ func _process(_delta: float) -> void:
 		var near := far < s.reach and MirrorView.depth(at, eye) > 0.0
 		list.append({"distance": far, "reach": s.reach, "facing": near, "seen": near and s.is_visible_in_tree() and s.in_view(cam) and not s.behind_wall(eye)})
 	var chosen := ReflectChoice.pick(list, AT_ONCE[mode])
+	if rays:
+		rays.forget_unused(all.filter(func(s: MirrorSurface) -> bool: return list[all.find(s)].facing))
 	for i in all.size():
 		if i not in chosen:
 			all[i].hide_view()

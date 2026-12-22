@@ -46,3 +46,8 @@ func _stamp(tex: Texture2D, to: int) -> bool:
 	kit.dispatch(_pipeline, uniform_set, PackedInt32Array([to, SIDE, 0, 0]).to_byte_array(), SIDE / 8, SIDE / 8)
 	kit.rd.free_rid(uniform_set)
 	return true
+
+
+## Alle Ebenen wieder vergeben; danach liest jedes Material sein Bild neu ein.
+func clear() -> void:
+	_layers.clear()
