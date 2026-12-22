@@ -34,7 +34,9 @@ const POLL := 0.25
 const DIAL_SWEEP := deg_to_rad(120.0)
 const WHEEL_TURNS := 3.0
 const SPIN_SPEED := 13.0                    ## rad/s bei voller Drehzahl
-const PUFFS := 30
+const PUFFS := 40
+const NEW := Vector2(90, 99)                ## „rise“ für Teile, die immer neu sind
+const OLD := Vector2(-99, -90)              ## … und immer alt
 const DOTS: Array[Vector3] = [Vector3(-32, 30.4, 30), Vector3(-15, 45.2, 5)]     ## Warnlichter außer an den Türmen
 
 var state := RUIN
@@ -60,6 +62,8 @@ var _parts := {}                            ## Name → GeometryInstance3D
 var _stage_of := {}                         ## Name → Bauabschnitt
 var _bays: Array[Dictionary] = []
 var _bay_key := -1
+var _parts_key := -1
+var _panels: Array[Dictionary] = []
 var _wheels: Array[Node3D] = []
 var _open: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var _open_shown: Array[float] = [0.0, 0.0, 0.0, 0.0]
@@ -99,6 +103,11 @@ func _ready() -> void:
 	_model.free()
 	_signs = PowerStationSigns.new()
 	add_child(_signs)
+	for plate in _signs.plates:                 # die Schildtafeln altern mit dem Hof
+		plate.mesh = _coded(plate.mesh, plate.get_meta("code"))
+		plate.material_override = _mat
+		_parts[plate] = plate
+		_stage_of[plate] = &"yard"
 	_signs.label_dials(_needle_rest)
 	_sound = PowerStationSound.new()
 	add_child(_sound)
@@ -216,23 +225,23 @@ func _build_outside() -> void:
 		_parts[StringName(t.name)] = t
 		_stage_of[StringName(t.name)] = &"towers"
 	_take(&"Hall", _outside, &"hall", Vector2(0, 15))
-	_take(&"HallPatch", _outside, &"hall", Vector2(-9, -8))
+	_take(&"HallPatch", _outside, &"hall", NEW)
 	_take(&"Reactor", _outside, &"reactor", Vector2(0, 29))
-	_take(&"DomePatch", _outside, &"reactor", Vector2(-9, -8))
+	_take(&"DomePatch", _outside, &"reactor", NEW)
 	_take(&"Stack", _outside, &"stack", Vector2(0, 52))
 	_take(&"Bridge", _outside, &"yard", Vector2(0, 7))
 	_take(&"Yard", _outside, &"yard", Vector2(0, 9))
 	_take(&"Gate", _outside, &"yard", Vector2(0, 7))
 	_take(&"Barrier", _outside, &"yard", Vector2(0, 2), false).position = PowerStationPlan.BARRIER
-	_take(&"LinesNew", _outside, &"", Vector2.ZERO, false)
-	_take(&"LinesOld", _outside, &"", Vector2.ZERO, false)
-	_take(&"Boards", _outside, &"yard", Vector2(30, 31))
+	_take(&"LinesNew", _outside, &"", NEW, false)
+	_take(&"LinesOld", _outside, &"", OLD, false)
+	_take(&"Boards", _outside, &"", OLD)
 	_take(&"Paint", _outside, &"", Vector2(0, 26), false).set_instance_shader_parameter("peel", 1.0)
-	_take(&"RuinOut", _outside, &"", Vector2(90, 99))
-	_take(&"SiteOut", _outside)
-	_take(&"CraneMast", _outside)
-	_take(&"CraneJib", _outside, &"", Vector2(0, 12), false).position = PowerStationPlan.CRANE
-	var hook := _take(&"CraneHook", _outside, &"", Vector2(0, 12), false)
+	_take(&"RuinOut", _outside, &"", OLD)
+	_take(&"SiteOut", _outside, &"", NEW)
+	_take(&"CraneMast", _outside, &"", NEW)
+	_take(&"CraneJib", _outside, &"", NEW, false).position = PowerStationPlan.CRANE
+	var hook := _take(&"CraneHook", _outside, &"", NEW, false)
 	hook.reparent(_parts[&"CraneJib"], false)
 	hook.position = Vector3(17.0, 0.75, 0.0)
 	for id: StringName in [&"GlassNew", &"GlassOld"]:
@@ -241,7 +250,6 @@ func _build_outside() -> void:
 		(_parts[id] as GeometryInstance3D).set_instance_shader_parameter("flood_share", 1.0 if id != &"Stack" else 0.6)
 	for id: StringName in [&"RuinOut", &"SiteOut", &"Yard", &"Gate", &"Barrier", &"Boards", &"LinesOld", &"LinesNew"]:
 		(_parts[id] as GeometryInstance3D).visibility_range_end = DETAIL if id != &"RuinOut" else 420.0
-	_parts[&"SiteOut"].set_instance_shader_parameter("fresh", 1.0)
 
 
 func _build_inside() -> void:
@@ -249,9 +257,9 @@ func _build_inside() -> void:
 	_take(&"Control", _inside, &"hall", Vector2(0, 8), false)
 	_take(&"ReactorIn", _inside, &"reactor", Vector2(0, 12), false)
 	_take(&"Rotor", _inside, &"hall", Vector2(0, 5), false).position = PowerStationPlan.ROTOR
-	_take(&"Rods", _inside, &"reactor", Vector2(-9, -8), false).position = PowerStationPlan.RODS
-	_take(&"RuinIn", _inside, &"", Vector2(90, 99))
-	_take(&"SiteIn", _inside, &"", Vector2(0, 12), false)
+	_take(&"Rods", _inside, &"reactor", NEW, false).position = PowerStationPlan.RODS
+	_take(&"RuinIn", _inside, &"", OLD)
+	_take(&"SiteIn", _inside, &"", NEW, false)
 	var water := _take(&"Water", _inside, &"", Vector2.ZERO, false)
 	water.position = PowerStationPlan.POOL
 	water.material_override = _pool
@@ -275,6 +283,20 @@ func _build_inside() -> void:
 	order.sort_custom(func(a: int, b: int) -> bool: return _needle_rest[a].origin.x > _needle_rest[b].origin.x)
 	_needles.assign(order.map(func(i: int) -> Node3D: return _needles[i]))
 	_needle_rest.assign(order.map(func(i: int) -> Transform3D: return _needle_rest[i]))
+
+
+## Fertiges Netz ganz in einer Farbe des Kraftwerks (Farbnummer im UV)
+func _coded(mesh: Mesh, code: String) -> ArrayMesh:
+	var at := Vector2((PowerStationLook.names().find(code) + 0.5) / PowerStationLook.CODES, 0.5)
+	var out := ArrayMesh.new()
+	for s in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(s)
+		var uv := PackedVector2Array()
+		uv.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+		uv.fill(at)
+		arrays[Mesh.ARRAY_TEX_UV] = uv
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out
 
 
 func _dial_place(s: Array) -> Transform3D:
@@ -306,8 +328,8 @@ func _many(id: StringName, count: int, sight: float) -> MultiMeshInstance3D:
 
 ## Zaun und Gerüst: viele gleiche Teile in je einem Zeichenaufruf.
 func _build_many() -> void:
-	var panels := PowerStationPlan.fence()
-	_many(&"FencePanel", panels.size(), DETAIL).set_instance_shader_parameter("rise", Vector2(0, 2.3))
+	_panels = PowerStationPlan.fence()
+	_many(&"FencePanel", _panels.size(), DETAIL).set_instance_shader_parameter("rise", Vector2(0, 2.3))
 	var posts := PowerStationPlan.posts()
 	var mi := _many(&"FencePost", posts.size(), DETAIL)
 	mi.set_instance_shader_parameter("rise", Vector2(0, 2.3))
@@ -351,7 +373,7 @@ func _puffs(at: Vector3, count: int, salt: int, reach: float) -> ShaderMaterial:
 	mi.multimesh = mm
 	mi.position = at
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.custom_aabb = AABB(Vector3(-30, -10, -30) if reach > 100.0 else Vector3(-20, -2, -8), Vector3(190, 130, 150) if reach > 100.0 else Vector3(48, 24, 24))
+	mi.custom_aabb = AABB(Vector3(-30, -10, -30) if reach > 100.0 else Vector3(-20, -2, -8), Vector3(200, 160, 160) if reach > 100.0 else Vector3(48, 24, 24))
 	var m := ShaderMaterial.new()
 	m.shader = load("res://world/power_station_steam.gdshader")
 	mi.material_override = m
@@ -362,7 +384,7 @@ func _puffs(at: Vector3, count: int, salt: int, reach: float) -> ShaderMaterial:
 ## Ventil einer Dampfquelle: Zeitpunkte, zwischen denen neue Wolken entstehen.
 func _vent(m: ShaderMaterial, on: bool, at_once: bool) -> void:
 	var is_on: bool = m.get_meta("on", false)
-	if on == is_on and m.has_meta("on"):
+	if on == is_on and m.has_meta("on") and not at_once:
 		return
 	m.set_meta("on", on)
 	if on:
@@ -383,7 +405,7 @@ func _build_lights() -> void:
 	RoomLight.add(_inside, Vector3(14.6, 3.6, 9.9), Vector3(-0.5, 5.4, 15.1), 0.40)
 	RoomLight.add(_inside, Vector3(14.6, 3.2, 10.2), Vector3(-0.5, 1.6, 15.2), 0.30)
 	RoomLight.add(_inside, Vector3(22.8, 27.0, 22.8), Vector3(-32, 13.4, 30), 0.34)
-	for at: Array in [[Vector3(-11, 7.6, 27), 3.2, 15.0], [Vector3(2, 7.6, 25.5), 3.2, 15.0], [Vector3(15, 7.6, 27), 3.2, 15.0], [Vector3(-3, 7.6, 36), 2.4, 13.0]]:
+	for at: Array in [[Vector3(-11, 7.6, 27), 4.0, 15.0], [Vector3(2, 7.6, 25.5), 4.0, 15.0], [Vector3(15, 7.6, 27), 4.0, 15.0], [Vector3(-3, 7.6, 36), 3.2, 13.0]]:
 		_lamp(_inside, at[0], at[1], at[2], &"lamps")
 	_lamp(_inside, Vector3(-0.5, 6.5, 15.5), 1.7, 8.0, &"lamps")
 	_lamp(_inside, Vector3(-0.5, 2.7, 14.8), 1.5, 7.5, &"lamps")
@@ -391,9 +413,9 @@ func _build_lights() -> void:
 	_lamp(_inside, Vector3(-37, 6.0, 35), 1.8, 13.0, &"lamps")
 	_lamp(_inside, Vector3(-32, 2.0, 30), 5.5, 14.0, &"glow", Color(0.22, 0.62, 1.0))
 	for at: Vector3 in [Vector3(26, 7.0, 18.5), Vector3(41, 7.0, 9.5), Vector3(20, 7.0, -4), Vector3(-8, 7.0, -1), Vector3(-25, 7.0, -2)]:
-		_lamp(_outside, at, 3.0, 15.0, &"night")
-	_lamp(_outside, Vector3(43.0, 6.2, 20.0), 2.2, 10.0, &"night")
-	_lamp(_outside, Vector3(24.0, 4.6, 30.0), 2.2, 9.0, &"night")
+		_lamp(_outside, at, 9.0, 19.0, &"night")
+	_lamp(_outside, Vector3(43.0, 6.2, 20.0), 5.0, 12.0, &"night")
+	_lamp(_outside, Vector3(24.0, 4.6, 30.0), 5.0, 11.0, &"night")
 	_lamp(_outside, Vector3(38.6, 2.5, 28.0), 0.9, 4.0, &"night")
 	for at: Vector3 in [Vector3(-12, 5.0, 25), Vector3(16, 5.0, 26), Vector3(3.5, 6.4, 18), Vector3(-24, 5.0, 30), Vector3(25, 5.5, 30)]:
 		var l := _lamp(_inside if at.x < 22.0 else _outside, at, 0.0, 16.0, &"alarm", Color(1.0, 0.10, 0.05))
@@ -470,9 +492,14 @@ func _set_solids(when: StringName, on: bool) -> void:
 # --- Zustand zeigen -----------------------------------------------------------------------------------
 
 ## Was ganz da ist oder ganz fehlt: Flicken, Scheiben, Baustelle, Schilder, Kollision.
+## Läuft nur, wenn sich davon etwas ändert; show_state() darf also oft kommen.
 func _switch_parts() -> void:
 	var wild: bool = _goal.ruin > 0.0
 	var site: bool = _goal.site
+	var key := hash([state, wild, _goal.ruin > 0.5, site, _goal.roofed, _goal.domed, _goal.glazed, _goal.wired, _goal.build < 0.9])
+	if key == _parts_key:
+		return
+	_parts_key = key
 	var shown := {
 		&"HallPatch": _goal.roofed, &"DomePatch": _goal.domed, &"GlassNew": _goal.glazed, &"GlassOld": not _goal.glazed,
 		&"Boards": not _goal.glazed, &"LinesNew": _goal.wired, &"LinesOld": wild, &"RuinOut": wild, &"RuinIn": wild,
@@ -485,7 +512,7 @@ func _switch_parts() -> void:
 	_set_solids(&"site", site)
 	_set_solids(&"mended", not wild)
 	var mm: MultiMesh = _parts[&"FencePanel"].multimesh
-	for p in PowerStationPlan.fence():
+	for p in _panels:
 		var xf: Transform3D = p.xf
 		if wild and p.index in PowerStationPlan.HOLES:
 			xf = Transform3D(xf.basis * Basis(Vector3.RIGHT, 1.5), xf.origin + xf.basis.z * 0.9 + Vector3.UP * 0.12)
@@ -498,14 +525,13 @@ func _switch_parts() -> void:
 
 ## Alle Regler auf Netze, Material und Lichter übertragen.
 func _apply() -> void:
-	for id: StringName in _stage_of:
+	for id: Variant in _stage_of:
 		(_parts[id] as GeometryInstance3D).set_instance_shader_parameter("fresh", _fresh[_stage_of[id]])
 	var spread := (float(_fresh[&"hall"]) + float(_fresh[&"towers"])) * 0.5
 	_parts[&"Paint"].set_instance_shader_parameter("fresh", spread if state == BUILDING else 0.0)
 	var wild: float = _now.ruin
 	for id: StringName in [&"RuinOut", &"RuinIn"]:
 		(_parts[id] as Node3D).scale = Vector3(1.0, maxf(wild, 0.02), 1.0)            # sinkt in sich zusammen
-		_parts[id].set_instance_shader_parameter("fresh", 0.0)
 	_parts[&"Barrier"].rotation.x = float(_now.barrier) * 1.35
 	_parts[&"Rods"].position.y = PowerStationPlan.RODS.y + float(_now.rods) * 3.2
 	_pool.set_shader_parameter("glow", _now.glow)
@@ -532,7 +558,7 @@ func _raise_scaffold() -> void:
 		if PowerStationPlan.bay_stands(bay, _fresh[bay.stage]):
 			bars.set_instance_transform(n, bay.xf)
 			n += 1
-			if hash(i * 7919) % 5 < 2:
+			if hash(i * 7919) % 6 > 0:
 				nets.set_instance_transform(m, bay.xf)
 				m += 1
 	bars.visible_instance_count = n
@@ -591,7 +617,7 @@ func _blink() -> void:
 	var work := screens * (0.8 + 0.2 * sin(_time * 3.0))
 	_mat.set_shader_parameter("lamp_energy", PackedFloat32Array([0.0, lamps * 1.7, maxf(alarm * beat * 4.0, 0.25 * screens), work * (1.0 - 0.8 * alarm),
 			work * (1.0 + alarm * beat), screens * (0.4 + float(_now.glow) * 1.8), screens * 0.9, maxf(_night, 0.25) * lamps * 1.6, slow * 5.0]))
-	_mat.set_shader_parameter("flood", _night * float(_now.flood) * 0.55)
+	_mat.set_shader_parameter("flood", Vector3(1.0, 0.78, 0.52) * 0.55 * _night * float(_now.flood) + Vector3(1.0, 0.07, 0.03) * 1.5 * alarm * beat * maxf(_night, 0.12))
 	_flare.set_shader_parameter("energy", slow * (0.35 + 0.65 * _night))
 	_pool.set_shader_parameter("red", alarm * beat)
 	for l in _alarms:

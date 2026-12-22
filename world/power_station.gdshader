@@ -7,7 +7,7 @@ uniform vec3 fresh_color[64];
 uniform vec3 old_color[64];
 uniform vec4 surface[64];               // Rauheit, Metall, Lampenkanal, Alterung * 10 + Muster
 uniform float lamp_energy[9];
-uniform float flood = 0.0;              // Anstrahlung bei Nacht (für Bauteile mit flood_share)
+uniform vec3 flood = vec3(0.0);         // Anstrahlung bei Nacht, rot bei Alarm (für Bauteile mit flood_share)
 
 instance uniform float fresh = 1.0;
 instance uniform vec2 rise = vec2(0.0, 12.0);   // Höhe, über die sich die Restaurierung zieht
@@ -22,7 +22,7 @@ varying vec3 spot;
 varying vec3 face;
 
 float line_height() {
-	return mix(rise.x - 1.5, rise.y + 1.5, fresh);
+	return mix(rise.x - 2.5, rise.y + 2.5, fresh);
 }
 
 void vertex() {
@@ -77,10 +77,12 @@ void fragment() {
 			worn *= 1.0 - 0.38 * smoothstep(0.42, 0.85, streak) * upright;                       // Regenschlieren
 			worn = mix(worn, vec3(0.115, 0.15, 0.045), 0.8 * smoothstep(0.60, 0.74, broad * 0.75 + fine * 0.3 - 0.018 * spot.y + 0.10 * n.y));   // Moos
 			float crack = abs(noise(p * 0.42 + 21.0 + fine * 0.12) - 0.5);
-			worn *= 1.0 - 0.6 * (1.0 - smoothstep(0.004, 0.012 + fwidth(crack), crack)) * smoothstep(0.35, 0.6, broad);
+			worn *= 1.0 - 0.5 * (1.0 - smoothstep(0.002, 0.007 + fwidth(crack), crack)) * smoothstep(0.50, 0.66, broad);
 		} else if (kind == 2) {
-			float rust = smoothstep(0.50, 0.66, fine * 0.55 + broad * 0.35 + streak * 0.22);
-			worn = mix(worn, mix(vec3(0.24, 0.085, 0.035), vec3(0.36, 0.15, 0.06), streak), rust);
+			float edge = noise(p * 13.0);
+			float rust = smoothstep(0.54, 0.68, fine * 0.46 + broad * 0.36 + streak * 0.26 + (edge - 0.5) * 0.20);
+			worn *= 0.86 + 0.22 * edge;
+			worn = mix(worn, mix(vec3(0.13, 0.060, 0.034), vec3(0.29, 0.125, 0.055), streak * 0.6 + edge * 0.4), rust);
 			metal *= 1.0 - 0.8 * age;
 			rough = mix(rough, 0.92, age);
 		} else if (kind == 3) {
@@ -119,7 +121,7 @@ void fragment() {
 		glow = new_tone * on;
 	}
 	// Strahler am Boden: warm, nach oben schwächer
-	glow += tone * vec3(1.0, 0.78, 0.52) * flood * flood_share * exp(-max(spot.y - 5.0, 0.0) * 0.045) * smoothstep(0.0, 5.0, spot.y) * upright;
+	glow += tone * flood * flood_share * exp(-max(spot.y - 5.0, 0.0) * 0.045) * smoothstep(0.0, 5.0, spot.y) * upright;
 
 	ALBEDO = tone;
 	EMISSION = glow;
