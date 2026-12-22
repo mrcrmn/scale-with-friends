@@ -9,7 +9,6 @@ const FAR_SIGHT := 480.0         ## Funkmast, Silo und Windpumpe: Landmarken
 const TEXT_SIGHT := 60.0
 const PATCH_SIGHT := 120.0
 const LIFT := 0.02               ## so hoch liegt ausgetretener Boden über dem Gelände
-const TREE_WIND := [0.012, 1.6]
 
 var spots: DecorSpots
 var plan: CountryPlan
@@ -31,7 +30,7 @@ func _ready() -> void:
 	for t in plan.texts:
 		_label(t)
 	for t in plan.trees:
-		var tree := Instances.batch(t.piece, [t], Vector3.ZERO, Instances.material.callv(TREE_WIND))
+		var tree := Instances.batch(t.piece, [t], Vector3.ZERO, Instances.material.callv(PlantWind.material_args(t.piece)))
 		if tree:
 			add_child(tree)
 	_draw_ground()

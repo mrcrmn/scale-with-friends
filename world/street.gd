@@ -3,7 +3,7 @@ extends Node3D
 ## Alles, was entlang der Straßen steht (StreetPlan): Laternen, Bäume, Vorgärten, Straßenmöbel,
 ## Leitpfosten und Leitplanken, dazu die Hecke neben der Garage. Jedes Teil gibt es in mehreren
 ## Ausführungen; damit das keine Zeichenaufrufe kostet, sind die Teile einer Kachel zu einem Netz je
-## Schicht verschmolzen (LAYERS). Nur Bäume liegen in MultiMeshes, denn sie wiegen sich im Wind.
+## Schicht verschmolzen (LAYERS). Nur Bäume liegen in MultiMeshes. Hecken und Kübel gehen auch im Netz mit dem Wind.
 ## Kollision sind einfache Formen in einem Körper je Kachel.
 ## Laternen gehen in der Dämmerung an. Fahrbahn und Gehweg baut RoadBuilder.
 ## Ohne Autoloads beim Namen (Game, Args): TownPlan und damit die Skripte in tools/ laden diese Datei.
@@ -21,7 +21,6 @@ const LAYERS := {
 }
 const TREE_RANGE := 700.0
 const FADE := 25.0
-const TREE_WIND := [0.012, 1.6]
 
 const LAMP_ON := 20.7      ## Laternen brennen von der Dämmerung …
 const LAMP_OFF := 5.8      ## … bis nach Sonnenaufgang
@@ -50,7 +49,7 @@ func _ready() -> void:
 		for piece: StringName in tiles[key]:
 			var list: Array = tiles[key][piece]
 			if list[0].kind in [&"tree_round", NaturePlan.BIRCH]:
-				var mmi := Instances.batch(piece, list, center, Instances.material.callv(TREE_WIND))
+				var mmi := Instances.batch(piece, list, center, Instances.material.callv(PlantWind.material_args(piece)))
 				Instances.limit(mmi, TREE_RANGE, FADE)
 				add_child(mmi)
 				continue

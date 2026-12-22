@@ -109,6 +109,8 @@ func roof_above(at: Vector3) -> float:
 
 func _read(sim: GameSim) -> void:
 	now = sim.weather.at(sim.clock.total_hours())
+	if Args.wind >= 0.0:
+		now.wind = maxf(CALM + (Args.wind - 1.0) / GUST, 0.0)       # --wind
 	world.day_night.weather.now = now
 	world.day_night.weather.indoors = 1.0 - outside
 	RenderingServer.global_shader_parameter_set(&"weather_ground", Vector4(sim.weather.wet, sim.weather.puddles, now.rain, now.veil))
@@ -154,7 +156,7 @@ func _look_up(delta: float, eye: Vector3) -> void:
 func _sway(delta: float) -> void:
 	var more := float(now.wind) - CALM
 	_breeze += delta * maxf(more, 0.0) * HURRY
-	RenderingServer.global_shader_parameter_set(&"weather_wind", Vector4(maxf(1.0 + more * GUST, 0.5), _breeze, maxf(more, 0.0) * LEAN, 0.0))
+	RenderingServer.global_shader_parameter_set(&"weather_wind", Vector4(Args.wind if Args.wind >= 0.0 else maxf(1.0 + more * GUST, 0.5), _breeze, maxf(more, 0.0) * LEAN, 0.0))
 
 
 ## Dachkarten nur bei Nässe: Sie sagen Boden, Regen und Spritzern, was unter freiem Himmel liegt.

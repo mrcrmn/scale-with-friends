@@ -40,7 +40,7 @@ func test_werte_mit_passendem_typ() -> void:
 		"--turbine run": ["turbine", "run"],
 		"--seat 1": ["seat", 1], "--trunk open": ["trunk", "open"], "--open trunk,hood": ["open", "trunk,hood"],
 		"--perf 30": ["perf", 30.0], "--drive 0.5": ["drive", 0.5], "--bail 3": ["bail", 3.0],
-		"--minigame gpu": ["minigame", &"gpu"], "--scroll 120": ["scroll", 120], "--event heat_wave": ["event", "heat_wave"], "--weather storm": ["weather", "storm"],
+		"--minigame gpu": ["minigame", &"gpu"], "--scroll 120": ["scroll", 120], "--event heat_wave": ["event", "heat_wave"], "--weather storm": ["weather", "storm"], "--wind 2.5": ["wind", 2.5],
 		"--minigame-bot 0.9": ["minigame_bot", 0.9], "--hat crown": ["hat", "crown"],
 		"--music drive": ["music", &"drive"], "--drunk 2": ["drunk", 2], "--finds rack,dig": ["finds", "rack,dig"],
 		"--grid overload": ["grid", "overload"], "--datacenter 0.4": ["datacenter", 0.4],

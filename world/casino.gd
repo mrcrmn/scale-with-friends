@@ -89,6 +89,8 @@ func player_transform(i: int) -> Transform3D:
 
 func _part(model: StringName, to: Node3D) -> MeshInstance3D:
 	var mi := ModelShelf.take(MODELS, model)
+	if model == &"Shell":
+		PlantWind.plant(mi, "casino_leaf", FLOOR_Y + 0.44, 0.05, 0.012)          # Pflanzkübel vor der Tür
 	BakedMesh.bake(mi)
 	to.add_child(mi)
 	return mi

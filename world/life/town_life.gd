@@ -66,6 +66,7 @@ func _ready() -> void:
 		_move_in(lot, facade, xf)
 	for lot in plan.of_kind(&"office"):
 		_directory(lot)
+	PlantWind.forget()
 	_draw_smoke(chimneys)
 	Kit.set_life(&"window_table", stories.windows.texture())
 	_apply_stage(_read_stage(), false)
@@ -82,6 +83,7 @@ static func house_transform(lot: Dictionary) -> Transform3D:
 func _dress(pieces: Array[Dictionary], texts: Array[Dictionary], xf: Transform3D) -> void:
 	var roots := {}
 	var tools := {}
+	var windy := {}
 	for p in pieces:
 		var meshes := HomesDecor.baked(p.model, p.color, FacadePlan.FILE)
 		var mark := BreakMark.piece(FacadePlan.FILE, p.model, xf * p.xf) if p.stage == 0 else null
@@ -90,11 +92,13 @@ func _dress(pieces: Array[Dictionary], texts: Array[Dictionary], xf: Transform3D
 			if not tools.has(key):
 				tools[key] = SurfaceTool.new()
 				(tools[key] as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
-			BreakMark.append(tools[key], meshes[kind], 0, p.xf, mark)
+			BreakMark.append(tools[key], PlantWind.along_wall(meshes[kind], p.xf.basis, p.model, FacadePlan.FILE), 0, p.xf, mark)
+			if kind == "solid" and PlantWind.moves(p.model, FacadePlan.FILE):
+				windy[key] = true
 	for key: String in tools:
 		var mi := MeshInstance3D.new()
 		mi.mesh = (tools[key] as SurfaceTool).commit()
-		mi.material_override = Kit.material("tint")
+		mi.material_override = PlantWind.material() if windy.has(key) else Kit.material("tint")
 		BreakMark.seal(tools[key], mi.mesh, xf, mi.material_override)
 		var group := key.get_slice("|", 1).to_int()
 		var lit := key.ends_with("neon") or key.ends_with("glow")

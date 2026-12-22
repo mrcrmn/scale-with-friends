@@ -14,8 +14,6 @@ const RANGE := {&"tree_round": 900.0, &"tree_pine": 1100.0, &"bush": 320.0, &"ro
 const FADE := 60.0
 const NEAR := 235.0              ## bis hierher (Mitte der Kachel) stehen alle Formen, dahinter die Grundformen
 const NO_SHADOW := [&"bush", &"reed"]
-## Wind je Art: [Ausschlag je Meter, darunter steht alles still]
-const WIND := {&"tree_round": [0.012, 1.6], &"tree_pine": [0.009, 1.2], &"bush": [0.02, 0.1], &"reed": [0.05, 0.0]}
 
 var plan: NaturePlan
 var ground: GroundPlan
@@ -61,16 +59,15 @@ func _exit_tree() -> void:
 ## Alle Formen, die in der Ferne dieselbe Grundform haben: nah jede für sich, dahinter alle zusammen.
 func _tile(far: StringName, center: Vector3, forms: Dictionary) -> void:
 	var kind: StringName = forms.values()[0][0].kind
-	var mat: Material = Instances.material.callv(WIND.get(kind, []))
 	var nodes: Array[MultiMeshInstance3D] = []
 	for piece: StringName in forms:
-		nodes.append(Instances.batch(piece, forms[piece], center, mat))
+		nodes.append(Instances.batch(piece, forms[piece], center, Instances.material.callv(PlantWind.material_args(piece))))
 	var swaps := forms.size() > 1 or not forms.has(far)
 	if swaps:
 		var all := []
 		for list: Array in forms.values():
 			all.append_array(list)
-		nodes.append(Instances.batch(far, all, center, mat))
+		nodes.append(Instances.batch(far, all, center, Instances.material.callv(PlantWind.material_args(far))))
 	# Derselbe Kasten für alle, damit Nah und Fern im selben Augenblick wechseln
 	var box := nodes[-1].get_aabb()
 	for mmi in nodes:

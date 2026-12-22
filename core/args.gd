@@ -20,7 +20,7 @@ const VALUES := {
 	"--music": "music", "--cable": "cable", "--drunk": "drunk", "--finds": "finds", "--grid": "grid", "--datacenter": "datacenter",
 	"--power-station": "power_station",
 	"--ram": "ram",
-	"--talk": "talk", "--favor": "favor", "--damage": "damage", "--sleep": "sleep",
+	"--talk": "talk", "--favor": "favor", "--damage": "damage", "--sleep": "sleep", "--wind": "wind",
 }
 
 var host := false
@@ -78,6 +78,7 @@ var minigame := &""        ## --minigame server|gpu|<id einer Karte>: Minigame s
 var laptop := ""           ## --laptop [app]: GaragOS auf der Werkbank sofort öffnen (ohne app: "1")
 var phone := ""            ## --phone [app]: Telefon sofort zücken (ohne app: Startseite)
 var weather := ""          ## --weather <id>: Wetterlage oder Tagesablauf (data/weather/) festhalten, „cycle“ zeigt alle nacheinander (Host/offline)
+var wind := -1.0           ## --wind <stärke>: Wind in Laub und Gras festhalten (0 windstill, 1 normal, 2.5 Sturm), nur auf diesem Rechner
 var event := ""            ## --event <id>: dieses Ereignis sofort auslösen (Host/offline, zum Prüfen)
 var grid := ""             ## --grid tight|overload|dc|both: Stromnetz des Tals knapp, überlastet, mit laufendem Rechenzentrum (GridDemo, Host/offline)
 var footprint := -1        ## --footprint <0–3>: Nachbarschaft der Garage sofort auf diese Stufe setzen (Host/offline)

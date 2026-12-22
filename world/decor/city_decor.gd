@@ -189,7 +189,7 @@ func _draw_group(g: Dictionary, bake: CityBake) -> void:
 		mi.visibility_range_end = (sight if size.length() > 6.0 else SIGHT_SMALL) + size.length() * 0.5
 		mi.visibility_range_end_margin = FADE
 		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-		if mesh.surface_get_material(0) != Kit.material("tint"):
+		if mesh.surface_get_material(0) not in [Kit.material("tint"), PlantWind.material()]:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi, true)
 

@@ -9,12 +9,14 @@ static var _models := {}         ## "Datei/Modell/Farbe" → ArrayMesh
 
 var home := Transform3D()        ## Lage der fertigen Netze in der Welt
 var _solid: SurfaceTool
+var _windy := false              ## etwas darin geht mit dem Wind
 var _other := {}                 ## Material → SurfaceTool
 
 
 ## Ein Modell dazulegen. color färbt Flächen mit dem Material „tint“.
 func add(file: String, name: StringName, xf: Transform3D, color := Color.WHITE) -> void:
-	var mesh := model(file, name, color)
+	var mesh := PlantWind.along_wall(model(file, name, color), xf.basis, name, file)
+	_windy = _windy or PlantWind.moves(name, file)
 	var mark := BreakMark.piece(file, name, home * xf)
 	for i in mesh.get_surface_count():
 		var mat := mesh.surface_get_material(i)
@@ -33,8 +35,9 @@ func matte() -> ArrayMesh:
 	if _solid == null:
 		return null
 	var out := _solid.commit()
-	out.surface_set_material(0, Kit.material("tint"))
-	BreakMark.seal(_solid, out, home, Kit.material("tint"))
+	var mat: Material = PlantWind.material() if _windy else Kit.material("tint")
+	out.surface_set_material(0, mat)
+	BreakMark.seal(_solid, out, home, mat)
 	return out
 
 
@@ -57,22 +60,24 @@ static func model(file: String, name: StringName, color := Color.WHITE) -> Array
 	if _models.has(key):
 		return _models[key]
 	var tint := Palette.natural(color) if color != Color.WHITE else color
-	var matte: Array = []                    ## [Netz, Fläche, Lage, Farbe]
+	var matte: Array = []                    ## [Netz, Fläche, Lage, Farbe, Materialname, UV2]
 	var rest := {}                           ## Material → Array[[Netz, Fläche, Lage, Farbe]]
 	for part: Dictionary in DecorSet._model_parts(file, name):
 		var mesh: Mesh = part.mesh
 		for i in mesh.get_surface_count():
 			var mat := mesh.surface_get_material(i) as StandardMaterial3D
 			if mat == Kit.material("tint"):
-				matte.append([mesh, i, part.xf, tint])
+				matte.append([mesh, i, part.xf, tint, "tint"])
 			elif mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and not mat.emission_enabled:
-				matte.append([mesh, i, part.xf, mat.albedo_color])
+				matte.append([mesh, i, part.xf, mat.albedo_color, part.names[i]])
 			else:
 				if not rest.has(mat):
 					rest[mat] = []
 				rest[mat].append([mesh, i, part.xf, Color.WHITE])
 	var out := ArrayMesh.new()
 	if not matte.is_empty():
+		for p: Array in matte:
+			p.append(PlantWind.weights(name, file, p[4], (p[0] as Mesh).surface_get_arrays(p[1])[Mesh.ARRAY_VERTEX], p[2]))
 		_surface(out, matte, Kit.material("tint"))
 	for mat: Material in rest:
 		_surface(out, rest[mat], mat)
@@ -93,6 +98,8 @@ static func _surface(out: ArrayMesh, pieces: Array, mat: Material) -> void:
 		colors.resize((src[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
 		colors.fill(p[3])
 		arrays[Mesh.ARRAY_COLOR] = colors
+		if p.size() > 5 and not (p[5] as PackedVector2Array).is_empty():
+			arrays[Mesh.ARRAY_TEX_UV2] = p[5]
 		var one := ArrayMesh.new()
 		one.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		st.append_from(one, 0, p[2])

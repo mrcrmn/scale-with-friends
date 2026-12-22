@@ -86,6 +86,7 @@ func _build_shell() -> void:
 	var h := INNER.y
 	var model := ModelLib.scene(SHELL_FILE)
 	add_child(model)
+	PlantWind.plant(model.find_child("House", true, false), "grass", 0.03)       # Büsche am Sockel
 	# Die Leuchten hängen direkt an den Lichtern: Ihr Schatten wäre nur ein zackiger Fleck an der Decke
 	(model.find_child("Lamps", true, false) as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Der Boden ist nur Optik (keine Stufe zum Stolpern), die Wände stoßen an
