@@ -161,6 +161,7 @@ func _ready() -> void:
 	van.refresh_authority()
 	add_child(WeatherView.new(self))
 	add_child(ValleyLights.new(self))
+	add_child(TownPower.new(self, spots))
 	jump = JumpCourse.new(self)
 	add_child(jump)
 	options = StartOptions.new(self)
