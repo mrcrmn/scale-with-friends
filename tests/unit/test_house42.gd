@@ -308,8 +308,11 @@ func test_a_blob_walks_from_the_garden_to_every_bed() -> void:
 func test_a_shut_door_is_solid_and_an_open_one_is_not() -> void:
 	var house := House42.new()
 	add_child_autofree(house)
-	await wait_physics_frames(3)
 	var gap := Vector2(0, 4.83)
+	# Fest wird sie im nächsten Bild: auf den Zustand warten, unter Last passen viele Physikschritte in eins
+	var solid := func() -> bool: return not house.doors[0]._collider.disabled
+	assert_true(await wait_until(solid, 5.0))
+	await wait_physics_frames(3)
 	assert_false(_fits(house, gap), "Haustür ist anfangs zu")
 	house.apply(HouseSync.with(house.state, House42.door_bit(&"front"), true))
 	await wait_seconds(HouseDoor.SECONDS + 0.2)
@@ -329,7 +332,8 @@ func test_a_shut_door_is_solid_and_an_open_one_is_not() -> void:
 	await wait_seconds(HouseDoor.SECONDS + 0.2)
 	assert_true(_fits(house, gap), "klemmt niemanden ein")
 	guest.global_position += Vector3(0, 0, 4)
-	await wait_physics_frames(6)
+	assert_true(await wait_until(solid, 5.0))
+	await wait_physics_frames(3)
 	assert_false(_fits(house, gap), "jetzt zu")
 
 
@@ -346,3 +350,24 @@ func test_clocks_show_the_time() -> void:
 	assert_almost_eq(house._hands[3].transform.basis.y, Vector3.RIGHT, Vector3.ONE * 0.01, "Viertel nach")
 	# Die Standuhr im Flur schaut nach +X und geht vor
 	assert_almost_eq(house._hands[0].transform.basis.z, Vector3.RIGHT, Vector3.ONE * 0.01)
+
+
+## Lampen werfen nur Schatten von Wänden, Türen, dem eigenen Zimmer und Gästen, nicht von Garage und Wiese.
+func test_lamps_only_shade_the_house() -> void:
+	var house := House42.new()
+	add_child_autofree(house)
+	var shade := 1 << (House42.SHADE_LAYER - 1)
+	for i in HousePlan.LIT.size():
+		var room := HousePlan.LIT[i]
+		var mask: int = (house._lamps[room].light as OmniLight3D).shadow_caster_mask
+		assert_eq(mask & 1, 0, "%s: Welt" % room)
+		assert_ne(mask & shade, 0, "%s: Wände" % room)
+		assert_ne(mask & (house._inside.get_node(String(House42.ROOM_PARTS[room])) as VisualInstance3D).layers, 0, "%s: Möbel" % room)
+	var guest := Node3D.new()
+	var body := MeshInstance3D.new()
+	guest.add_child(body)
+	guest.add_to_group("blobs")
+	add_child_autofree(guest)
+	guest.global_position = HousePlan.ORIGIN + Vector3(0, 0.1, 2.0)
+	house._watch_guests()
+	assert_eq(body.layers, 1 | shade)

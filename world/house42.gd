@@ -16,6 +16,9 @@ const SHADE_GLOW := 1.5
 const FROST_GLOW := 0.7
 const AMBIENT := Vector2(0.10, 0.44)     ## Grundlicht nachts und am Tag
 const LAYER := 11                        ## Zeichenebene des ersten Zimmers (Schatten nur im eigenen)
+## Zusätzliche Zeichenebene für alles, was im Lampenlicht der WG Schatten wirft: Wände, Türen und wer
+## drinnen steht. Ohne sie zeichnet jede Lampe Garage, Garten und Wiese in ihrer Reichweite mit.
+const SHADE_LAYER := 17
 ## Doris' Katze: ab dieser Stunde liegt sie dort [Stunde, Ort, Drehung in Grad]
 const CAT := [[0.0, Vector3(-1.42, 0.62, -2.95), 200.0], [6.5, Vector3(0.62, 0.1, -2.2), -60.0], [8.0, Vector3(-3.79, 0.53, 0.94), 75.0],
 	[14.0, Vector3(-2.52, 0.79, 4.56), 160.0], [18.5, Vector3(-1.62, 0.108, 0.62), 30.0]]
@@ -35,6 +38,7 @@ var _frost := {}                         ## &"front"/&"doris" → [Netz, Fläche
 var _probe: ReflectionProbe
 var _cat: MeshInstance3D
 var _hands: Array[MeshInstance3D] = []   ## je Uhr Stunden- und Minutenzeiger
+var _guests := {}                        ## Blobs im Haus, die schon Schatten werfen (Instanz-Nummer)
 var _poll := 0.0
 var _ambient := -1.0
 
@@ -166,7 +170,9 @@ func _part(model: StringName, to: Node3D) -> MeshInstance3D:
 
 
 func _build_rooms() -> void:
-	_texts(_part(&"Shell", _inside))
+	var shell := _part(&"Shell", _inside)
+	_shades_here(shell)
+	_texts(shell)
 	var flat := _part(&"Switches", _inside)
 	flat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for i in HousePlan.LIT.size():
@@ -194,8 +200,7 @@ func _build_lamp(room: StringName, i: int) -> void:
 	l.omni_attenuation = 0.9
 	l.light_specular = 0.3
 	l.shadow_enabled = true
-	# Möbel nebenan stehen hinter der Wand: Ihr Schatten kostet nur
-	l.shadow_caster_mask = 0xFFFFF & ~(((1 << HousePlan.LIT.size()) - 1) << (LAYER - 1)) | (1 << (LAYER + i - 1))
+	l.shadow_caster_mask = 1 << (SHADE_LAYER - 1) | 1 << (LAYER + i - 1)
 	_inside.add_child(l)
 	_lamps[room] = {"light": l, "mesh": mi, "surface": (mi.get_meta(&"kept") as Dictionary).get(&"wg_shade", -1)}
 
@@ -205,12 +210,14 @@ func _build_doors() -> void:
 		var front := i == 0
 		var mi := ModelShelf.take(FILE, &"DoorFront" if front else &"DoorRoom")
 		var kept := HouseMesh.bake(mi, [&"wg_shade", &"wg_frost"])
+		_shades_here(mi)
 		var d := HouseDoor.new(self, i, mi)
 		(self if front else _inside).add_child(d)
 		doors.append(d)
 		if front:
 			_frost[&"front"] = [mi, kept[&"wg_frost"]]
 	var doris := _part(&"DoorDoris", _inside)
+	_shades_here(doris)
 	doris.position = HousePlan.DORIS_DOOR + Vector3(-0.54, 0, -0.04)
 	_frost[&"doris"] = [doris, doris.get_meta(&"kept")[&"wg_frost"]]
 	var knocker := HouseKnock.new()
@@ -218,6 +225,24 @@ func _build_doors() -> void:
 	knocker.position = HousePlan.DORIS_DOOR
 	knocker.add_child(touch(Vector3(1.08, 2.08, 0.1), Vector3(0, 1.04, 0)))
 	_inside.add_child(knocker)
+
+
+static func _shades_here(mi: GeometryInstance3D) -> void:
+	mi.layers |= 1 << (SHADE_LAYER - 1)
+
+
+## Wer das Haus betritt, wirft dort Schatten.
+func _watch_guests() -> void:
+	for blob: Node3D in get_tree().get_nodes_in_group("blobs"):
+		var id := blob.get_instance_id()
+		var here := HousePlan.is_inside(to_local(blob.global_position), 0.8)
+		if here and not _guests.has(id):
+			for mi: GeometryInstance3D in blob.find_children("*", "GeometryInstance3D", true, false):
+				_shades_here(mi)
+		if here:
+			_guests[id] = true
+		else:
+			_guests.erase(id)
 
 
 ## Lampenschirm oder Milchglas hell oder dunkel: [aus, an] teilen sich alle.
@@ -353,6 +378,7 @@ func _look() -> void:
 		_probe.ambient_color_energy = ambient
 	_glow(&"doris", FROST_GLOW if HousePlan.doris_light(h) else 0.0)
 	_turn_clocks(h)
+	_watch_guests()
 	if _cat:
 		var spot: Array = CAT[0]
 		for s: Array in CAT:
