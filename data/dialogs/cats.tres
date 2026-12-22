@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Careful, you are standing in somebody's seat."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Hello, dear. They have decided to tolerate you."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "Eleven cats and not one of them pays rent. You would call that a user base."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "I tried one of those chatbots. It agreed with everything. I prefer cats."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "This is the hour when they all run through the house. Nobody knows what they train for."
+from = 18.0
+to = 24.0
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "Your fans hum in B flat. Number Seven has started to sing along."
+stage = 1
+
+[resource]
+script = ExtResource("1")
+id = &"cats"
+names = PackedStringArray("Tabitha Purrcell")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6")])
+voice = 1.15

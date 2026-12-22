@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Any requests? I know the one."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+text = "A generator can write ten thousand songs a day. It has never been rained on for one, though."
+
+[resource]
+script = ExtResource("1")
+id = &"city_music"
+names = PackedStringArray("Street musician")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2")])

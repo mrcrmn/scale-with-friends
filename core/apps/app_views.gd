@@ -632,6 +632,7 @@ const CATEGORIES := {
 	&"gutschrift": ["Credits", &"alarm"], &"gemeinde": ["Community", &"lilac"], &"firmen": ["Enterprise", &"ok"],
 	&"bau": ["Construction", &"info"],
 	&"casino": ["Casino", &"lilac"], &"bar": ["Bar", &"lilac"], &"mining": ["Mining", &"ok"],
+	&"cafe": ["Café", &"lilac"], &"gefallen": ["Favors", &"ok"],
 }
 
 

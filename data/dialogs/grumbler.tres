@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "No."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Whatever it is, I have already written to the council."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "I am against artificial intelligence. I was also against the other kind."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "There used to be nothing here. It was better, and there was more of it."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "It is evening. In the evening I disapprove from the doorway."
+from = 14.0
+to = 23.0
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "I have timed your fans. They stop for four seconds at 3:12. I have come to look forward to it."
+stage = 1
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2")
+text = "I made a sign. I had to buy a second pen."
+stage = 2
+
+[sub_resource type="Resource" id="line_8"]
+script = ExtResource("2")
+kind = 2
+text = "Your machine is learning something. I can hear it. I hope it is manners."
+need = &"training"
+
+[resource]
+script = ExtResource("1")
+id = &"grumbler"
+names = PackedStringArray("H. Grumbel")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8")])
+voice = 0.68

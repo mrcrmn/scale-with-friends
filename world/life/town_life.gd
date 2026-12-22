@@ -31,6 +31,7 @@ static var _neon: StandardMaterial3D
 var plan: TownPlan
 var stories: StoryPlan
 var stage := 0
+var clocks := TalkClock.new()            ## wer angesprochen wird, bleibt stehen
 var _people: Array[Dictionary] = []      ## {"house", "errands", "person", "look", "index", "upset", "door", "at", "node"}
 var _doors := {}                         ## Haus → Node3D der offenen Tür
 var _stages: Array[Dictionary] = []      ## {"node", "stage"}
@@ -48,6 +49,7 @@ func _init(town: TownPlan, story_plan: StoryPlan) -> void:
 	plan = town
 	stories = story_plan
 	name = "Bewohner"
+	add_to_group(&"town_life")
 
 
 func _ready() -> void:
@@ -293,11 +295,13 @@ func _move_in(lot: Dictionary, facade: FacadePlan, xf: Transform3D) -> void:
 	var errands := Errands.of(home, facade)
 	for i in errands.people():
 		_people.append({"house": xf, "errands": errands, "person": i, "look": home.data.people[i], "index": _people.size(), "upset": home.upset,
-			"tool": home.door, "door": facade.front(facade.door_x, 0.0), "id": lot.id, "node": null, "pose": {}})
+			"tool": home.door, "door": facade.front(facade.door_x, 0.0), "id": lot.id, "node": null, "pose": {},
+			"key": "home/%s/%d" % [lot.id, i], "story": home.story})
 
 
 func _process(delta: float) -> void:
 	var hours := _set_clock()
+	clocks.step(hours)
 	_tick -= delta
 	var look_around := _tick <= 0.0
 	if look_around:
@@ -321,12 +325,13 @@ func _process(delta: float) -> void:
 			if _doors.has(p.id):
 				open[p.id] = 0.0
 			continue
-		var pose := (p.errands as Errands).pose(p.person, hours)
+		var pose := (p.errands as Errands).pose(p.person, clocks.at(p.key, hours))
 		if not pose.out:
 			_send_home(p)
 			continue
 		if p.node == null:
 			p.node = Resident.new(p.look, p.index, p.tool)
+			p.node.add_child(TalkSpot.new(p.story, p.key, p.person))
 			add_child(p.node)
 		var node: Resident = p.node
 		node.angry = p.upset and stage >= 2
@@ -349,7 +354,7 @@ func _choose(hours: float) -> void:
 	var list: Array[Dictionary] = []
 	for p in _people:
 		p.far = (p.house as Transform3D).origin.distance_to(eye)
-		if p.far < MEET and (p.errands as Errands).pose(p.person, hours).out:
+		if p.far < MEET and (p.errands as Errands).pose(p.person, clocks.at(p.key, hours)).out:
 			list.append(p)
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.far < b.far)
 	list.resize(mini(list.size(), CROWD))
@@ -357,6 +362,25 @@ func _choose(hours: float) -> void:
 		if not list.any(func(q: Dictionary) -> bool: return is_same(p, q)):
 			_send_home(p)
 	_near = list
+
+
+## Wo jemand gerade ist (INF: drinnen), auch wenn er hier nicht gezeichnet wird. Schlüssel wie TalkSync.
+func place_of(key: String) -> Vector3:
+	return _standing(key).origin
+
+
+## Wohin er dort schaut (waagerecht)
+func front_of(key: String) -> Vector3:
+	return _standing(key).basis.z
+
+
+func _standing(key: String) -> Transform3D:
+	for p in _people:
+		if p.key == key:
+			var pose := (p.errands as Errands).pose(p.person, clocks.at(key, _day_night.clock.hours if _day_night else 12.0))
+			if pose.out:
+				return (p.house as Transform3D) * Transform3D(Basis(Vector3.UP, pose.yaw), pose.at)
+	return Transform3D(Basis(), Vector3.INF)
 
 
 func _send_home(p: Dictionary) -> void:

@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Good morning. Do not correct me."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Shh. I am nearly awake."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "I guard a warehouse at night. It has never moved. I envy it."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "Coming home at sunrise is lovely. Then somebody starts a leaf blower."
+from = 5.0
+to = 10.0
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "I count sheep. This week I also count fans. The fans are winning."
+stage = 1
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "I have worked nights for twenty years. You have made me work days as well."
+stage = 2
+
+[resource]
+script = ExtResource("1")
+id = &"nightshift"
+names = PackedStringArray("Mort Nightingale")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6")])
+voice = 0.72

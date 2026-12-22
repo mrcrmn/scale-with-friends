@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Is that the bus? No. It never is."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+text = "The timetable is powered by AI now. It apologizes beautifully."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "The last one is at nine. I have only heard about it."
+from = 18.0
+to = 24.0
+
+[resource]
+script = ExtResource("1")
+id = &"city_wait"
+names = PackedStringArray("Commuter")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3")])
+voice = 0.93

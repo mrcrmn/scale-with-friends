@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Can't stop. The app is watching."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Sign here. And here. That one is for me, I collect them."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "The app says I have been here for four seconds too long. It says it kindly. That is the worst part."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "An algorithm plans my route. Yesterday it sent me to myself."
+
+[resource]
+script = ExtResource("1")
+id = &"courier"
+names = PackedStringArray("Parcel courier")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4")])
+voice = 0.97

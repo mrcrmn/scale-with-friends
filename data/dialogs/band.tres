@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "WHAT?"
+who = 0
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Sorry, I only hear the left half of people."
+who = 1
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "We wrote a song about AI. It has three chords. The AI wrote one back with four. Show-off."
+who = 0
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "We are not on any streaming service. As a protest. Theirs."
+who = 1
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "Midnight is when we do the quiet song. It is also loud."
+from = 20.0
+to = 2.0
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "Everybody complains about your fans now and nobody about us. We have to get louder."
+stage = 1
+
+[resource]
+script = ExtResource("1")
+id = &"band"
+names = PackedStringArray("Axel", "Dizzy")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6")])
+voice = 0.82

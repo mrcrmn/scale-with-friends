@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Do not scare them. They are thinking."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+text = "I give them crumbs, they give me nothing. I was in venture capital, it feels like home."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "That one is Kevin. He was promoted yesterday."
+
+[resource]
+script = ExtResource("1")
+id = &"city_sit"
+names = PackedStringArray("Pigeon enthusiast")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3")])
+voice = 0.78

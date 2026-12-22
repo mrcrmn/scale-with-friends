@@ -111,6 +111,8 @@ func blob_ready(xf: Transform3D) -> void:
 		_after(0.8, func() -> void:
 			_give([&"akkuschrauber", &"antistatik_armband"])
 			world.rack_work.practice(Args.minigame, Args.minigame_bot))
+	if Args.talk != "" or Args.favor != &"":
+		world.add_child(TalkDemo.new(world))
 	if Args.dummy:
 		_add_dummy(xf)
 	if Args.whiteboard != "":

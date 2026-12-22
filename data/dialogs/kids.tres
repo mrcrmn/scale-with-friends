@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Are you a robot?"
+who = 0
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Seven. There are seven. Did you see all seven?"
+who = 1
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+kind = 0
+text = "I can jump higher than your house."
+who = 2
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "My teacher says AI does the homework now. When does it do mine?"
+who = 0
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "I asked an AI how to get seven children to bed. It said it was only a language model. Same, honestly."
+who = 1
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "I am training too! I jumped nine hundred times and I still do not know anything."
+who = 2
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2")
+text = "Bedtime is at seven. It has never been observed in the wild."
+who = 1
+from = 17.0
+to = 23.0
+
+[sub_resource type="Resource" id="line_8"]
+script = ExtResource("2")
+text = "Mum says your garage is why we can't have quiet things."
+who = 0
+stage = 1
+
+[resource]
+script = ExtResource("1")
+id = &"kids"
+names = PackedStringArray("Pippa Hurly", "Mrs. Hurly", "Max Hurly")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8")])
+voice = 1.45

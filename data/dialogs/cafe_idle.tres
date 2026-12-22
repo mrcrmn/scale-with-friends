@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Go ahead, I am still reading the menu."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+text = "It has four items. I have been here since breakfast. I want to optimize this."
+
+[resource]
+script = ExtResource("1")
+id = &"cafe_idle"
+names = PackedStringArray("Theo, undecided")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2")])
+voice = 0.98

@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Mind the grass. It has just been combed."
+who = 0
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "There you are, dear. You left the house at a quarter past."
+who = 1
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "Nail scissors. A hedge trimmer is for people who want to be finished."
+who = 0
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "I do not spy. I observe, I note, and I tell everyone."
+who = 1
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "Four parcels this week, and not one of them flowers. We worry, dear."
+who = 1
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "The evening is my best time. Everybody switches the light on and forgets the curtains."
+who = 1
+from = 17.5
+to = 23.0
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2")
+text = "The hedge leans away from your garage. I measured it. Twice."
+who = 0
+stage = 1
+
+[sub_resource type="Resource" id="line_8"]
+script = ExtResource("2")
+text = "I wrote it all down for the residents' meeting, dear. Eleven pages. You come across as very busy."
+who = 1
+stage = 1
+
+[sub_resource type="Resource" id="line_9"]
+script = ExtResource("2")
+kind = 2
+text = "It has been thinking all day, dear. The light in your garage does not blink like that for nothing."
+who = 1
+need = &"training"
+
+[resource]
+script = ExtResource("1")
+id = &"hedge"
+names = PackedStringArray("Edgar Trimble", "Edna Trimble")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8"), SubResource("line_9")])
+voice = 0.85

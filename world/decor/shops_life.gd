@@ -94,6 +94,7 @@ func _ready() -> void:
 	var world := get_tree().get_first_node_in_group("world")
 	if world and world.get("day_night"):
 		_clock = world.day_night.clock
+	_make_talkative()
 	_refresh_texts()
 	_apply_night()
 
@@ -194,6 +195,19 @@ func _headline(i: int, hours: float) -> String:
 
 # --- Blobs --------------------------------------------------------------------------------------------
 
+## Wer etwas zu sagen hat (data/dialogs/<Ort>_<Tätigkeit>.tres), lässt sich ansprechen.
+func _make_talkative() -> void:
+	for i in _folk.size():
+		var who: Dictionary = _folk[i].who
+		var id := StringName("%s_%s" % [who.site, String(ShopsPlan.Act.find_key(who.act)).to_lower()])
+		if DialogData.of(id) == null:
+			continue
+		var spot := TalkSpot.new(id, "shop/%d" % i, 0, TalkSpot.SIZE * SIZE)
+		spot.transform = who.xf
+		add_child(spot)
+		_folk[i].spot = spot
+
+
 func _show(f: Dictionary, distance: float) -> void:
 	var near: bool = distance < (HIDE if f.near else SHOW)
 	if near == f.near:
@@ -225,6 +239,11 @@ func _animate(f: Dictionary, delta: float, eye: Vector3) -> void:
 	var t := _t + k
 	var to := m.global_transform.affine_inverse() * eye
 	var greet := to.length() * SIZE < GREET and to.z < 0.5
+	var spot: TalkSpot = f.get("spot")
+	if spot and act != ShopsPlan.Act.SIT:                              # dreht sich im Gespräch um
+		var way := angle_difference(m.rotation.y, spot.facing(f.who.xf.basis.get_euler().y))
+		if absf(way) > 0.002:
+			m.rotation.y += way * (1.0 - exp(-6.0 * delta))
 	var want := BlobMood.Mood.HAPPY
 	var arms := Vector2(0.25, 0.25)                                    # links, rechts: 0 hängt, 2 zeigt nach oben
 	var lean := Vector2.ZERO

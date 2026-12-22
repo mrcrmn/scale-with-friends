@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "We are not angry. We are loud."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Do not take it personally. It is on the sign, though."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "I asked a chatbot for a slogan. It gave me ten. All of them were about teamwork."
+who = 0
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "My lights flicker when you think. I would like you to think less."
+who = 1
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "I came for the snacks and stayed for the outrage."
+who = 2
+
+[resource]
+script = ExtResource("1")
+id = &"protest"
+names = PackedStringArray("Concerned neighbor", "Very concerned neighbor", "Neighbor with a sign")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5")])
+voice = 0.96

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "There's a cable down here. Or there was."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+text = "Fiber, they said. Dig here, they said. I have found two water pipes and a will to live."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "If your internet is slow today, we never met."
+
+[resource]
+script = ExtResource("1")
+id = &"city_digger"
+names = PackedStringArray("Man in the pit")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3")])
+voice = 0.74

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FavorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/talk/favor_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cat_eleven"
+title = "Cat number eleven"
+task = "Number Eleven is missing. He sleeps wherever it is warm and something hums."
+giver = &"cats"
+goal = 3
+ask = PackedStringArray("Nine, ten ... no. Ten.", "Eleven is missing! Ginger, round, no work ethic.", "He only sleeps where it is warm and something hums. Would you know a place like that?")
+yes = "I have a suspicion"
+no = "I am more of a dog person"
+accepted = "Bless you, dear. Do not call him. It only makes him feel important."
+refused = "The other ten heard that."
+waiting = "Still ten, dear. Try somewhere warm that hums. Your garage, for example. The whole street hums along."
+thanks = PackedStringArray("Eleven! He smells of warm plastic and overtime.", "This is from the tin for the vet. And take the wristband, he brought it home once. He steals from electricians.")
+after = "He came home, ate for two and went back to your garage. He calls it work, dear."
+cash = 300
+gifts = Array[StringName]([&"antistatik_profi"])

@@ -223,6 +223,10 @@ func _dress_keeper() -> void:
 ## Geht ab und zu ein Stück am Tresen entlang und schaut dann wieder zu den Gästen. Der Platz folgt aus
 ## der Spielzeit, also steht er bei Host und Gast an derselben Stelle.
 func _move_keeper(delta: float) -> void:
+	var spot := _keeper.get_node_or_null(^"Ansprechen") as TalkSpot
+	if spot and spot.partner().is_finite():      # im Gespräch bleibt er stehen
+		_keeper.rotation.y = lerp_angle(_keeper.rotation.y, spot.facing(0.0), 1.0 - exp(-7.0 * delta))
+		return
 	_keeper_time += delta
 	var now := _keeper_time
 	if Game.sim:

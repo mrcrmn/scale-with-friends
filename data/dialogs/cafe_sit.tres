@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Is this about the socket? I was here first."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+text = "One espresso, nine hours. I call it capital efficiency."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "I have trained an agent to do my job. Now I am in its stand-up meetings."
+
+[resource]
+script = ExtResource("1")
+id = &"cafe_sit"
+names = PackedStringArray("Remote worker")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3")])
+voice = 0.94

@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Can't talk, we are moving out tomorrow."
+who = 0
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Careful, that box says FRAGILE. They all do. We gave up sorting."
+who = 1
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "The movers said Tuesday. They did not say which one."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "I know where everything is. It is in a box."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "I packed the coffee machine. In March. I have not been the same since."
+from = 6.0
+to = 12.0
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "We are not leaving because of your garage. But it did get us packing faster."
+stage = 1
+
+[resource]
+script = ExtResource("1")
+id = &"moving"
+names = PackedStringArray("Barry Boxley", "Betty Boxley")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6")])
+voice = 0.92

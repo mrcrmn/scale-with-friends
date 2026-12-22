@@ -66,7 +66,7 @@ const TABLE := {
 		"drapes": [Drape.LACE], "cloth": [Color("f4f0e6")], "sill": [Sill.TULIPS, Sill.PLANT, Sill.TULIPS],
 		"seen": [[Cast.BINOCULARS, Move.STAND, 7.0, 12.0], [Cast.BINOCULARS, Move.STAND, 13.0, 21.6]],
 		"people": [[Color("a9b98a"), [&"wear_straw", &"wear_moustache"], 1.1, Color("c9c5bc")], [Color("c3a0ae"), [&"wear_bun", &"wear_glasses"], 1.06, Color("c9c5bc")]],
-		"acts": [[0, 7.0, 11.5, &"trim", &"topiary"], [0, 14.0, 17.0, &"water", &"topiary"], [1, 9.0, 12.0, &"sit", &"porch"], [1, 14.5, 19.5, &"sit", &"porch"],
+		"acts": [[0, 7.0, 11.5, &"trim", &"topiary"], [0, 14.0, 17.0, &"water", &"topiary"], [1, 9.0, 12.0, &"sit", &"porch"], [1, 14.5, 21.0, &"sit", &"porch"],
 			[0, 17.5, 20.0, &"sit", &"porch2"]], "mood": 0.9,
 	},
 	&"ivy": {
@@ -87,7 +87,7 @@ const TABLE := {
 		"drapes": [Drape.CAFE, Drape.NONE], "cloth": [Color("e8c7b0"), Color("d8b45a")], "sill": [Sill.CAT_ORANGE, Sill.CAT_DARK, Sill.CAT_ASLEEP],
 		"seen": [[Cast.WAVE, Move.STAND, 17.0, 22.0]],
 		"people": [[Color("b58ea6"), [&"wear_curls", &"wear_glasses"], 1.1, Color("a8502e")]],
-		"acts": [[0, 9.0, 11.5, &"sit", &"porch"], [0, 16.0, 20.0, &"sit", &"porch"]], "mood": 0.6,
+		"acts": [[0, 9.0, 11.5, &"sit", &"porch"], [0, 16.0, 22.5, &"sit", &"porch"]], "mood": 0.6,
 	},
 	# --- Grillfans
 	&"smoker": {
@@ -108,7 +108,7 @@ const TABLE := {
 		"drapes": [Drape.BLIND, Drape.NONE], "cloth": [Color("e9a94c"), Color("4aa0a8")], "sill": [Sill.CACTUS, Sill.DUCK, Sill.BOTTLES],
 		"seen": [[Cast.WALK, Move.SWAY, 20.0, 24.0]],
 		"people": [[Color("d9b06a"), [&"wear_curls", &"wear_shades"], 1.15, Color("d9b25e")]],
-		"acts": [[0, 11.0, 14.0, &"surf", &"lawn"], [0, 15.0, 20.0, &"sit", &"porch"]], "mood": 0.0,
+		"acts": [[0, 11.0, 14.0, &"surf", &"lawn"], [0, 15.0, 23.5, &"sit", &"porch"]], "mood": 0.0,
 	},
 	&"band": {
 		"type": &"griller", "name": "Feedback Loop (band)", "card": "BAND PRACTICE\nALWAYS",
@@ -150,7 +150,7 @@ const TABLE := {
 		"drapes": [Drape.CAFE, Drape.BLIND], "cloth": [Color("e6dcc6"), Color("4f6f9c")], "sill": [Sill.GOLDFISH, Sill.TELESCOPE, Sill.DUCK],
 		"seen": [[Cast.BINOCULARS, Move.STAND, 18.0, 21.8]],
 		"people": [[Color("8ea2b4"), [&"wear_captain", &"wear_beard"], 1.17, Color("c9c5bc")]],
-		"acts": [[0, 8.0, 12.0, &"tinker", &"boat"], [0, 14.0, 18.5, &"stand", &"boat"]], "mood": 0.4,
+		"acts": [[0, 8.0, 12.0, &"tinker", &"boat"], [0, 14.0, 21.4, &"stand", &"boat"]], "mood": 0.4,
 	},
 	# --- Technikfans
 	&"startup": {
@@ -202,7 +202,7 @@ const TABLE := {
 		"drapes": [Drape.SLATS, Drape.LACE], "cloth": [Color("c9c2b0"), Color("e0dac8")], "sill": [Sill.CACTUS, Sill.CACTUS, Sill.NONE],
 		"seen": [[Cast.UPSET, Move.STAND, 6.5, 12.0], [Cast.BINOCULARS, Move.STAND, 12.5, 21.5]],
 		"people": [[Color("a39c90"), [&"wear_tufts", &"wear_moustache"], 1.14, Color("c9c5bc")]],
-		"acts": [[0, 8.0, 12.0, &"grump", &"lawn"], [0, 14.0, 19.0, &"grump", &"door"]], "mood": 1.0,
+		"acts": [[0, 8.0, 12.0, &"grump", &"lawn"], [0, 14.0, 21.4, &"grump", &"door"]], "mood": 1.0,
 	},
 	&"holiday": {
 		"type": &"quiet", "name": "The Wanderleys", "card": "BACK IN 2 WEEKS\n(dated: April)",

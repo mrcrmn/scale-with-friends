@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Oh, hello dear! I was just not looking through the curtain."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "There you are. I put the kettle on when you left the garage."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "The group chat says you are building a brain. I said, well, somebody on this street should."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "My grandson works with computers as well. He sells the cables."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "You are up late, dear. I know, because I am, too."
+from = 21.0
+to = 5.0
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "My cat has not slept since Tuesday, dear. She stares at your wall. I think it stares back."
+stage = 1
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2")
+text = "I baked something for the protest, dear. You may have a piece, you are the reason for it."
+stage = 3
+
+[resource]
+script = ExtResource("1")
+id = &"doris"
+names = PackedStringArray("Doris")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7")])
+voice = 1.12

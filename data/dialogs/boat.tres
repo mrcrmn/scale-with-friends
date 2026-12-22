@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Ahoy, neighbor."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Permission to stand on the lawn granted."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "She is called Second Opinion. My wife named her on the way out."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "Everybody said I should build a small one first. That was the small one."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "Evenings I sit aboard and wait for the sea level to rise. The scientists are on my side."
+from = 17.0
+to = 23.0
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "That hum of yours, I log it as fog. Day and night, thick fog."
+stage = 1
+
+[resource]
+script = ExtResource("1")
+id = &"boat"
+names = PackedStringArray("Captain Norbert Landlock")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6")])
+voice = 0.7

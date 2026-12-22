@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "It is not mining. It is an installation."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Yo. Nice cards. I mean, nice garage."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "I was early. Then I was late. Next cycle I will be both."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "You burn power and get a chatbot. I burn power and get nothing. Mine is purer."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "My heating bill is zero. My other bill is not."
+from = 17.0
+to = 24.0
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "They protest outside your place? In front of mine nobody ever protested. That hurts, bro."
+stage = 2
+
+[resource]
+script = ExtResource("1")
+id = &"miner"
+names = PackedStringArray("Chad Hashwell")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6")])
+voice = 0.86

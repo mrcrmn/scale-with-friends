@@ -27,6 +27,7 @@ var _tool_color := Color.WHITE
 var _greet := 0.0
 var _seen := false
 var _turn := 0.0
+var _spot: TalkSpot              ## über ihn spricht man ihn an
 var _tilt := Vector2.ZERO
 var _tilt_speed := Vector2.ZERO
 
@@ -65,6 +66,11 @@ func _dress(wears: Array, hair: Color) -> void:
 ## house: Lage des Hauses, pose: aus Errands, player: Ort des nächsten Spielers (INF = keiner).
 func step(delta: float, house: Transform3D, pose: Dictionary, player: Vector3) -> void:
 	_t += delta
+	var partner := _partner()
+	var talks := partner.is_finite()
+	if talks:
+		player = partner
+		pose = _listening(pose)
 	var walk: float = pose.walk
 	_use(pose.act if walk < 0.5 or pose.act in [&"carry", &"guitar"] else &"")
 	transform = house * Transform3D(Basis(Vector3.UP, pose.yaw), pose.at)
@@ -78,7 +84,8 @@ func step(delta: float, house: Transform3D, pose: Dictionary, player: Vector3) -
 	elif dist > LOOK * 1.5:
 		_seen = false
 	_greet = maxf(0.0, _greet - delta)
-	_turn = lerp_angle(_turn, clampf(side, -0.75, 0.75) if notices and walk < 0.5 else 0.0, 1.0 - exp(-4.0 * delta))
+	var most := 0.75 if not talks else 1.5 if pose.act == &"sit" else PI
+	_turn = lerp_angle(_turn, clampf(side, -most, most) if (notices or talks) and walk < 0.5 else 0.0, 1.0 - exp(-4.0 * delta))
 	_mood.step(delta, BlobMood.Mood.ANGRY if angry and notices or pose.act == &"grump" else BlobMood.Mood.JOY if _greet > 0.0 or pose.act in [&"jump", &"guitar", &"surf"]
 			else BlobMood.Mood.HAPPY)
 	model.set_face(_mood)
@@ -88,10 +95,36 @@ func step(delta: float, house: Transform3D, pose: Dictionary, player: Vector3) -
 	if walk > 0.5:
 		_stride()
 	_do(pose.act, walk)
-	if _greet > 0.0 and walk < 0.5:
+	if talks:
+		_speak()
+	elif _greet > 0.0 and walk < 0.5:
 		_hail()
 	model.rotation = Vector3(0, PI + (_turn if pose.act != &"sit" else _turn * 0.5), 0)
 	model.pivot.rotation += Vector3(-_tilt.y, 0, _tilt.x)
+
+
+## Ort des Spielers, der ihn gerade anspricht (INF: niemand)
+func _partner() -> Vector3:
+	if _spot == null:
+		_spot = get_node_or_null(^"Ansprechen")
+	return _spot.partner() if _spot else Vector3.INF
+
+
+## Haltung im Gespräch: bleibt stehen und legt weg, was er gerade tut. Wer sitzt oder etwas trägt, bleibt dabei.
+static func _listening(pose: Dictionary) -> Dictionary:
+	var calm := pose.duplicate()
+	if pose.act != &"carry" and (pose.act not in [&"sit", &"surf"] or pose.walk > 0.5):
+		calm.act = &"stand"
+	calm.walk = 0.0
+	return calm
+
+
+## Redet mit den Händen, solange sein Satz läuft; danach hört er zu.
+func _speak() -> void:
+	var busy := _spot.speaking()
+	model.pivot.rotation.x += 0.05 * sin(_t * 5.0) * busy
+	if _act not in [&"carry", &"surf"]:
+		model.arms[0].rotation.z -= (0.5 + 0.3 * sin(_t * 6.3)) * busy
 
 
 func _rest() -> void:

@@ -18,6 +18,7 @@ const VALUES := {
 	"--music": "music", "--cable": "cable", "--drunk": "drunk", "--finds": "finds", "--grid": "grid", "--datacenter": "datacenter",
 	"--power-station": "power_station",
 	"--ram": "ram",
+	"--talk": "talk", "--favor": "favor",
 }
 
 var host := false
@@ -64,6 +65,8 @@ var turnkey := ""           ## --turnkey full|mix|crate|unpack: gemietete Halle 
 var datacenter := -1.0      ## --datacenter <0–1>: Rechenzentrum so weit gebaut, 1 = fertig mit Rack-Reihen in jedem Zustand (Host/offline)
 var pause := false              ## Pausenmenü sofort öffnen
 var car_cam := false       ## --carcam: im Van die Außenkamera statt Cockpit
+var talk := ""             ## --talk <dialog>[/<Person>][:<Tasten>]: vor diese Figur stellen und ansprechen, z. B. cats:ee1 (TalkDemo)
+var favor := &""           ## --favor <id>|all: Gefallen gleich angenommen, die Sachen dafür in der Tasche (Host/offline)
 var minigame := &""        ## --minigame server|gpu|<id einer Karte>: Minigame sofort öffnen (zum Ausprobieren)
 var laptop := ""           ## --laptop [app]: GaragOS auf der Werkbank sofort öffnen (ohne app: "1")
 var phone := ""            ## --phone [app]: Telefon sofort zücken (ohne app: Startseite)
