@@ -59,6 +59,11 @@ static func nearest(path: CourierPath, place: Transform3D, area: Vector2, taken:
 	return Vector2.INF
 
 
+## Plätze schon ordnen, solange der Van noch unterwegs ist: Das dauert einmal gut 5 ms.
+static func warm_up() -> void:
+	_around()
+
+
 ## Plätze ringsum, die besten zuerst.
 static func _around() -> PackedVector2Array:
 	if _offsets.is_empty():

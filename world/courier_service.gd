@@ -171,6 +171,7 @@ func _plan(tour: Tour) -> void:
 		return
 	tour.trips = ErrandRoute.trips(g, tour.stop, CarLooks.car(_van))
 	tour.path = CourierPath.new(PackedVector3Array([door, g.lanes[tour.stop.lane].at(tour.stop.s)]))
+	CourierSpot.warm_up()
 	for s: Vector3 in world.decor_spots.low_in(tour.path.area()):
 		tour.path.soften(Vector2(s.x, s.y), s.z)
 	_next(tour, Step.CALL)
