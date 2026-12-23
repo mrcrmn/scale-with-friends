@@ -91,3 +91,43 @@ func test_freundesliste_mit_beispielfreunden() -> void:
 	var friend: Dictionary = f._friends.filter(SteamFriends.can_invite)[0]
 	f._invite(int(friend.id), null)
 	assert_true(f._invited.has(int(friend.id)))
+
+
+func test_schaetzung_laeuft_gleichmaessig_und_nie_voll() -> void:
+	var before := 0.0
+	for i in range(1, 400):
+		var now := LoadingScreen.share(i * 0.1, 10.0)
+		assert_between(now - before, 0.0, 0.0101, "nach %.1f s kein Sprung und kein Rückschritt" % (i * 0.1))
+		before = now
+	assert_lt(LoadingScreen.share(30.0, 10.0), 1.0, "auch bei dreifacher Dauer noch nicht voll")
+
+
+func test_aufbau_merkt_sich_seine_dauer() -> void:
+	PlayerProfile.save({"build_s": 4.0})
+	var screen := LoadingScreen.new()
+	add_child_autofree(screen)
+	screen.progress = 0.2
+	screen.begin_build()
+	for i in 20:
+		screen.paint_now(0.1)
+	assert_almost_eq(screen.progress, lerpf(0.2, LoadingScreen.BUILT, 0.5), 0.001, "nach der Hälfte der Zeit in der Mitte")
+	for i in 100:
+		screen.paint_now(0.1)
+	assert_lt(screen.progress, LoadingScreen.BUILT)
+	screen.finish()
+	assert_almost_eq(float(PlayerProfile.value(PlayerProfile.open(), "build_s", 0.0)), 12.0, 0.01)
+	watch_signals(screen)
+	for i in 60:
+		screen._process(0.1)
+	assert_signal_emitted(screen, "finished")
+
+
+func test_ladebildschirm_zeigt_genau_einen_tipp() -> void:
+	var screen := LoadingScreen.new()
+	add_child_autofree(screen)
+	for step in 3:
+		screen._process(0.1)
+		screen._tip_t = LoadingScreen.TIP_TIME
+		assert_eq(screen._tips.filter(func(c: Control) -> bool: return c.modulate.a > 0.0).size(), 1)
+		assert_eq(screen._steps.filter(func(c: Control) -> bool: return c.modulate.a > 0.0).size(), 1)
+	assert_eq(screen._tips.size(), LoadingScreen.TIPS.size())

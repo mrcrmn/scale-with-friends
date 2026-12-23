@@ -31,7 +31,8 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+	# Beim Laden geschlossen: Die halb aufgebaute Welt darf den Spielstand nicht überschreiben
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and not BuildPulse.running():
 		save()
 
 

@@ -380,6 +380,7 @@ func _front_path(lot: Dictionary) -> void:
 func _walk_near(p: Vector2) -> Vector2:
 	var best := Vector2.INF
 	for ri in net.roads.size():
+		BuildPulse.beat()
 		var r: Dictionary = net.roads[ri]
 		if r.kind != RoadNetwork.TOWN:
 			continue

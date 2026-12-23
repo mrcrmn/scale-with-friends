@@ -191,8 +191,16 @@ func set_status(text: String) -> void:
 		_show_status(text, &"alarm")
 
 
-## Sitzung läuft: Ladebalken füllen, dann das Menü ausblenden.
+## Gleich entsteht die Welt: Der Ladebildschirm läuft dabei weiter.
+func world_building() -> void:
+	if _loading:
+		_loading.begin_build()
+		BuildPulse.start(get_tree(), _loading.paint_now)
+
+
+## Sitzung läuft und die Welt steht: Ladebalken füllen, dann das Menü ausblenden.
 func session_ready() -> void:
+	BuildPulse.stop()
 	if _loading == null:
 		visible = false
 		return

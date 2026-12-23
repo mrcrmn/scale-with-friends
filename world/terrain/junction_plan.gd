@@ -123,6 +123,7 @@ func _init(roads: RoadNetwork, town: TownPlan = null) -> void:
 					_houses.append(Vector2(hit.road, hit.s))
 		blocks.append_array(TownPlan.RESERVED)
 	for ri in net.roads.size():
+		BuildPulse.beat()
 		net.roads[ri]["wide"] = []
 		_marks.append([])
 	for ji in net.junctions.size():
@@ -134,6 +135,7 @@ func _init(roads: RoadNetwork, town: TownPlan = null) -> void:
 			a.room = _room(a)
 			a.free = _free(a)
 	for ri in net.roads.size():
+		BuildPulse.beat()
 		zones.append(_speed_zones(ri))
 	_choose_kinds()
 	_slow_before_nodes()
@@ -153,6 +155,7 @@ func _init(roads: RoadNetwork, town: TownPlan = null) -> void:
 func _pave() -> void:
 	net.clear_patches()
 	for ri in net.roads.size():
+		BuildPulse.beat()
 		for m in mouths(ri):
 			net.add_patch(mouth_area(m), (m.node as Crossing).height)
 	for n in nodes:

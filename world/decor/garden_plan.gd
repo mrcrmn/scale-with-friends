@@ -105,6 +105,7 @@ func _init(free_spots: DecorSpots) -> void:
 	var houses := town.of_kind(&"house")
 	var types := assign(houses)
 	for lot in town.lots:
+		BuildPulse.beat()
 		_block_lot(lot, -1)
 	for i in houses.size():
 		_block_lot(houses[i], i)
@@ -171,6 +172,7 @@ static func at(lot: Dictionary, x: float, out: float) -> Vector2:
 # --- Ein Garten -------------------------------------------------------------------------------
 
 func _garden(index: int, lot: Dictionary, type: StringName) -> Dictionary:
+	BuildPulse.beat()
 	_rng.seed = int(lot.seed) ^ 0x6a7d
 	var g := {"lot": lot, "type": type, "index": index, "pieces": [] as Array[Dictionary], "lights": [] as Array[Vector3], "mower": {},
 		"hw": float(lot.size.x) * 0.5, "depth": float(lot.size.y), "door": door_x(lot), "side": 0.0,

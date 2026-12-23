@@ -17,6 +17,19 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+## Sofort neu malen, auch mitten in einem Bild (Ladebildschirm). Nur für Balken ohne Segmente und Marken.
+func paint_now() -> void:
+	var rid := get_canvas_item()
+	var r := Rect2(Vector2.ZERO, size)
+	var inner := r.grow(-2.0)
+	var rad := int(size.y / 2.0)
+	RenderingServer.canvas_item_clear(rid)
+	UiKit.box(track, rad, 0).draw(rid, r)
+	if fraction > 0.0:
+		UiKit.box(fill, rad, 0).draw(rid, Rect2(inner.position, Vector2(maxf(inner.size.x * fraction, inner.size.y), inner.size.y)))
+	UiKit.box(Color(0, 0, 0, 0), rad).draw(rid, r)
+
+
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var rad := int(size.y / 2.0)

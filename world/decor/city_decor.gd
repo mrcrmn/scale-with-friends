@@ -109,6 +109,7 @@ func _ready() -> void:
 	var stops := 0
 	var bakes := {}                      ## Gruppe → CityBake
 	for it in plan.items:
+		BuildPulse.beat()
 		if it.model == &"haltestelle":
 			stops += 1
 		if it.model in LIVE:

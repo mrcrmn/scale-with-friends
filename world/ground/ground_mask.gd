@@ -33,6 +33,7 @@ static func paint(ground: GroundPlan, nature: NaturePlan, street: StreetPlan) ->
 		for k in 3:
 			_dab(img, p + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, 5.0), rng.randf_range(1.5, 4.5), Color(EARTH, rng.randf_range(0.25, 0.6)))
 	for it in nature.items:
+		BuildPulse.beat()
 		if it.kind == &"tree_round" or it.kind == &"tree_pine":
 			var s: float = it.scale
 			_dab(img, Vector2(it.pos.x, it.pos.z), 3.4 * s, Color(LEAVES, 0.62))
@@ -46,6 +47,7 @@ static func paint(ground: GroundPlan, nature: NaturePlan, street: StreetPlan) ->
 			_dab(img, Vector2(at.x, at.z), 1.6, Color(EARTH, 0.75))
 	# Um Hallen und Werke herum wächst wenig
 	for lot in ground.town.lots:
+		BuildPulse.beat()
 		if lot.kind in [&"warehouse", &"factory", &"substation", &"containers", &"crane", &"smokestack"]:
 			var box := TownPlan.footprint(lot).grow(1.0)
 			for i in int((box.size.x + box.size.y) / 3.0):

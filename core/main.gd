@@ -55,14 +55,16 @@ func _show_menu(message := "") -> void:
 
 
 func _on_session_started() -> void:
-	if menu:
-		menu.session_ready()
 	if world:
 		return
+	if menu:
+		menu.world_building()
 	world = WorldScript.new()
 	world.name = "World"
 	world.leave_requested.connect(_on_leave)
 	add_child(world)
+	if menu:
+		menu.session_ready()
 	if Net.via_steam:
 		_invite_hint.call_deferred()
 

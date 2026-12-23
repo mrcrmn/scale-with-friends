@@ -33,6 +33,7 @@ static func of(mesh: Mesh) -> MeshSource:
 
 ## Felder einer Fläche (Mesh.ARRAY_*). Alle Leser teilen sie sich: Wer etwas ändert, braucht eine Kopie.
 static func read(mesh: Mesh, surface: int) -> Array:
+	BuildPulse.beat()
 	return of(mesh).arrays(surface)
 
 

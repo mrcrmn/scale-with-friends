@@ -45,10 +45,12 @@ func _init(plan: WayPlan) -> void:
 	ways = plan
 	net = plan.net
 	for ri in net.roads.size():
+		BuildPulse.beat()
 		_rng.seed = hash([String(net.roads[ri].id), SEED])
 		sections.append(_sections(ri))
 	_join_sections()
 	for ri in net.roads.size():
+		BuildPulse.beat()
 		_rng.seed = hash([String(net.roads[ri].id), SEED, 1])
 		_seams(ri)
 		_grates(ri)

@@ -80,6 +80,7 @@ func _init(plan: TownPlan, ground_plan: GroundPlan = null, seed_value := SEED, s
 		_claim(Vector2(t.x, t.y), t.z)
 	_garage_hedge()
 	for lot in town.lots:
+		BuildPulse.beat()
 		match lot.kind:
 			&"house":
 				_garden(lot)
@@ -88,6 +89,7 @@ func _init(plan: TownPlan, ground_plan: GroundPlan = null, seed_value := SEED, s
 			&"warehouse", &"factory":
 				_block_gate(lot)
 	for ri in net.roads.size():
+		BuildPulse.beat()
 		if net.roads[ri].kind == RoadNetwork.TOWN:
 			_street(ri)
 		else:

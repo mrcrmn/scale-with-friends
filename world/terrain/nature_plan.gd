@@ -157,6 +157,7 @@ func _pick(list: Array[Color]) -> Color:
 func _scatter() -> void:
 	var n := int(ValleyLayout.HALF * 2.0 / CELL)
 	for iz in n:
+		BuildPulse.beat()
 		for ix in n:
 			var x := -ValleyLayout.HALF + (ix + _rng.randf()) * CELL
 			var z := -ValleyLayout.HALF + (iz + _rng.randf()) * CELL
@@ -244,6 +245,7 @@ func _try(kind: StringName, x: float, z: float) -> void:
 func _dress(seed_value: int) -> void:
 	var variants := Variants.new(seed_value)
 	for it in items:
+		BuildPulse.beat()
 		var p := Vector2(it.pos.x, it.pos.z)
 		var place := Variants.place_at(layout, p)
 		if place == &"land" and forest_at(p.x, p.y) > 0.5:
@@ -272,6 +274,7 @@ func _reeds() -> void:
 	var r: Vector2 = lake.radius
 	var n := int(TAU * (r.x + r.y) * 0.45 / REED_STEP)
 	for i in n:
+		BuildPulse.beat()
 		var d := Vector2.from_angle(TAU * i / n)
 		_reed(Vector2(lake.center) + d * r * 0.6, Vector2(lake.center) + d * r)
 	for i in ValleyLayout.RIVER.size() - 1:
@@ -280,6 +283,7 @@ func _reeds() -> void:
 		var side := (b - a).normalized().orthogonal() * (ValleyLayout.RIVER_WIDTH + ValleyLayout.RIVER_BANK)
 		var steps := int(a.distance_to(b) / REED_STEP)
 		for k in steps:
+			BuildPulse.beat()
 			var p := a.lerp(b, float(k) / steps)
 			for s: float in [-1.0, 1.0]:
 				_reed(p, p + side * s)

@@ -93,6 +93,7 @@ func _plan_fringe() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = GroundPlan.SEED
 	for ri in net.roads.size():
+		BuildPulse.beat()
 		var out := StreetPlan.WALK + 0.03 if net.roads[ri].kind == RoadNetwork.TOWN else 1.0
 		for side: float in [-1.0, 1.0]:
 			var s := rng.randf() * FRINGE_STEP

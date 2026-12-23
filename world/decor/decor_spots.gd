@@ -45,6 +45,7 @@ func _init(plan: TownPlan, wild: NaturePlan = null, street_plan: StreetPlan = nu
 
 ## Ist hier ein Kreis frei? road_gap: Abstand zum Fahrbahnrand. lot_gap < 0 erlaubt Plätze auf Parzellen.
 func is_free(p: Vector2, radius: float, road_gap := 0.6, lot_gap := 0.5) -> bool:
+	BuildPulse.beat()
 	# Die billigen Prüfungen zuerst, die Geländehöhe zuletzt
 	var box := Rect2(p - Vector2.ONE * radius, Vector2.ONE * radius * 2.0)
 	for r in TownPlan.RESERVED:

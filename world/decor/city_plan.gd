@@ -183,6 +183,7 @@ static func samples(center: Vector2, yaw: float, size: Vector2) -> PackedVector2
 ## Billige Prüfungen zuerst, Parzellen und Wege vorab auf die Umgebung eingegrenzt: Beim Laden
 ## werden Hunderte Flächen geprüft.
 func area_free(center: Vector2, yaw: float, size: Vector2, level: float, road_gap := WALK, lot_gap := 0.4) -> bool:
+	BuildPulse.beat()
 	var reach := size.length() * 0.5 + 1.0
 	var box := Rect2(center - Vector2.ONE * reach, Vector2.ONE * reach * 2.0)
 	var near: Array[Rect2] = []
