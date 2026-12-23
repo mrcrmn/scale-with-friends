@@ -1,9 +1,8 @@
 class_name HatBuilder
 extends RefCounted
-## Hüte aus assets/models/hats.glb (tools/blender/build_blob.py), eingefärbt nach HatData.
+## Hüte aus assets/models/ (hats.glb aus tools/blender/build_blob.py), eingefärbt nach HatData.
 ## Koordinaten im Körperraum des Blobs (vor SIZE): Scheitel bei TOP, vorn ist -z.
 
-const FILE := "hats.glb"
 const SHAPES: Array[StringName] = [&"cap", &"beanie", &"party", &"crown", &"headset", &"propeller"]
 const TOP := BlobVisual.BODY_Y + BlobVisual.BODY_R * 1.2   ## Scheitel (SHAPE.y = 1.2)
 
@@ -11,7 +10,7 @@ const TOP := BlobVisual.BODY_Y + BlobVisual.BODY_R * 1.2   ## Scheitel (SHAPE.y 
 static func build(hat: HatData) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Hut_%s" % hat.id
-	var src := ModelLib.scene(FILE)
+	var src := ModelLib.scene(hat.file)
 	if src == null:
 		return root
 	var n := src.find_child(hat.shape, true, false) as MeshInstance3D
@@ -31,6 +30,8 @@ static func build(hat: HatData) -> Node3D:
 			var spin := Spinner.new()
 			spin.blades = blades
 			root.add_child(spin)
+		if hat.shape == InternHat.SHAPE:
+			InternHat.dress(n)
 	src.free()
 	return root
 

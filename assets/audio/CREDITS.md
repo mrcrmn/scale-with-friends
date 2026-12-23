@@ -49,6 +49,18 @@ gleichzeitig laufen. Gespielt werden sie von `vehicles/van/engine_sound.gd`, nic
 | shift | Gangwechsel: Schaltmuffe und Lastschlag |
 | overrun | Nachzünder im Auspuff nach dem Gaswegnehmen |
 
+## Kneipenmusik (`music/pub_*.ogg`)
+
+Selbst gerechnet mit `tools/build_pub_music.py`: eigene Themen (Noten im Skript), Soli, Begleitung und
+Bassläufe mit festem Startwert gewürfelt, Klavier, Kontrabass und Besen aus Teiltönen und Rauschen. Keine
+fremden Aufnahmen, keine Klangbibliothek, keine bekannte Melodie. Neu erzeugen mit
+`blender -b --factory-startup -P tools/build_pub_music.py`, nur messen mit `-- --check` dahinter.
+
+| Datei | Titel | Inhalt |
+|---|---|---|
+| pub_fifteen_minute_standup | Fifteen Minute Stand-up | Swing in F, 122 Schläge je Minute, 100 Takte |
+| pub_round_on_the_intern | This Round's on the Intern | langsamer Blues in B, 88 Schläge je Minute, 72 Takte |
+
 ## Weitere Klänge
 
 Die vollständigen Pakete (Interface Sounds, UI Audio, Impact Sounds, Digital Audio,

@@ -4,7 +4,7 @@ extends RefCounted
 ## Krise und ob Musik gerade stört. Leer, solange die Welt noch entsteht. Liest nur, was jeder Rechner ohnehin hat, nichts geht übers Netz.
 
 const CASINO := &"casino"
-const BAR := &"bar"          ## klingt wie das Casino, bis es eigene Kneipenmusik gibt
+const BAR := &"bar"
 const LEAVE_ROOM := 2.5      ## m vor der Wand: erst dann gilt ein Raum als verlassen
 const AROUND_MACHINES := 5.0 ## m um die Spielautomaten zählen als Casino
 const BROKE := 0.2           ## Anteil des Kreditrahmens, unter dem „das Geld ist fast weg“ gilt
@@ -15,7 +15,7 @@ const QUIET_LAPTOP := -8.0
 const QUIET_PHONE := -6.0
 
 var _world: Node
-var _rooms := {}             ## Standort oder &"casino" → {"node": Node3D, "box": AABB in dessen Koordinaten, "tier"}
+var _rooms := {}             ## Standort, &"casino" oder &"bar" → {"node": Node3D, "box": AABB in dessen Koordinaten, "tier"}
 var _place := &""            ## Raum, in dem der eigene Blob steht; leer = draußen
 var _crisis := false
 var _slow := 0.0
@@ -48,7 +48,7 @@ func gather(tree: SceneTree, dt: float) -> Dictionary:
 	var van: Van = blob.vehicle
 	var clock: Variant = world.day_night.clock if world.day_night else null
 	return {
-		"intro": world.has_node("Intro"), "casino": _place in [CASINO, BAR], "tier": int(_rooms.get(_place, {}).get("tier", 0)),
+		"intro": world.has_node("Intro"), "casino": _place == CASINO, "bar": _place == BAR, "tier": int(_rooms.get(_place, {}).get("tier", 0)),
 		"night": clock != null and clock.is_night(),
 		"seated": van != null, "km_h": van.km_h() if van else 0.0, "crisis": _crisis, "quiet": _quiet(world),
 	}

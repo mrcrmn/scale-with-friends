@@ -128,6 +128,8 @@ func blob_ready(xf: Transform3D) -> void:
 		_after(1.0, func() -> void: RenewablesDemo.wipe_along(world.get_node("Renewables")))
 	if Args.dummy:
 		_add_dummy(xf)
+	if Args.hat == InternSync.HAT and world.intern.decides():
+		world.intern.give([world.intern.me()])
 	if Args.pool != "":
 		_after(1.0, func() -> void: PoolCheck.show(world, Args.pool))
 	if Args.whiteboard != "":

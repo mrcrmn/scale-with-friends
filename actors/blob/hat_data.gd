@@ -10,6 +10,8 @@ extends Resource
 @export var unlock: StringName
 ## cap, beanie, party, crown, headset, propeller
 @export var shape: StringName
+## Modell in assets/models/, in dem die Form steht
+@export var file := "hats.glb"
 @export var color := Color.WHITE
 @export var accent := Color.WHITE
 ## Reihenfolge in der Auswahl

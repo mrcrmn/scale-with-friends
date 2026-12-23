@@ -65,7 +65,7 @@ func test_alle_eintraege_sind_vollstaendig() -> void:
 		assert_ne(t.title, "", t.file)
 		assert_ne(t.artist, "", t.file)
 		assert_ne(t.license, "", t.file)
-		assert_true(t.source.begins_with("https://"), t.file)
+		assert_true(t.source.begins_with("https://") or FileAccess.file_exists(t.source), t.file)
 		assert_false(t.moods.is_empty(), t.file)
 		for m in t.moods:
 			assert_true(m in MusicDirector.MOODS, "%s: %s" % [t.file, m])
@@ -251,3 +251,58 @@ func test_lautstaerke_und_titel() -> void:
 	_run(GARAGE, 1.0)
 	assert_null(_music._title._pill)
 	assert_eq(_track("A", []).credit(), "A – Test")
+
+
+# --- Kneipe ---
+
+func test_kneipenmusik_bleibt_in_der_kneipe() -> void:
+	_start([_track("Trio", [&"bar"])])
+	_run({"bar": true}, 25.0)
+	assert_eq(_started, ["Trio"] as Array[String])
+	_run(OUTSIDE, 6.1)
+	assert_true(_music._decks[_music._active].leaving, "blendet aus, obwohl es für draußen kein Stück gibt")
+	_run(OUTSIDE, 20.0)
+	assert_null(_music.current())
+	_run({"bar": true}, 5.0)
+	assert_eq(_started.size(), 2, "wieder drin")
+
+
+func test_andere_stuecke_spielen_draussen_aus() -> void:
+	_start([_track("Garage", [&"garage_day"])])
+	_run(GARAGE, 25.0)
+	_run(OUTSIDE, 10.0)
+	assert_eq(_music.current().title, "Garage")
+
+
+func test_ohne_kneipenmusik_klingt_die_bar_wie_das_casino() -> void:
+	var trio := _track("Trio", [&"bar"])
+	var list: Array[MusicTrack] = [trio, _track("Automaten", [&"casino"])]
+	assert_eq(MusicPlaylist.new(list).pick(&"bar").title, "Trio")
+	trio.enabled = false
+	assert_eq(MusicPlaylist.new(list).pick(&"bar").title, "Automaten", "ein Schalter in den Daten genügt")
+
+
+func test_kneipenmusik_liegt_bei_und_laeuft_ohne_naht() -> void:
+	var list := MusicPlaylist.catalog().filter(func(t: MusicTrack) -> bool: return &"bar" in t.moods and t.enabled)
+	for t: MusicTrack in list:
+		assert_true(t.available(), t.file)
+		var s := t.prepare(load(t.path()))
+		assert_between(s.get_length(), 150.0, MusicDeck.LOOP_TIME, "%s: einmal ganz, bevor die Schleife ausblendet" % t.file)
+		var rate := int(AudioServer.get_mix_rate())
+		var p := s.instantiate_playback()
+		p.start(s.get_length() - 0.1)
+		var over := p.mix_audio(1.0, rate / 5)
+		assert_eq(p.get_loop_count(), 1, "%s springt zurück" % t.file)
+		var step := 0.0
+		var usual := 0.0
+		var loud := 0.0
+		for i in range(1, over.size()):
+			var d := (over[i] - over[i - 1]).length()
+			if absi(i - rate / 10) < rate / 200:
+				step = maxf(step, d)
+			else:
+				usual = maxf(usual, d)
+			loud = maxf(loud, over[i].length())
+		assert_lt(step, maxf(usual, 0.01), "%s knackt nicht an der Naht" % t.file)
+		assert_gt(loud, 0.01, "%s spielt weiter" % t.file)
+		p.stop()

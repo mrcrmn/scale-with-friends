@@ -3,7 +3,9 @@ extends Node
 ## --bartest: Host und Gast in der Bar. Der Host wirft schon allein, bevor der Gast beitritt; der Gast
 ## versucht Verbotenes, bestellt am Tresen, dann spielen beide 301 gegeneinander, einer steht dabei im
 ## Weg. Am Ende vergleichen sie den Stand, die Bestmarken überstehen den Spielstand, und der Gast geht
-## mitten in der Revanche. Mit --load: Bestmarken aus dem Spielstand nennen. Exit-Code 0/1.
+## mitten in der Revanche. Den Praktikanten-Hut trägt der Host schon beim Beitritt des Gasts, dann der
+## Verlierer; danach haben beide wieder ihren eigenen auf. Mit --load: Bestmarken aus dem Spielstand
+## nennen. Exit-Code 0/1.
 
 const TIMEOUT := 110.0            ## s, ohne die Ladezeit des Gasts
 const LOADING := 90.0             ## s, die der Host auf den Gast wartet: Der baut seine Welt erst nach dem Beitritt auf
@@ -50,7 +52,21 @@ func _state() -> Array:
 	var d := _darts().shown.to_dict()
 	d.match.erase("time")
 	d.erase("rest")
-	return [d, _darts().records.to_dict()]
+	return [d, _darts().records.to_dict(), _hats()]
+
+
+## Was jeder auf dem Kopf hat und was er sich ausgesucht hat: [id, Hut, eigener Hut]
+func _hats() -> Array:
+	var out := []
+	for id: int in world.blobs:
+		out.append([id, str((world.blobs[id] as Blob).hat), str(Net.player_hat(id))])
+	out.sort()
+	return out
+
+
+## Tragen genau diese Spieler den Praktikanten-Hut und alle anderen ihren eigenen?
+func _interns(who: Array) -> bool:
+	return _hats().all(func(h: Array) -> bool: return h[1] == (str(InternSync.HAT) if who.has(h[0]) else h[2]))
 
 
 # --- Host ----------------------------------------------------------------------------------
@@ -65,6 +81,7 @@ func _host() -> void:
 	if not await _until(func() -> bool: return _darts().shown.hits.size() >= 2):
 		return
 	bot.on = false
+	world.intern.give([_darts().me()])     # der Gast muss ihn schon beim Beitritt sehen
 	print("BARTEST Host wirft allein: noch %d Punkte, Gäste: %d" % [_shown().score(_darts().me()), Net.players.size() - 1])
 	_step = "Gast vergleicht den Snapshot"
 	_alone = true
@@ -79,6 +96,7 @@ func _host() -> void:
 		return
 	if not _same(_state(), _said.snapshot, "nach verbotenen Anfragen"):
 		return
+	world.intern.take([_darts().me()])
 	# Der Host hört auf, dann spielen beide
 	_darts().ask(&"leave")
 	_darts().ask(&"join")
@@ -101,12 +119,23 @@ func _host() -> void:
 	if _shown().winners.size() != 1 or _shown().score(_shown().winners[0]) != 0:
 		_finish(false, "kein klarer Sieger: %s %s" % [_shown().winners, _shown().scores])
 		return
+	_step = "Praktikanten-Hut"
+	var loser: int = _darts().game.loser()
+	if not await _until(func() -> bool: return _interns([loser])):
+		return
 	_step = "Endstand vergleichen"
 	if not await _until(func() -> bool: return _said.has("ende")):
 		return
 	if not _same(_state(), _said.ende, "Partie zu Ende"):
 		return
+	print("BARTEST %s trägt den Praktikanten-Hut" % ["Host" if loser == _darts().me() else "Gast"])
 	if not _check_save():
+		return
+	_step = "Praktikum zu Ende"
+	world.intern.roster.left[loser] = 0.3
+	if not await _until(func() -> bool: return _interns([]) and _said.has("hut")):
+		return
+	if not _same(_state(), _said.hut, "eigene Hüte zurück"):
 		return
 	# Revanche, der Gast geht mittendrin
 	_step = "Revanche"
@@ -114,6 +143,10 @@ func _host() -> void:
 	if not await _until(func() -> bool: return Net.players.size() == 1 and _shown().players.size() == 1):
 		return
 	if not await _until(func() -> bool: return _shown().is_turn(_darts().me())):
+		return
+	await _wait(InternSync.SUSPENSE + 0.5)
+	if not world.intern.roster.left.is_empty() or not _interns([]):
+		_finish(false, "Hut hängen geblieben: %s %s" % [world.intern.roster.left, _hats()])
 		return
 	_finish(true, "Host: gleicher Stand, Tresen und Spielstand stimmen, die Partie geht ohne den Gast weiter")
 
@@ -186,8 +219,13 @@ func _guest() -> void:
 	_step = "ausmachen"
 	if not await _until(func() -> bool: return _shown().phase == MatchState.Phase.OVER):
 		return
-	await _wait(0.3)
+	if not await _until(func() -> bool: return _interns([_darts().shown.loser()])):
+		return
 	_say("ende", _state())
+	_step = "Praktikum zu Ende"
+	if not await _until(func() -> bool: return _interns([])):
+		return
+	_say("hut", _state())
 	_step = "Revanche"
 	if not await _until(func() -> bool: return _shown().phase == MatchState.Phase.PLAY):
 		return
@@ -238,6 +276,7 @@ func _start() -> bool:
 	bot.on = false
 	world.add_child(bot)
 	bot.go(0.2 if Net.is_host() else -0.5)
+	Net.request_look(Net.player_color_index(_darts().me()), &"cap" if Net.is_host() else &"beanie")
 	await _wait(0.3)
 	return true
 

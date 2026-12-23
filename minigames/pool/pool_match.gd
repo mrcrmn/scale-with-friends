@@ -174,6 +174,13 @@ func current() -> int:
 	return match_state.current()
 
 
+## Wer die Partie verloren hat, auch Bots; zu viert die ganze Seite.
+func losers() -> Array[int]:
+	if not over():
+		return []
+	return match_state.players.filter(func(p: int) -> bool: return not match_state.winners.has(p))
+
+
 ## Darf dieser Spieler jetzt stoßen?
 func may_shoot(peer: int) -> bool:
 	return match_state.is_turn(peer) and not rolling

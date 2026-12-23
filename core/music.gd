@@ -14,11 +14,11 @@ const FADE_IN := 2.0
 const FADE_CRISIS := 0.6
 const OVERLAP := 1.2          ## s nach Beginn des Ausblendens setzt das nächste Stück ein
 ## Pause zwischen zwei Stücken in s (von, bis): Dauerbeschallung nervt
-const PAUSE := {&"menu": Vector2(6, 12), &"drive": Vector2(8, 20), &"casino": Vector2(8, 20), &"crisis": Vector2(1, 2)}
+const PAUSE := {&"menu": Vector2(6, 12), &"drive": Vector2(8, 20), &"casino": Vector2(8, 20), &"bar": Vector2(5, 12), &"crisis": Vector2(1, 2)}
 const PAUSE_DEFAULT := Vector2(25, 70)
 const PAUSE_SINGLE := 2.0     ## Faktor, wenn eine Stimmung nur ein Stück hat
 ## Nach einem Wechsel der Stimmung höchstens so lange still
-const SOON := {&"menu": 0.5, &"crisis": 0.3, &"drive": 1.0, &"casino": 1.5}
+const SOON := {&"menu": 0.5, &"crisis": 0.3, &"drive": 1.0, &"casino": 1.5, &"bar": 0.8}
 const SOON_DEFAULT := 6.0
 const RESUME_WITHIN := 600.0  ## s: So lange merkt sich eine Stimmung ihre Stelle im Stück
 const RESUME_REST := 15.0     ## s: Ist weniger übrig, kommt lieber ein neues
@@ -153,10 +153,11 @@ func tick(dt: float, facts: Dictionary) -> void:
 
 func _on_mood(from: StringName, to: StringName) -> void:
 	var fitting := playlist.for_mood(to)
-	if fitting.is_empty():
+	var deck := _decks[_active]
+	var stays := from in MusicDirector.INDOORS and (_next != null or deck.mood in MusicDirector.INDOORS)
+	if fitting.is_empty() and not stays:
 		return   # dafür ist nichts da: Das laufende Stück darf ausspielen
 	_next = null
-	var deck := _decks[_active]
 	if not deck.active():
 		_pause = minf(_pause, SOON.get(to, SOON_DEFAULT))
 		return

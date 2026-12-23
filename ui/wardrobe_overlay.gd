@@ -24,10 +24,18 @@ func _ready() -> void:
 			tr("Everyone sees your color and hat right away.")), [
 		UiKit.caps(tr("Color")), UiKit.hbox(8, _color_buttons),
 		UiKit.caps(tr("Hat")), hats,
+		_intern_note(),
 		UiKit.button(tr("Done"), &"primary", "check", 44, close),
 		_hint(tr("Esc closes the wardrobe."))])
 	Net.players_changed.connect(_refresh)
 	_refresh()
+
+
+## Wer gerade Praktikant ist, sieht seine Wahl erst danach.
+func _intern_note() -> Label:
+	var l := UiKit.para(tr("Your pick goes on once your internship is over."), 14)
+	l.visible = is_instance_valid(blob) and blob.hat == InternSync.HAT
+	return l
 
 
 func _hat_button(id: StringName, text: String) -> Button:

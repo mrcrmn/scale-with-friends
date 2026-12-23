@@ -6,11 +6,12 @@ extends Resource
 const DIR := "res://assets/audio/music/"
 const ENDINGS: Array[String] = ["ogg", "mp3", "wav"]
 
+@export var enabled := true                 ## false = als läge keine Datei da: So nimmt man ein Stück heraus
 @export var file := ""                      ## Dateiname in DIR ohne Endung
 @export var title := ""
 @export var artist := ""
 @export var license := "CC0 1.0"
-@export var source := ""                    ## Seite des Stücks
+@export var source := ""                    ## Seite des Stücks oder das Skript, das es erzeugt
 @export var moods: Array[StringName] = []   ## Stimmungen aus MusicDirector.MOODS
 @export_range(-24.0, 12.0, 0.5) var gain_db := 0.0
 @export var loop := false                   ## Schleife statt einmal durchspielen
@@ -32,7 +33,7 @@ func path() -> String:
 
 
 func available() -> bool:
-	return stream != null or path() != ""
+	return enabled and (stream != null or path() != "")
 
 
 ## Stellt die Schleife am Klang ein; die Importeinstellung der Datei spielt dadurch keine Rolle.
