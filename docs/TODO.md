@@ -14,7 +14,7 @@ Alle offenen Punkte, Stand 23.12.2026. Der gemeinsame Stand liegt in `agents/ges
 | Strom, Etappen 1 bis 3: Rechenzentrum, Netz, Gasturbinen | fertig, im Playtest ansehen | `docs/plaene/STROM.md` |
 | Strom, Etappe 4: Sonne, Wind, Batterien | fertig, im Playtest ansehen | `docs/plaene/STROM.md` |
 | Strom, Etappe 5: Gebäude „Valley Atomic“ | fertig | `docs/plaene/STROM.md` |
-| Strom, Etappe 5: Kraftwerk kaufen und hochfahren | in Arbeit | Branch `agents/kraftwerk-spiel` |
+| Strom, Etappe 5: Kraftwerk kaufen und hochfahren | fertig, im Playtest ansehen | `docs/plaene/STROM.md` |
 | Strom: Zahlen aller Etappen nachstellen | nach dem Playtest | unten |
 | Strom, Etappe 6: an die Stadt verkaufen | in Arbeit | Branch `agents/verkauf` |
 | Bar mit Dart, Pitch & Guess | fertig, im Playtest ansehen | `docs/plaene/MINISPIELE.md` |
@@ -68,6 +68,8 @@ Plan in `docs/plaene/STROM.md`. Das Wichtigste daraus: Jedes gebaute oder restau
 - [ ] Sichtbare Leitung vom Solarfeld zum Umspannwerk
 - [ ] Batterien auch am Rechenzentrum
 - [ ] Werte des Netzes nach dem ersten Playtest mit eigenen Kraftwerken nachstellen (`data/grid/valley.tres`)
+- [ ] Notabschaltung mit dem Stromnetz des Tals verbinden (`ReactorSync._black_out_valley()` → `ValleyGrid`)
+- [ ] Karte des Kraftwerks in die App „Power“: `res://ui/garagos/apps/plant_card.gd` in `PowerApp.CARDS` eintragen
 - [ ] Ampeln fallen im dunklen Viertel noch nicht aus
 
 ## Paketbote mit Postvan

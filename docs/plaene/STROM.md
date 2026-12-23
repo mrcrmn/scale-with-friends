@@ -34,8 +34,7 @@ Jede Etappe ist für sich spielbar. Alle Zahlen sind Startwerte, die ein Bot-Lau
 - Die Batterien sind Container mit Ladeanzeige außen, an der man den Stand im Vorbeifahren abliest.
 - Batterien speichern den Mittag für den Abend. Training lässt sich auf günstige Stunden legen.
 
-## Etappe 5: Altes Kraftwerk wieder hochfahren
-Stand: Das Kraftwerk steht mit allen Zuständen (Ruine, Baustelle, Betrieb, Hochfahren, Notabschaltung).
+## Etappe 5: Altes Kraftwerk wieder hochfahren ✅
 - Die Kühltürme hinter dem Umspannwerk bekommen ein Kraftwerk mit Leitstand (10 MW).
 - Erst steht dort eine verfallene, begehbare Ruine, dann eine Baustelle mit Gerüst und Kran, am Ende das restaurierte Werk.
 - Läuft es, steigen aus den Kühltürmen Dampfwolken auf, die man im ganzen Tal sieht. Bei einer Notabschaltung reißen sie ab.

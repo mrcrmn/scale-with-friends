@@ -138,7 +138,7 @@ Strom fließt als Kette: Netzanschluss → Trafo → Hauptverteilung → USV →
 | Dieselgenerator | Notstrom, muss betankt werden | Rechenzentrum |
 | Solarfeld, Windräder und Batterien | günstiger Strom, wenn die Sonne scheint oder der Wind weht; Speicher für den Abend | Series A |
 | Gasturbinen auf Anhängern | teure und laute Übergangslösung, bis der Netzausbau fertig ist | Rechenzentrum |
-| Eigenes Kraftwerk | Endstufe, unabhängig vom Strompreis | Hyperscale |
+| Eigenes Kraftwerk | Endstufe, 10 MW rund um die Uhr, unabhängig vom Strompreis | Rechenzentrum |
 
 Strompreise schwanken im Tagesverlauf und bei Events. Ein Teil der Strategie ist, Trainingsläufe in günstige Stunden zu legen.
 
@@ -148,6 +148,7 @@ Strompreise schwanken im Tagesverlauf und bei Events. Ein Teil der Strategie ist
 - **Gasturbinen:** Reicht der Netzanschluss des Rechenzentrums nicht und dauert der Ausbau, mietet man bei „Megawatt Mike“ bis zu vier Gasturbinen auf Anhängern (500 kW je Stück, 90.000 € Miete am Tag oder 900.000 € Kauf, Sprit gut doppelt so teuer wie Netzstrom, ein Tank hält bei Volllast einen Tag). Man holt sie mit dem Van, stellt sie auf den Generator Yard, steckt das Kabel ein und tankt nach. Sie springen nur für das ein, was das Netz nicht schafft, und ihr Lärm ärgert die Nachbarn.
 - **Sonne und Wind:** Nach der Series A kauft ihr das verlassene Solarfeld „Sunk Cost Solar“ (180.000 €, zwei von zwölf Reihen stehen) und pachtet Windräder auf „Hot Air Ridge“ (25.000 € und 9.000 € je Spieltag, bis 600 kW je Rad). Sand auf den Paneelen kostet bis zu 35 % der Leistung: selbst wischen oder auf Regen warten. Gepachtete Räder stehen, bis jemand unten die Bremse löst; nach einem Sturm klemmt manchmal eine. Batterie-Container (90.000 €, 2 MWh) laden aus Überschuss oder billigem Nachtstrom und liefern am Abend. Am Laptop wählt ihr, ob immer, nicht am Abend oder nur mit billigem Strom trainiert wird.
 - **Kraftwerk „Valley Atomic“:** Das stillgelegte Werk hinter dem Umspannwerk ist die Landmarke des Tals. Die Dampfwolken der Kühltürme sieht man bis ins Wohngebiet; reißen sie ab, weiß jeder, dass die Notabschaltung kam. Satire: abgebrannte Token im Zwischenlager, Druckbehälter HYPE, Notknopf TOUCH GRASS.
+- **Kraftwerk hochfahren:** Nach dem Rechenzentrum verkauft die Stadt das 1987 stillgelegte Werk (0,9 Mio. €). Restauriert (3,6 Mio. €, drei Spieltage) liefert es 10 MW für etwa 29.000 € am Tag. Hochgefahren wird es gemeinsam: Eine Person am Pult hält Leistung und Druck im grünen Bereich und sagt die Ventile an, die anderen drehen sie, bevor die Zeit abläuft, und schlagen klemmende Räder los. Nach fünf Stufen legt das Pult drei Schalter um, wenn der Zeiger oben steht. Steigt das Risiko auf 100 %, kommt die Notabschaltung: Das Tal ist kurz dunkel, nach knapp einer Minute darf man es wieder versuchen, und mit jedem Fehlversuch wird es etwas leichter. Allein geht es auch, nur langsamer.
 
 ### Kühlung
 
