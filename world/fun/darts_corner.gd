@@ -342,8 +342,8 @@ func _write() -> void:
 			parts.append(DartBoard.short(f))
 			sum += int(f.points)
 		_turn.text = "%s = %s" % ["  ".join(parts), tr("bust") if g.bust else str(sum)]
-	elif st.phase == MatchState.Phase.OVER and st.players.size() > 1:
-		_turn.text = tr("%s buys the round") % short_name(g.ranking()[-1])
+	elif g.loser() != 0:
+		_turn.text = tr("%s buys the round") % short_name(g.loser())
 	var r := sync.records
 	_best.text = "%s\n%s" % [
 		tr("Best turn: %d, %s") % [r.turn, r.turn_by.left(NAME_LENGTH)] if r.turn > 0 else tr("Best turn: still open"),

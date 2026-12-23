@@ -4,6 +4,7 @@ extends RefCounted
 ## welche Farbe ein Spieler bekommt, wenn seine Wunschfarbe schon vergeben ist.
 
 const DIR := "res://data/hats/"
+const GIVEN := DIR + "given/"      ## Hüte, die man aufgesetzt bekommt (Praktikant): nie zur Auswahl
 
 static var _cache: Array[HatData] = []
 
@@ -27,6 +28,15 @@ static func find(id: StringName) -> HatData:
 		if h.id == id:
 			return h
 	return null
+
+
+## Jeder Hut, den ein Blob auf dem Kopf haben kann, auch die aufgesetzten. Nur fürs Bild: Was man sich
+## wünschen darf, sagt allowed().
+static func wearable(id: StringName) -> HatData:
+	var h := find(id)
+	if h == null and id != &"" and String(id).is_valid_ascii_identifier() and ResourceLoader.exists(GIVEN + id + ".tres"):
+		h = load(GIVEN + id + ".tres") as HatData
+	return h
 
 
 ## Ist der Hut mit diesen Meilensteinen (GameSim.milestone_flags(), Flag → bool) tragbar?

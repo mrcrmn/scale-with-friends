@@ -78,7 +78,7 @@ func _init(c: Color, hat_id := &"") -> void:
 		_mouths[m].visible = m == MOUTHS[0]
 	antenna = _take(src, &"Antenna", pivot, skins)
 	src.free()
-	var h := Wardrobe.find(hat_id)
+	var h := Wardrobe.wearable(hat_id)
 	if h:
 		wear(h)
 	set_face(BlobMood.new(1))
@@ -143,6 +143,9 @@ func set_shadow_only(only: bool) -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		else:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for l in _labels():
+		l.layers = 1
+		l.visible = not only
 
 
 ## Ich-Ansicht vor einem Spiegel: ganz da mit normalem Schatten, aber auf der Ebene, die die eigene Kamera
@@ -152,6 +155,16 @@ func show_in_mirror() -> void:
 		if mi.layers != LAYER_SELF:
 			mi.layers = LAYER_SELF
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if mi.has_meta(NO_SHADOW) else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for l in _labels():
+		l.layers = LAYER_SELF
+		l.visible = true
+
+
+## Schrift am Hut: wirft nie Schatten, ist in der Ich-Ansicht also ganz weg.
+func _labels() -> Array[Label3D]:
+	var out: Array[Label3D] = []
+	out.assign(pivot.find_children("*", "Label3D", true, false))
+	return out
 
 
 ## Einzelner Arm für die Ich-Ansicht: side -1 links, 1 rechts.

@@ -150,6 +150,21 @@ func ranking() -> Array[int]:
 	return out
 
 
+## Wer die Partie verloren hat: der Letzte, sofern jemand besser war. 0 = niemand.
+func loser() -> int:
+	if state.phase != MatchState.Phase.OVER or state.players.size() < 2:
+		return 0
+	var last: int = ranking()[-1]
+	return 0 if state.winners.has(last) else last
+
+
+func losers() -> Array[int]:
+	var out: Array[int] = []
+	if loser() != 0:
+		out.append(loser())
+	return out
+
+
 # --- Netz ---------------------------------------------------------------------------------------
 
 func to_dict() -> Dictionary:

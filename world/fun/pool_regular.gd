@@ -55,6 +55,8 @@ static func _yaw_to(d: Vector2) -> float:
 
 
 func step(delta: float) -> void:
+	var intern: InternSync = _view.sync.world.get("intern")
+	visual.restyle(visual.color, InternSync.HAT if intern and intern.wears(id) else WHO[(-id - 1) % WHO.size()][2])
 	var here := Vector2(position.x, position.z)
 	var game := _view.sync.game
 	var mine: bool = _view.holder() == id

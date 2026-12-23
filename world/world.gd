@@ -42,6 +42,7 @@ var wreck: BreakSync               ## Umfahren: was am Straßenrand kaputt ist
 var talk: TalkSync                 ## Gespräche mit den Leuten und ihre Bitten
 var darts: DartsSync                ## Dart in der Bar
 var pool: PoolSync                 ## Billard: Partie, Bots und Netz; der Tisch steht in der Bar
+var intern: InternSync             ## wer nach einer verlorenen Partie den Praktikanten-Hut trägt
 var jump: JumpCourse               ## Park & Fly Open: Weitsprung mit dem Van
 var finds: FindSync                ## Schatzsuche: Grabstellen, Wüsten-Rack, Schaufeln
 var archery: ArcherySync            ## „Moving Targets“ am See: Bogenplatz
@@ -134,6 +135,8 @@ func _ready() -> void:
 	pool = PoolSync.new(self)
 	add_child(pool)
 	pool.place(bar.inside(), Bar.POOL, Bar.INNER_H)
+	intern = InternSync.new(self)
+	add_child(intern)
 	add_child(PropRescue.new(self))
 	damage = DamageSync.new(self)
 	add_child(damage)
@@ -432,7 +435,7 @@ func on_snapshot(spawn: Transform3D, inventory := {}) -> void:
 
 func spawn_blob(id: int, is_local: bool, xf: Transform3D) -> Blob:
 	var b := Blob.new()
-	b.setup(id, is_local, Net.player_color(id), Net.player_name(id), Net.player_hat(id))
+	b.setup(id, is_local, Net.player_color(id), Net.player_name(id), intern.hat_of(id))
 	b.transform = xf
 	add_child(b)
 	blobs[id] = b
@@ -457,8 +460,8 @@ func _sync_remote_blobs() -> void:
 	for id: int in blobs:
 		var b: Blob = blobs[id]
 		if Net.players.has(id) and is_instance_valid(b) and not b.has_meta("dummy"):
-			if b.color != Net.player_color(id) or b.hat != Net.player_hat(id):
-				b.set_look(Net.player_color(id), Net.player_hat(id))
+			if b.color != Net.player_color(id) or b.hat != intern.hat_of(id):
+				b.set_look(Net.player_color(id), intern.hat_of(id))
 
 
 func _remove_blob(id: int) -> void:
