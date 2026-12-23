@@ -33,7 +33,9 @@ func _ready() -> void:
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.connected_to_server.connect(_on_connected)
-	multiplayer.connection_failed.connect(func() -> void: session_failed.emit(tr("Could not connect.")))
+	# Geht der Host, während der Gast noch aufbaut, meldet Godot das als gescheiterten Versuch
+	multiplayer.connection_failed.connect(func() -> void:
+		session_failed.emit(tr("The host ended the session.") if active else tr("Could not connect.")))
 	multiplayer.server_disconnected.connect(func() -> void: session_failed.emit(tr("The host ended the session.")))
 	steam = SteamLobby.new()
 	steam.name = "SteamLobby"
@@ -191,8 +193,9 @@ func _start_local(player_name: String) -> void:
 	player_registered.emit(1)
 
 
-## Wer beitritt, baut zuerst die Welt auf und antwortet so lange nicht. ENet trennt sonst nach 5 bis 30 s,
-## auf langsamen Rechnern also mitten im Laden. Betrifft nur ENet, nicht die Steam-Verbindung.
+## Wer beitritt, baut zuerst die Welt auf und antwortet dabei nur, wenn der Aufbau Gelegenheit gibt
+## (_answer_host). ENet trennt sonst nach 5 bis 30 s, auf langsamen Rechnern also mitten im Laden.
+## Betrifft nur ENet, nicht die Steam-Verbindung.
 func _patience(id: int, loading: bool) -> void:
 	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 	if enet == null:
@@ -221,8 +224,18 @@ func _on_connected() -> void:
 	# Die Bestätigung geht sonst erst nach dem Aufbau der Welt hinaus
 	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
 		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).host.flush()
-	session_started.emit()
-	_register.rpc_id(1, my_name, preferred_color, preferred_hat)
+	BuildPulse.listen(get_tree(), _answer_host, session_started.emit)
+	if multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		_register.rpc_id(1, my_name, preferred_color, preferred_hat)
+
+
+## Mitten im Aufbau der Welt: ENet bestätigt, was der Host schickt, und legt es für danach zurück. Schwiege
+## der Gast so lange, hielte ENet die Ladezeit für die Laufzeit der Leitung und wartete dreimal so lang, bis
+## es ein verlorenes Paket noch einmal schickt; darüber riss die Verbindung kurz nach dem Beitreten ab.
+func _answer_host() -> void:
+	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if enet and enet.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		enet.poll()
 
 
 @rpc("any_peer", "reliable")
