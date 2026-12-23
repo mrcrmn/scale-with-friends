@@ -98,7 +98,7 @@ func _measure_all(world: Node) -> void:
 				_use(world, on)
 				await get_tree().create_timer(PAUSE).timeout
 				var second := RID()
-				if on and m.view:
+				if on and m.busy():
 					second = m.view.get_viewport_rid()
 					RenderingServer.viewport_set_measure_render_time(second, true)
 				var got := {"bild": [], "haupt": [], "zweit": [], "cpu": []}

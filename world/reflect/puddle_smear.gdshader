@@ -8,8 +8,7 @@ uniform sampler2D sharp : filter_linear, repeat_disable;
 const int TAPS = 9;                  // nach oben und unten je so viele, im Abstand von zwei Zeilen
 
 void fragment() {
-	vec2 px = TEXTURE_PIXEL_SIZE;
-	px = 1.0 / vec2(textureSize(sharp, 0));
+	vec2 px = 1.0 / vec2(textureSize(sharp, 0));
 	vec3 sum = vec3(0.0);
 	float weight = 0.0;
 	for (int i = -TAPS; i <= TAPS; i++) {
