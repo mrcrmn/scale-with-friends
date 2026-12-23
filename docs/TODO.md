@@ -77,7 +77,7 @@ Offen ist nur der Playtest: eine große Lieferung zu zweit ansehen.
 
 ## Erkunden und Fahren
 
-- [ ] Weitere Fundstellen (zweite Runde aus `docs/plaene/PLAYTEST.md`, Punkt 2); `FindPlan.MAX_CE` und der Bot-Lauf halten die Obergrenze fest
+- [ ] Neue Fundstellen (Winde am See, Postvan im Wald, Tresor, piepsender Baumstumpf) von Hand spielen, bisher nur mit der Automatik (`--finds tour,dig`). Das Piepsen anhören
 
 ## Bar und Minispiele
 
