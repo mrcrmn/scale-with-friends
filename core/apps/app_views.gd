@@ -636,7 +636,7 @@ const CATEGORIES := {
 	&"bau": ["Construction", &"info"], &"van": ["Van", &"neutral"],
 	&"stromverkauf": ["Power sales", &"ok"], &"stadtstrafe": ["Penalty", &"alarm"],
 	&"casino": ["Casino", &"lilac"], &"bar": ["Bar", &"lilac"], &"mining": ["Mining", &"ok"],
-	&"cafe": ["Café", &"lilac"], &"gefallen": ["Favors", &"ok"],
+	&"cafe": ["Café", &"lilac"], &"gefallen": ["Favors", &"ok"], &"fund": ["Finds", &"ok"],
 }
 
 

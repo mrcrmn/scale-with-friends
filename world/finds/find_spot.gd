@@ -1,9 +1,11 @@
 class_name FindSpot
 extends Node3D
 ## Eine Fundstelle in der Welt: zeigt den Stand, den FindSync vorgibt, und reicht E dorthin weiter.
-## Grabstelle (FindSite) und Wüsten-Rack (DesertRack) füllen Aussehen und Bedienung aus.
+## Aussehen und Bedienung füllen die einzelnen Arten aus: Grabstelle (FindSite), Wüsten-Rack (DesertRack),
+## Winde am See (HaulSite), Lieferwagen im Wald (LostVan), Tresor (ColdSafe) und Baumstumpf (BeepStump).
 
 const FILE := "finds.glb"
+const MORE := "lost_finds.glb"
 const SEEN := 170.0            ## m, ab denen niemand mehr hinsieht
 const TEXT_SEEN := 34.0
 const RISE := 1.7              ## s, bis die Karte oben schwebt …
@@ -13,6 +15,8 @@ var world: Node
 var id: StringName
 var stage := 0
 var taken := false
+## Anteil des Schritts, an dem man gerade arbeitet (nur auf dem eigenen Rechner)
+var turning := 0.0
 
 var _card: Node3D              ## Karte auf dem Weg zum Finder
 var _card_t := 0.0
@@ -30,6 +34,21 @@ func _init(w: Node, site: Dictionary) -> void:
 	taken = bool(site.taken)
 
 
+static func make(w: Node, site: Dictionary) -> FindSpot:
+	match FindPlan.kind(site.id):
+		FindPlan.Kind.RACK:
+			return DesertRack.new(w, site)
+		FindPlan.Kind.HAUL:
+			return HaulSite.new(w, site)
+		FindPlan.Kind.VAN:
+			return LostVan.new(w, site)
+		FindPlan.Kind.SAFE:
+			return ColdSafe.new(w, site)
+		FindPlan.Kind.BEEP:
+			return BeepStump.new(w, site)
+	return FindSite.new(w, site)
+
+
 func share() -> float:
 	return clampf(float(stage) / FindLog.steps(id), 0.0, 1.0)
 
@@ -41,6 +60,21 @@ func done() -> bool:
 func interact(blob: Node) -> void:
 	if done() and not taken and blob is Blob and (blob as Blob).local:
 		world.finds.request_open(id)
+
+
+## Dauer eines Schritts beim Halten der Taste (s, mit dem einfachsten Werkzeug); 0 = hier hält man nichts.
+func work_time() -> float:
+	return 0.0
+
+
+## Geht es gerade weiter? Am Tresor nur, wenn jemand eine neue Zahl kennt.
+func can_work() -> bool:
+	return true
+
+
+## Jemand fängt den nächsten Schritt an: Geräusch und Späne, bei allen.
+func start_work() -> void:
+	pass
 
 
 ## Neuer Stand vom Host. from: Wer hat gearbeitet (null beim Laden)?
@@ -93,10 +127,24 @@ func _fly(dt: float) -> void:
 		_card = null
 
 
+## Was der Finder bekommt, zum Zeigen: nebeneinander, wenn es mehreres ist.
+func _loot_visual() -> Node3D:
+	var all := FindPlan.loot(id)
+	if all.size() == 1:
+		return ItemVisual.build(ItemDB.get_item(all[0]))
+	var root := Node3D.new()
+	for i in all.size():
+		var data := ItemDB.get_item(all[i])
+		var v := ItemVisual.build(data)
+		root.add_child(v)
+		v.position.x = (i - (all.size() - 1) * 0.5) * (data.size.x + 0.03)
+	return root
+
+
 # --- Bausteine ------------------------------------------------------------------------------------
 
-func _take(model: StringName) -> Node3D:
-	var m := ModelShelf.take(FILE, model)
+func _take(model: StringName, file := FILE) -> Node3D:
+	var m := ModelShelf.take(file, model)
 	add_child(m)
 	for part in ModelLib.meshes(m):
 		part.visibility_range_end = SEEN

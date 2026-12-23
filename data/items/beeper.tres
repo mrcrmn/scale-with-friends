@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"beeper"
+display_name = "The Beep"
+description = "A smoke detector with a low battery. The battery is fine. It just wants to be heard."
+category = 1
+color = Color(0.93, 0.91, 0.84, 1)
+weight_kg = 0.2
+size = Vector3(0.15, 0.066, 0.15)
+price = 9
+icon = "status-alarm"

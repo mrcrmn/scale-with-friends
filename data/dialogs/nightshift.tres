@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="DialogData" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="DialogData" load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
 [ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
@@ -33,9 +33,15 @@ script = ExtResource("2")
 text = "I have worked nights for twenty years. You have made me work days as well."
 stage = 2
 
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2")
+kind = 2
+text = "Something beeps in the woods. Every four seconds. I know what a low battery sounds like. I just cannot find it."
+need = &"find_beep"
+
 [resource]
 script = ExtResource("1")
 id = &"nightshift"
 names = PackedStringArray("Mort Nightingale")
-lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6")])
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7")])
 voice = 0.72

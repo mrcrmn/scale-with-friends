@@ -16,11 +16,57 @@ func before_each() -> void:
 	log.begin(plan, 5)
 
 
-func test_vier_funde_zu_beginn_offen() -> void:
-	assert_eq(log.sites.size(), 4)
-	assert_eq(log.open_sites().size(), 4)
-	assert_eq(log.sites.filter(func(s: Dictionary) -> bool: return FindPlan.is_dig(s.id)).size(), 3, "drei Grabstellen, ein Rack")
-	assert_eq([FindLog.tool_for(&"tree"), FindLog.tool_for(&"rack")], [&"shovel", &"screwdriver"])
+func test_acht_funde_zu_beginn_offen() -> void:
+	assert_eq(log.sites.size(), 8)
+	assert_eq(log.open_sites().size(), 8)
+	assert_eq(log.sites.filter(func(s: Dictionary) -> bool: return FindPlan.is_dig(s.id)).size(), 3, "drei Grabstellen")
+	assert_eq([FindLog.tool_for(&"tree"), FindLog.tool_for(&"rack"), FindLog.tool_for(&"van")], [&"shovel", &"screwdriver", &"cutter"])
+	for id: StringName in [&"sunk", &"safe", &"beep"]:
+		assert_eq(FindLog.tool_for(id), &"", "%s geht mit bloßen Händen" % id)
+
+
+## Jede Zahl des Tresors verrät ein anderer Bewohner; ohne sie dreht sich nichts.
+func test_tresor_braucht_die_zahlen() -> void:
+	assert_false(log.work(&"safe", 1, 0.0), "niemand kennt eine Zahl")
+	assert_true(log.learn(2))
+	assert_false(log.learn(2), "dieselbe Zahl zählt nur einmal")
+	assert_false(log.learn(FindLog.DIGITS), "mehr Bewohner gibt es nicht")
+	assert_true(log.work(&"safe", 1, 1.0), "die Reihenfolge ist egal")
+	assert_false(log.work(&"safe", 1, 2.0), "die zweite Zahl fehlt noch")
+	log.learn(0)
+	log.learn(1)
+	assert_eq(log.known_count(), FindLog.DIGITS)
+	assert_true(log.work(&"safe", 1, 3.0))
+	assert_false(log.take(&"safe"))
+	assert_true(log.work(&"safe", 2, 3.0))
+	assert_true(log.take(&"safe"))
+	for i in FindLog.DIGITS:
+		assert_between(log.digit(i), 1, 9)
+		assert_eq(log.digit(i), log.digit(i), "gleicher Seed, gleiche Zahl")
+
+
+func test_zahlen_ueberstehen_speichern_und_beitreten() -> void:
+	log.learn(1)
+	log.work(&"safe", 1, 0.0)
+	var again := FindLog.new()
+	again.begin(plan, 999, JSON.parse_string(JSON.stringify(log.to_save())))
+	assert_eq([again.known, again.digit(1), int(again.site(&"safe").stage)], [log.known, log.digit(1), 1])
+	var guest := FindLog.new()
+	guest.apply_snapshot(bytes_to_var(var_to_bytes(log.snapshot())))
+	assert_eq([guest.known, guest.digit(1)], [log.known, log.digit(1)])
+
+
+## Spielstand von vor der zweiten Runde: vier Stellen, zwei davon schon leer.
+func test_alter_stand_behaelt_seine_stellen_und_bekommt_neue() -> void:
+	var before := {"seed": 5, "shovels": 2, "sites": {"tree": [8, true], "lake": [3, false], "hill": [0, false], "rack": [4, true]}}
+	var old := FindLog.new()
+	old.begin(plan, 1, before)
+	assert_true(old.site(&"tree").taken and old.site(&"rack").taken)
+	assert_eq(int(old.site(&"lake").stage), 3)
+	assert_eq(old.open_sites().size(), 6, "zwei alte und vier neue")
+	assert_eq(old.known, 0)
+	for id: StringName in [&"tree", &"lake", &"hill", &"rack"]:
+		assert_eq(old.site(id).pos, log.site(id).pos)
 
 
 func test_zwei_graben_doppelt_so_schnell() -> void:
@@ -54,7 +100,7 @@ func test_nur_der_erste_bekommt_den_fund() -> void:
 	assert_true(log.take(&"rack"))
 	assert_false(log.take(&"rack"), "der Zweite geht leer aus")
 	assert_false(log.work(&"rack", 2, 50.0))
-	assert_eq(log.open_sites().size(), 3)
+	assert_eq(log.open_sites().size(), 7)
 
 
 func test_spielstand_behaelt_alles() -> void:
@@ -74,9 +120,9 @@ func test_spielstand_behaelt_alles() -> void:
 func test_alter_spielstand_bekommt_funde() -> void:
 	var old := FindLog.new()
 	old.begin(plan, 77, null)
-	assert_eq(old.open_sites().size(), 4)
+	assert_eq(old.open_sites().size(), 8)
 	old.begin(plan, 77, {"seed": 3, "sites": {"tree": "kaputt", "gestrichen": [1, true]}})
-	assert_eq(old.open_sites().size(), 4, "Unbekanntes und Kaputtes stört nicht")
+	assert_eq(old.open_sites().size(), 8, "Unbekanntes und Kaputtes stört nicht")
 
 
 func test_gast_sieht_den_stand_des_hosts() -> void:
@@ -86,7 +132,7 @@ func test_gast_sieht_den_stand_des_hosts() -> void:
 	assert_eq(guest.sites, log.sites)
 	assert_eq(guest.shovels, log.shovels)
 	guest.apply_snapshot(null)
-	assert_eq(guest.sites.size(), 4, "fehlende Angaben ändern nichts")
+	assert_eq(guest.sites.size(), 8, "fehlende Angaben ändern nichts")
 
 
 func test_schaufeln_im_staender() -> void:

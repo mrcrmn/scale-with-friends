@@ -4,11 +4,9 @@ extends FindSpot
 ## fällt herunter, dahinter steckt die Karte. Die Leuchte blinkt noch: Die Solarplatte arbeitet.
 
 const REACH := 2.6
+const SCREW_TIME := 1.1        ## s je Schraube mit dem einfachen Akkuschrauber
 const OUT := 0.075             ## so weit dreht sich eine Schraube heraus (m)
 const CARD := Basis(Vector3.RIGHT, PI * 0.5)   ## im Steckplatz: hochkant, Kontakte unten
-
-## Anteil der Schraube, an der man gerade dreht (nur auf dem eigenen Rechner)
-var turning := 0.0
 
 var _model: Node3D
 var _cover: Node3D
@@ -57,6 +55,18 @@ func interaction_prompt(blob: Node) -> String:
 	if inv.best_tool(&"screwdriver", true):
 		return tr("Hold LMB: Unscrew the cover (%d/%d)") % [stage, FindLog.SCREWS]
 	return tr("Select the cordless drill") if inv.has_tool(&"screwdriver") else tr("Something still blinks in there. You'll need a cordless drill.")
+
+
+func work_time() -> float:
+	return SCREW_TIME
+
+
+## Der Akkuschrauber läuft an, Rost rieselt.
+func start_work() -> void:
+	Sfx.play("drill", next_screw(), -4.0, 0.9)
+	if Fx._on():
+		Fx.stage.burst(FxParticles.Form.DOT, 8, next_screw(), {"colors": [Color("8a5a3a"), Color("b9764a")], "dir": global_basis * Vector3.FORWARD,
+			"spread": 0.5, "speed": Vector2(0.4, 1.2), "gravity": 6.0, "life": Vector2(0.4, 0.8), "size": Vector2(0.012, 0.028), "ground": global_position.y})
 
 
 ## Wo gerade geschraubt wird (Welt).
