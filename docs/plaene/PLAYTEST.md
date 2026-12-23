@@ -1,12 +1,14 @@
 # Ideen aus dem Playtest
 
-Aufgenommen am 22.12.2026, noch nichts davon umgesetzt. Stand und Reihenfolge stehen in `docs/TODO.md`.
+Aufgenommen am 22.12.2026, inzwischen sind alle sechs Punkte umgesetzt (✅). Was offen bleibt, steht in `docs/TODO.md`.
 
 **Anlass:** Während das erste Modell trainiert, entsteht Leerlauf, und man weiß nicht, was man tun soll. Schlafen überspringt die Wartezeit, Erkunden und Gespräche füllen sie. Dazu kommen drei Wünsche rund ums Fahren.
 
 Je Punkt steht zuerst der Wunsch, dann was es heute schon gibt, dann Vorschläge und offene Fragen. Vorschläge sind noch nicht entschieden.
 
-## 1. Schlafen und Zeit überspringen
+## 1. Schlafen und Zeit überspringen ✅
+
+Umgesetzt. Entschieden: Tagsüber schlafen geht nicht, morgens ist man nüchtern.
 
 **Wunsch**
 - Ab einer gewissen Uhrzeit kann man ins Bett gehen oder sich in der Garage aufs Sofa legen und bis zum Morgen schlafen.
@@ -28,7 +30,9 @@ Je Punkt steht zuerst der Wunsch, dann was es heute schon gibt, dann Vorschläge
 - Darf man auch tagsüber schlafen, wenn nur noch das Training läuft?
 - Hat Schlafen einen Vorteil außer der Zeit, zum Beispiel ausgenüchtert aufwachen?
 
-## 2. Erkunden lohnt sich
+## 2. Erkunden lohnt sich ✅
+
+Erste Runde umgesetzt (drei Grabstellen, ein Rack in der Wüste). Entschieden: alle Funde zusammen höchstens 24 CE und 4.000 € Neuwert, ein Bot-Lauf prüft das.
 
 **Wunsch**
 - Die Welt ist detailliert und lebendig, soll aber mehr Funktion bekommen: Wer erkundet, wird belohnt.
@@ -50,7 +54,9 @@ Je Punkt steht zuerst der Wunsch, dann was es heute schon gibt, dann Vorschläge
 **Offen**
 - Wie viel darf man höchstens finden, ohne dass der Einkauf am Anfang überflüssig wird? Mit einem Bot-Lauf prüfen.
 
-## 3. Gespräche und Gefallen
+## 3. Gespräche und Gefallen ✅
+
+Umgesetzt mit fünf Gefallen. Entschieden: Kuchen gibt es im Café.
 
 **Wunsch**
 - Man kann mit allen Leuten sprechen, jeder hat etwas zu sagen. Der Text steht als Untertitel am unteren Bildschirmrand.
@@ -74,7 +80,7 @@ Je Punkt steht zuerst der Wunsch, dann was es heute schon gibt, dann Vorschläge
 
 **Beim Umsetzen anpassen:** `docs/GDD.md` sagt heute „Bewohner sind Kulisse und beeinflussen den Spielablauf nicht“.
 
-## 4. Van bleibt nach dem Aussteigen stehen
+## 4. Van bleibt nach dem Aussteigen stehen ✅
 
 **Wunsch**
 - Wer aus einem noch leicht rollenden Auto aussteigt, sieht es unkontrolliert weiterrollen. Dann soll die Motorbremse wirken, damit es zügig zum Stillstand kommt.
@@ -87,7 +93,9 @@ Je Punkt steht zuerst der Wunsch, dann was es heute schon gibt, dann Vorschläge
 - Ziel zum Nachmessen: aus 15 km/h in etwa zwei Sekunden stehen. Wer bei hohem Tempo abspringt, sieht den Van noch ein Stück weiterfahren.
 - Ausnahme ist der Sprung über „Park & Fly“: In der Luft und in der Wertung ändert sich nichts.
 
-## 5. Zerbrechliches umfahren
+## 5. Zerbrechliches umfahren ✅
+
+Umgesetzt. Entschieden: keine Rechnung, nur eine spitze Nachricht vom Rathaus.
 
 **Wunsch**
 - Ein Agent sieht alle Modelle durch, die leicht zerbrechlich aussehen, vor allem Kleines am Straßenrand. Klassiker sind Schilder. Sie werden zerstörbar, und man kann sie mit dem Auto umfahren.
@@ -105,7 +113,9 @@ Je Punkt steht zuerst der Wunsch, dann was es heute schon gibt, dann Vorschläge
 **Offen**
 - Hat es Folgen, etwa eine Rechnung der Stadt oder Ärger mit den Nachbarn?
 
-## 6. Schäden an Autos
+## 6. Schäden an Autos ✅
+
+Umgesetzt. Entschieden: nur Optik. Repariert wird am Werkzeugwagen an Garage oder Tankstelle, 25 € plus 45 € je Punkt Schaden, auf 5 € gerundet, nur mit Bargeld.
 
 **Wunsch**
 - Unfälle hinterlassen Spuren, am eigenen Van und an allen anderen Autos: Das Blech ist wirklich eingedellt, dazu kommen Schrammen und Beulen als aufgetragene Decals.

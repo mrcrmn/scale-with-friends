@@ -177,7 +177,7 @@ Blitzbyte und Unit 7 stehen unverändert auf Höhe 0.
 | Unterstadt (Garage, Main Street, Birch Road) | 0 m | Gärten, Park mit Teich und Pavillon | Freitreppe „The Hundred Steps“ genau gegenüber der Garage |
 | Altstadt | 7, 14 und 21 m | drei Terrassen mit Stützmauern, enge Zeilen, Marktplatz | Rathaus mit Uhrturm (die Uhr geht), Aussichtsplatz mit Fernrohren |
 | Gewerbegebiet | 0 m | Hallen, Büros, Café, Tankstelle | Blitzbyte und Unit 7 |
-| Industrie | 12 m | Plateau, Fabriken, Umspannwerk | Kühltürme, Schornsteine |
+| Industrie | 12 m | Plateau, Fabriken, Umspannwerk, Rechenzentrum | Kraftwerk „Valley Atomic“ mit Kühltürmen, Schornsteine |
 | Stausee und Kamm | 21 bis 36 m | Memory Leak Dam mit Wasserfall, Ridge Road | Staumauer, fünf Windräder |
 | Wüste | 32 m | Tafelberg mit Schlucht, Solarfeld, Diner | Felsbogen über der Mesa Road |
 | Hafen und See | 1 m | Kai, Container, Mole | Leuchtturm (dreht nachts), Schrägseilbrücke |
@@ -233,15 +233,21 @@ in `RoadRoutes.GOALS`.
 
 ### Bauplätze
 
-Abgesteckt, eben, mit Zufahrt, für spätere Etappen reserviert (`TownPlan.PLOTS`):
+Abgesteckt, eben, mit Zufahrt (`TownPlan.PLOTS`). Bebaut ist bisher `datacenter`, der Rest ist für spätere Etappen reserviert:
 
 | id | Zone | Größe |
 | --- | --- | --- |
-| `datacenter` | Industrie, neben dem Umspannwerk | 90 × 60 m |
+| `datacenter` | Industrie, neben dem Umspannwerk: hier entsteht das Rechenzentrum | 90 × 60 m |
 | `logistics` | Hafen, am Kai | 80 × 50 m |
 | `campus` | Wüste | 150 × 100 m |
-| `birch_lot`, `terrace_lot` | Unterstadt, zweite Terrasse | 28 × 24, 30 × 13 m |
+| `terrace_lot` | zweite Terrasse | 30 × 13 m |
 
+Dazugekommene Orte, alle auf Karte und Navi (`Places`):
+
+- Bar „The Stand-up“ an der Birch Road auf dem früheren Bauplatz `birch_lot` (`TownPlan.BAR`): Eingang nach Westen zur Straße, Schotterparkplatz mit abgesenktem Bordstein.
+- Kraftwerk „Valley Atomic“ hinter dem Umspannwerk (`TownPlan.POWER_STATION`).
+- Verleih „Megawatt Mike“ an der Mill Road (`TurbinePlan.YARD`).
+- Solarfeld „Sunk Cost Solar“ in der Wüste mit Hof an der Westseite und Windpark „Hot Air Ridge“ auf dem Kamm (`RenewablesPlan`).
 ### Aufbau
 
 - `ValleyLayout`: Terrassen und Plateaus in `FLATS` (`edge` = Breite des Übergangs je Seite; an einer
