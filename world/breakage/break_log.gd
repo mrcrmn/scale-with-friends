@@ -39,6 +39,13 @@ func hit(id: StringName, foot: Vector3, lean: Vector2, hours: float) -> bool:
 	return true
 
 
+## Streicht einen Eintrag; false, wenn dort nichts kaputt war.
+func forget(id: StringName, foot: Vector3) -> bool:
+	var e := find(id, foot)
+	entries.erase(e)
+	return not e.is_empty()
+
+
 ## Zählt für die Beschwerde der Stadt; gibt an einem Tag genau einmal true zurück.
 func annoyed(day: int) -> bool:
 	if day != _day:

@@ -31,6 +31,18 @@ static func _open(kind: BreakKind, file: String, model: StringName, xf: Transfor
 	return index.open(model, kind, xf) if kind and kind.mode != BreakKind.Mode.HOLDS else null
 
 
+## Ein Ding mit eigenem Knoten, das schon an seinem Platz steht und aus Instances.single() gebaut ist. foot: sein
+## Fuß am Boden. Es biegt sich nie, es bricht oder hält.
+static func prop(node: Node3D, file: String, model: StringName, foot: Transform3D) -> BreakPiece:
+	var mark := piece(file, model, foot)
+	if mark:
+		mark.prop = node
+		index.props.append(mark)
+		for mmi: MultiMeshInstance3D in node.find_children("*", "MultiMeshInstance3D", true, false):
+			instance(mark, mmi.multimesh, 0, Transform3D(), mmi.global_transform)
+	return mark
+
+
 ## Wie SurfaceTool.append_from(), zählt aber die Ecken mit.
 static func append(st: SurfaceTool, mesh: Mesh, surface: int, xf: Transform3D, mark: BreakPiece) -> void:
 	st.append_from(MeshSource.of(mesh), surface, xf)

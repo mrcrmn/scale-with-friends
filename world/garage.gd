@@ -60,6 +60,7 @@ var laptop: Laptop
 var door: GarageDoor
 var breaker: BreakerBox
 var mirror: WardrobeMirror
+var neighbors := Neighbors.new()
 ## Steckdosenleisten: {"pos" (lokal), "circuit", "led"}
 var strips: Array[Dictionary] = []
 var _lights: Array[OmniLight3D] = []
@@ -71,7 +72,7 @@ func _ready() -> void:
 	_build_shell()
 	_build_lights()
 	_build_furniture()
-	add_child(Neighbors.new())
+	add_child(neighbors)
 	rack = Rack.new()
 	rack.name = "Rack1"
 	rack.site = SITE

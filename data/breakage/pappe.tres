@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BreakKind" format=3]
+
+[ext_resource type="Script" path="res://world/breakage/break_kind.gd" id="kind"]
+
+[resource]
+script = ExtResource("kind")
+id = &"pappe"
+mode = 2
+min_speed = 1.00
+loss = 0.15
+bits = 3
+weight = 1.5
+effect = &"wood"
+sound = "break_wood"
+models = Dictionary[String, PackedStringArray]({
+"street.glb": PackedStringArray("protest_sign", "yard_sign")
+})

@@ -37,6 +37,7 @@ class Tour:
 	var scanned := 0
 	var goal := Vector3.ZERO               ## dort will der Bote stehen
 	var spot := Transform3D()              ## und dort steht dann die Ware
+	var sure := false                      ## und dorthin gibt es auch einen Weg
 	var check := 0.0
 	var stuck := 0.0
 	var walks := 0                         ## Gänge zur Tür, die schon hinter ihm liegen
@@ -229,16 +230,30 @@ func _unload(tour: Tour) -> void:
 
 func _bring(tour: Tour) -> void:
 	_next(tour, Step.BRING)
+	tour.sure = false
 	_obstacles(tour)
 	_aim(tour)
 	_go(tour, tour.loads[0].id)
 
 
-## Freien Platz vor der Tür suchen und eine Stelle, von der aus der Bote die Ware dort hinstellt.
+## Freien Platz vor der Tür suchen, an den der Bote jetzt herankommt, und eine Stelle, von der aus er die Ware
+## dort hinstellt. Ist nichts zu erreichen (tour.sure), geht er so nah heran wie möglich und wartet.
 func _aim(tour: Tour) -> void:
 	var size := ItemDB.get_item(tour.loads[0].id).size
-	tour.spot = world.free_place(world.parcel_place(tour.site), size)
+	var place: Transform3D = world.parcel_place(tour.site)
+	var from: Vector3 = couriers[tour.site].global_position if couriers.has(tour.site) else _van_door(tour)
+	# Bleibt das alte Ziel gut, ändert sich nur der Weg dorthin
+	if tour.sure and world.is_place_free(tour.spot, size) and tour.path.is_in(tour.path.reachable(from), tour.goal):
+		return
 	var reach := -Courier.hold_at(size).z
+	var turned := _turned()
+	var hit := CourierSpot.reach(tour.path, from, place, _area(turned, size), reach, _taken(tour, place), CourierSpot.keep_clear(tour.site))
+	tour.sure = not hit.is_empty()
+	if tour.sure:
+		tour.goal = hit.goal
+		tour.spot = _stand(place, hit.spot, turned, size)
+		return
+	tour.spot = world.free_place(place, size)
 	var at := tour.spot.origin
 	tour.goal = at + Vector3.BACK * reach
 	for turn: float in [0.0, 0.7, -0.7, 1.4, -1.4]:
@@ -246,6 +261,50 @@ func _aim(tour: Tour) -> void:
 		if tour.path.is_free(p):
 			tour.goal = p
 			return
+
+
+## Leicht verdreht abgestellt
+static func _turned() -> Basis:
+	return Basis(Vector3.UP, randf_range(-0.4, 0.4))
+
+
+static func _area(turned: Basis, size: Vector3) -> Vector2:
+	return Deliveries.footprint(Transform3D(turned, Vector3.ZERO), size).size
+
+
+## Lage der Ware auf dem Boden an dieser Stelle, at relativ zu place.
+func _stand(place: Transform3D, at: Vector2, turned: Basis, size: Vector3) -> Transform3D:
+	var p := place * Vector3(at.x, 0.0, at.y)
+	p.y = maxf(p.y, _ground(p)) + size.y * 0.5 + 0.03
+	return Transform3D(place.basis * turned, p)
+
+
+## Alles, was dort steht oder fährt, als Flächen relativ zu place.
+func _taken(tour: Tour, place: Transform3D) -> Array[Rect2]:
+	var out: Array[Rect2] = world.taken_near(place, CourierSpot.FAR + 2.0)
+	var inv := place.affine_inverse()
+	for c: TrafficCar in world.traffic.sim.cars:
+		if c.pos.distance_to(place.origin) < CourierSpot.FAR + 8.0:
+			var xf := Transform3D(Basis.looking_at(c.fwd), c.pos)
+			xf.origin += xf.basis.z * (c.data.span.x + c.data.span.y) * 0.5
+			out.append(Deliveries.footprint(inv * xf, Vector3(c.data.width, 2.0, c.length())))
+	return out
+
+
+## Freier Platz gleich bei at, ohne weiteren Weg: nie in etwas hinein, nie in Tür oder Gasse vor dem Tor.
+func _stand_near(tour: Tour, at: Vector3, size: Vector3) -> Transform3D:
+	var home: Transform3D = world.parcel_place(tour.site)
+	var place := Transform3D(home.basis, Vector3(at.x, home.origin.y, at.z))
+	var shift := home.affine_inverse() * place.origin
+	var clear: Array[Rect2] = []
+	for r in CourierSpot.keep_clear(tour.site):
+		clear.append(Rect2(r.position - Vector2(shift.x, shift.z), r.size))
+	var taken := _taken(tour, place)
+	if couriers.has(tour.site):            # nicht auf die eigenen Füße
+		taken.append(Deliveries.footprint(place.affine_inverse() * Transform3D(Basis(), couriers[tour.site].global_position), Vector3.ONE * CourierBody.RADIUS * 2.0))
+	var turned := _turned()
+	var spot := CourierSpot.nearest(tour.path, place, _area(turned, size), taken, clear)
+	return _stand(place, spot, turned, size) if spot != Vector2.INF else world.free_place(home, size)
 
 
 ## Zurück zum Postvan: an die erste Tür, zu der er gerade kommt. Sonst wartet er auf die Schiebetür.
@@ -306,7 +365,7 @@ func _walk_on(tour: Tour, delta: float) -> void:
 				if tour.step != Step.BACK:
 					return
 			_obstacles(tour)
-			if not tour.path.is_clear(c.global_position, c.path):
+			if not tour.path.is_clear(c.global_position, c.path) or _is_lost(tour):
 				if tour.step == Step.BRING:
 					_aim(tour)
 				else:
@@ -335,6 +394,11 @@ func _walk_on(tour: Tour, delta: float) -> void:
 		var way := tour.path.find(c.global_position, tour.goal)
 		if CourierPath.reaches(way, tour.goal):
 			_go(tour, c.load_id)
+
+
+## Steht inzwischen jemand oder etwas auf dem Platz, zu dem er gerade geht?
+func _is_lost(tour: Tour) -> bool:
+	return tour.step == Step.BRING and tour.sure and not world.is_place_free(tour.spot, ItemDB.get_item(tour.loads[0].id).size)
 
 
 ## Er kommt nicht zum Postvan zurück. Sieht gerade niemand hin, ist er eben schon eingestiegen. Schaut
@@ -372,14 +436,13 @@ func _arrive(tour: Tour) -> void:
 		var to: Vector3 = world.parcel_place(tour.site).origin - c.global_position
 		to.y = 0.0
 		var at := c.global_position + to.limit_length(-Courier.hold_at(data.size).z)
-		at.y = _ground(at)
-		tour.spot = world.free_place(Transform3D(Basis(), at), data.size)
+		tour.spot = _stand_near(tour, at, data.size)
 	elif not world.is_place_free(tour.spot, data.size):
-		tour.spot = world.free_place(world.parcel_place(tour.site), data.size)
+		tour.spot = _stand_near(tour, tour.spot.origin, data.size)
 	for i in batch(tour.loads.size(), tour.walks):
 		var piece: Dictionary = tour.loads.pop_front()
 		var size := ItemDB.get_item(piece.id).size
-		_put(tour, piece, tour.spot if i == 0 else world.free_place(tour.spot, size))
+		_put(tour, piece, tour.spot if i == 0 else _stand_near(tour, tour.spot.origin, size))
 	tour.walks += 1
 	var bell := not tour.rang
 	tour.rang = true

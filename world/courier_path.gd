@@ -97,6 +97,45 @@ func is_free(at: Vector3) -> bool:
 	return _inside(c) and not _solid(c)
 
 
+## Steht hier etwas Festes (oder endet das Raster)? Bewegliches zählt nicht.
+func is_wall(at: Vector3) -> bool:
+	var c := _cell(_flat(at))
+	return not _inside(c) or _walls[c.y * size.x + c.x] != 0
+
+
+func is_soft(at: Vector3) -> bool:
+	var c := _cell(_flat(at))
+	return _inside(c) and _soft[c.y * size.x + c.x] != 0
+
+
+## Alle Zellen, zu denen es von hier aus einen Weg gibt (1 = ja), passend zu find(): Auch schräg geht er nur, wenn
+## beide Nachbarn frei sind, deshalb genügen die vier Seiten.
+func reachable(from: Vector3) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(count())
+	var start := _way_out(_clamped(from))
+	if start.x < 0:
+		return out
+	var todo := PackedInt32Array([start.y * size.x + start.x])
+	out[todo[0]] = 1
+	var at := 0
+	while at < todo.size():
+		var i := todo[at]
+		at += 1
+		var x := i % size.x
+		for n: int in [i - 1 if x > 0 else -1, i + 1 if x < size.x - 1 else -1, i - size.x, i + size.x]:
+			if n >= 0 and n < out.size() and out[n] == 0 and _walls[n] == 0 and _movers[n] == 0:
+				out[n] = 1
+				todo.append(n)
+	return out
+
+
+## Liegt dieser Punkt in einer solchen Menge von Zellen?
+func is_in(cells: PackedByteArray, at: Vector3) -> bool:
+	var c := _cell(_flat(at))
+	return _inside(c) and cells[c.y * size.x + c.x] != 0
+
+
 ## Weg von from nach to als Eckpunkte in der Welt (y bleibt 0, den Boden sucht der Bote selbst).
 ## Wer in etwas feststeckt, darf heraus. Ist das Ziel zugestellt, endet der Weg so nah wie möglich davor:
 ## reaches() sagt, ob er ankommt. Leer = er kommt gar nicht vom Fleck.

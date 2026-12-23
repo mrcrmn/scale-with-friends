@@ -127,6 +127,7 @@ func _ready() -> void:
 	add_child(pitch)
 	wreck = BreakSync.new(self)
 	add_child(wreck)
+	garage.neighbors.join(wreck)
 	talk = TalkSync.new(self)
 	add_child(talk)
 	darts = DartsSync.new(self)
@@ -810,7 +811,7 @@ func parcel_place(site: StringName) -> Transform3D:
 ## Freie Stelle am Abstellpunkt für einen Gegenstand dieser Größe, leicht verdreht abgestellt.
 func free_place(place: Transform3D, size: Vector3) -> Transform3D:
 	var turned := Transform3D(Basis(Vector3.UP, randf_range(-0.4, 0.4)), Vector3.UP * (size.y * 0.5 + 0.03))
-	var spot := Deliveries.free_spot(Deliveries.footprint(turned, size).size, _taken_near(place))
+	var spot := Deliveries.free_spot(Deliveries.footprint(turned, size).size, taken_near(place))
 	if spot == Vector2.INF:
 		# Alles voll: obendrauf statt hinein
 		var top := 0.0
@@ -827,20 +828,20 @@ func free_place(place: Transform3D, size: Vector3) -> Transform3D:
 ## Ist dieser Platz am Boden noch frei?
 func is_place_free(xf: Transform3D, size: Vector3) -> bool:
 	var area := Deliveries.footprint(Transform3D(xf.basis, Vector3.ZERO), size)
-	return not _taken_near(Transform3D(Basis(), xf.origin)).any(func(r: Rect2) -> bool: return r.intersects(area))
+	return not taken_near(Transform3D(Basis(), xf.origin)).any(func(r: Rect2) -> bool: return r.intersects(area))
 
 
 ## Was um diesen Punkt schon steht: Gegenstände, Blobs und der Van, als Flächen relativ dazu.
-func _taken_near(place: Transform3D) -> Array[Rect2]:
+func taken_near(place: Transform3D, reach := 6.0) -> Array[Rect2]:
 	var inv := place.affine_inverse()
 	var out: Array[Rect2] = []
 	for p: Prop in all_props():
-		if p.global_position.distance_squared_to(place.origin) < 36.0:
+		if p.global_position.distance_to(place.origin) < reach:
 			out.append(Deliveries.footprint(inv * p.global_transform, p.data.size))
 	for b: Node3D in get_tree().get_nodes_in_group("blobs"):
-		if b.global_position.distance_squared_to(place.origin) < 36.0:
+		if b.global_position.distance_to(place.origin) < reach:
 			out.append(Deliveries.footprint(inv * Transform3D(Basis(), b.global_position), Vector3.ONE * Blob.RADIUS * 2.0))
-	if van and van.global_position.distance_squared_to(place.origin) < 100.0:
+	if van and van.global_position.distance_to(place.origin) < reach + 4.0:
 		out.append(Deliveries.footprint(inv * van.global_transform, Vector3(VanBody.WIDTH, 2.0, VanBody.LENGTH)))
 	return out
 
