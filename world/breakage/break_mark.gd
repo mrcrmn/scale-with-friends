@@ -33,7 +33,7 @@ static func _open(kind: BreakKind, file: String, model: StringName, xf: Transfor
 
 ## Wie SurfaceTool.append_from(), zählt aber die Ecken mit.
 static func append(st: SurfaceTool, mesh: Mesh, surface: int, xf: Transform3D, mark: BreakPiece) -> void:
-	st.append_from(mesh, surface, xf)
+	st.append_from(MeshSource.of(mesh), surface, xf)
 	if index == null:
 		return
 	var at: int = st.get_meta(&"ecken", 0)

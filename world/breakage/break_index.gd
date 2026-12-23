@@ -54,7 +54,7 @@ func find(model: StringName, foot: Vector3) -> BreakPiece:
 func source(mesh: Mesh, surface: int) -> Array:
 	var key := [mesh.get_instance_id(), surface]
 	if not _arrays.has(key):
-		var a := mesh.surface_get_arrays(surface)
+		var a := MeshSource.of(mesh).arrays(surface)
 		_arrays[key] = [a, BreakPiece._bounds(a), mesh]     # Netz festhalten, sonst könnte die Nummer wiederkehren
 	return _arrays[key]
 

@@ -44,6 +44,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	MeshSource.forget()
 	if BreakMark.index == index:
 		BreakMark.index = null
 
@@ -55,6 +56,7 @@ func decides() -> bool:
 
 ## Die Welt steht: Ab jetzt wird nichts mehr verzeichnet.
 func _settle() -> void:
+	MeshSource.forget()
 	if BreakMark.index == index:
 		BreakMark.index = null
 	var loose: Array[VisualInstance3D] = []
