@@ -110,5 +110,6 @@ func _instance(m: ArrayMesh, material: ShaderMaterial) -> MeshInstance3D:
 	mi.mesh = m
 	mi.material_override = material
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.layers = PuddlePlane.LAYER_SKIP            # in den Pfützen zeigen ihn die Ringe
 	mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	return mi

@@ -161,9 +161,11 @@ void fragment() {
 	Look o = natural(p, n);
 	float px = length(fwidth(p));
 	float near = clamp(0.03 / px, 0.0, 1.0);
-	float wet = soak(o.albedo, o.rough, o.lean, v_vertex, n.wide.r * 0.75 + n.near.a * 0.25, smoothstep(0.88, 0.95, o.rough), normalize(v_normal).y, px);
+	vec2 water;
+	float wet = soak(o.albedo, o.rough, o.lean, v_vertex, n.wide.r * 0.75 + n.near.a * 0.25, smoothstep(0.88, 0.95, o.rough), normalize(v_normal).y, px, water);
 	ALBEDO = o.albedo;
 	ROUGHNESS = o.rough;
 	SPECULAR = max(shine(o.rough) * step(wet, 0.0), wet);
+	RADIANCE = water_image(water, o.lean, v_vertex, CAMERA_POSITION_WORLD, VIEW_MATRIX, PROJECTION_MATRIX);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(normalize(v_normal) + vec3(o.lean.x, 0.0, o.lean.y) * near), 0.0)).xyz);
 }

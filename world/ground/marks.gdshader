@@ -225,11 +225,13 @@ void fragment() {
 
 	vec3 flat_up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	float dry_shine = shine(rough);
-	float wet = soak(c, rough, lean, v_world, n.wide.r * 0.75 + n.near.a * 0.25, 0.1, normalize(flat_up).y, length(fwidth(p)));
+	vec2 water;
+	float wet = soak(c, rough, lean, v_world, n.wide.r * 0.75 + n.near.a * 0.25, 0.1, normalize(flat_up).y, length(fwidth(p)), water);
 	ALBEDO = c;
 	ALPHA = clamp(a, 0.0, 1.0);
 	ROUGHNESS = rough;
 	SPECULAR = max(dry_shine * step(wet, 0.0), wet);
+	RADIANCE = water_image(water, lean, v_world, CAMERA_POSITION_WORLD, VIEW_MATRIX, PROJECTION_MATRIX);
 	vec3 up = normalize(flat_up + vec3(lean.x, 0.0, lean.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
 }

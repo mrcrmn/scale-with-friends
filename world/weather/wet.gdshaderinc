@@ -5,6 +5,14 @@ global uniform vec4 weather_ground;                 // Nässe, Pfützen, Regen, 
 global uniform vec4 weather_roof_at;                // Mitte der Dachkarte (x, z), Kantenlänge nah und fern (0 = keine)
 global uniform sampler2D weather_roof : filter_linear, repeat_enable;       // Höhe des obersten Dachs, siehe ShelterMap
 global uniform sampler2D weather_roof_far : filter_linear, repeat_enable;
+global uniform vec4 puddle_eye;                     // Kamera, zu der das Spiegelbild gehört, und seine Stärke (PuddleMirror)
+global uniform float puddle_height;                 // Höhe der Spiegelebene
+global uniform sampler2D puddle_sharp : filter_linear, repeat_disable;      // Spiegelbild, linear
+global uniform sampler2D puddle_soft : filter_linear, repeat_disable;       // dasselbe, senkrecht verwischt
+// Wie weit eine Pfütze über oder unter der Ebene liegen darf, wie in PuddlePlane.off_plane()
+const float PUDDLE_NEAR = 0.06;
+const float PUDDLE_NEAR_PER_M = 0.045;
+const float PUDDLE_OUT = 2.2;
 
 // 1 unter freiem Himmel, 0 unter Dach, Brücke oder im Tunnel
 float open_sky(vec3 world) {
@@ -50,8 +58,9 @@ vec2 rain_rings(vec2 p, float cells, float px) {
 
 // Macht eine Bodenfläche nass. dip = Senke 0-1 (dort bleibt das Wasser stehen), drink = wie viel der
 // Grund schluckt (0 Asphalt, 1 Wiese), up = Neigung (1 = eben), px = Bildpunkt in Metern.
-// Rückgabe: Glanz (SPECULAR), 0 = trocken.
-float soak(inout vec3 albedo, inout float rough, inout vec2 lean, vec3 world, float dip, float drink, float up, float px) {
+// water = Wasserfilm und Pfütze (je 0-1) für water_image(). Rückgabe: Glanz (SPECULAR), 0 = trocken.
+float soak(inout vec3 albedo, inout float rough, inout vec2 lean, vec3 world, float dip, float drink, float up, float px, out vec2 water) {
+	water = vec2(0.0);
 	if (weather_ground.x + weather_ground.y < 0.002) {
 		return 0.0;
 	}
@@ -74,5 +83,41 @@ float soak(inout vec3 albedo, inout float rough, inout vec2 lean, vec3 world, fl
 	albedo = mix(albedo, albedo * mix(vec3(0.7, 0.74, 0.78), vec3(0.42, 0.46, 0.5), deep), pool);
 	rough = mix(rough, 0.07, pool);
 	lean = mix(lean * (1.0 - 0.35 * film), rain_rings(world.xz, 3.1, px) * 0.32, pool);
+	water = vec2(film * (1.0 - drink) * (1.0 - pool), pool);
 	return max(mix(0.42, 0.1, drink) * film, 0.6 * pool);
+}
+
+// Was sich im Wasser spiegelt: das Bild der zweiten Kamera (PuddleMirror) anstelle des Himmelsglanzes,
+// für RADIANCE. Fresnel rechnet die Engine. Nachgeschlagen wird nach Richtung: Der Sehstrahl prallt vom
+// Wasser ab, seine Neigung (Regenringe) verschiebt das Bild. Gilt nur für die Kamera, für die es gemalt
+// wurde; Spiegel und andere Kameras sehen weiter den Himmel.
+vec4 water_image(vec2 water, vec2 lean, vec3 world, vec3 eye, mat4 view, mat4 proj) {
+	if (puddle_eye.w <= 0.0 || water.x + water.y < 0.004 || distance(eye, puddle_eye.xyz) > 0.2) {
+		return vec4(0.0);
+	}
+	vec3 ray = world - eye;
+	float far = length(ray);
+	// Zu weit über oder unter der Spiegelebene passt das Bild nicht mehr
+	float room = PUDDLE_NEAR + PUDDLE_NEAR_PER_M * far;
+	float there = puddle_eye.w * (1.0 - smoothstep(room, room * PUDDLE_OUT, abs(world.y - puddle_height)));
+	if (there <= 0.0) {
+		return vec4(0.0);
+	}
+	vec3 up = normalize(vec3(lean.x * water.y, 1.0, lean.y * water.y));
+	vec3 off = reflect(ray / far, up);
+	vec3 at = (view * vec4(off.x, -off.y, off.z, 0.0)).xyz;
+	vec2 uv = vec2(0.5) + vec2(-0.5, -0.5) * vec2(at.x * proj[0][0], at.y * abs(proj[1][1])) / max(-at.z, 0.01);
+	uv = clamp(uv, vec2(0.002), vec2(0.998));
+	vec3 clear = textureLod(puddle_sharp, uv, 0.0).rgb;
+	// Nasser Asphalt zieht Lichter senkrecht in die Länge
+	vec3 streak = vec3(0.0);
+	for (int i = -2; i <= 2; i++) {
+		streak += textureLod(puddle_soft, uv + vec2(0.0, float(i) * 0.035), 0.0).rgb * (0.26 - 0.05 * abs(float(i)));
+	}
+	// Weit weg sind Regenringe kleiner als ein Bildpunkt; sie trüben die Pfütze nur noch
+	clear = mix(clear, streak, weather_ground.z * 0.55 * smoothstep(8.0, 45.0, far));
+	// Echtes Wasser gibt steil von oben nur 3 % zurück, im Spiel darf man sich darin erkennen
+	float facing = 1.0 - clamp(-dot(ray, up) / far, 0.0, 1.0);
+	float lift = (0.11 + 0.89 * pow(facing, 3.0)) / (0.058 + 0.942 * pow(facing, 5.0));
+	return vec4(mix(streak * 1.5, clear * lift, water.y / (water.x + water.y)), there);
 }

@@ -203,10 +203,12 @@ void fragment() {
 	float gloss = clamp(o.rough, 0.3, 1.0);
 	// In den Radspuren sammelt sich das Wasser zuerst
 	float rut = v_lane > 0.0 ? 0.13 * exp(-pow((abs(abs(UV.x) - v_lane) - 0.76) / 0.34, 2.0)) : 0.0;
-	float wet = soak(o.albedo, gloss, o.lean, v_world, n.wide.r * 0.75 + n.near.a * 0.25 + rut, max(1.0 - built, pattern == 3 ? 0.55 : 0.0), up.y, px);
+	vec2 water;
+	float wet = soak(o.albedo, gloss, o.lean, v_world, n.wide.r * 0.75 + n.near.a * 0.25 + rut, max(1.0 - built, pattern == 3 ? 0.55 : 0.0), up.y, px, water);
 	ALBEDO = o.albedo;
 	ROUGHNESS = gloss;
 	SPECULAR = max(shine(o.rough) * step(wet, 0.0), wet);
+	RADIANCE = water_image(water, o.lean, v_world, CAMERA_POSITION_WORLD, VIEW_MATRIX, PROJECTION_MATRIX);
 	up = normalize(up + vec3(o.lean.x, 0.0, o.lean.y) * near);
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
 }
