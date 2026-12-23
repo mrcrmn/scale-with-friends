@@ -7,8 +7,7 @@ extends Node
 const REACH := 60.0                   ## so weit sehen die Strahlen
 const AROUND := 45.0                  ## Umkreis, aus dem Netze geladen werden
 const RAYS := 4                       ## je Bildpunkt
-const SKY := Vector2i(512, 256)
-const SKY_EVERY := 12000              ## ms, bis der Himmel neu abgelesen wird
+const SKY_EVERY := 12000              ## ms, bis das Licht des Himmels neu abgelesen wird
 const SKY_TURN := 4.0                  ## Grad: wandert die Sonne weiter (Uhr springt), sofort neu
 const LAMPS := 24
 const ROOMS := 4
@@ -23,7 +22,9 @@ var _shader: RID
 var _pipeline: RID
 var _sbt: RID
 var _light: RID
-var _sky: RID
+var _sky: RaySky                      ## Himmel hinter den Strahlen, für die nächste Fläche im Freien
+var _sky_asked := -1
+var _blank: RID                       ## leeres Bild, wo kein Himmel zu sehen ist
 var _sky_sampler: RID
 var _picture_sampler: RID
 var _views := {}                      ## MirrorSurface → {tex, out, set, size}
@@ -54,9 +55,8 @@ func _ready() -> void:
 	kit.rd.hit_sbt_range_update(_sbt, range_id, 0, PackedInt32Array([0]))
 	scene.open(range_id)
 	_light = kit.storage(HEAD * 4 + ROOMS * 48 + LAMPS * 64 + DECALS * 64)
-	_sky = kit.texture(SKY.x, SKY.y, RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT,
-			RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_CAN_UPDATE_BIT)
-	_sky_sampler = kit.sampler(false, true)
+	_blank = kit.texture(1, 1, RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT, RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT)
+	_sky_sampler = kit.sampler(false)
 	_picture_sampler = kit.sampler(true)
 
 
@@ -70,8 +70,8 @@ func _exit_tree() -> void:
 	kit = null
 
 
-## Bild für diese Fläche malen (im selben Bild zu sehen). sky: false lässt den Himmel durchsichtig.
-func paint(s: MirrorSurface, eye: Vector3, pixels: Vector2i, env: Environment, sky := true) -> Texture2D:
+## Bild für diese Fläche malen (im selben Bild zu sehen).
+func paint(s: MirrorSurface, eye: Vector3, pixels: Vector2i, env: Environment) -> Texture2D:
 	var from := Time.get_ticks_usec()
 	var plane := s.plane()
 	if _updated != Engine.get_process_frames():
@@ -79,16 +79,20 @@ func paint(s: MirrorSurface, eye: Vector3, pixels: Vector2i, env: Environment, s
 		last_cpu = 0.0
 		_lay_ground(plane.origin)
 		scene.update(get_process_delta_time(), world.get_world_3d().scenario, plane.origin, AROUND)
-		_read_sky(env)
+		_read_sky_light(env)
 		_read_lights(env, plane.origin)
-	var v := _view(s, pixels)
+	var rows := _look_up(s, plane, eye, pixels, env)
+	var v := _view(s, pixels, not rows.is_empty())
 	var image := MirrorView.image(plane, eye)
 	var right := -plane.basis.x * s.size.x          # gespiegelt, wie es die zweite Kamera sieht (MirrorView.uv)
 	var up := plane.basis.y * s.size.y
 	var corner := plane.origin - right * 0.5 + up * 0.5
 	var push := PackedFloat32Array()
-	for row: Array in [[image, float(RAYS)], [corner, REACH], [right, 1.0 if sky else 0.0], [-up, 0.0], [plane.basis.z, 0.0]]:
+	for row: Array in [[image, float(RAYS)], [corner, REACH], [right, 1.0 if rows else 0.0], [-up, 0.0], [plane.basis.z, 0.0]]:
 		push.append_array([row[0].x, row[0].y, row[0].z, row[1]])
+	for i in 3:
+		var r := rows[i] if rows else Vector4.ZERO
+		push.append_array([r.x, r.y, r.z, 0.0])
 	var bytes := push.to_byte_array()
 	if Args.reflect_lab != "":
 		kit.rd.capture_timestamp("strahlen_anfang")
@@ -106,7 +110,7 @@ func paint(s: MirrorSurface, eye: Vector3, pixels: Vector2i, env: Environment, s
 
 ## Zeit der Strahlen auf der Grafikkarte (ms), nur bei --reflect-lab.
 func gpu_time() -> float:
-	var sum := 0.0
+	var sum := RenderingServer.viewport_get_measured_render_time_gpu(_sky.get_viewport_rid()) if _sky and _sky.busy() else 0.0
 	var from := 0
 	for i in kit.rd.get_captured_timestamps_count():
 		match kit.rd.get_captured_timestamp_name(i):
@@ -117,13 +121,16 @@ func gpu_time() -> float:
 
 ## Bilder wegwerfen, deren Fläche es nicht mehr gibt oder die zu weit weg ist.
 func forget_unused(alive: Array[MirrorSurface]) -> void:
+	if _sky_asked < Engine.get_process_frames() - 1:
+		rest()
 	for s: Variant in _views.keys():
 		if not is_instance_valid(s) or s not in alive:
 			_drop(s)
 
 
-func _view(s: MirrorSurface, pixels: Vector2i) -> Dictionary:
-	if _views.has(s) and _views[s].size == pixels:
+func _view(s: MirrorSurface, pixels: Vector2i, outside: bool) -> Dictionary:
+	var back := RenderingServer.texture_get_rd_texture(_sky.get_texture().get_rid()) if outside else _blank
+	if _views.has(s) and _views[s].size == pixels and _views[s].back == back and kit.rd.uniform_set_is_valid(_views[s].set):
 		return _views[s]
 	var out: Texture2DRD = _views[s].out if _views.has(s) else Texture2DRD.new()
 	if _views.has(s):
@@ -135,9 +142,9 @@ func _view(s: MirrorSurface, pixels: Vector2i) -> Dictionary:
 	var uniform_set := kit.uniforms(_shader, [
 		[RenderingDevice.UNIFORM_TYPE_ACCELERATION_STRUCTURE, scene.tlas], [RenderingDevice.UNIFORM_TYPE_IMAGE, tex],
 		[BUFFER, scene.geo], [BUFFER, scene.index], [BUFFER, scene.parts], [BUFFER, scene.looks], [BUFFER, _light],
-		[SAMPLED, _picture_sampler, scene.pictures.stack], [SAMPLED, _sky_sampler, _sky]])
+		[SAMPLED, _picture_sampler, scene.pictures.stack], [SAMPLED, _sky_sampler, back]])
 	out.texture_rd_rid = tex
-	_views[s] = {"tex": tex, "out": out, "set": uniform_set, "size": pixels}
+	_views[s] = {"tex": tex, "out": out, "set": uniform_set, "size": pixels, "back": back}
 	return _views[s]
 
 
@@ -160,8 +167,27 @@ func _lay_ground(at: Vector3) -> void:
 	add_child(_ground)
 
 
-## Himmel als kleines Rundumbild (Strahlen ins Freie) und als Grundlicht von oben und unten.
-func _read_sky(env: Environment) -> void:
+## Himmel hinter dieser Fläche: Zeilen für den Shader (RaySky.look), leer, wenn keiner zu sehen ist.
+func _look_up(s: MirrorSurface, plane: Transform3D, eye: Vector3, pixels: Vector2i, env: Environment) -> Array[Vector4]:
+	var frame := Engine.get_process_frames()
+	if env == null or _sky_asked == frame or (s.room and s.room.sight(plane, s.size, eye, REACH) < REACH):
+		return []
+	if _sky == null:
+		_sky = RaySky.new()
+		add_child(_sky)
+		_sky.light_by([world.day_night.sky.sun, world.day_night.sky.moon])
+	_sky_asked = frame
+	return _sky.look(plane, s.size, eye, pixels, env)
+
+
+## Kein Spiegel oder ein anderes Verfahren: die Himmelskamera ruht.
+func rest() -> void:
+	if _sky and _sky.busy():
+		_sky.rest()
+
+
+## Licht des Himmels aus sechs Richtungen, für das Grundlicht.
+func _read_sky_light(env: Environment) -> void:
 	if env == null or env.sky == null:
 		return
 	var now := Time.get_ticks_msec()
@@ -174,12 +200,9 @@ func _read_sky(env: Environment) -> void:
 	# nach einem Sprung braucht die Engine ein paar Bilder für den neuen Himmel: gleich noch einmal lesen
 	_sky_read = now - SKY_EVERY + 500 if jumped else now
 	# nicht environment_bake_panorama: Das mischt schon das Grundlicht hinein
-	var img := RenderingServer.sky_bake_panorama(env.sky.get_rid(), env.background_energy_multiplier, false, SKY)
-	if img == null or img.is_empty():
-		return
-	img.convert(Image.FORMAT_RGBAH)
-	kit.rd.texture_update(_sky, 0, img.get_data())
 	var soft := RenderingServer.sky_bake_panorama(env.sky.get_rid(), env.background_energy_multiplier, true, Vector2i(16, 8))
+	if soft == null or soft.is_empty():
+		return
 	_sky_light.clear()
 	for way: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.BACK, Vector3.FORWARD]:
 		var at := sky_uv(way) * Vector2(soft.get_size())
@@ -191,7 +214,7 @@ static func sky_jumped(before: Vector3, now: Vector3) -> bool:
 	return before == Vector3.ZERO or before.angle_to(now) > deg_to_rad(SKY_TURN)
 
 
-## Stelle einer Richtung im Rundumbild von sky_bake_panorama (wie sky_color in ray_mirror.glsl).
+## Stelle einer Richtung im Rundumbild von sky_bake_panorama (läuft andersherum als SKY_COORDS).
 static func sky_uv(way: Vector3) -> Vector2:
 	return Vector2(fposmod(atan2(-way.x, -way.z) / TAU, 1.0), acos(clampf(way.y, -1.0, 1.0)) / PI)
 

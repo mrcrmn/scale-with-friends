@@ -56,6 +56,7 @@ func light_by(real: Array[DirectionalLight3D]) -> void:
 		if l:
 			var twin := MirrorSun.new(l)
 			twin.layers = LAYER_SUN
+			twin.shadows = false
 			suns.append(twin)
 			add_child(twin)
 
@@ -69,7 +70,6 @@ func paint(eye: Camera3D, y: float, screen: Vector2, sky: Environment) -> void:
 	_follow(sky)
 	for s in suns:
 		s.follow()
-		s.shadow_enabled = false
 	camera.fov = eye.fov
 	camera.keep_aspect = eye.keep_aspect
 	camera.global_transform = PuddlePlane.camera(eye.global_transform, y)

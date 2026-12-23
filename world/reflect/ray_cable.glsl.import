@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bqylui0h635mc"
+path="res://.godot/imported/ray_cable.glsl-dae5f17cf9c7107ad88e39d167f9979e.res"
+
+[deps]
+
+source_file="res://world/reflect/ray_cable.glsl"
+dest_files=["res://.godot/imported/ray_cable.glsl-dae5f17cf9c7107ad88e39d167f9979e.res"]
+
+[params]
+

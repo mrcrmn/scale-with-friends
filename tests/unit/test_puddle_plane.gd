@@ -176,5 +176,6 @@ func test_view_leaves_out_hands_and_foreign_suns() -> void:
 	for layer: int in [BlobModel.LAYER_HANDS, MirrorSun.LAYER, MirrorSun.LAYER_REAL, PuddlePlane.LAYER_SKIP]:
 		assert_eq(v.camera.cull_mask & layer, 0)
 	assert_ne(v.camera.cull_mask & PuddleView.LAYER_SUN, 0)
+	assert_ne(v.camera.cull_mask & MirrorLamps.LAYER_REAL, 0, "Lampen fehlen nicht, nur weil gerade ein Spiegel läuft")
 	assert_eq(v.render_target_update_mode, SubViewport.UPDATE_DISABLED, "ruht, bis es nass ist")
 	v.soft.free()

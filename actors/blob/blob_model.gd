@@ -21,6 +21,8 @@ const NO_SHADOW := &"no_shadow"
 ## sehen, die Arme der Ich-Ansicht nur vor der eigenen Kamera
 const LAYER_SELF := 2
 const LAYER_HANDS := 4
+const VIEW := 7                  ## Ebenen, die bestimmen, wer den Blob sieht; höhere sagen, in welchem Licht er Schatten wirft (House42)
+const OTHERS := &"other_layers"  ## Meta: die höheren Ebenen, solange er nur im Spiegel zu sehen ist
 
 static var _mats := {}
 static var _skin: Shader
@@ -136,7 +138,7 @@ static func foot_rest(i: int) -> Vector3:
 ## Schatten: normal, oder unsichtbar mit Schatten (eigener Blob in der Ich-Ansicht).
 func set_shadow_only(only: bool) -> void:
 	for mi in ModelLib.meshes(self):
-		mi.layers = 1
+		mi.layers = 1 | (mi.layers & ~VIEW) | int(mi.get_meta(OTHERS, 0))
 		if only:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		elif mi.has_meta(NO_SHADOW):
@@ -153,6 +155,7 @@ func set_shadow_only(only: bool) -> void:
 func show_in_mirror() -> void:
 	for mi in ModelLib.meshes(self):
 		if mi.layers != LAYER_SELF:
+			mi.set_meta(OTHERS, mi.layers & ~VIEW)
 			mi.layers = LAYER_SELF
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if mi.has_meta(NO_SHADOW) else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for l in _labels():

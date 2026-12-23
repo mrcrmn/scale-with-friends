@@ -6,12 +6,12 @@ extends RefCounted
 ## der Farbe, die am ehesten passt. Ohne Nodes und Grafikkarte, damit Tests ihn prüfen können.
 
 ## Reihenfolge wie die Konstanten im Shader
-enum Kind { PLAIN, UNLIT, VERTEX, SKIN, FIXED, PAVED, BAKED, SLOTS }
+enum Kind { PLAIN, UNLIT, VERTEX, SKIN, FIXED, PAVED, BAKED, SLOTS, MARKS }
 
 const FLOATS := 20                ## je Eintrag: Farbe und Art, Leuchten und Saum, a, b, c
 const CLEAR := 0.5                ## durchsichtiger als das: im Spiegel weglassen (Glas, Zaun aus Draht)
 ## Diese Shader sind im Spiegel nicht zu sehen: Übermalungen, Lichthöfe, Rauch, Wirkungen
-const LEFT_OUT: Array[String] = ["marks", "skid_marks", "signal_halo", "chimney_smoke", "fountain_rain", "glow", "puff", "solid", "board_ink", "cable",
+const LEFT_OUT: Array[String] = ["skid_marks", "signal_halo", "chimney_smoke", "fountain_rain", "glow", "puff", "solid", "board_ink",
 	"rain", "splash", "windscreen", "dented_glass", "shimmer", "exhaust", "night_window", "power_station_steam", "power_station_flare", "power_station_glass"]
 const DEFAULT := Color("8f8a83")
 
@@ -93,6 +93,14 @@ static func _shader(m: ShaderMaterial, extra: Dictionary, picture: Callable) -> 
 			for c: Color in m.get_shader_parameter(&"fixed_colors"):
 				out.append_array(entry(Kind.PLAIN, _linear(c)))
 			return out
+		"marks":                                           # Linien, Flicken, Gullys; ihre Form rechnet der Strahl aus
+			var tar := _triple(m, &"tar_color", Vector3(0.03, 0.03, 0.035))
+			var line := _triple(m, &"paint_color", Vector3(0.7, 0.68, 0.62))
+			var more: Array[Vector4] = []
+			for c: Vector3 in [_triple(m, &"yellow_color", Vector3(0.7, 0.45, 0.05)), _triple(m, &"patch_color", Vector3(0.09, 0.09, 0.1)),
+					_triple(m, &"stone_color", Vector3(0.3, 0.28, 0.26))]:
+				more.append(Vector4(c.x, c.y, c.z, 0.0))
+			return entry(Kind.MARKS, Color(line.x, line.y, line.z), Color(tar.x, tar.y, tar.z), 0.0, more[0], more[1], more[2])
 		"baked":
 			return entry(Kind.BAKED, Color.WHITE)
 		"paved":
@@ -152,6 +160,12 @@ static func _shader(m: ShaderMaterial, extra: Dictionary, picture: Callable) -> 
 static func _value(m: ShaderMaterial, key: StringName, fallback: float) -> float:
 	var v: Variant = m.get_shader_parameter(key)
 	return fallback if v == null else float(v)
+
+
+## Farbe, die schon linear im Shader steht (GroundLook).
+static func _triple(m: ShaderMaterial, key: StringName, fallback: Vector3) -> Vector3:
+	var v: Variant = m.get_shader_parameter(key)
+	return Vector3(v.r, v.g, v.b) if v is Color else (v if v is Vector3 else fallback)
 
 
 static func _linear(c: Color) -> Color:

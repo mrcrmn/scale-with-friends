@@ -23,25 +23,38 @@ layout(set = 0, binding = 8) uniform sampler2D sky;
 layout(push_constant, std430) uniform Push {
 	vec4 eye;                // gespiegeltes Auge, Strahlen je Bildpunkt
 	vec4 corner;             // linke obere Ecke der Fläche, Reichweite
-	vec4 right;              // ganze Breite, 1 = Himmel zeigen, 0 = durchsichtig lassen
+	vec4 right;              // ganze Breite, 1 = das Bild des Himmels gilt
 	vec4 down;               // ganze Höhe
 	vec4 facing;             // Normale der Fläche zum Betrachter
+	vec4 sky_u;              // Richtung → Stelle im Bild des Himmels (RaySky.rows)
+	vec4 sky_v;
+	vec4 sky_w;
 } push;
 
 struct Hit {
 	vec4 color;              // Farbe, Entfernung (unter 0: nichts getroffen)
 	vec4 normal;             // Normale, Glanzkante
 	vec4 glow;               // eigenes Leuchten; 1 = unbeleuchtet, unter 0 = weiche Streuung
+	float cover;             // Deckkraft, unter 1 geht der Strahl dahinter weiter (Markierungen)
 };
 layout(location = 0) rayPayloadEXT Hit hit;
 
 const float PI = 3.14159265;
+const int LAYERS = 4;       // so viele durchscheinende Flächen übereinander
 const vec2 SPOTS[4] = vec2[](vec2(0.375, 0.125), vec2(0.875, 0.375), vec2(0.125, 0.625), vec2(0.625, 0.875));
 
+// Himmelslicht aus sechs Richtungen
+vec3 sky_light(vec3 n) {
+	vec3 k = n * n;
+	return k.x * light.sky[n.x > 0.0 ? 0 : 1].rgb + k.y * light.sky[n.y > 0.0 ? 2 : 3].rgb + k.z * light.sky[n.z > 0.0 ? 4 : 5].rgb;
+}
+
 vec3 sky_color(vec3 way) {
-	// sky_bake_panorama läuft andersherum als SKY_COORDS
-	vec2 uv = vec2(fract(atan(-way.x, -way.z) / (2.0 * PI)), acos(clamp(way.y, -1.0, 1.0)) / PI);
-	return textureLod(sky, uv, 0.0).rgb;
+	float w = dot(push.sky_w.xyz, way);
+	if (push.right.w < 0.5 || w <= 0.0) {
+		return sky_light(way);
+	}
+	return textureLod(sky, vec2(dot(push.sky_u.xyz, way), dot(push.sky_v.xyz, way)) / w, 0.0).rgb;
 }
 
 float open_way(vec3 from, vec3 way, float far) {
@@ -53,8 +66,7 @@ float open_way(vec3 from, vec3 way, float far) {
 
 // Grundlicht am Ort at aus Richtung n. bare: Himmel allein, so wie er sich in matten Flächen spiegelt
 vec3 around(vec3 at, vec3 n, bool bare) {
-	vec3 k = n * n;
-	vec3 c = k.x * light.sky[n.x > 0.0 ? 0 : 1].rgb + k.y * light.sky[n.y > 0.0 ? 2 : 3].rgb + k.z * light.sky[n.z > 0.0 ? 4 : 5].rgb;
+	vec3 c = sky_light(n);
 	c = bare ? c : light.base.rgb + c * light.base.w;
 	for (int i = 0; i < 4; i++) {
 		vec4 mid = light.room[i][0];
@@ -160,14 +172,27 @@ void main() {
 		vec2 uv = (vec2(gl_LaunchIDEXT.xy) + (rays == 1 ? vec2(0.5) : SPOTS[i])) / vec2(gl_LaunchSizeEXT.xy);
 		vec3 at = push.corner.xyz + uv.x * push.right.xyz + uv.y * push.down.xyz;
 		vec3 way = normalize(at - push.eye.xyz);
-		hit.color = vec4(0.0, 0.0, 0.0, -1.0);
-		traceRayEXT(tlas, gl_RayFlagsOpaqueEXT, 0x01, 0, 0, 0, at, 0.004, way, push.corner.w, 0);
-		Hit h = hit;
-		if (h.color.w >= 0.0) {
-			float angle = turn + 1.5708 * float(i);
-			sum += vec4(lit(at + way * h.color.w, way, h, vec2(cos(angle), sin(angle)) * 0.02 * sqrt((float(i) + 0.5) / float(rays))), 1.0);
-		} else if (push.right.w > 0.5) {
-			sum += vec4(sky_color(way), 1.0);
+		vec2 soft = vec2(cos(turn + 1.5708 * float(i)), sin(turn + 1.5708 * float(i))) * 0.02 * sqrt((float(i) + 0.5) / float(rays));
+		float left = 1.0;                                // was noch durchkommt
+		float far = push.corner.w;
+		for (int k = 1; k <= LAYERS; k++) {
+			hit.color = vec4(0.0, 0.0, 0.0, -1.0);
+			traceRayEXT(tlas, gl_RayFlagsOpaqueEXT, 0x01, 0, 0, 0, at, 0.004, way, far, 0);
+			Hit h = hit;
+			if (h.color.w < 0.0) {
+				sum += vec4(sky_color(way), 1.0) * left;
+				break;
+			}
+			at += way * h.color.w;
+			far -= h.color.w;
+			float cover = k == LAYERS ? 1.0 : h.cover;
+			if (cover > 0.01) {
+				sum += vec4(lit(at, way, h, soft), 1.0) * left * cover;
+				left *= 1.0 - cover;
+			}
+			if (left < 0.02) {
+				break;
+			}
 		}
 	}
 	imageStore(dest, ivec2(gl_LaunchIDEXT.xy), sum / float(rays));
@@ -176,7 +201,7 @@ void main() {
 #[miss]
 #version 460
 #extension GL_EXT_ray_tracing : require
-struct Hit { vec4 color; vec4 normal; vec4 glow; };
+struct Hit { vec4 color; vec4 normal; vec4 glow; float cover; };
 layout(location = 0) rayPayloadInEXT Hit hit;
 void main() {
 	hit.color.w = -1.0;
@@ -186,7 +211,7 @@ void main() {
 #version 460
 #extension GL_EXT_ray_tracing : require
 // Was getroffen wurde: Farbe, Normale und Leuchten aus den Tabellen von ray_scene.gd.
-struct Hit { vec4 color; vec4 normal; vec4 glow; };
+struct Hit { vec4 color; vec4 normal; vec4 glow; float cover; };
 layout(location = 0) rayPayloadInEXT Hit hit;
 hitAttributeEXT vec2 bary;
 
@@ -214,6 +239,7 @@ const int FIXED = 4;         // Instances: Nummer der Farbe im UV
 const int PAVED = 5;         // Belag: Nummer in der Farbe der Ecke
 const int BAKED = 6;         // BakedMesh: Farbe und Leuchten in den Ecken
 const int SLOTS = 7;         // Verkehrsautos: Farbplatz im UV
+const int MARKS = 8;         // was auf der Fahrbahn liegt (marks.gdshader)
 
 vec3 linear(vec3 c) {
 	return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
@@ -230,6 +256,43 @@ vec3 oct(uint v) {
 vec3 painted(float layer, vec2 uv) {
 	vec3 c = textureLod(pictures, vec3(uv, layer), 0.0).rgb;
 	return c * c;                                       // gespeichert ist die Wurzel (RayPictures)
+}
+
+// Linien, Flicken und Flecken wie in marks.gdshader, ohne ihr Rauschen: Farbe und Deckkraft.
+// q: Lage im Rechteck (m), size: halbe Maße, code: Art, Stärke, Zufall, Abnutzung
+vec4 mark(Look look, vec2 q, vec2 size, vec4 code) {
+	int kind = int(code.r * 32.0);
+	float strength = code.g;
+	float worn = code.a;
+	vec2 rim = size - abs(q);
+	float e = min(rim.x, rim.y);
+	float round_way = length(q / size);
+	vec3 tar = look.glow.rgb;
+	vec3 patch_color = look.b.rgb;
+	if (kind == 11 || kind == 12) {                     // Farbe, weiß und gelb
+		float a = (1.0 - smoothstep(0.62, 0.92, worn * 1.15)) * mix(1.0, 0.82, worn);
+		return vec4((kind == 12 ? look.a.rgb : look.color.rgb) * 0.96 * mix(1.0, 0.8, worn), a);
+	} else if (kind == 9) {                             // überstrichene Linie
+		return vec4(mix(patch_color * 1.1, look.color.rgb * 0.5, 0.125), strength * (1.0 - smoothstep(0.62, 0.92, worn * 1.15)));
+	} else if (kind == 0) {                             // Flicken mit vergossener Kante
+		vec3 fresh = mix(patch_color, look.c.rgb * 0.62, code.b * 0.7);
+		return vec4(mix(fresh, tar, e < 0.035 && code.b > 0.35 ? 0.75 : 0.0), mix(0.75, 1.0, strength));
+	} else if (kind == 10) {                            // Kragen um den Schachtdeckel
+		return vec4(mix(patch_color * 1.1, tar, e < 0.03 ? 0.7 : 0.0), 1.0);
+	} else if (kind == 8) {                             // Rost
+		return vec4(vec3(0.08), 1.0);
+	} else if (kind == 7) {                             // Vergussfuge
+		return vec4(tar * 1.25, abs(q.y) < 0.03 ? 0.85 : 0.0);
+	} else if (kind == 3) {                             // Öl
+		return vec4(vec3(0.025), (1.0 - smoothstep(0.35, 0.85, round_way)) * 0.62 * strength);
+	} else if (kind == 4) {                             // Bremsspur
+		return vec4(vec3(0.02), smoothstep(size.y, -size.y * 0.4, q.y) * smoothstep(0.0, 0.8, rim.y) * strength * 0.42);
+	} else if (kind == 5) {                             // feuchte Mulde
+		return vec4(vec3(0.055, 0.05, 0.045), (1.0 - smoothstep(0.5, 0.8, round_way)) * 0.5 * strength);
+	} else if (kind == 2) {                             // Schlagloch, von weitem nur ein dunkler Fleck
+		return vec4(look.c.rgb * 0.45, 1.0 - smoothstep(0.4, 0.65, round_way));
+	}
+	return vec4(0.0);                                   // Risse und Schotter hängen am Rauschbild
 }
 
 uint corner(uint first, uint i) {
@@ -262,6 +325,7 @@ void main() {
 	vec3 color = look.color.rgb;
 	vec3 glow = look.glow.rgb;
 	int kind = int(look.color.w);
+	float cover = 1.0;
 	if (kind == VERTEX) {
 		vec3 c = vertex.rgb * tint.rgb;
 		color *= look.b.x > 0.5 ? linear(c) : c;
@@ -288,6 +352,12 @@ void main() {
 	} else if (kind == SLOTS) {
 		int slot = look.a.x >= 0.0 ? int(look.a.x) : int(uv.x * 32.0);
 		color = looks[part.material + 1 + slot].color.rgb;
+	} else if (kind == MARKS) {
+		vec2 q = unpackHalf2x16(geo[at.x + 2]) * w.x + unpackHalf2x16(geo[at.y + 2]) * w.y + unpackHalf2x16(geo[at.z + 2]) * w.z;
+		vec4 on = mark(look, q, unpackHalf2x16(geo[at.x + 3]), unpackUnorm4x8(geo[at.x + 1]));
+		color = on.rgb;
+		glow = vec3(0.0);
+		cover = on.a;
 	}
 	// Gemalte Struktur oder Bild (a: Ebene, Maßstab, 0 = von drei Seiten, 1 = in der Welt, 2 = nach UV)
 	if (kind <= VERTEX && look.a.x >= 0.0) {
@@ -309,4 +379,5 @@ void main() {
 	hit.color = vec4(color, gl_HitTEXT);
 	hit.normal = vec4(n, look.glow.w);
 	hit.glow = kind == UNLIT ? vec4(color, 1.0) : vec4(glow, kind == SKIN ? -0.62 : (kind == FIXED || kind == SLOTS ? -0.8 : 0.0));
+	hit.cover = cover;
 }

@@ -15,7 +15,7 @@ var _ids := PackedInt32Array()
 func _init(mi: MeshInstance3D) -> void:
 	super(mi.mesh)
 	node = mi
-	skinned = true
+	own = true
 	var bones := skeleton()
 	for j in mi.skin.get_bind_count():
 		var id := mi.skin.get_bind_bone(j)
@@ -87,6 +87,6 @@ func pose(scene: RayScene) -> void:
 		scene.kit.dispatch(scene.skin_pipeline, _sets[k], _pushes[k], _groups[k])
 
 
-func rebuild(scene: RayScene) -> void:
+func rebuild(scene: RayScene) -> bool:
 	pose(scene)
-	scene.kit.rd.blas_build(blas)
+	return scene.kit.rd.blas_build(blas) == OK

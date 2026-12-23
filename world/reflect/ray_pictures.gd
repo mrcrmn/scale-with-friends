@@ -10,7 +10,7 @@ var kit: RayKit
 var stack: RID
 var _pipeline: RID
 var _shader: RID
-var _sampler: RID
+var sampler: RID
 var _layers := {}               ## Texture2D → Ebene
 
 
@@ -20,7 +20,7 @@ func _init(k: RayKit) -> void:
 			RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT, LAYERS)
 	_shader = kit.shader("ray_stamp")
 	_pipeline = kit.keep(kit.rd.compute_pipeline_create(_shader))
-	_sampler = kit.sampler(false)
+	sampler = kit.sampler(false)
 
 
 ## Ebene dieses Bilds; malt es beim ersten Mal. -1, wenn kein Platz mehr ist oder es (noch) keins gibt.
@@ -38,7 +38,7 @@ func _stamp(tex: Texture2D, to: int) -> bool:
 	if not src.is_valid() or not kit.rd.texture_is_valid(src):
 		return false
 	var uniform_set := kit.uniforms(_shader, [
-		[RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, _sampler, src],
+		[RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, sampler, src],
 		[RenderingDevice.UNIFORM_TYPE_IMAGE, stack]])
 	if not uniform_set.is_valid():
 		return false

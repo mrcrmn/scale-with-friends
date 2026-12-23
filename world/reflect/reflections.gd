@@ -58,9 +58,11 @@ func set_mode(to: ReflectChoice.Mode) -> void:
 	if mode == ReflectChoice.Mode.RAYTRACED and rays == null:
 		rays = RayView.new(world)
 		add_child(rays)
-	elif mode != ReflectChoice.Mode.RAYTRACED and rays and not _comparing():
-		rays.queue_free()
-		rays = null
+	elif mode != ReflectChoice.Mode.RAYTRACED and rays:
+		rays.rest()
+		if not _comparing():
+			rays.queue_free()
+			rays = null
 
 
 func _process(_delta: float) -> void:
@@ -88,6 +90,8 @@ func _process(_delta: float) -> void:
 			_hide_self()
 		if planar:
 			planar.rest()
+		if rays:
+			rays.rest()
 		return
 	_show_self(cam)
 	var screen := float(get_viewport().get_visible_rect().size.y) * get_viewport().scaling_3d_scale
@@ -99,6 +103,7 @@ func _process(_delta: float) -> void:
 		if mode == ReflectChoice.Mode.RAYTRACED:
 			tex = rays.paint(s, eye, px, _sky())
 		else:
+			planar.room = s.room
 			planar.paint(s.plane(), s.size, eye, px, _sky())
 			tex = planar.get_texture()
 		s.show_view(tex, ReflectChoice.strength(list[i].distance, s.reach))

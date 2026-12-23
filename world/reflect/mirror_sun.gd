@@ -12,6 +12,7 @@ const COPY: Array[StringName] = [&"light_color", &"light_energy", &"light_angula
 	&"shadow_enabled", &"shadow_opacity", &"shadow_bias", &"shadow_normal_bias", &"shadow_blur"]
 
 var real: DirectionalLight3D
+var shadows := true              ## false: für den Himmel (RaySky) und die Pfützen (PuddleView)
 
 
 func _init(of: DirectionalLight3D) -> void:
@@ -38,11 +39,13 @@ func _exit_tree() -> void:
 ## gleichen: Der Himmel wird sonst für jede Kamera neu gerechnet.
 func follow() -> void:
 	visible = real.is_visible_in_tree()
+	if real.layers != LAYER_REAL:
+		real.layers = LAYER_REAL          # ein anderer Zwilling hat sie beim Aufräumen zurückgegeben
 	if not visible:
 		return
 	if global_basis != real.global_basis:
 		global_basis = real.global_basis
 	for key in COPY:
-		var v: Variant = real.get(key)
+		var v: Variant = real.get(key) if shadows or key != &"shadow_enabled" else false
 		if get(key) != v:
 			set(key, v)

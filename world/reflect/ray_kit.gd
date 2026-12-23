@@ -75,10 +75,10 @@ func texture(width: int, height: int, format: RenderingDevice.DataFormat, usage:
 	return keep(rd.texture_create(f, RDTextureView.new(), data))
 
 
-func sampler(repeat: bool, sideways_only := false) -> RID:
+func sampler(repeat: bool) -> RID:
 	var s := RDSamplerState.new()
 	s.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 	s.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
-	s.repeat_u = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT if repeat or sideways_only else RenderingDevice.SAMPLER_REPEAT_MODE_CLAMP_TO_EDGE
+	s.repeat_u = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT if repeat else RenderingDevice.SAMPLER_REPEAT_MODE_CLAMP_TO_EDGE
 	s.repeat_v = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT if repeat else RenderingDevice.SAMPLER_REPEAT_MODE_CLAMP_TO_EDGE
 	return keep(rd.sampler_create(s))

@@ -91,8 +91,8 @@ Plan in `docs/plaene/MINISPIELE.md`.
 Garagenspiegel und Planschbecken spiegeln wirklich (`world/reflect/`), einstellbar unter F10: Off, Simple (zweite Kamera, Standard), Raytraced (nur Vulkan und eine Karte mit Raytracing; unter D3D12 und auf dem Mac grau).
 
 - [ ] Entscheiden, ob Windows auf Vulkan umsteigt. Nur dann ist Raytracing ohne Startargument wählbar. Stand (RTX 3080, neben anderer Last gemessen): Rundreise durch sieben Orte und Fahrt unter beiden Treibern ohne Fehler und mit gleichem Bild; Fahrt mit beiden 75 fps (Grenze des Monitors), Rundreise ohne Grenze je Ort 8 bis 18 ms, D3D12 draußen meist etwas schneller. Ungeprüft: AMD, Intel, Mehrspieler und lange Runden unter Vulkan
-- [ ] Im Raytracing-Becken sitzen die Wolken leicht versetzt zur zweiten Kamera; Ursache offen
-- [ ] Raytracing zeigt keine Kabel, 3D-Schrift und Fahrbahnmarkierungen und kennt eigene Shader nur über `ray_materials.gd`
+- [ ] Raytracing: Es fehlen Risse, Teernähte und Schotter auf der Straße (hängen am Rauschbild des Shaders), Reifenspuren, Rauch und Lichthöfe, alles, was sich zur Kamera dreht (Namensschilder, Sprechblasen), und sehr kleine oder ferne Schrift. Eigene Shader kennt es nur über `ray_materials.gd`
+- [ ] Raytracing: Im Badspiegel von Nr. 42 liegt abends ein heller Strich quer über der Wand. Vermutlich fällt Garagenlicht durch einen schmalen Spalt zwischen Wand und Decke im Modell; Schattenkarten verschlucken ihn, Strahlen nicht
 - [ ] Pfützen und nasse Straßen spiegeln (`world/reflect/puddle_*.gd`), im Playtest ansehen. Kosten auf der RTX 3080 in 1080p: 1,5 bis 1,6 ms je Bild bei Nässe, trocken nichts. Auf Brücken bleibt es beim Himmelsglanz. Bilder und Messung: `tools/puddle_review.gd`
 
 ## Leistung und Ladezeit
@@ -104,7 +104,7 @@ Aufbau der Welt im fertigen Spiel, derselbe Rechner: 8 s (anfangs 25 s), beim al
 - [ ] Rest des Aufbaus: Pläne und Bodennetze sind vorberechnet (`world/bake/`), übrig sind viele Posten bis 0,7 s, vor allem das Verschmelzen der Deko (Gärten, Läden, Land) und das Aufstellen der Natur. Fertige Netze mitzuliefern ginge nur zusammen mit dem Verzeichnis, welche Ecken zu welchem umfahrbaren Stück gehören (`BreakIndex`)
 - [ ] Erststart auf fremden Karten: `tools/export_windows.sh` liefert die übersetzten Shader eines Probelaufs mit, auf der RTX 3080 übersetzt das Spiel beim ersten Start keinen mehr selbst. Auf AMD und Intel ungeprüft; passt die Prüfsumme dort nicht, übersetzt es wie bisher selbst. Für macOS fehlt derselbe Schritt noch
 - [ ] Unter D3D12 belegt das Spiel 5 bis 6 GB Grafikspeicher, mit Vulkan unter 1 GB (schon vor den Neuerungen so). Auf Karten mit 4 bis 6 GB prüfen; spricht für den Umstieg auf Vulkan
-- [ ] Der Garagenspiegel kostet mit der zweiten Kamera rund 4 ms, solange er im Bild ist (F10 → Reflections)
+- [ ] Lampenschatten im Hauptbild: Die Garage malt dafür rund 2500 Zeichenaufrufe je Bild, weil jede Bewegung eines Blobs (auch das Atmen) alle Schatten der Lampen neu anstößt. Im Spiegel hat `mirror_lamps.gd` genau das behoben, er kostet noch 2,2 bis 2,6 ms statt 4,7 bis 6,1 ms
 
 ## Grafik-Looks: verworfen, Classic bleibt
 

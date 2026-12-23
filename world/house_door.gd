@@ -60,6 +60,11 @@ func set_open(v: bool, instant := false) -> void:
 	set_process(true)
 
 
+## Ganz zu, man sieht nicht mehr hindurch (MirrorRoom).
+func is_shut() -> bool:
+	return _amount == 0.0
+
+
 ## Mitte der Türöffnung in der Welt.
 func middle() -> Vector3:
 	var a := deg_to_rad(_data.shut)

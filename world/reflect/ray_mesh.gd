@@ -11,10 +11,12 @@ var mesh: Mesh
 var blas: RID
 var surfaces: Array[int] = []        ## Nummern der Flächen in der BLAS
 var parts: Array[Vector2i] = []      ## je Fläche: erste Ecke, erster Index (NO_INDEX ohne)
-var skinned := false
+var own := false                     ## gehört genau einem Knoten und verformt sich (RaySkin, RayCable)
+var marks := false                   ## Markierungen: UV und UV2 halb so genau in denselben Platz packen
 var skip := 0                         ## Flächen, die wegbleiben (Bitmaske)
 var used := 0                        ## Bild, in dem es zuletzt gebraucht wurde
 var stale := false                   ## das Netz hat sich geändert, neu einlesen
+var blocks: Array[Array] = []        ## belegte Stücke der gemeinsamen Speicher: [Speicher, Anfang, Länge]
 var _rids: Array[RID] = []
 
 
@@ -57,6 +59,11 @@ func close(rd: RenderingDevice) -> void:
 	_rids.clear()
 
 
+## Neues Bild: verformen und BLAS neu bauen, true, wenn sich etwas geändert hat.
+func rebuild(_scene: RayScene) -> bool:
+	return false
+
+
 ## Maße einer Fläche. Bei ArrayMesh ohne Rücklesen, wo es geht.
 func _info(i: int) -> Dictionary:
 	var out := {"primitive": Mesh.PRIMITIVE_TRIANGLES, "low": Vector3.ZERO, "span": Vector3.ONE, "uv": Vector4.ZERO}
@@ -86,7 +93,7 @@ func _info(i: int) -> Dictionary:
 func _surface(scene: RayScene, i: int, info: Dictionary) -> RDAccelerationStructureGeometry:
 	var rd := scene.kit.rd
 	var n: int = info.vertices
-	var first := scene.take_vertices(n)
+	var first := scene.take(self, &"_vertex_end", n)
 	if first < 0:
 		return null
 	var spots := rd.vertex_buffer_create(n * 12, PackedByteArray(),
@@ -105,7 +112,7 @@ func _surface(scene: RayScene, i: int, info: Dictionary) -> RDAccelerationStruct
 		var ib := RenderingServer.mesh_surface_get_index_buffer_rd_rid(mesh.get_rid(), i)
 		var small := n <= 65536
 		var bytes := count * (2 if small else 4)
-		var word := scene.take_indices(ceili(bytes / 4.0))
+		var word := scene.take(self, &"_index_end", ceili(bytes / 4.0))
 		if word < 0 or rd.buffer_copy(ib, scene.index, 0, word * 4, bytes) != OK:
 			return null
 		at = (word * 2) | SHORT if small else word
@@ -149,9 +156,10 @@ func _unpack(scene: RayScene, i: int, info: Dictionary, spots: RID, first: int) 
 	push.put_u32(attribute_step / 4)
 	push.put_32(rs.mesh_surface_get_format_offset(f, n, Mesh.ARRAY_COLOR) / 4 if f & Mesh.ARRAY_FORMAT_COLOR else -1)
 	push.put_32(rs.mesh_surface_get_format_offset(f, n, Mesh.ARRAY_TEX_UV) / 4 if f & Mesh.ARRAY_FORMAT_TEX_UV else -1)
+	var twin := rs.mesh_surface_get_format_offset(f, n, Mesh.ARRAY_TEX_UV2) / 4 if marks and f & Mesh.ARRAY_FORMAT_TEX_UV2 else -1
 	@warning_ignore_restore("integer_division")
 	push.put_u32(first)
-	push.put_u32(0)
+	push.put_32(twin)
 	scene.kit.dispatch(scene.unpack_pipeline, uniform_set, push.data_array, ceili(n / 64.0))
 	rd.free_rid(uniform_set)
 	rd.free_rid(raw)

@@ -181,6 +181,11 @@ func _build_furniture() -> void:
 	mirror.position = Vector3(hx - 0.05, 0.95, -1.45)
 	mirror.rotation.y = PI * 0.5
 	add_child(mirror)
+	var inside := AABB(Vector3(-hx, 0, -hz), INNER)
+	mirror.surface.room = MirrorRoom.new(global_transform * inside) \
+		.hole(global_transform * AABB(Vector3(-DOOR_WIDTH * 0.5, 0, hz), Vector3(DOOR_WIDTH, door.height, WALL)), door.is_shut) \
+		.hole(global_transform * door.panes()) \
+		.hole(global_transform * AABB(Vector3(0, 1.18, -hz - WALL), Vector3(1.25, 0.94, WALL)))      # WIN in build_garage.py
 	_build_satire()
 
 

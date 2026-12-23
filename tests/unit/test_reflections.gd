@@ -183,6 +183,7 @@ func test_mirror_sun_follows_the_real_one() -> void:
 	add_child(view)
 	assert_eq(sun.layers, MirrorSun.LAYER_REAL, "die echte Sonne liegt auf eigener Ebene")
 	assert_eq(view.camera.cull_mask & MirrorSun.LAYER_REAL, 0, "die Spiegelkamera sieht sie nicht")
+	assert_eq(view.camera.cull_mask & MirrorLamps.LAYER_REAL, 0, "auch nicht die Lampen, für die ein Zwilling leuchtet")
 	assert_ne(view.camera.cull_mask & MirrorSun.LAYER, 0)
 	view.suns[0].follow()
 	assert_true(view.suns[0].visible)
@@ -206,3 +207,29 @@ func test_sky_is_read_again_when_the_clock_jumps() -> void:
 	assert_true(RayView.sky_jumped(Vector3.ZERO, noon), "beim ersten Mal immer")
 	assert_false(RayView.sky_jumped(noon, noon.rotated(Vector3.RIGHT, deg_to_rad(1.0))), "die Uhr läuft nur weiter")
 	assert_true(RayView.sky_jumped(noon, noon.rotated(Vector3.RIGHT, deg_to_rad(60.0))), "vorgespult")
+
+
+## Der Himmel hinter den Strahlen kommt aus einem etwas größeren Bild derselben Kamera.
+func test_sky_picture_is_found_by_direction() -> void:
+	var plane := Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), Vector3(4, 0.3, -2))
+	var size := Vector2(1.4, 1.1)
+	var eye := Vector3(3.2, 1.7, 0.4)
+	var rows := RaySky.rows(plane, size, eye)
+	for p: Vector2 in [Vector2.ZERO, Vector2(0.7, 0.55), Vector2(-0.3, 0.2), Vector2(0.5, -0.5)]:
+		var way := (plane * Vector3(p.x, p.y, 0) - MirrorView.image(plane, eye)).normalized()
+		var at := Vector3(rows[0].x, rows[0].y, rows[0].z).dot(way)
+		var down := Vector3(rows[1].x, rows[1].y, rows[1].z).dot(way)
+		var w := Vector3(rows[2].x, rows[2].y, rows[2].z).dot(way)
+		assert_almost_eq(Vector2(at, down) / w, MirrorView.uv(p, size), Vector2.ONE * 0.001, str(p))
+
+
+func test_blob_keeps_its_shadow_layer_through_the_mirror() -> void:
+	var m: BlobModel = autofree(BlobModel.new(Color.CORAL))
+	var mi: MeshInstance3D = ModelLib.meshes(m)[0]
+	var lamp := 1 << (House42.SHADE_LAYER - 1)
+	mi.layers |= lamp                       # Nr. 42 betreten
+	m.show_in_mirror()
+	assert_eq(mi.layers, BlobModel.LAYER_SELF, "nur im Spiegel, sonst sähe man sich von innen")
+	m.show_in_mirror()
+	m.set_shadow_only(true)
+	assert_eq(mi.layers, 1 | lamp, "wirft in Nr. 42 danach wieder Schatten")
