@@ -59,6 +59,13 @@ static func model(file: String, name: StringName, color := Color.WHITE) -> Array
 	return source(file, name, color).real()
 
 
+## Die Stadt steht: Was nur verschmolzen wurde, braucht niemand mehr.
+static func forget() -> void:
+	for key: String in _models.keys():
+		if not (_models[key] as MeshSource).is_drawn():
+			_models.erase(key)
+
+
 ## Dasselbe als Vorlage zum Verschmelzen.
 static func source(file: String, name: StringName, color := Color.WHITE) -> MeshSource:
 	var key := "%s/%s/%s" % [file, name, color.to_html()]

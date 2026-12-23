@@ -70,7 +70,7 @@ const FORTY_TWO := [
 	[&"gnome", -13.3, 8.6, 30.0, Color("3f9a82")],
 ]
 
-static var _baked := {}          ## "Modell|Farbe" → {"solid", "alpha", "glow"} (ArrayMesh)
+static var _baked := {}          ## "Modell|Farbe" → {"solid", "alpha", "glow"} (MeshSource)
 static var _alpha: StandardMaterial3D
 static var _lit: StandardMaterial3D
 
@@ -123,6 +123,13 @@ static func forty_two(on: DecorSpots) -> Array[Dictionary]:
 		out.append({"model": e[0], "xf": on.ground(Vector2(e[1], e[2]), PI + deg_to_rad(e[3])), "color": e[4]})
 		variants.disguise(out[-1], "color", &"wohngebiet")
 	return out
+
+
+## Die Gärten stehen: Was nur verschmolzen wurde, braucht niemand mehr.
+static func forget() -> void:
+	for key: String in _baked.keys():
+		if not _baked[key].values().any(func(m: MeshSource) -> bool: return m.is_drawn()):
+			_baked.erase(key)
 
 
 ## Oberkante der Stufe vor den Haustüren im Bausatz, damit die Fußmatte aufliegt.

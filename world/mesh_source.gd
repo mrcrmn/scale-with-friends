@@ -89,6 +89,11 @@ static func drawable(mesh: Mesh) -> Mesh:
 	return (mesh as MeshSource).real() if mesh is MeshSource else mesh
 
 
+## Zeichnet das jemand oder wurde es nur verschmolzen?
+func is_drawn() -> bool:
+	return _real != null
+
+
 ## Netz zum Zeichnen mit diesen Materialien, je Vorlage eines.
 func real() -> ArrayMesh:
 	if _real == null:

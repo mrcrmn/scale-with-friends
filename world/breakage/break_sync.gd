@@ -57,6 +57,8 @@ func decides() -> bool:
 ## Die Welt steht: Ab jetzt wird nichts mehr verzeichnet.
 func _settle() -> void:
 	MeshSource.forget()
+	CityBake.forget()
+	HomesDecor.forget()
 	if BreakMark.index == index:
 		BreakMark.index = null
 	var loose: Array[VisualInstance3D] = []

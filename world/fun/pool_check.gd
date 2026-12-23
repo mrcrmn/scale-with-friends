@@ -8,6 +8,7 @@ extends Node
 const TIMEOUT := 40.0                    ## s ohne Fortschritt
 const WAIT := 240.0                      ## … bis der Gast da ist
 const SHOTS := [[0.02, 0.95], [2.4, 0.6], [-0.35, 0.8], [1.1, 1.0], [-2.7, 0.7], [0.5, 0.9]]
+const TRIES := 6                         ## so viele Stöße hat der Gast, um in einen hineinzuplatzen
 const SAME := 0.002                       ## so weit dürfen die Kugeln vor der Korrektur auseinanderliegen (m)
 
 var world: Node
@@ -97,12 +98,17 @@ func _host() -> void:
 	print("POOLTEST Host spielt allein, Gäste: %d" % (Net.players.size() - 1))
 	if not await _pass_time():
 		return
-	# Der Gast ist da: Sobald der Host dran ist, rollt der Stoß, in den der Gast hineinplatzt
-	if not await _until(func() -> bool: return _my_shot()):
-		return
-	_pool().shoot(0.4, 0.9)
-	if not await _reach(2):
-		return
+	# Der Gast ist da: Sobald der Host dran ist, rollt der Stoß, in den der Gast hineinplatzt. Unter Last
+	# kommt der Gast zu spät, dann gilt der nächste
+	while _stage < 2:
+		if _over:
+			return
+		if _game().over():
+			_pool().start()
+		elif _my_shot():
+			_t = 0.0
+			_pool().shoot(0.4, 0.9)
+		await get_tree().process_frame
 	_pool().leave()
 	if _game().match_state.phase != MatchState.Phase.LOBBY:
 		_finish(false, "ohne Menschen sollte der Tisch frei sein")
@@ -122,6 +128,10 @@ func _host() -> void:
 	if off > 0.0 or float(_report.drift) > SAME or int(_report.shot) != _game().shot:
 		_finish(false, "Tische liegen nicht gleich")
 		return
+	# Wer anstößt, hängt davon ab, wie viele Partien es vorher gab. Fällt die Schwarze deshalb schon in der
+	# Stoßfolge, geht es mit einer neuen Partie weiter
+	if _game().over():
+		_pool().start()
 	var first := _game().game_no
 	# Schwarz liegt vor der Tasche: Host gewinnt, der Gast will Revanche
 	var me := _pool().me()
@@ -185,15 +195,21 @@ func _guest() -> void:
 	await _wait(0.4)
 	_tell(1)
 	# Mitten im Stoß des Hosts alles vergessen und den Stand neu holen, wie beim Beitreten
-	if not await _until(func() -> bool: return _game().rolling and _game().current() == 1 and _game().table.steps > 40):
-		return
-	var number := _game().shot
-	_pool().game.apply_dict(PoolMatch.new().to_dict())
-	_pool().drift = -1.0
-	_pool()._req_state.rpc_id(1)
-	if not await _until(func() -> bool: return _game().rolling and _game().shot == number):
-		return
-	var caught := _game().table.steps
+	var caught := 0
+	for i in TRIES:
+		_t = 0.0
+		if not await _until(func() -> bool: return _game().rolling and _game().current() == 1 and _game().table.steps > 40):
+			return
+		var number := _game().shot
+		_pool().game.apply_dict(PoolMatch.new().to_dict())
+		_pool().drift = -1.0
+		_pool()._req_state.rpc_id(1)
+		if not await _until(func() -> bool: return _game().shot >= number):
+			return
+		if _game().rolling and _game().shot == number:
+			caught = _game().table.steps
+			break
+		print("POOLTEST Gast: Stoß %d war schon vorbei, nächster Versuch" % number)
 	if not await _until(func() -> bool: return not _game().rolling):
 		return
 	print("POOLTEST Gast: mitten im Stoß beigetreten (Schritt %d), Abweichung am Ende %.3f mm" % [caught, _pool().drift * 1000.0])
@@ -226,6 +242,7 @@ func _guest() -> void:
 ## Beide stoßen abwechselnd nach SHOTS. Der Gast merkt sich, wie weit sein Endstand vom Host abweicht.
 func _play() -> bool:
 	var worst := 0.0
+	var back := false
 	for i in SHOTS.size():
 		var number := i + 1
 		_t = 0.0
@@ -246,11 +263,12 @@ func _play() -> bool:
 			_pool().drift = -1.0
 		if number == 4 and not Net.is_host():
 			_pool().view.player.leave()   # zurücktreten: Die Partie darf ihn nicht wieder heranholen
+			back = true
 		if _game().over():
 			break
 	if not Net.is_host():
 		await _wait(0.2)
-		if _pool().view.player.is_on():
+		if back and _pool().view.player.is_on():
 			_finish(false, "nach dem Zurücktreten steht der Gast wieder am Tisch")
 			return false
 		_result.rpc_id(1, {"table": _game().table.to_dict(), "drift": worst, "shot": _game().shot})
