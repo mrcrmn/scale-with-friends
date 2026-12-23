@@ -6,24 +6,29 @@ extends Node3D
 ## Zettel, Schilder und Transparent sind Teile aus street.glb, die Texte Label3D mit tr().
 ## Haben die Spieler ein Viertel in den Stromausfall getrieben (Footprint.anger), stehen andere Sprüche drauf.
 ## Liest die Stufe aus Game.sim; Gäste spiegeln den Stand, also sehen alle dasselbe.
+##
+## Schilder, Transparent und Thermoskanne lassen sich umfahren (join, BreakSync). Was kaputt ist, stellen die
+## Nachbarn wieder auf, sobald sich ihre Stimmung ändert, sonst wie alles andere nach einem Spieltag.
 
 const SITE := &"garage"
 const POLL_S := 1.0
+const HOLD_S := 2.5              ## so lange gilt nach einer Meldung deren Stufe: Der Spiegel eines Gasts hinkt nach
 ## Farben der Anwohner (gedeckter als die Spieler-Blobs, damit man sie nicht verwechselt)
 const RESIDENT_COLORS: Array[Color] = [Color("e9c46a"), Color("a7c4a0"), Color("d4a5c9")]
 
 var stage := -1
 var _poll := 0.0
-var _t := 0.0
 var _note: Node3D
 var _signs: Node3D
 var _crowd: Node3D
-var _residents: Array[Node3D] = []
-var _spots: Array[TalkSpot] = []
-var _models: Array[BlobModel] = []
-var _mood := BlobMood.new()
+var _residents: Array[Protester] = []
 var _outage := false
 var _texts: Array[Array] = []       ## [Label3D, Spruch zum Brummen, Spruch zum Stromausfall]
+var _things: Array[Array] = []      ## [Knoten, Modell, ab Stufe]: lässt sich umfahren
+var _pieces: Array[BreakPiece] = []
+var _wreck: BreakSync
+var _van := Transform3D(Basis(), Vector3.DOWN * 9999.0)   ## noch keiner da
+var _van_v := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -34,7 +39,32 @@ func _ready() -> void:
 	for n: Node3D in [_note, _signs, _crowd]:
 		n.visible = false
 		add_child(n)
+	for r in _residents:
+		r.settle()
 	_apply(_read_stage(), false)
+	Game.sim_event.connect(_on_sim_event)
+
+
+## Bei der Welt anmelden, was der Van umfahren kann. Muss kommen, solange sie sich aufbaut.
+func join(wreck: BreakSync) -> void:
+	_wreck = wreck
+	for t in _things:
+		_register(t[0], t[1], (t[0] as Node3D).global_transform)
+	for r in _residents:
+		_register(r.sign_root, &"protest_sign", r.sign_foot())
+	_mark_absent()
+
+
+func _register(node: Node3D, model: StringName, foot: Transform3D) -> void:
+	var p := BreakMark.prop(node, "street.glb", model, foot)
+	if p:
+		p.set_meta(&"stage", 2 if _signs.is_ancestor_of(node) else 3)
+		_pieces.append(p)
+
+
+func _mark_absent() -> void:
+	for p in _pieces:
+		p.absent = stage < int(p.get_meta(&"stage"))
 
 
 func _process(delta: float) -> void:
@@ -46,19 +76,18 @@ func _process(delta: float) -> void:
 		if s != stage:
 			_apply(s, true)
 	if _crowd.visible:
-		_t += delta
-		_mood.step(delta, BlobMood.Mood.ANGRY)
-		for m in _models:
-			m.set_face(_mood)
-		for i in _residents.size():
-			var r := _residents[i]
-			# Hüpfen und Schild schwenken, jeder ein wenig versetzt
-			r.position.y = absf(sin(_t * 3.2 + i * 1.7)) * 0.12
-			var rest := _spots[i].global_rotation.y
-			r.rotation.y = lerp_angle(r.rotation.y, angle_difference(rest, _spots[i].facing(rest)), minf(delta * 6.0, 1.0))
-			var sign_root: Node3D = r.get_node("Sign")
-			sign_root.rotation.z = sin(_t * 2.1 + i) * 0.18
-			_grab(_models[i], sign_root)
+		_watch_van()
+		for r in _residents:
+			r.step(delta, _van, _van_v)
+
+
+## Lage und Tempo des Vans, auch wenn ihn ein anderer Rechner fährt.
+func _watch_van() -> void:
+	var van: Van = _wreck.world.van if _wreck else null
+	if van == null:
+		return
+	_van = van.global_transform
+	_van_v = van.net_state()[2]
 
 
 func _read_stage() -> int:
@@ -68,6 +97,19 @@ func _read_stage() -> int:
 	if s.is_empty() or not s.has("footprint"):
 		return 0
 	return (s.footprint as Footprint).stage
+
+
+## Die Stimmung kippt: gleich die neue Stufe zeigen, mit frischen Schildern.
+func _on_sim_event(e: Dictionary) -> void:
+	var type: StringName = e.get("type", &"")
+	if type not in [&"neighbors", &"street_party"] or e.get("site", &"") != SITE or type == &"street_party" and e.get("before") == e.get("stage"):
+		return
+	_poll = HOLD_S
+	_reword()
+	if int(e.stage) != stage:
+		_apply(int(e.stage), true)
+	if _wreck:
+		_wreck.renew(_pieces)
 
 
 ## Sprüche nach dem Anlass: das Brummen oder der Stromausfall
@@ -86,6 +128,7 @@ func _apply(s: int, animate: bool) -> void:
 	_show(_note, s >= 1, animate)
 	_show(_signs, s >= 2, animate)
 	_show(_crowd, s >= 3, animate)
+	_mark_absent()
 
 
 func _show(n: Node3D, on: bool, animate: bool) -> void:
@@ -126,6 +169,7 @@ func _build_signs() -> Node3D:
 		sign_root.add_child(Instances.single(&"yard_sign", spot[3]))
 		_write(sign_root, spot[2], 32, Palette.INK, Vector3(0, 1.3, 0.027), false, spot[4])
 		root.add_child(sign_root)
+		_things.append([sign_root, &"yard_sign"])
 	return root
 
 
@@ -154,12 +198,14 @@ func _build_crowd() -> Node3D:
 		holder.position = spots[i]
 		root.add_child(holder)
 		holder.basis = Basis.looking_at(door - spots[i], Vector3.UP, true)
-		var r := _resident(RESIDENT_COLORS[i % RESIDENT_COLORS.size()], texts[i], dark[i])
-		holder.add_child(r)
 		var spot := TalkSpot.new(&"protest", "protest/%d" % i, i)
 		spot.rotation.y = PI         # vorn ist dort −Z, die Gruppe schaut nach +Z
+		var r := Protester.new(i, RESIDENT_COLORS[i % RESIDENT_COLORS.size()], spot)
+		# Beschriftung vorn und hinten, damit man sie auch von der Straße aus liest
+		for back in [false, true]:
+			_write(r.sign_root, texts[i], Protester.TEXT_SIZE, Protester.RED, Vector3(0, 1.3, 0.008 if back else 0.052), back, dark[i])
+		holder.add_child(r)
 		holder.add_child(spot)
-		_spots.append(spot)
 		_residents.append(r)
 	# Transparent hinter der Gruppe, von Einfahrt und Straße aus zu lesen
 	var banner := Node3D.new()
@@ -167,41 +213,15 @@ func _build_crowd() -> Node3D:
 	banner.rotation.y = PI * 0.5 + 0.12
 	banner.add_child(Instances.single(&"banner", Color("ffd3ca")))
 	for back in [false, true]:
-		_write(banner, tr("QUIET NIGHTS\nFOR MAIN STREET"), 52, Color("d1495b"), Vector3(0, 1.28, -0.055 if back else 0.055), back,
+		_write(banner, tr("QUIET NIGHTS\nFOR MAIN STREET"), 52, Protester.RED, Vector3(0, 1.28, -0.055 if back else 0.055), back,
 			tr("POWER TO\nTHE PEOPLE"))
 	root.add_child(banner)
+	_things.append([banner, &"banner"])
 	# Thermoskanne auf dem Rasen: sie bleiben länger
-	var flask := Instances.single(&"thermos", Color("8ec5e8"))
+	var flask := Node3D.new()
 	flask.position = Vector3(-4.0, 0, 11.6)
 	flask.rotation.y = 0.6
+	flask.add_child(Instances.single(&"thermos", Color("8ec5e8")))
 	root.add_child(flask)
+	_things.append([flask, &"thermos"])
 	return root
-
-
-## Anwohner mit grimmigem Blick, der ein Schild am Stiel hochhält (Blickrichtung +Z)
-func _resident(color: Color, text: String, outage: String) -> Node3D:
-	var r := Node3D.new()
-	var m := BlobModel.new(color)
-	m.rotation.y = PI   # Blobs schauen nach -Z
-	m.arms[1].rotation.z = 0.25   # der freie Arm hängt
-	r.add_child(m)
-	_models.append(m)
-	var sign_root := Node3D.new()
-	sign_root.name = "Sign"
-	sign_root.position = Vector3(0.62, 0.3, 0.16)
-	sign_root.add_child(Instances.single(&"protest_sign"))
-	# Beschriftung vorn und hinten, damit man sie auch von der Straße aus liest
-	for back in [false, true]:
-		_write(sign_root, text, 22, Color("d1495b"), Vector3(0, 1.3, 0.008 if back else 0.052), back, outage)
-	r.add_child(sign_root)
-	_grab(m, sign_root)
-	return r
-
-
-## Die linke Hand umfasst den Stiel des Schilds und geht beim Schwenken mit.
-func _grab(m: BlobModel, sign_root: Node3D) -> void:
-	var grip := Grips.of_model("street.glb", &"protest_sign")
-	var arm := m.arms[0]
-	var stick := (m.transform * arm.transform).affine_inverse() * sign_root.transform
-	arm.reach(stick * HandShape.mirrored(grip.item).affine_inverse(), Vector3(-0.8, -0.5, -0.4))
-	arm.pose_fingers(grip.fingers)

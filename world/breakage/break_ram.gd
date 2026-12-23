@@ -44,7 +44,7 @@ func _ready() -> void:
 ## Van an den Anlauf stellen (sobald er diesem Rechner gehört).
 func _aim() -> void:
 	var list: Array[BreakPiece] = world.wreck.index.pieces.filter(func(p: BreakPiece) -> bool:
-		return p.host == null and p.state == BreakPiece.State.WHOLE and (p.id == what or p.kind.id == what))
+		return p.host == null and not p.absent and p.state == BreakPiece.State.WHOLE and (p.id == what or p.kind.id == what))
 	var home: Vector3 = world.van.global_position
 	list.sort_custom(func(a: BreakPiece, b: BreakPiece) -> bool: return a.foot().distance_squared_to(home) < b.foot().distance_squared_to(home))
 	for p: BreakPiece in list.slice(0, 40):

@@ -21,7 +21,7 @@ models = Dictionary[String, PackedStringArray]({
 "logistics.glb": PackedStringArray("sackkarre"),
 "outdoor_decor.glb": PackedStringArray("beach_ball", "cordon", "stake_sign", "toadstool", "lifebuoy", "sandcastle", "router", "camp_chair"),
 "shops_decor.glb": PackedStringArray("a_board", "chalk_board", "queue_belt", "queue_post", "queue_sign", "cafe_chair", "camp_chair"),
-"street.glb": PackedStringArray("delineator"),
+"street.glb": PackedStringArray("delineator", "thermos"),
 "tools.glb": PackedStringArray("kabeltrommel", "feuerloescher"),
 "variants.glb": PackedStringArray("delineator_lean", "delineator_moss", "delineator_sticker"),
 "variants_props.glb": PackedStringArray("cone_bent", "cone_fallen", "cone_tall")

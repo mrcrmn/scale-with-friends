@@ -15,6 +15,7 @@ var measure := false
 var block := false
 var trap := -1.0
 var van_gone := false
+var crowd := 0
 
 var world: Node
 var _t := 0.0
@@ -26,6 +27,9 @@ var _had := false
 var _done := -1.0
 var _blocked := false
 var _trapped := -1.0
+var _stood := -1                 ## bei diesem Gang stand der eigene Blob schon im Weg
+var _waited := 0.0               ## so lange stand der Bote höchstens vor vollen Plätzen (s)
+var _old := []                   ## Gegenstände, die schon vor der Lieferung da waren
 var _path := 0.0
 var _low: Array[Vector3] = []    ## Deko ohne Kollision in der Nähe (x, z, Radius)
 var _graze := INF                ## kleinster Abstand des Boten zu ihrem Rand
@@ -50,6 +54,7 @@ func _ready() -> void:
 			"--block": block = true
 			"--trap": trap = float(v)
 			"--van-gone": van_gone = true
+			"--crowd": crowd = int(v)
 
 
 func _process(delta: float) -> void:
@@ -112,6 +117,11 @@ func _host(delta: float, c: Courier) -> void:
 		_last = now
 		print("COURIER %5.1f s  %-7s Bote %s, noch %d Stücke, %d Gegenstände" % [_t - _asked, now,
 			c.global_position.snapped(Vector3.ONE * 0.1) if c else "-", tour.loads.size() if tour else 0, world.props.size() - _before])
+	if tour and tour.step == CourierService.Step.BRING:
+		_waited = maxf(_waited, tour.stuck)
+		if crowd > 0 and tour.walks != _stood and tour.t > 1.5:
+			_stood = tour.walks
+			world.local_blob.global_position = Vector3(tour.spot.origin.x, 0.1, tour.spot.origin.z)
 	if block and not _blocked and tour and tour.step == CourierService.Step.DROP and tour.loads.is_empty():
 		_block(tour)
 	if trap >= 0.0:
@@ -123,7 +133,8 @@ func _host(delta: float, c: Courier) -> void:
 			_done = _t
 		elif _t > _done + (CALM if measure else 2.0):
 			var got: int = world.props.size() - _before
-			_finish(got == _expected and world.courier.couriers.is_empty(), "%d von %d Stücken stehen da, Fußweg %.0f m" % [got, _expected, _path])
+			var bad := _misplaced()
+			_finish(got == _expected and bad == 0 and world.courier.couriers.is_empty(), "%d von %d Stücken stehen da, %d davon falsch, Fußweg %.0f m, längstes Warten %.1f s" % [got, _expected, bad, _path, _waited])
 
 
 func _phase(c: Courier) -> String:
@@ -153,6 +164,10 @@ func _guest(c: Courier) -> void:
 
 func _order() -> void:
 	_asked = _t
+	for i in crowd:
+		var data := ItemDB.get_item(&"kiste_server")
+		world.spawn_prop(world.make_item(data.id), world.free_place(world.parcel_place(Garage.SITE), data.size))
+	_old = world.all_props()
 	_before = world.props.size()
 	var list := []
 	for i in pieces:
@@ -164,6 +179,24 @@ func _order() -> void:
 		list.append(o)
 	_expected = Deliveries.loads(list).size()
 	print("COURIER %d Stücke bestellt, %d Lasten" % [pieces, _expected])
+
+
+## Wie viele gelieferte Stücke in etwas anderem, in der Tür oder in der Gasse vor dem Tor stehen
+func _misplaced() -> int:
+	var inv: Transform3D = world.parcel_place(Garage.SITE).affine_inverse()
+	var bad := 0
+	for p: Prop in world.all_props():
+		if _old.has(p):
+			continue
+		var area := Deliveries.footprint(inv * p.global_transform, p.data.size).grow(-0.02)
+		var hits := CourierSpot.keep_clear(Garage.SITE).filter(func(r: Rect2) -> bool: return r.intersects(area)).size()
+		for q: Prop in world.all_props():
+			if q != p and Deliveries.footprint(inv * q.global_transform, q.data.size).intersects(area):
+				hits += 1
+		if hits > 0:
+			bad += 1
+			print("COURIER falsch: %s bei %s" % [p.data.id, p.global_position.snapped(Vector3.ONE * 0.1)])
+	return bad
 
 
 ## Kisten vor die Schiebetür, während der Bote an der Haustür steht.

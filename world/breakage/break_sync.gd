@@ -63,7 +63,7 @@ func _settle() -> void:
 		BreakMark.index = null
 	var loose: Array[VisualInstance3D] = []
 	for n: Node in world.find_children("*", "Label3D", true, false) + world.find_children("*", "OmniLight3D", true, false):
-		if not world.van.is_ancestor_of(n):
+		if not world.van.is_ancestor_of(n) and not index.owns(n):
 			loose.append(n)
 	var decor: Node = world.get_node_or_null(^"Deko")
 	for n: Node in decor.find_children("*", "MeshInstance3D", true, false) if decor else []:
@@ -102,14 +102,14 @@ func _look_ahead(van: Van, dt: float) -> void:
 	if speed < 1.0 or van.freeze:
 		return
 	for p in index.around(van.global_position, 5.5 + speed * dt * BreakHit.AHEAD):
-		if p.host or p.state == BreakPiece.State.GONE or speed < p.kind.min_speed or _now - float(_cool.get(p, -INF)) < AGAIN:
+		if p.host or p.absent or p.state == BreakPiece.State.GONE or speed < p.kind.min_speed or _now - float(_cool.get(p, -INF)) < AGAIN:
 			continue
 		if BreakHit.touches(van.global_transform, HALF, v, dt, p):
 			_strike(van, p, v)
 	# Was gleich drankommt, schon zerlegen
 	if speed > 3.0 and Engine.get_physics_frames() % 12 == 0:
 		for p in index.around(van.global_position + v * 0.7, 6.0 + speed * 0.3):
-			if p.host == null and p.state == BreakPiece.State.WHOLE:
+			if p.host == null and not p.absent and p.state == BreakPiece.State.WHOLE:
 				debris.prepare(p)
 
 
@@ -232,7 +232,7 @@ func _is_likely(peer: int, id: StringName, foot: Vector3, lean: Vector2, v: Vect
 		return false
 	var van: Van = world.van
 	var p := index.find(id, foot)
-	return p != null and van.seats.authority() == peer and (lean != Vector2.ZERO) == (p.kind.mode == BreakKind.Mode.BENDS) \
+	return p != null and not p.absent and van.seats.authority() == peer and (lean != Vector2.ZERO) == (p.kind.mode == BreakKind.Mode.BENDS) \
 			and foot.distance_to(van.global_position) < REACH + v.length() * 0.4
 
 
@@ -246,7 +246,7 @@ func _show(id: StringName, foot: Vector3, lean: Vector2, v: Vector3) -> void:
 	var p := index.find(id, foot)
 	if p == null or p.state == BreakPiece.State.GONE:
 		return
-	if _now - float(_cool.get(p, -INF)) < AGAIN * 3.0:
+	if p.kind.mode == BreakKind.Mode.BENDS and _now - float(_cool.get(p, -INF)) < AGAIN * 3.0:
 		return
 	_break(p, lean, v)
 
@@ -266,6 +266,17 @@ func _mend() -> void:
 			_mended.rpc(e.id, e.foot)
 
 
+## Host: Diese Stücke stehen sofort wieder, auch wenn jemand hinsieht (die Nachbarn stellen neue Schilder auf).
+func renew(list: Array[BreakPiece]) -> void:
+	if not decides():
+		return
+	for p in list:
+		if book.forget(p.id, p.foot()):
+			_stand_up(p.id, p.foot())
+			if Net.is_online():
+				_mended.rpc(p.id, p.foot())
+
+
 @rpc("authority", "call_remote", "reliable")
 func _mended(id: StringName, foot: Vector3) -> void:
 	_stand_up(id, foot)
@@ -281,6 +292,9 @@ func _stand_up(id: StringName, foot: Vector3) -> void:
 	_untouched.erase(p)
 	solids.give_back(p)
 	p.draw()
+	if p.prop and p.prop.is_visible_in_tree():
+		p.prop.scale = Vector3.ONE * 0.2
+		create_tween().tween_property(p.prop, "scale", Vector3.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 # --- Beitritt und Spielstand ------------------------------------------------------------------

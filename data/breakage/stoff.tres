@@ -16,5 +16,6 @@ models = Dictionary[String, PackedStringArray]({
 "homes_decor.glb": PackedStringArray("clothesline", "deck_chair", "pavilion"),
 "outdoor_decor.glb": PackedStringArray("parasol", "tent", "tent_dome"),
 "shops_decor.glb": PackedStringArray("parasol", "tent"),
+"street.glb": PackedStringArray("banner"),
 "yard.glb": PackedStringArray("team_laundry")
 })

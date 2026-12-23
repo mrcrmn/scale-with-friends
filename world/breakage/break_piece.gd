@@ -31,6 +31,8 @@ var frame := Transform3D()       ## Fuß und Drehung um die Hochachse
 var box := AABB()                ## ganzes Stück in frame
 var bits: Array[Bit] = []
 var trim: Array[VisualInstance3D] = []   ## Schrift, Licht und Bewegtes, das daran hängt
+var prop: Node3D                 ## steht als eigener Knoten in der Welt: verschwindet als Ganzes samt allem darunter
+var absent := false              ## gerade gar nicht aufgestellt (Schilder der Nachbarn): Der Van trifft es nicht
 var state := State.WHOLE
 var lean := Vector2.ZERO         ## Biegung: Richtung (x, z) mal Winkel in Radiant
 var host: BreakPiece             ## steht auf diesem Stück und teilt sein Schicksal
@@ -124,6 +126,9 @@ func draw() -> void:
 
 
 func _draw_as(how: State, bend: Vector2, pivot: Vector3) -> void:
+	if prop:
+		prop.visible = how != State.GONE
+		return
 	for b in bits:
 		if b.multi:
 			var xf := b.xf

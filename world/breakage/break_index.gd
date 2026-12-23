@@ -9,6 +9,7 @@ const SAME := 0.3                ## m: so genau muss ein gemeldeter Ort passen
 const RAISED := 0.25             ## m über dem Boden: steht vermutlich auf etwas anderem
 
 var pieces: Array[BreakPiece] = []
+var props: Array[BreakPiece] = []         ## die davon, die ein eigener Knoten sind (BreakMark.prop)
 var unknown := {}                ## aufgestellte Modelle, die in data/breakage/ fehlen: "Datei/Modell"
 var _cells := {}                 ## Vector2i → Array[BreakPiece]
 var baked := {}                  ## verschmolzene Netze: ihre Knoten sind keine einzelnen Dinge
@@ -48,6 +49,11 @@ func find(model: StringName, foot: Vector3) -> BreakPiece:
 			best = p
 			gap = d
 	return best
+
+
+## Gehört dieser Knoten schon zu einem Stück mit eigenem Knoten?
+func owns(n: Node) -> bool:
+	return props.any(func(p: BreakPiece) -> bool: return p.prop.is_ancestor_of(n))
 
 
 ## Felder und Maße eines Vorbilds, je Netz nur einmal geholt.
