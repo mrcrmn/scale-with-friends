@@ -11,7 +11,8 @@ enum Kind { PLAIN, UNLIT, VERTEX, SKIN, FIXED, PAVED, BAKED, SLOTS }
 const FLOATS := 20                ## je Eintrag: Farbe und Art, Leuchten und Saum, a, b, c
 const CLEAR := 0.5                ## durchsichtiger als das: im Spiegel weglassen (Glas, Zaun aus Draht)
 ## Diese Shader sind im Spiegel nicht zu sehen: Übermalungen, Lichthöfe, Rauch, Wirkungen
-const LEFT_OUT: Array[String] = ["marks", "skid_marks", "signal_halo", "chimney_smoke", "fountain_rain", "glow", "puff", "solid", "board_ink", "cable"]
+const LEFT_OUT: Array[String] = ["marks", "skid_marks", "signal_halo", "chimney_smoke", "fountain_rain", "glow", "puff", "solid", "board_ink", "cable",
+	"rain", "splash", "windscreen", "dented_glass", "shimmer", "exhaust", "night_window", "power_station_steam", "power_station_flare", "power_station_glass"]
 const DEFAULT := Color("8f8a83")
 
 
@@ -114,6 +115,9 @@ static func _shader(m: ShaderMaterial, extra: Dictionary, picture: Callable) -> 
 			var layer: float = picture.call(m.get_shader_parameter(&"plaster")) if picture.is_valid() and m.get_shader_parameter(&"plaster") else -1.0
 			var lift := maxf(_value(m, &"plaster_lift", 1.0), 1.0)
 			return entry(Kind.VERTEX, Color(lift, lift, lift), Color.BLACK, 0.1, Vector4(layer, 0.2, 1.0, 0), Vector4(1, 0, 0, 0))
+		"plant_wind":                                      # Farbe an den Ecken wie bei Kit.material("tint")
+			var c: Variant = m.get_shader_parameter(&"albedo")
+			return entry(Kind.VERTEX, _linear(c if c is Color else Color.WHITE), Color.BLACK, 0.1, Vector4(-1, 1, 0, 0), Vector4(1, 0, 0, 0))
 		"house_paint":
 			return entry(Kind.PLAIN, _linear(Color(0.46, 0.53, 0.68)), Color.BLACK, 0.1)
 		"house_lamp":
@@ -128,9 +132,17 @@ static func _shader(m: ShaderMaterial, extra: Dictionary, picture: Callable) -> 
 			return entry(Kind.PLAIN, _linear(Color(0.373, 0.69, 0.812)))
 		"water", "fountain_water":
 			return entry(Kind.PLAIN, _linear(Color(0.38, 0.66, 0.76)))
+		"power_station_pool":
+			return entry(Kind.PLAIN, Color(0.05, 0.09, 0.04))
+		"power_station":
+			return entry(Kind.PLAIN, _linear(Color("a9a49a")))
+		"waterfall":
+			return entry(Kind.PLAIN, _linear(Color(0.8, 0.9, 0.95)))
+		"panel":
+			return entry(Kind.PLAIN, _linear(Color(0.09, 0.13, 0.28)))
 		"board_face":
 			return entry(Kind.PLAIN, _linear(Color("e9e8e3")))
-	for key: StringName in [&"albedo", &"base", &"color", &"tint", &"main_color", &"jacket"]:
+	for key: StringName in [&"albedo", &"base", &"color", &"tint", &"main_color", &"jacket", &"cloth", &"tone"]:
 		var v: Variant = m.get_shader_parameter(key)
 		if v is Color:
 			return entry(Kind.PLAIN, _linear(v))

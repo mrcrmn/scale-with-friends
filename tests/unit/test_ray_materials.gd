@@ -72,3 +72,16 @@ func test_every_shader_of_the_game_translates() -> void:
 				if RayMaterials.file_of(m) in ["instanced", "paved", "blob_skin"]:
 					continue
 				assert_eq(RayMaterials.looks(m).size() % N, 0, file)
+
+
+func test_plants_in_the_wind_keep_their_colours() -> void:
+	var d := RayMaterials.looks(PlantWind.material())
+	assert_eq(_kind(d), RayMaterials.Kind.VERTEX, "Farbe steht an den Ecken")
+	assert_almost_eq(d[0], 1.0, 0.001, "ohne eigene Farbe nicht graubraun")
+
+
+func test_see_through_effects_stay_out() -> void:
+	for file: String in ["res://world/weather/rain.gdshader", "res://world/weather/windscreen.gdshader", "res://vehicles/damage/dented_glass.gdshader"]:
+		var m := ShaderMaterial.new()
+		m.shader = load(file)
+		assert_eq(RayMaterials.looks(m).size(), 0, file)
