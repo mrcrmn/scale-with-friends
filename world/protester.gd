@@ -133,6 +133,7 @@ func _grab() -> void:
 	arm.rotation = Vector3.ZERO
 	model.arms[1].rotation = Vector3(0.0, 0.0, 0.25)
 	model.arms[1].pose_fingers(FingerPose.relaxed())
-	var stick := (model.transform * arm.transform).affine_inverse() * sign_root.transform
+	# ohne Größe: Ein neues Schild wächst kurz (BreakSync)
+	var stick := (model.transform * arm.transform).affine_inverse() * sign_root.transform.orthonormalized()
 	arm.reach(stick * HandShape.mirrored(grip.item).affine_inverse(), Vector3(-0.8, -0.5, -0.4))
 	arm.pose_fingers(grip.fingers)
