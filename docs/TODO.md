@@ -97,9 +97,9 @@ Garagenspiegel und Planschbecken spiegeln wirklich (`world/reflect/`), einstellb
 
 ## Leistung und Ladezeit
 
-Gemessen am 23.12.2026 ohne andere Last (Ryzen 9 5900X, RTX 3080, 1920×1080, D3D12, ohne Bildgrenze): Garage 83, Bar 87, Sturm 95, Turbinen 101, Flur von Nr. 42 106, Kraftwerk 108, Rechenzentrum mit 24 laufenden Reihen 110 Bilder pro Sekunde.
+Gemessen am 23.12.2026 ohne andere Last (Ryzen 9 5900X, RTX 3080, 1920×1080, D3D12, ohne Bildgrenze): Garage 117 (vorher 92, seit der Spiegel weniger kostet), Bar 87, Sturm 95, Turbinen 101, Flur von Nr. 42 106, Kraftwerk 108, Rechenzentrum mit 24 laufenden Reihen 110 Bilder pro Sekunde.
 
-Aufbau der Welt im fertigen Spiel, derselbe Rechner: 8 s (anfangs 25 s), beim allerersten Start 15 s (anfangs 32 s), weil die Grafikkarte dann noch Shader übersetzt.
+Aufbau der Welt im fertigen Spiel, derselbe Rechner: 9 s (anfangs 25 s), auch beim allerersten Start (anfangs 32 s), weil `tools/export_windows.sh` die übersetzten Shader mitliefert.
 
 - [ ] Rest des Aufbaus: Pläne und Bodennetze sind vorberechnet (`world/bake/`), übrig sind viele Posten bis 0,7 s, vor allem das Verschmelzen der Deko (Gärten, Läden, Land) und das Aufstellen der Natur. Fertige Netze mitzuliefern ginge nur zusammen mit dem Verzeichnis, welche Ecken zu welchem umfahrbaren Stück gehören (`BreakIndex`)
 - [ ] Erststart auf fremden Karten: `tools/export_windows.sh` liefert die übersetzten Shader eines Probelaufs mit, auf der RTX 3080 übersetzt das Spiel beim ersten Start keinen mehr selbst. Auf AMD und Intel ungeprüft; passt die Prüfsumme dort nicht, übersetzt es wie bisher selbst. Für macOS fehlt derselbe Schritt noch
