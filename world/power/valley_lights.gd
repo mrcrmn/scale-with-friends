@@ -6,9 +6,12 @@ extends Node
 ## Fenster und Lampengläser dimmt der Shader (grid.gdshaderinc). Die Lichtkegel gehören vielen
 ## verschiedenen Nodes, die sie selbst schalten: Hier wird nur ihre Helligkeit mit dem Strom an ihrem
 ## Ort malgenommen und danach wiederhergestellt. Leuchtende Teile mit gemeinsamem Material bekommen im
-## dunklen Viertel einen Zwilling ohne Leuchten.
+## dunklen Viertel einen Zwilling ohne Leuchten. Eine Notabschaltung im Kraftwerk macht mit black_out()
+## das ganze Tal kurz dunkel; das ist nur zu sehen, in der Firma fällt nichts aus.
 
 const NOWHERE := Vector4(1.0e6, 1.0e6, 1.0e6, 1.0e6)
+const EVERYWHERE := &"all"
+const RETURN_S := 4.0                ## so lange stottert das Licht nach einem Blackout zurück
 
 var world: Node
 var _busy := false
@@ -19,6 +22,8 @@ var _last: PackedFloat32Array = []  ## was wir zuletzt gesetzt haben
 var _unlit := {}                    ## Material → Zwilling ohne Leuchten
 var _swapped: Array[Array] = []     ## [Netz, Fläche, vorheriges Übersteuern]
 var _dark := &""
+
+var blackout := 0.0                 ## s, die das ganze Tal noch dunkel ist
 
 
 func _init(game_world: Node) -> void:
@@ -37,12 +42,31 @@ func _exit_tree() -> void:
 	_calm()
 
 
+## Notabschaltung im Kraftwerk: das ganze Tal auf einen Schlag dunkel. Jeder Rechner zählt für sich.
+func black_out(seconds: float) -> void:
+	blackout = maxf(blackout, seconds)
+	for b: Variant in [world.garage, world.hall]:
+		if b:
+			b.flicker(1.6)
+
+
+## Strom außerhalb des dunklen Viertels: unruhig bei Engpass, beim Blackout weg und dann stotternd zurück
+func _rest(v: ValleyGrid) -> float:
+	var calm := GridGlow.flicker(v.strain(), Game.sim.time_h)
+	if blackout <= 0.0:
+		return calm
+	if blackout > RETURN_S:
+		return 0.0
+	var up := 1.0 - blackout / RETURN_S
+	return calm * lerpf(0.25, 1.0, up) * GridGlow.flicker(1.0 - up * 0.6, Game.sim.time_h)
+
+
 ## Strom je Viertel und überall sonst; so rechnet auch, wer nur einen Ort wissen will.
 func power_at(at: Vector2) -> float:
 	var v := Game.sim.valley if Game.sim else null
 	if v == null or GridGlow.is_own(at):
 		return 1.0
-	return _power_of(GridGlow.area_of(at), v, GridGlow.flicker(v.strain(), Game.sim.time_h))
+	return _power_of(GridGlow.area_of(at), v, _rest(v))
 
 
 func _power_of(id: StringName, v: ValleyGrid, rest: float) -> float:
@@ -55,9 +79,10 @@ func _power_of(id: StringName, v: ValleyGrid, rest: float) -> float:
 	return minf(rest, lerpf(0.25, 1.0, up) * GridGlow.flicker(1.0 - up * 0.6, Game.sim.time_h))
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	blackout = maxf(blackout - delta, 0.0)
 	var v := Game.sim.valley if Game.sim else null
-	if v == null or (v.state == ValleyGrid.OK and v.dark == &"" and v.back == &""):
+	if v == null or (blackout <= 0.0 and v.state == ValleyGrid.OK and v.dark == &"" and v.back == &""):
 		if _busy:
 			_calm()
 		return
@@ -65,10 +90,11 @@ func _process(_delta: float) -> void:
 		_busy = true
 		for l: Light3D in _under(&"Light3D"):
 			_watch(l)
-	var rest := GridGlow.flicker(v.strain(), Game.sim.time_h)
+	var rest := _rest(v)
 	_send(v.dark, 0.0, v.back, _power_of(v.back, v, rest), rest)
-	if v.dark != _dark:
-		_dark = v.dark
+	var dark := EVERYWHERE if blackout > RETURN_S else v.dark
+	if dark != _dark:
+		_dark = dark
 		_swap()
 	for i in _lights.size():
 		var l := _lights[i]
@@ -145,7 +171,7 @@ func _add_later(l: Light3D) -> void:
 ## Hängt nicht am Netz: Fahrzeuge, Figuren, Gegenstände, eigene Gebäude, Lagerfeuer und Wetter
 static func _off_grid(n: Node) -> bool:
 	return n is PhysicsBody3D and not n is StaticBody3D or n is Traffic or n is CourierService or n is Garage or n is Hall \
-		or n is Casino or n is OutdoorDecor or n is CountryLife or n is WeatherView or n is CanvasLayer
+		or n is Casino or n is PowerStation or n is OutdoorDecor or n is CountryLife or n is WeatherView or n is CanvasLayer
 
 
 ## Alle Nodes dieser Klasse in der festen Welt
@@ -169,7 +195,7 @@ func _swap() -> void:
 		if is_instance_valid(s[0]):
 			(s[0] as MeshInstance3D).set_surface_override_material(s[1], s[2])
 	_swapped.clear()
-	if not GridGlow.AREAS.has(_dark):
+	if _dark != EVERYWHERE and not GridGlow.AREAS.has(_dark):
 		return
 	for n in _under(&"MeshInstance3D"):
 		var mi := n as MeshInstance3D
@@ -177,7 +203,7 @@ func _swap() -> void:
 			continue
 		var c := mi.global_transform * mi.get_aabb().get_center()
 		var at := Vector2(c.x, c.z)
-		if GridGlow.area_of(at) != _dark or GridGlow.is_own(at):
+		if (_dark != EVERYWHERE and GridGlow.area_of(at) != _dark) or GridGlow.is_own(at):
 			continue
 		for i in mi.mesh.get_surface_count():
 			var m := mi.get_active_material(i) as BaseMaterial3D

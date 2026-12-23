@@ -40,7 +40,7 @@ static func ensure(sources: SourceRoster, kind: StringName) -> PowerSource:
 
 
 static func unlocked(sim: GameSim) -> bool:
-	return sim.funding.series_a_done or not sim.sources.sources.is_empty()
+	return sim.funding.series_a_done or [SOLAR, WIND, BATTERY].any(func(id: StringName) -> bool: return sim.sources.by_id(id) != null)
 
 
 ## Für Laptop und Telefon, was nicht schon in stats().sources steht

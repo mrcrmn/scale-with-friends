@@ -8,7 +8,7 @@ const FLAGS := {
 	"--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
 	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test", "--pitchtest": "pitch_test", "--navi": "navi", "--pause": "pause", "--jump": "jump",
 	"--bartest": "bar_test",
-	"--sleeptest": "sleep_test", "--pooltest": "pool_test", "--reactor-test": "reactor_test", "--archerytest": "archery_test",
+	"--sleeptest": "sleep_test", "--pooltest": "pool_test", "--reactortest": "reactor_test", "--archerytest": "archery_test",
 }
 ## Option mit einem Wert → Variable (deren Typ bestimmt die Umwandlung)
 const VALUES := {
@@ -50,7 +50,7 @@ var bar := ""                ## --bar [beer|darts|aim|pool]: in der Bar beginnen
 var bar_test := false        ## --bartest: Host und Gast bestellen und spielen Dart, vergleichen, laden neu (check.sh)
 var pool := ""               ## --pool [play|top|bots]: am Billardtisch in der Bar beginnen; play spielt sofort gegen einen Stammgast
 var pool_test := false       ## --pooltest: Host und Gast spielen Billard und vergleichen die Endpositionen (check.sh)
-var reactor_test := false    ## --reactor-test: Host und Gast fahren als Bots den Reaktor hoch, Gast geht, Notabschaltung (tools/reactor_test.sh)
+var reactor_test := false    ## --reactortest: Host und Gast fahren als Bots den Reaktor hoch, Gast geht, Notabschaltung (tools/check.sh)
 var plain := false           ## --plain: ohne Oberflächenstruktur und Decals (Vergleich, Leistung messen)
 var dummy := false           ## Test-Blob vor die Kamera stellen (Aussehen prüfen)
 var flop := false            ## eigener Blob fällt nach kurzer Zeit als Ragdoll um (Kamera prüfen)

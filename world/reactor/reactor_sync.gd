@@ -27,7 +27,6 @@ const NOTICE := Transform3D(Basis(), Vector3(5.2, 0.0, 1.2))
 var world: Node
 var logic := StartupLogic.new()
 var view := ReactorView.new()
-var dark: ValleyDark
 var hud: ReactorHud
 var hand: ReactorHand
 var notice: PlantNotice
@@ -55,8 +54,6 @@ func _init(w: Node) -> void:
 
 
 func _ready() -> void:
-	dark = ValleyDark.new(world)
-	add_child(dark)
 	var station := _station()
 	for seat in StartupLogic.SEATS:
 		var post := ReactorPost.new(self, seat)
@@ -385,8 +382,7 @@ func _settle(events: Array) -> void:
 				Game.send_state()
 
 
-## Verpatzter Start: Das Tal ist kurz dunkel. Einzige Stelle zum Verbinden mit dem Stromnetz des Tals
-## (ValleyGrid von Agent „netz“): Dort das nächste Viertel abschalten, dann zeigt es seine eigene Dunkelheit.
+## Verpatzter Start: Das Tal ist kurz dunkel (ValleyLights).
 func _black_out_valley(seconds: float) -> void:
 	_go_dark(seconds)
 	if _online():
@@ -395,7 +391,7 @@ func _black_out_valley(seconds: float) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _go_dark(seconds: float) -> void:
-	dark.start(clampf(seconds, 0.0, 120.0))
+	world.valley_lights.black_out(clampf(seconds, 0.0, 120.0))
 
 
 func host_player_left(peer: int) -> void:
@@ -406,8 +402,8 @@ func host_player_left(peer: int) -> void:
 func _on_registered(peer: int) -> void:
 	if peer == me():
 		return
-	if dark.is_dark():
-		_go_dark.rpc_id(peer, dark.left)
+	if world.valley_lights.blackout > 0.0:
+		_go_dark.rpc_id(peer, world.valley_lights.blackout)
 	_state_sure.rpc_id(peer, logic.to_state())
 
 

@@ -25,7 +25,7 @@ func test_schalter() -> void:
 	var names := {"--host": "host", "--steam": "steam", "--no-steam": "no_steam", "--offline": "offline",
 		"--smoke": "smoke", "--autotest": "autotest", "--tools": "tools", "--dummy": "dummy", "--flop": "flop",
 		"--kit": "kit", "--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
-		"--boardtest": "board_test", "--jump": "jump", "--bartest": "bar_test", "--sleeptest": "sleep_test", "--pooltest": "pool_test", "--reactor-test": "reactor_test", "--archerytest": "archery_test"}
+		"--boardtest": "board_test", "--jump": "jump", "--bartest": "bar_test", "--sleeptest": "sleep_test", "--pooltest": "pool_test", "--reactortest": "reactor_test", "--archerytest": "archery_test"}
 	for k: String in names:
 		assert_false(_args("").get(names[k]), k)
 		assert_true(_args(k).get(names[k]), k)

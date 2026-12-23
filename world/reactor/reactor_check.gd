@@ -1,9 +1,9 @@
 class_name ReactorCheck
 extends Node
-## --reactor-test: Host und Gast fahren den Reaktor gemeinsam hoch, beide als Bots, viermal so schnell.
+## --reactortest: Host und Gast fahren den Reaktor gemeinsam hoch, beide als Bots, viermal so schnell.
 ## Der Host fängt allein an, der Gast kommt mitten im Versuch dazu, schickt auch Verbotenes und hilft an
 ## den Ventilen. Danach geht er im zweiten Versuch einfach weg; der Host prüft Mannschaft, Spielstand und
-## Notabschaltung. Ohne Netz (--offline) läuft nur der Teil des Hosts. Exit-Code 0/1 (tools/reactor_test.sh).
+## Notabschaltung. Ohne Netz (--offline) läuft nur der Teil des Hosts. Exit-Code 0/1 (tools/check.sh).
 
 const TIMEOUT := 240.0
 const SPEED := 4.0
@@ -147,7 +147,7 @@ func _second(alone: bool) -> bool:
 	_key(&"drop", true)
 	if not await _until(func() -> bool: return r.plant_state() == PlantSource.FAULT):
 		return false
-	if not r.dark.is_dark() or r.my_seat >= 0 and not await _until(func() -> bool: return r.my_seat < 0):
+	if world.valley_lights.blackout <= 0.0 or r.my_seat >= 0 and not await _until(func() -> bool: return r.my_seat < 0):
 		_finish(false, "nach der Notabschaltung ist das Tal hell oder jemand sitzt noch")
 		return false
 	if absf(Game.sim.ledger.cash - cash) > 200000.0:

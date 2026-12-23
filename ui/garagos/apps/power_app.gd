@@ -4,9 +4,10 @@ extends RefCounted
 
 const DayChart := preload("res://ui/kit/day_chart.gd")
 ## Karten der späteren Strom-Etappen. Jede Datei hat wie eine App data(os, snap) und build(os, d),
-## dazu banner(os, d) für Dringendes ganz oben (oder null);
+## auf Wunsch auch banner(os, d) für Dringendes ganz oben (oder null);
 ## fehlt sie, bleibt der Platz leer.
-const CARDS: Array[String] = ["res://ui/garagos/apps/power_turbines.gd", "res://ui/garagos/apps/power_renewables.gd", "res://ui/garagos/apps/power_sale.gd"]
+const CARDS: Array[String] = ["res://ui/garagos/apps/power_turbines.gd", "res://ui/garagos/apps/power_renewables.gd", "res://ui/garagos/apps/power_sale.gd",
+	"res://ui/garagos/apps/plant_card.gd"]
 const RIGHT := 430
 
 
@@ -29,7 +30,8 @@ static func build(os: Control, d: Dictionary) -> Control:
 	var scripts := cards()
 	for i in scripts.size():
 		extra.append((scripts[i] as GDScript).call("build", os, d.cards[i]))
-		urgent.append((scripts[i] as GDScript).call("banner", os, d.cards[i]))
+		if scripts[i].get_script_method_list().any(func(m: Dictionary) -> bool: return m.name == "banner"):
+			urgent.append((scripts[i] as GDScript).call("banner", os, d.cards[i]))
 	return UiKit.vbox(18, urgent + [
 		UiKit.callout(UiKit.level_icon(s.level), s.title, s.body, UiKit.level_tone(s.level) if s.level != &"ok" else &"ok"),
 		UiKit.hbox(18, [

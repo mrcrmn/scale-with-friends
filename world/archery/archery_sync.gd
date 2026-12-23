@@ -39,7 +39,18 @@ func _ready() -> void:
 	add_child(place)
 	Net.player_left.connect(host_player_left)
 	play.finished.connect(_on_finished)
+	play.wind.source = _weather_wind
+	play.wind.roll(play.rng, 0)
 	_show(true)
+
+
+## Grundwind aus dem Wetter: dieselbe Richtung wie in Gras und Regen, je Runde etwas gedreht und
+## kräftiger. An normalen Tagen weht es mit gut 1,5 m/s, im Sturm mit vollen 6.
+func _weather_wind() -> Vector2:
+	var to: Vector3 = place.global_basis.inverse() * Rain.WIND
+	var late := clampf(float(play.state.round_no) / ArcheryRound.ROUNDS, 0.0, 1.0)
+	var power := lerpf(RangeWind.CALM, RangeWind.STRONG, Game.sim.wind_share()) * lerpf(1.0, 1.5, late)
+	return Vector2(to.x, to.z).rotated(play.rng.randf_range(-0.5, 0.5)) * power
 
 
 func me() -> int:

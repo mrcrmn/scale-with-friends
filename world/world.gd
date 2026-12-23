@@ -21,6 +21,7 @@ var casino: Casino
 var power_station: PowerStation    ## altes Atomkraftwerk hinter dem Umspannwerk
 var bar: Bar                       ## „The Stand-up“ an der Birch Road
 var reactor: ReactorSync           ## gemeinsames Hochfahren des Atomkraftwerks
+var valley_lights: ValleyLights     ## Lichter im Tal bei Engpass, Ausfall und Notabschaltung
 var van: Van
 var blobs := {}          ## peer_id → Blob
 var props := {}          ## uid → Prop
@@ -217,7 +218,8 @@ func _ready() -> void:
 	van.seats.changed.connect(_on_van_seats)
 	van.refresh_authority()
 	add_child(WeatherView.new(self))
-	add_child(ValleyLights.new(self))
+	valley_lights = ValleyLights.new(self)
+	add_child(valley_lights)
 	add_child(TownPower.new(self, decor_spots))
 	jump = JumpCourse.new(self)
 	add_child(jump)

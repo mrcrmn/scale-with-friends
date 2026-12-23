@@ -1,11 +1,10 @@
-		check_archery || FAIL=1
 #!/usr/bin/env bash
 # Prüft das Projekt headless: Import, Start ohne Fehler, Unit-Tests, Netzwerk.
 # Aufruf: tools/check.sh [--quick] [--parallel]
 #   --quick     überspringt Netzwerk und Ablauf-Test
 #   --parallel  dieselben Prüfungen gleichzeitig statt nacheinander
 # CHECK_LOCK=<ordner> wartet, bis kein anderer Lauf mit demselben Ordner mehr läuft (höchstens 5 min).
-# CHECK_PORT=<n> legt den ersten von sieben Ports fest (mehrere Läufe zugleich), sonst zufällig.
+# CHECK_PORT=<n> legt den ersten von neun Ports fest (mehrere Läufe zugleich), sonst zufällig.
 # CHECK_SHARDS=<n> teilt große Testordner bei --parallel auf so viele Prozesse auf (Standard 5).
 # CHECK_SAVE=<name> gibt dem Ablauf-Test einen eigenen Spielstand (mehrere Läufe zugleich).
 set -u
@@ -133,10 +132,14 @@ check_pool() {
 	run_pair Billard "$((PORT + 6))" POOLTEST ""
 }
 
-# Port 16: abseits der fortlaufend vergebenen, damit neue Prüfungen sich nicht in die Quere kommen
 check_archery() {
-	step "Bogenplatz-Test: Partie zu zweit, Beitritt, Rekorde, Aussteigen (Port $((PORT + 16)))"
-	run_pair Bogenplatz "$((PORT + 16))" ARCHERYTEST ""
+	step "Bogenplatz-Test: Partie zu zweit, Beitritt, Rekorde, Aussteigen (Port $((PORT + 7)))"
+	run_pair Bogenplatz "$((PORT + 7))" ARCHERYTEST ""
+}
+
+check_reactor() {
+	step "Kraftwerk-Test: gemeinsam hochfahren, Beitritt mittendrin, Gast geht, Notabschaltung (Port $((PORT + 8)))"
+	run_pair Kraftwerk "$((PORT + 8))" REACTORTEST "" "NET Host auf Port"
 }
 
 check_flow() {
@@ -201,6 +204,7 @@ if [ $PARALLEL -eq 1 ]; then
 		spawn sleep check_sleep
 		spawn pool check_pool
 		spawn archery check_archery
+		spawn reactor check_reactor
 	fi
 	for i in "${!PIDS[@]}"; do
 		wait "${PIDS[$i]}" || FAIL=1
@@ -217,6 +221,8 @@ else
 		check_fun || FAIL=1
 		check_sleep || FAIL=1
 		check_pool || FAIL=1
+		check_archery || FAIL=1
+		check_reactor || FAIL=1
 	fi
 fi
 
