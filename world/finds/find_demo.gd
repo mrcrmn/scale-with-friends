@@ -100,11 +100,15 @@ func _equip(b: Blob, tool: StringName) -> void:
 func _stand_at(b: Blob, at: Transform3D, away: float, pitch: float) -> void:
 	var front := (at.basis * Vector3.FORWARD * Vector3(1, 0, 1)).normalized() * signf(away)
 	var p := at.origin + front * absf(away)
+	if b == world.local_blob and Net.is_online() and not Net.is_host():
+		# Gäste daneben, sonst stehen zwei auf demselben Fleck und keiner sieht die Stelle
+		p += front.cross(Vector3.UP) * 0.65
+		front = ((p - at.origin) * Vector3(1, 0, 1)).normalized()
 	p.y = world.valley.height(p.x, p.z) + 0.1
 	b.global_position = p
 	b.velocity = Vector3.ZERO
 	b.look_yaw = atan2(front.x, front.z)
-	b.look_pitch = pitch
+	b.look_pitch = pitch - atan2(p.y - 0.1 - at.origin.y, absf(away))      # am Hang trotzdem auf die Stelle schauen
 	b.reset_physics_interpolation()
 	if not b.local:
 		b.rotation.y = b.look_yaw

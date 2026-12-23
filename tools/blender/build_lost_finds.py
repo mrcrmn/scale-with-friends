@@ -114,7 +114,7 @@ def paper(p, at, w, h, lift, seed, pin="gas_red"):
         c = max(0.0, (t - 0.78) / 0.22) ** 2
         rows.append([(at[0] + (u - 0.5) * w * -1 + 0.005 * math.sin(t * 5), at[1] + h * (0.5 - t),
                       at[2] - lift * 0.35 * c - (0.022 * c if u == 1 else 0.0) + rng.uniform(-0.0006, 0.0006)) for u in (0, 0.33, 0.67, 1)])
-    sheet(p, rows, 0.0022, "casino_paper")
+    sheet(p, rows, 0.0022, "wg_paper")
     if pin:
         egg(p, (at[0], at[1] + h * 0.44, at[2] - 0.006), (0.012, 0.012, 0.009), pin, 8, 5)
 
@@ -372,7 +372,7 @@ def parcels():
             p.box((s * w / 2, h * 0.11, 0), (0.0030, h * 0.20, d * 0.985), "land_plank", 0.0)
             p.box((0, h * 0.11, s * d / 2), (w * 0.985, h * 0.20, 0.0030), "land_plank", 0.0)
         with p.on("-z", (0.0, h * 0.60, -d / 2)) as q:
-            q.plate(rect(0, 0, w * 0.66, h * 0.50), "casino_paper", 0.0, 0.002, 0.006)
+            q.plate(rect(0, 0, w * 0.66, h * 0.50), "wg_paper", 0.0, 0.002, 0.006)
         # Holzwolle innen
         rng = random.Random(300 + n)
         p.box((0, h * 0.30, 0), (w - 2 * t - 0.002, h * 0.50, d - 2 * t - 0.002), "land_straw_dark", 0.015, seg=2)
@@ -392,7 +392,7 @@ def parcels():
         b = Model("Paket%dBand" % n, parent=name)
         b.box((0, h + t + 0.0012, 0), (0.055, 0.0024, d + 0.006), "tape" if n % 2 else "od_blue", 0.0)
         for s in (-1, 1):
-            b.box((0, h + t - 0.045, s * (d / 2 + 0.0022)), (0.055, 0.092, 0.0024), "tape" if n % 2 else "od_blue", 0.0)
+            b.box((0, h + t / 2 - 0.03 * h, s * (d / 2 + 0.0022)), (0.055, t + 0.06 * h, 0.0024), "tape" if n % 2 else "od_blue", 0.0)
         b.build()
 
 
@@ -421,8 +421,8 @@ def cargo():
         put(0, h / 2, 0, (w, h, d), ("card", "wg_card")[k % 2], 0.010)
         put(0, h * 0.11, 0, (w + 0.004, h * 0.16, d + 0.004), "land_plank", 0.0)     # Wasserrand
         put(0, h - 0.040, 0, (0.050, 0.086, d + 0.006), band, 0.0)
-        put(rng.choice((-1, 1)) * (0.035 + w * 0.17), h * 0.55, d / 2 + 0.002, (w * 0.34, h * 0.34, 0.004), "casino_paper", 0.0)
-        put(w / 2 + 0.002, h * 0.55, rng.uniform(-0.05, 0.05), (0.004, h * 0.34, d * 0.42), "casino_paper", 0.0)
+        put(rng.choice((-1, 1)) * (0.035 + w * 0.17), h * 0.55, d / 2 + 0.002, (w * 0.34, h * 0.34, 0.004), "wg_paper", 0.0)
+        put(w / 2 + 0.002, h * 0.55, rng.uniform(-0.05, 0.05), (0.004, h * 0.34, d * 0.42), "wg_paper", 0.0)
     p.build()
 
 
@@ -440,7 +440,7 @@ def twine():
         limb(p, [(0, top + 0.01, 0), (s * 0.05, top + 0.012, -0.07), (s * 0.09, top + 0.004, -0.13)], [0.008, 0.008, 0.007], "od_red", 7, 3)
     egg(p, (0, top + 0.014, 0), (0.020, 0.016, 0.020), "od_red", 9, 6)
     with p.on("-z", (0.0, h * 0.70, -e - 0.010)) as q:                          # Anhänger
-        q.plate([(-0.150, 0.075), (0.120, 0.075), (0.155, 0.045), (0.155, -0.045), (0.120, -0.075), (-0.150, -0.075)], "casino_paper", 0.0, 0.003, 0.008)
+        q.plate([(-0.150, 0.075), (0.120, 0.075), (0.155, 0.045), (0.155, -0.045), (0.120, -0.075), (-0.150, -0.075)], "wg_paper", 0.0, 0.003, 0.008)
         q.plate(circle(0.128, 0.0, 0.012, 12), "od_red", 0.003, 0.0045)
     ob = p.build()
     ob["texts"] = {"tag": [0.015, h * 0.70, -e - 0.0145, 0.235, 0.115]}
@@ -654,7 +654,7 @@ def jar():
     lathe_y(p, [(0.200, 0.0), (0.200, 0.071), (0.222, 0.071), (0.226, 0.066), (0.226, 0.0)], "od_red", (0, 0, 0), 24)
     p.box((0, 0.2265, 0), (0.046, 0.003, 0.010), "ink", 0.0)
     with p.on("-z", (0, 0.105, -0.0835)) as q:
-        q.plate(rect(0, 0, 0.128, 0.078), "casino_paper", 0.0, 0.002, 0.006)
+        q.plate(rect(0, 0, 0.128, 0.078), "wg_paper", 0.0, 0.002, 0.006)
     ob = p.build(40)
     ob["texts"] = {"label": [0.0, 0.105, -0.0865, 0.114, 0.062]}
 

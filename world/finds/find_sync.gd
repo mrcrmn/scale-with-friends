@@ -234,7 +234,7 @@ func _physics_process(dt: float) -> void:
 		_rest()
 		return
 	var pressed := auto or Input.is_action_pressed("use")
-	var spot := b.focus as FindSpot
+	var spot: FindSpot = b.focus as FindSpot if is_instance_valid(b.focus) else null
 	var hands := spot != null and FindLog.tool_for(spot.id) == &""
 	if b.inventory.best_tool(&"shovel", true) and not hands:
 		_rest()

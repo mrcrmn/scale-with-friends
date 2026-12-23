@@ -11,6 +11,8 @@ const SINK := 0.09               ## so tief sind die Räder eingesunken (m)
 const LEAN := 0.045              ## Schräglage (rad)
 ## So weit stehen die Hecktüren offen; negativ, weil ihr Gelenk im Modell nach innen aufgeht
 const DOORS := Vector2(-1.12, -0.78)
+const SHADOW_SIZE := 1.3         ## m: kleinere Teile des Wagens werfen keinen eigenen Schatten
+const LOAD_SEEN := 60.0          ## m: so weit sieht man die Ladung
 const FLOOR := 0.565             ## Ladefläche in Fahrzeugkoordinaten
 const TRACK := 0.84              ## halbe Spurweite
 const RUT := 0.17                ## halbe Breite einer Spur
@@ -45,11 +47,14 @@ func _ready() -> void:
 	_hull.add_child(car)
 	for part: MeshInstance3D in car.parts.values():
 		part.visibility_range_end = SEEN
+		if part.get_aabb().size.length() < SHADOW_SIZE:
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	car.open_part(&"DoorBackL", DOORS.x)
 	car.open_part(&"DoorBackR", DOORS.y)
 	(car.parts[&"Parcels"] as Node3D).visible = false      # die Stapel eines Vans im Dienst, hier liegt anderes
 	_take(&"vanbewuchs", MORE).reparent(_hull, false)
-	_take(&"fracht", MORE).reparent(_hull, false)
+	var load_mesh := _take(&"fracht", MORE)
+	load_mesh.reparent(_hull, false)
 	for i in PARCELS.size():
 		_boxes.append(_parcel(i))
 	_ours = ItemVisual.build(ItemDB.get_item(FindPlan.loot(id)[0]))
@@ -59,6 +64,10 @@ func _ready() -> void:
 	_twine.reparent(_hull, false)
 	_twine.transform = Transform3D(_ours.basis, Vector3(OURS.x, FLOOR, OURS.y))
 	print_on(_twine, "tag", tr("To: The garage\nNo. 42. Sorry!"), Palette.INK)
+	for box: Node3D in _boxes + [_ours, _twine, load_mesh]:
+		for part in ModelLib.meshes(box):
+			part.visibility_range_end = LOAD_SEEN
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # liegt ohnehin im Schatten des Wagens
 	_solids()
 	_tracks()
 	_show_now()
@@ -277,8 +286,9 @@ func _tracks() -> void:
 	mi.visibility_range_end = SEEN
 	add_child(mi)
 	var lost := _box_model(1, self)
+	lost.name = "Unterwegs"
 	var at := _ground(Vector2(1.75, -maxf(length - 3.2, length * 0.6)))
-	lost.transform = Transform3D(Basis.from_euler(Vector3(0.10, 0.7, 0.14)), at + Vector3.DOWN * 0.03)
+	lost.transform = Transform3D(Basis.from_euler(Vector3(0.10, -0.35, 0.14)), at + Vector3.DOWN * 0.03)
 	print_on(lost, "label", tr("Out for delivery"), Palette.INK)
 
 
