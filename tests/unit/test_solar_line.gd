@@ -53,6 +53,7 @@ func _points() -> Array:
 
 
 func test_line_runs_from_the_field_to_the_substation() -> void:
+	assert_eq(line.masts.size(), 20, "steht so auf dem Schild (SolarLine.BOARD_TEXT)")
 	assert_true(line.yard_rect().intersects(plan.rect.grow(8.0)), "Umspannplatz liegt am Solarfeld")
 	assert_false(line.yard_rect().intersects(plan.rect), "aber nicht darauf")
 	var works := TownPlan.footprint(town.of_kind(&"substation")[0])

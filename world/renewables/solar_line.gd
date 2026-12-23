@@ -12,7 +12,7 @@ const CLEAR := 4.5               ## m: steht jemand näher, wartet die Kollision
 const FIELD := 3.0               ## Breite eines Zaunfelds aus substation.glb
 const FENCE_H := 2.2
 const TEXT_SIGHT := 60.0
-const BOARD_TEXT := "Feeder 5: Sunny side up\nTwo rows of panels,\neighteen pylons of ambition."
+const BOARD_TEXT := "Feeder 5: Sunny side up\nTwo rows of panels,\ntwenty pylons of ambition."
 
 var plan: SolarLinePlan
 var shown := false
