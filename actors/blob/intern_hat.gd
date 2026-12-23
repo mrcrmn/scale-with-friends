@@ -12,6 +12,7 @@ const PUSH := 1.0                         ## rad je m/s², bevor die Feder dageg
 const JOLT := 25.0                        ## m/s²: Mehr zählt nicht, z. B. beim Versetzen
 
 var tray: Node3D
+var _wearer: BlobVisual
 var _spring := Jiggle.new(100.0, 4.0)
 var _pos := Vector3.INF
 var _vel := Vector3.ZERO
@@ -42,10 +43,18 @@ static func _write(badge: Node3D, text: String, color: Color, at: Vector2, room:
 	badge.add_child(l)
 
 
+func _ready() -> void:
+	var n := get_parent()
+	while n and not n is BlobVisual:
+		n = n.get_parent()
+	_wearer = n as BlobVisual
+
+
 ## Der Träger bleibt hinter der Bewegung zurück und schwingt nach.
 func _process(delta: float) -> void:
 	if tray == null or delta <= 0.0:
 		return
+	tray.visible = _wearer == null or not _wearer.seated   # im Van ist über der Kappe kein Platz mehr
 	var body := tray.get_parent() as Node3D
 	var pos := body.global_position
 	if not _pos.is_finite():

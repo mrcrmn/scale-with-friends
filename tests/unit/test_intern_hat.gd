@@ -291,6 +291,22 @@ func test_modell_sitzt_und_traegt_schrift() -> void:
 	assert_eq(labels[0].layers, 1)
 
 
+func test_im_van_bleibt_der_traeger_unter_dem_dach_weg() -> void:
+	var walker: Node3D = add_child_autofree(Node3D.new())
+	var v := BlobVisual.new(Color.CORAL, walker)
+	v.hat = HAT
+	add_child_autofree(v)
+	var sway := v.find_child("Sway", true, false) as InternHat
+	sway._process(0.016)
+	assert_true(sway.tray.visible)
+	v.seated = true
+	sway._process(0.016)
+	assert_false(sway.tray.visible)
+	v.seated = false
+	sway._process(0.016)
+	assert_true(sway.tray.visible)
+
+
 func test_traeger_schwankt_und_kommt_zur_ruhe() -> void:
 	var m: BlobModel = autofree(BlobModel.new(Color.CORAL, HAT))
 	add_child(m)
