@@ -27,7 +27,8 @@ static func _merge(mi: MeshInstance3D, keep: Array[StringName]) -> Dictionary:
 		own[ModelLib.material(id)] = id
 	var groups := {}
 	var kept := {}
-	var plain := ArrayMesh.new()
+	var plain: Array[Array] = []
+	var plain_mats: Array[Material] = []
 	for s in mi.mesh.get_surface_count():
 		var m := mi.get_active_material(s) as StandardMaterial3D
 		if own.has(m):
@@ -37,21 +38,21 @@ static func _merge(mi: MeshInstance3D, keep: Array[StringName]) -> Dictionary:
 				groups[m.albedo_texture] = []
 			groups[m.albedo_texture].append(s)
 		else:
-			plain.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mi.mesh.surface_get_arrays(s))
-			plain.surface_set_material(plain.get_surface_count() - 1, m)
+			plain.append(MeshSource.read(mi.mesh, s))
+			plain_mats.append(m)
 	var out := ArrayMesh.new()
 	for texture: Texture2D in groups:
 		_add_group(out, mi, groups[texture])
-	if plain.get_surface_count() > 0:
+	if not plain.is_empty():
 		var rest := MeshInstance3D.new()
-		rest.mesh = plain
+		rest.mesh = MeshSource.made(plain, plain_mats)
 		BakedMesh.bake(rest)
 		for s in rest.mesh.get_surface_count():
-			_copy(out, rest.mesh.surface_get_arrays(s), rest.mesh.surface_get_material(s))
+			_copy(out, MeshSource.read(rest.mesh, s), rest.mesh.surface_get_material(s))
 		rest.free()
 	var numbers := {}
 	for id: StringName in kept:
-		_copy(out, mi.mesh.surface_get_arrays(kept[id]), ModelLib.material(id))
+		_copy(out, MeshSource.read(mi.mesh, kept[id]), ModelLib.material(id))
 		numbers[id] = out.get_surface_count() - 1
 	return {"mesh": out, "kept": numbers}
 
@@ -68,7 +69,7 @@ static func _add_group(out: ArrayMesh, mi: MeshInstance3D, surfaces: Array) -> v
 	var index := PackedInt32Array()
 	var first: StandardMaterial3D = mi.get_active_material(surfaces[0])
 	for s: int in surfaces:
-		var a := mi.mesh.surface_get_arrays(s)
+		var a := MeshSource.read(mi.mesh, s)
 		var from := points.size()
 		for i: int in a[Mesh.ARRAY_INDEX]:
 			index.append(from + i)

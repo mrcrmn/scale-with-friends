@@ -67,6 +67,8 @@ func _longest(area: Rect2) -> Dictionary:
 		var from := inner.position if out.x + out.y > 0.0 else inner.end - inner.size * side
 		for shift in ceili(BAY.x / STEP):
 			var count := floori((long - shift * STEP) / BAY.x)
+			if count <= int(best.get("free", 0)):
+				continue                     # kann keine längere Reihe mehr werden
 			var row := {"at": from + side * shift * STEP, "side": side, "out": out, "count": count}
 			var run := 0
 			for i in count + 1:
@@ -90,17 +92,17 @@ func _bay_free(row: Dictionary, i: int) -> bool:
 	for r in _keep:
 		if r.intersects(box):
 			return false
+	# Die Gasse davor: kein Haus und nichts, was herumsteht
+	for foot in spots.feet:
+		if foot.intersects(lane):
+			return false
+	var step := out * (BAY.y - BAY.x) * 0.5
+	for p: Vector2 in [mid - step, mid, mid + step]:
+		if spots.is_taken(p + out * AISLE, BAY.x * 0.4) or not spots.is_free(p, BAY.x * 0.5, ROAD_GAP, LOT_GAP):
+			return false
 	var base := spots.layout.height(mid.x, mid.y)
-	for v: float in [-1.0, 0.0, 1.0]:
-		var p := mid + out * v * (BAY.y - BAY.x) * 0.5
-		if not spots.is_free(p, BAY.x * 0.5, ROAD_GAP, LOT_GAP) or absf(spots.layout.height(p.x, p.y) - base) > LEVEL:
-			return false
-		# Die Gasse davor: kein Haus und nichts, was herumsteht
-		var q := p + out * AISLE
-		if spots.is_taken(q, BAY.x * 0.4):
-			return false
-	for lot in spots.town.lots:
-		if TownPlan.footprint(lot).intersects(lane):
+	for p: Vector2 in [mid - step, mid + step]:
+		if absf(spots.layout.height(p.x, p.y) - base) > LEVEL:
 			return false
 	return true
 

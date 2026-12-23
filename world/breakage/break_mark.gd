@@ -37,7 +37,7 @@ static func append(st: SurfaceTool, mesh: Mesh, surface: int, xf: Transform3D, m
 	if index == null:
 		return
 	var at: int = st.get_meta(&"ecken", 0)
-	var n := (mesh as ArrayMesh).surface_get_array_len(surface)
+	var n := MeshSource.of(mesh).length(surface)
 	st.set_meta(&"ecken", at + n)
 	if mark:
 		var list: Array = st.get_meta(&"stuecke", [])

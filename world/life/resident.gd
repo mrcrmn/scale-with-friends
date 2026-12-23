@@ -56,7 +56,7 @@ func _dress(wears: Array, hair: Color) -> void:
 		var meshes := HomesDecor.baked(id, hair, FacadePlan.FILE)
 		for kind: String in meshes:
 			var mi := MeshInstance3D.new()
-			mi.mesh = meshes[kind]
+			mi.mesh = MeshSource.drawable(meshes[kind])
 			mi.material_override = Kit.material("tint")
 			if id in [&"wear_glasses", &"wear_moustache", &"wear_shades"]:
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -260,7 +260,7 @@ func _use(act: StringName) -> void:
 	var meshes := HomesDecor.baked(TOOLS[act][1], _tool_color, TOOLS[act][0])
 	for kind: String in meshes:
 		var mi := MeshInstance3D.new()
-		mi.mesh = meshes[kind]
+		mi.mesh = MeshSource.drawable(meshes[kind])
 		mi.material_override = Kit.material("tint")
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_tool.add_child(mi)

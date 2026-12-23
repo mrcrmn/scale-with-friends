@@ -47,7 +47,7 @@ static func _merge(mi: MeshInstance3D) -> ArrayMesh:
 			rest.append(s)
 			continue
 		var std := m as StandardMaterial3D
-		var a := mi.mesh.surface_get_arrays(s)
+		var a := MeshSource.read(mi.mesh, s)
 		var count := (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 		var first := points.size()
 		for i: int in a[Mesh.ARRAY_INDEX]:
@@ -67,11 +67,9 @@ static func _merge(mi: MeshInstance3D) -> ArrayMesh:
 		arrays[Mesh.ARRAY_TEX_UV] = glow
 		arrays[Mesh.ARRAY_TEX_UV2] = rough
 		arrays[Mesh.ARRAY_INDEX] = index
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		out.surface_set_material(0, material())
+		MeshSource.add_to(out, arrays, material())
 	for s in rest:
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mi.mesh.surface_get_arrays(s))
-		out.surface_set_material(out.get_surface_count() - 1, mi.get_active_material(s))
+		MeshSource.add_to(out, MeshSource.read(mi.mesh, s), mi.get_active_material(s))
 	return out
 
 

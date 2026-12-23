@@ -227,7 +227,7 @@ static func _along(dir: Vector3, out: Vector3) -> Basis:
 
 
 func _find_batteries() -> void:
-	var meshes := _model_parts(file, &"BatteryRow").map(func(p: Dictionary) -> Mesh: return p.mesh)
+	var meshes := _model_parts(file, &"BatteryRow").map(func(p: Dictionary) -> Mesh: return MeshSource.drawable(p.mesh))
 	for mmi: MultiMeshInstance3D in _inside.find_children("*", "MultiMeshInstance3D", true, false):
 		if mmi.multimesh.mesh in meshes:
 			_batteries.append(mmi.multimesh)

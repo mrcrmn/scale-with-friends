@@ -131,7 +131,7 @@ static func step_height() -> float:
 	var top := 0.0
 	if door:
 		for i in door.get_surface_count():
-			for v: Vector3 in door.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+			for v: Vector3 in MeshSource.read(door, i)[Mesh.ARRAY_VERTEX]:
 				if v.z > 0.5 and v.y < 0.4:
 					top = maxf(top, v.y)
 	return top
@@ -206,7 +206,7 @@ func _moving(model: StringName, color: Color, from := GardenPlan.FILE) -> Node3D
 	var meshes := baked(model, color, from)
 	for kind: String in meshes:
 		var mi := MeshInstance3D.new()
-		mi.mesh = meshes[kind]
+		mi.mesh = MeshSource.drawable(meshes[kind])
 		_finish(mi, "near" if kind == "solid" else kind)
 		root.add_child(mi)
 	add_child(root)
@@ -214,7 +214,8 @@ func _moving(model: StringName, color: Color, from := GardenPlan.FILE) -> Node3D
 
 
 ## Netze eines Modells in einer Farbe, je Art zu einer Fläche verschmolzen: „solid“ (matt), „alpha“
-## (Glas, Netz), „glow“ (leuchtet abends warm) und „neon“ (leuchtet abends in seiner Farbe).
+## (Glas, Netz), „glow“ (leuchtet abends warm) und „neon“ (leuchtet abends in seiner Farbe). Es sind
+## Vorlagen (MeshSource); zum Zeichnen MeshSource.drawable() nehmen.
 static func baked(model: StringName, color: Color, from := GardenPlan.FILE) -> Dictionary:
 	var key := "%s|%s|%s" % [from, model, color.to_html()]
 	if _baked.has(key):
@@ -231,7 +232,7 @@ static func baked(model: StringName, color: Color, from := GardenPlan.FILE) -> D
 		var mat := src.resource_name.trim_prefix("swf_") if src else ""
 		var kind := "alpha" if mat in ALPHA else "glow" if mat in GLOW else "neon" if mat.begins_with("home_neon") else "solid"
 		var c: Color = Palette.natural(tint[mat]) if tint.has(mat) else ModelLib.material(mat).albedo_color
-		var arrays := shape.mesh.surface_get_arrays(i)
+		var arrays := MeshSource.read(shape.mesh, i)
 		var colors := PackedColorArray()
 		colors.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
 		colors.fill(c)
@@ -243,14 +244,12 @@ static func baked(model: StringName, color: Color, from := GardenPlan.FILE) -> D
 		var wind := PlantWind.weights(model, from, mat, arrays[Mesh.ARRAY_VERTEX]) if kind == "solid" else PackedVector2Array()
 		if not wind.is_empty():
 			lean[Mesh.ARRAY_TEX_UV2] = wind
-		var part := ArrayMesh.new()
-		part.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, lean)
 		if not tools.has(kind):
 			tools[kind] = SurfaceTool.new()
 			(tools[kind] as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
-		(tools[kind] as SurfaceTool).append_from(part, 0, Transform3D())
+		(tools[kind] as SurfaceTool).append_from(MeshSource.made([lean]), 0, Transform3D())
 	for kind: String in tools:
-		out[kind] = (tools[kind] as SurfaceTool).commit()
+		out[kind] = MeshSource.made([(tools[kind] as SurfaceTool).commit_to_arrays()])
 	shape.free()
 	_baked[key] = out
 	return out

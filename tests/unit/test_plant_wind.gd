@@ -77,7 +77,7 @@ func test_keine_kante_reisst() -> void:
 	for piece: StringName in [&"hedge", &"hedge_bloom", &"planter", &"planter_wood", &"bush_berry", &"bush_wide"]:
 		_check_seams(_piece(piece), piece)
 	for model: Array in [[&"sunflowers", GardenPlan.FILE], [&"flower_bed", GardenPlan.FILE], [&"topiary_balls", FacadePlan.FILE], [&"ivy", FacadePlan.FILE]]:
-		_check_seams((HomesDecor.baked(model[0], Color.WHITE, model[1]).solid as ArrayMesh).surface_get_arrays(0), model[0])
+		_check_seams((HomesDecor.baked(model[0], Color.WHITE, model[1]).solid as Mesh).surface_get_arrays(0), model[0])
 
 
 func _check_seams(arrays: Array, label: StringName) -> void:

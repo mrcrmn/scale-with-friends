@@ -68,6 +68,9 @@ var junctions: JunctionPlan      ## Form der Kreuzungen, Breiten und Markierunge
 var _rises := {}                 ## [Straße, Seite] → (Bogenlänge, Höhe des Rands über der Mitte) je Querschnitt
 var _mark: BreakPiece                 ## Mast, zu dem die nächsten Teile gehören (Umfahren)
 var _parts: Array[Dictionary] = []   ## Schildteile, am Ende je Kachel in MultiMeshes
+var _axis_road := -1             ## letzter Querschnitt, siehe _axis()
+var _axis_s := 0.0
+var _axis_last := PackedVector2Array()
 
 
 func _init(plan: GroundPlan, materials: GroundLook, height_probe: GroundProbe, signposts: Signposts = null) -> void:
@@ -120,9 +123,18 @@ func _half(ri: int, s: float, side: float) -> float:
 	return ground.ways.road_half(ri, s, side)
 
 
+## Mittellinie des JunctionPlan. Für denselben Querschnitt wird sie oft hintereinander gebraucht.
+func _axis(ri: int, s: float) -> PackedVector2Array:
+	if ri != _axis_road or s != _axis_s:
+		_axis_road = ri
+		_axis_s = s
+		_axis_last = junctions.axis(ri, s)
+	return _axis_last
+
+
 ## Links der Straße (in Fahrtrichtung), in Kurven weich gedreht.
 func _left(ri: int, s: float) -> Vector2:
-	var d := junctions.axis(ri, s)[1]
+	var d := _axis(ri, s)[1]
 	return Vector2(d.y, -d.x)
 
 
@@ -407,16 +419,17 @@ func _stroke(g: GroundMesh, ri: int, pts: PackedVector2Array, l: Dictionary) -> 
 	var half := float(l.width) * 0.5
 	var total := _measure(pts) * 0.5
 	var at := -total
-	var sides: Array[Vector2] = []
+	var rim := PackedVector3Array()          # je Punkt beide Ränder der Linie
 	for i in pts.size():
 		var dir := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
-		sides.append(Vector2(-dir.y, dir.x) * half)
+		var side := Vector2(-dir.y, dir.x) * half
+		rim.append(_cross(ri, pts[i].x - side.x, pts[i].y - side.y, MARK_LIFT))
+		rim.append(_cross(ri, pts[i].x + side.x, pts[i].y + side.y, MARK_LIFT))
 	for i in pts.size() - 1:
 		var a := pts[i]
 		var b := pts[i + 1]
 		var next := at + a.distance_to(b)
-		var corners := PackedVector3Array([_cross(ri, a.x - sides[i].x, a.y - sides[i].y, MARK_LIFT), _cross(ri, a.x + sides[i].x, a.y + sides[i].y, MARK_LIFT),
-			_cross(ri, b.x + sides[i + 1].x, b.y + sides[i + 1].y, MARK_LIFT), _cross(ri, b.x - sides[i + 1].x, b.y - sides[i + 1].y, MARK_LIFT)])
+		var corners := PackedVector3Array([rim[i * 2], rim[i * 2 + 1], rim[i * 2 + 3], rim[i * 2 + 2]])
 		g.mark(RoadWear.LINE, corners, Vector2(half, total), _paint(ri, a.x, l), _flat(_left(ri, a.x)), _road_normal(ri, a.x), Vector2(at, next))
 		at = next
 
@@ -515,7 +528,7 @@ func _straight(ri: int, side: float, s0: float, s1: float, linked: Array[float])
 			k = minf(k, smoothstep(0.0, CURB_RAMP, maxf(l.x - s, s - l.y)))
 		# Wo die Fahrbahn breiter wird, steht der Bordstein schräg
 		var grow := (_half(ri, s + 0.2, side) - _half(ri, s - 0.2, side)) / 0.4
-		var n := (_left(ri, s) * side - junctions.axis(ri, s)[1] * grow).normalized()
+		var n := (_left(ri, s) * side - _axis(ri, s)[1] * grow).normalized()
 		var clear := ground.ways.to_structure(ri, s)       # auf Brücken bringt das Bauwerk seinen Rand mit
 		var end := clampf(clear, 0.0, GroundMesh.FAR)
 		for l in linked:
@@ -742,7 +755,7 @@ func _refined(ri: int, samples: PackedFloat32Array) -> PackedFloat32Array:
 	for i in samples.size() - 1:
 		var a := samples[i]
 		var b := samples[i + 1]
-		var n := clampi(ceili(absf(junctions.axis(ri, a)[1].angle_to(junctions.axis(ri, b)[1])) / BEND), 1, 4)
+		var n := clampi(ceili(absf(_axis(ri, a)[1].angle_to(_axis(ri, b)[1])) / BEND), 1, 4)
 		for k in n:
 			out.append(lerpf(a, b, float(k) / n))
 	out.append(samples[-1])
@@ -751,7 +764,7 @@ func _refined(ri: int, samples: PackedFloat32Array) -> PackedFloat32Array:
 
 ## Punkt quer zur Straße: o > 0 = links (in Fahrtrichtung), Höhe = Fahrbahn + lift.
 func _cross(ri: int, s: float, o: float, lift: float) -> Vector3:
-	var at := junctions.axis(ri, s)
+	var at := _axis(ri, s)
 	var q := at[0] + Vector2(at[1].y, -at[1].x) * o
 	return Vector3(q.x, net.height_on(ri, s) + _rise(ri, s, o) + lift, q.y)
 

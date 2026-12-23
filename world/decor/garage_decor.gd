@@ -57,7 +57,7 @@ func _build_stage(from: StringName, until: StringName, pieces: Array) -> Diction
 		if not piece.get("flat", false):
 			for part: Dictionary in _model_parts(file, piece.model):
 				for i in (part.mesh as Mesh).get_surface_count():
-					caster.append_from(part.mesh, i, xf * part.xf)
+					caster.append_from(MeshSource.of(part.mesh), i, xf * part.xf)
 		if piece.has("box"):
 			_add_box(body, xf, piece.box)
 		if piece.model == &"tv":
@@ -83,7 +83,7 @@ func _merge(into: Dictionary, piece: Dictionary, xf: Transform3D) -> void:
 			if not into.has(mat):
 				into[mat] = SurfaceTool.new()
 				into[mat].begin(Mesh.PRIMITIVE_TRIANGLES)
-			into[mat].append_from(mesh, i, xf * part.xf)
+			into[mat].append_from(MeshSource.of(mesh), i, xf * part.xf)
 
 
 ## Nur die Form, ohne Normalen und Materialien: So teilen sich die Dreiecke ihre Punkte.

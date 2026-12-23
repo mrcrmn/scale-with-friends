@@ -68,7 +68,7 @@ func _draw_batch(part: Dictionary, list: Array, center: Vector3) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
-	mm.mesh = part.mesh
+	mm.mesh = MeshSource.drawable(part.mesh)
 	mm.instance_count = list.size()
 	for i in list.size():
 		var xf: Transform3D = list[i].xf * part.xf
@@ -89,7 +89,8 @@ func _draw_batch(part: Dictionary, list: Array, center: Vector3) -> void:
 	add_child(mmi)
 
 
-## Netze eines Modells samt Unterteilen, mit den Farben der Palette am Netz selbst.
+## Netze eines Modells samt Unterteilen, mit den Farben der Palette am Netz selbst. „mesh“ ist eine Vorlage
+## (MeshSource); zum Zeichnen MeshSource.drawable() nehmen.
 static func _model_parts(from: String, model: StringName) -> Array:
 	var key := "%s/%s" % [from, model]
 	if _parts.has(key):
@@ -101,19 +102,19 @@ static func _model_parts(from: String, model: StringName) -> Array:
 		_parts[key] = out
 		return out
 	for mi in ModelLib.meshes(root):
-		var mesh := mi.mesh.duplicate() as Mesh
+		var mats: Array[Material] = []
 		var names := PackedStringArray()     # Material je Fläche, für PlantWind
-		for i in mesh.get_surface_count():
+		for i in mi.mesh.get_surface_count():
 			var src := mi.mesh.surface_get_material(i)
 			var mat := src.resource_name.trim_prefix("swf_") if src else ""
-			mesh.surface_set_material(i, Kit.material("tint") if mat == "tint" else ModelLib.material(mat))
+			mats.append(Kit.material("tint") if mat == "tint" else ModelLib.material(mat))
 			names.append(mat)
 		var xf := Transform3D()
 		var n: Node3D = mi
 		while n != root:
 			xf = n.transform * xf
 			n = n.get_parent()
-		out.append({"mesh": mesh, "xf": xf, "names": names})
+		out.append({"mesh": MeshSource.of(mi.mesh).painted(mats), "xf": xf, "names": names})
 	root.free()
 	_parts[key] = out
 	return out

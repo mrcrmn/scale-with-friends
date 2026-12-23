@@ -5,7 +5,7 @@ extends RefCounted
 ## Nur Glas und Leuchtendes behalten eine eigene Fläche. Eine Szene aus zwanzig Modellen braucht so
 ## zwei bis fünf Zeichenaufrufe statt gut hundert und je Schattenstufe einen einzigen.
 
-static var _models := {}         ## "Datei/Modell/Farbe" → ArrayMesh
+static var _models := {}         ## "Datei/Modell/Farbe" → MeshSource
 
 var home := Transform3D()        ## Lage der fertigen Netze in der Welt
 var _solid: SurfaceTool
@@ -15,7 +15,7 @@ var _other := {}                 ## Material → SurfaceTool
 
 ## Ein Modell dazulegen. color färbt Flächen mit dem Material „tint“.
 func add(file: String, name: StringName, xf: Transform3D, color := Color.WHITE) -> void:
-	var mesh := PlantWind.along_wall(model(file, name, color), xf.basis, name, file)
+	var mesh := PlantWind.along_wall(source(file, name, color), xf.basis, name, file)
 	_windy = _windy or PlantWind.moves(name, file)
 	var mark := BreakMark.piece(file, name, home * xf)
 	for i in mesh.get_surface_count():
@@ -56,6 +56,11 @@ func bright() -> ArrayMesh:
 ## Ein einzelnes Modell mit eingebackenen Farben. Als Netz einer MultiMesh färbt die Instanzfarbe
 ## das ganze Modell.
 static func model(file: String, name: StringName, color := Color.WHITE) -> ArrayMesh:
+	return source(file, name, color).real()
+
+
+## Dasselbe als Vorlage zum Verschmelzen.
+static func source(file: String, name: StringName, color := Color.WHITE) -> MeshSource:
 	var key := "%s/%s/%s" % [file, name, color.to_html()]
 	if _models.has(key):
 		return _models[key]
@@ -74,21 +79,24 @@ static func model(file: String, name: StringName, color := Color.WHITE) -> Array
 				if not rest.has(mat):
 					rest[mat] = []
 				rest[mat].append([mesh, i, part.xf, Color.WHITE])
-	var out := ArrayMesh.new()
+	var surfaces: Array[Array] = []
+	var materials: Array[Material] = []
 	if not matte.is_empty():
 		for p: Array in matte:
-			p.append(PlantWind.weights(name, file, p[4], (p[0] as Mesh).surface_get_arrays(p[1])[Mesh.ARRAY_VERTEX], p[2]))
-		_surface(out, matte, Kit.material("tint"))
+			p.append(PlantWind.weights(name, file, p[4], MeshSource.read(p[0], p[1])[Mesh.ARRAY_VERTEX], p[2]))
+		surfaces.append(_surface(matte))
+		materials.append(Kit.material("tint"))
 	for mat: Material in rest:
-		_surface(out, rest[mat], mat)
-	_models[key] = out
-	return out
+		surfaces.append(_surface(rest[mat]))
+		materials.append(mat)
+	_models[key] = MeshSource.made(surfaces, materials)
+	return _models[key]
 
 
-static func _surface(out: ArrayMesh, pieces: Array, mat: Material) -> void:
+static func _surface(pieces: Array) -> Array:
 	var st := _tool()
 	for p: Array in pieces:
-		var src := (p[0] as Mesh).surface_get_arrays(p[1])
+		var src := MeshSource.read(p[0], p[1])
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = src[Mesh.ARRAY_VERTEX]
@@ -100,11 +108,8 @@ static func _surface(out: ArrayMesh, pieces: Array, mat: Material) -> void:
 		arrays[Mesh.ARRAY_COLOR] = colors
 		if p.size() > 5 and not (p[5] as PackedVector2Array).is_empty():
 			arrays[Mesh.ARRAY_TEX_UV2] = p[5]
-		var one := ArrayMesh.new()
-		one.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		st.append_from(one, 0, p[2])
-	st.commit(out)
-	out.surface_set_material(out.get_surface_count() - 1, mat)
+		st.append_from(MeshSource.made([arrays]), 0, p[2])
+	return st.commit_to_arrays()
 
 
 static func _tool() -> SurfaceTool:

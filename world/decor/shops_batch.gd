@@ -7,8 +7,6 @@ extends RefCounted
 ## Alle matten Farben kommen als Vertexfarbe in eine Fläche, nur Chrom, Glas und Leuchten bleiben
 ## getrennt. Den Schatten wirft ein zweites, einfarbiges Netz.
 
-static var _arrays := {}                   ## "Netz/Fläche" → Array aus surface_get_arrays
-
 var home := Transform3D()                  ## Lage der fertigen Netze in der Welt
 var _marks := []                           ## [Stück, Material (null = Schatten), erste Ecke, Felder, Lage, Farbe]
 var _groups := {}                          ## Material → {"v", "n", "c", "i"}
@@ -25,7 +23,7 @@ func add(parts: Array, xf: Transform3D, color: Color, casts := true, mark: Break
 			var mat := mesh.surface_get_material(s)
 			var tint := mat == Kit.material("tint")
 			var plain := tint or _is_plain(mat)
-			_append(_surface(mesh, s), at, Kit.material("tint") if plain else mat, color if tint else (mat as StandardMaterial3D).albedo_color,
+			_append(MeshSource.read(mesh, s), at, Kit.material("tint") if plain else mat, color if tint else (mat as StandardMaterial3D).albedo_color,
 					casts and (plain or (mat as StandardMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_DISABLED), mark)
 
 
@@ -106,13 +104,6 @@ static func _shifted(index: PackedInt32Array, by: int) -> PackedInt32Array:
 	for i in out.size():
 		out[i] += by
 	return out
-
-
-static func _surface(mesh: Mesh, s: int) -> Array:
-	var key := "%d/%d" % [mesh.get_instance_id(), s]
-	if not _arrays.has(key):
-		_arrays[key] = mesh.surface_get_arrays(s)
-	return _arrays[key]
 
 
 ## Matte Farbe aus Palette.mat(), die sich nur im Farbton von den anderen unterscheidet?

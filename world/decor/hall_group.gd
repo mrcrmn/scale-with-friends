@@ -53,13 +53,13 @@ func _merge(entries: Array, clear: Dictionary) -> ArrayMesh:
 			for s in mesh.get_surface_count():
 				var m := mesh.surface_get_material(s) as StandardMaterial3D
 				if m == matte:
-					_append(bins, matte, mesh.surface_get_arrays(s), xf, tint)
+					_append(bins, matte, MeshSource.read(mesh, s), xf, tint)
 				elif m.emission_enabled or m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
-					_append(clear, m, mesh.surface_get_arrays(s), xf, Color.WHITE)
+					_append(clear, m, MeshSource.read(mesh, s), xf, Color.WHITE)
 				elif m.metallic > 0.0:
-					_append(bins, m, mesh.surface_get_arrays(s), xf, Color.WHITE)
+					_append(bins, m, MeshSource.read(mesh, s), xf, Color.WHITE)
 				else:
-					_append(bins, matte, mesh.surface_get_arrays(s), xf, m.albedo_color)
+					_append(bins, matte, MeshSource.read(mesh, s), xf, m.albedo_color)
 	return _mesh_of(bins)
 
 
@@ -75,7 +75,7 @@ static func _append(bins: Dictionary, mat: Material, src: Array, xf: Transform3D
 	colors.resize(points.size())
 	colors.fill(color)
 	b.c.append_array(colors)
-	var index: PackedInt32Array = src[Mesh.ARRAY_INDEX]
+	var index := (src[Mesh.ARRAY_INDEX] as PackedInt32Array).duplicate()
 	for i in index.size():
 		index[i] += first
 	b.i.append_array(index)

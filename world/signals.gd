@@ -221,7 +221,7 @@ func _light_up(ji: int, mid: Vector3) -> Dictionary:
 		var xf: Transform3D = l.xf
 		xf.origin -= mid
 		var mi := ModelShelf.take(FILE, l.model)
-		var arrays := mi.mesh.surface_get_arrays(0)
+		var arrays := MeshSource.read(mi.mesh, 0)
 		mi.free()
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]

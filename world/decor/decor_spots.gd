@@ -11,13 +11,18 @@ var layout: ValleyLayout
 var paving: Material             ## damit malen Deko-Gruppen eigenen Boden (GroundLook.paved), in Tests leer
 var ways: WayPlan                ## Auffahrten und Wege, bleiben frei
 var nature: NaturePlan           ## in manchen Tests leer
+var street: StreetPlan           ## in manchen Tests leer
+var feet: Array[Rect2] = []      ## Grundflächen aller Parzellen (TownPlan.footprint)
 var _taken := {}                 ## Vector2i → Array[Vector3] (x, z, Radius)
 var _low: Array[Vector3] = []    ## Deko ohne Kollision (x, z, Radius), siehe mark_low()
 
 
-func _init(plan: TownPlan, wild: NaturePlan = null, street: StreetPlan = null) -> void:
+func _init(plan: TownPlan, wild: NaturePlan = null, street_plan: StreetPlan = null) -> void:
 	town = plan
 	nature = wild
+	street = street_plan
+	for lot in town.lots:
+		feet.append(TownPlan.footprint(lot))
 	layout = plan.layout
 	for t in Landmarks.taken(town):
 		claim(Vector2(t.x, t.y), t.z)
@@ -40,21 +45,20 @@ func _init(plan: TownPlan, wild: NaturePlan = null, street: StreetPlan = null) -
 
 ## Ist hier ein Kreis frei? road_gap: Abstand zum Fahrbahnrand. lot_gap < 0 erlaubt Plätze auf Parzellen.
 func is_free(p: Vector2, radius: float, road_gap := 0.6, lot_gap := 0.5) -> bool:
-	if layout.roads.on_road(p.x, p.y, radius + road_gap):
-		return false
-	if layout.water_weight(p.x, p.y) > 0.01 or layout.height(p.x, p.y) < ValleyLayout.WATER_LEVEL + 0.2:
-		return false
+	# Die billigen Prüfungen zuerst, die Geländehöhe zuletzt
 	var box := Rect2(p - Vector2.ONE * radius, Vector2.ONE * radius * 2.0)
 	for r in TownPlan.RESERVED:
 		if r.intersects(box):
 			return false
-	if not ways.at(p, radius).is_empty():
+	if is_taken(p, radius):
 		return false
 	if lot_gap >= 0.0:
-		for lot in town.lots:
-			if TownPlan.footprint(lot).grow(lot_gap).intersects(box):
+		for foot in feet:
+			if foot.grow(lot_gap).intersects(box):
 				return false
-	return not is_taken(p, radius)
+	if layout.roads.on_road(p.x, p.y, radius + road_gap) or not ways.at(p, radius).is_empty():
+		return false
+	return layout.water_weight(p.x, p.y) <= 0.01 and layout.height(p.x, p.y) >= ValleyLayout.WATER_LEVEL + 0.2
 
 
 ## Steht hier schon andere Deko oder ein Baum?

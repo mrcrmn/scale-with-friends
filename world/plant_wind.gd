@@ -172,7 +172,7 @@ static func climb(yaw: float) -> float:
 
 ## Kletterpflanzen kennen ihre Wand: Wer das Netz eines Modells gedreht einbaut, nimmt diese Fassung davon.
 ## Alle anderen Modelle kommen unverändert zurück.
-static func along_wall(mesh: ArrayMesh, basis: Basis, model: StringName, file := "") -> ArrayMesh:
+static func along_wall(mesh: Mesh, basis: Basis, model: StringName, file := "") -> Mesh:
 	if rule(model, file).get("only", &"") != &"wall":
 		return mesh
 	var yaw := snappedf(atan2(basis.x.z, basis.x.x), PI / 12.0)
@@ -181,34 +181,24 @@ static func along_wall(mesh: ArrayMesh, basis: Basis, model: StringName, file :=
 		return mesh
 	if _turned.has(key):
 		return _turned[key]
-	var out := mesh
+	var surfaces: Array[Array] = []
+	var materials: Array[Material] = []
+	var hit := false
 	for i in mesh.get_surface_count():
-		var arrays := mesh.surface_get_arrays(i)
-		if arrays[Mesh.ARRAY_TEX_UV2] == null:
-			continue
-		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
-		var hit := false
-		for k in uv.size():
-			if uv[k].x < 0.0:
-				uv[k].x = climb(-1.0 - uv[k].x + yaw)
-				hit = true
-		if hit:
-			if out == mesh:
-				out = ArrayMesh.new()
-				for before in i:
-					_copy(mesh, before, out)
+		var arrays := MeshSource.read(mesh, i)
+		if arrays[Mesh.ARRAY_TEX_UV2] != null:
+			var uv := (arrays[Mesh.ARRAY_TEX_UV2] as PackedVector2Array).duplicate()
+			for k in uv.size():
+				if uv[k].x < 0.0:
+					uv[k].x = climb(-1.0 - uv[k].x + yaw)
+					hit = true
+			arrays = arrays.duplicate()
 			arrays[Mesh.ARRAY_TEX_UV2] = uv
-			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-			out.surface_set_material(out.get_surface_count() - 1, mesh.surface_get_material(i))
-		elif out != mesh:
-			_copy(mesh, i, out)
+		surfaces.append(arrays)
+		materials.append(mesh.surface_get_material(i))
+	var out: Mesh = MeshSource.made(surfaces, materials) if hit else mesh
 	_turned[key] = out
 	return out
-
-
-static func _copy(from: ArrayMesh, surface: int, to: ArrayMesh) -> void:
-	to.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, from.surface_get_arrays(surface))
-	to.surface_set_material(to.get_surface_count() - 1, from.surface_get_material(surface))
 
 
 ## Zwischenspeicher leeren, wenn alles gebaut ist.

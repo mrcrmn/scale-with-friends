@@ -164,7 +164,7 @@ static func merged(source: Mesh, materials: Array[Material]) -> ArrayMesh:
 	var colors := PackedColorArray()
 	var index := PackedInt32Array()
 	for i in source.get_surface_count():
-		var a := source.surface_get_arrays(i)
+		var a := MeshSource.read(source, i)
 		var mat := materials[i] as StandardMaterial3D
 		if mat.emission_enabled or mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 			out.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, mat)

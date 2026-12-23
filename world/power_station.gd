@@ -290,7 +290,7 @@ func _coded(mesh: Mesh, code: String) -> ArrayMesh:
 	var at := Vector2((PowerStationLook.names().find(code) + 0.5) / PowerStationLook.CODES, 0.5)
 	var out := ArrayMesh.new()
 	for s in mesh.get_surface_count():
-		var arrays := mesh.surface_get_arrays(s)
+		var arrays := MeshSource.read(mesh, s).duplicate()
 		var uv := PackedVector2Array()
 		uv.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
 		uv.fill(at)

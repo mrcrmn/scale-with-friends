@@ -119,7 +119,7 @@ func _build_casters() -> MeshInstance3D:
 		for i in mi.mesh.get_surface_count():
 			var mat := mi.get_active_material(i) as BaseMaterial3D
 			if mat == null or mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
-				st.append_from(mi.mesh, i, mi.transform)
+				st.append_from(MeshSource.of(mi.mesh), i, mi.transform)
 	for b in DatacenterPlan.shell():
 		var box := BoxMesh.new()
 		box.size = b.size

@@ -592,12 +592,25 @@ func span_at(ri: int, s: float) -> StringName:
 func nearest_on(ri: int, p: Vector2) -> Dictionary:
 	var line: PackedVector2Array = roads[ri].line
 	var ss: PackedFloat32Array = roads[ri].s
-	var best := {"dist": INF, "s": 0.0}
-	for i in line.size() - 1:
-		var hit := _segment(p, line[i], line[i + 1])
-		if hit.x < best.dist:
-			best = {"dist": hit.x, "s": ss[i] + hit.y * (ss[i + 1] - ss[i])}
-	return best
+	var dist := INF
+	var s := 0.0
+	# Nahe der Straße steht jedes Segment, das in Frage kommt, in der Rasterzelle
+	var cand: PackedInt32Array = _grid.get(Vector2i((p / CELL).floor()), PackedInt32Array())
+	for c in range(0, cand.size(), 2):
+		if cand[c] == ri:
+			var i := cand[c + 1]
+			var hit := _segment(p, line[i], line[i + 1])
+			if hit.x < dist:
+				dist = hit.x
+				s = ss[i] + hit.y * (ss[i + 1] - ss[i])
+	if dist > float(roads[ri].half) + SHOULDER + BANK_MIN:
+		dist = INF
+		for i in line.size() - 1:
+			var hit := _segment(p, line[i], line[i + 1])
+			if hit.x < dist:
+				dist = hit.x
+				s = ss[i] + hit.y * (ss[i + 1] - ss[i])
+	return {"dist": dist, "s": s}
 
 
 ## Nächste Straße überhaupt: {road (-1 = keine in Reichweite), dist, s}. Sucht nur im Raster.

@@ -120,7 +120,7 @@ func test_modelle_und_budget() -> void:
 		var n := 0
 		for part: Dictionary in DecorSet._model_parts(FILE, e.model):
 			for s in part.mesh.get_surface_count():
-				n += part.mesh.surface_get_array_index_len(s) / 3
+				n += (part.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 		assert_gt(n, 0, "Modell fehlt: %s" % e.model)
 		assert_lte(n, 8000, "%s ist zu schwer" % e.model)
 		tris[e.model] = n

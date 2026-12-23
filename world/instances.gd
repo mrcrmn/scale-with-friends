@@ -92,7 +92,7 @@ static func batch(piece: StringName, items: Array, origin: Vector3, mat: Materia
 static func merged(items: Array, origin: Vector3, mat: Material) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var painted := {}                # [Teil, Farbe] → ArrayMesh
+	var painted := {}                # [Teil, Farbe] → MeshSource
 	for it: Dictionary in items:
 		var key := [it.piece, it.color]
 		if not painted.has(key):
@@ -110,14 +110,14 @@ static func merged(items: Array, origin: Vector3, mat: Material) -> MeshInstance
 
 
 ## Teil in einer Farbe: Instanzfarbe mal Schattierung, wie es der Shader bei einer MultiMesh rechnet.
-static func _painted(piece: StringName, color: Color) -> ArrayMesh:
+static func _painted(piece: StringName, color: Color) -> MeshSource:
 	var mesh := Kit.mesh(piece)
 	if mesh == null:
 		push_warning("Teil fehlt im Bausatz: %s" % piece)
 		return null
-	var from := mesh.surface_get_arrays(0)
+	var from := MeshSource.read(mesh, 0)
 	var tint := _in_game(piece, color)
-	var colors: PackedColorArray = from[Mesh.ARRAY_COLOR]
+	var colors := (from[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate()
 	for i in colors.size():
 		colors[i] *= tint
 	var arrays := []
@@ -126,9 +126,7 @@ static func _painted(piece: StringName, color: Color) -> ArrayMesh:
 		arrays[slot] = from[slot]
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_TEX_UV2] = _wind(piece, from)
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return out
+	return MeshSource.made([arrays])
 
 
 ## UV2 für den Wind (PlantWind); null, wenn das Teil still steht. Das Material je Ecke steckt im UV.

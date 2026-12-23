@@ -37,7 +37,7 @@ func _ready() -> void:
 	var meshes := HomesDecor.baked(MODEL, COAT, FacadePlan.FILE)
 	for kind: String in meshes:
 		var mi := MeshInstance3D.new()
-		mi.mesh = meshes[kind]
+		mi.mesh = MeshSource.drawable(meshes[kind])
 		mi.material_override = Kit.material("tint")
 		_cat.add_child(mi)
 	talk.book_changed.connect(_update)

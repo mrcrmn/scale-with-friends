@@ -62,7 +62,7 @@ static func _parts(file: String, model: StringName, tint: Color) -> Array:
 			var mat := ModelLib.material(mat_name)
 			var color := Palette.natural(tint) if mat_name == "tint" else mat.albedo_color
 			var plain := mat_name == "tint" or (not mat.emission_enabled and mat.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED)
-			var arrays := mi.mesh.surface_get_arrays(i)
+			var arrays := MeshSource.read(mi.mesh, i)
 			var wind := PlantWind.weights(model, file, mat_name, arrays[Mesh.ARRAY_VERTEX], xf) if plain else PackedVector2Array()
 			out.append({"mesh": _colored(arrays, color if plain else Color.WHITE, wind),
 				"material": Kit.material("tint") if plain else mat, "xf": xf})
@@ -71,7 +71,7 @@ static func _parts(file: String, model: StringName, tint: Color) -> Array:
 	return out
 
 
-static func _colored(from: Array, color: Color, wind: PackedVector2Array) -> ArrayMesh:
+static func _colored(from: Array, color: Color, wind: PackedVector2Array) -> MeshSource:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	for slot: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_INDEX]:
@@ -82,6 +82,4 @@ static func _colored(from: Array, color: Color, wind: PackedVector2Array) -> Arr
 	arrays[Mesh.ARRAY_COLOR] = colors
 	if not wind.is_empty():
 		arrays[Mesh.ARRAY_TEX_UV2] = wind
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+	return MeshSource.made([arrays])

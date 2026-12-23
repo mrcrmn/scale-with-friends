@@ -17,7 +17,7 @@ static func plain(material: Material) -> bool:
 
 ## {"plain", "rest", "shade"}: Netz der schlichten Flächen, Netz aller übrigen (Farbwahl, Glas, Licht)
 ## und Schattennetz. plain und rest sind null, wenn es keine solchen Flächen gibt.
-static func split(mesh: ArrayMesh) -> Dictionary:
+static func split(mesh: Mesh) -> Dictionary:
 	if _cache.has(mesh):
 		return _cache[mesh]
 	var mats := range(mesh.get_surface_count()).map(func(i: int) -> Material: return mesh.surface_get_material(i))
@@ -55,14 +55,14 @@ static func melt(part: MeshInstance3D, key: String) -> Mesh:
 
 
 ## Flächen which zu einer verschmelzen; mit mats bekommt jede Ecke die Farbe ihres Materials.
-static func _add_fused(to: ArrayMesh, mesh: ArrayMesh, which: Array, mats := []) -> void:
+static func _add_fused(to: ArrayMesh, mesh: Mesh, which: Array, mats := []) -> void:
 	var tool := SurfaceTool.new()
 	var colors := PackedColorArray()
 	for i: int in which:
-		tool.append_from(mesh, i, Transform3D())
+		tool.append_from(MeshSource.of(mesh), i, Transform3D())
 		if not mats.is_empty():
 			var c := PackedColorArray()
-			c.resize(mesh.surface_get_array_len(i))
+			c.resize(MeshSource.of(mesh).length(i))
 			c.fill((mats[i] as StandardMaterial3D).albedo_color)
 			colors.append_array(c)
 	var from := tool.commit_to_arrays()
@@ -72,12 +72,9 @@ static func _add_fused(to: ArrayMesh, mesh: ArrayMesh, which: Array, mats := [])
 		arrays[k] = from[k]
 	if not mats.is_empty():
 		arrays[Mesh.ARRAY_COLOR] = colors
-	to.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	if not mats.is_empty():
-		to.surface_set_material(to.get_surface_count() - 1, Kit.material("tint"))   # Weiß mal Eckenfarbe
+	MeshSource.add_to(to, arrays, Kit.material("tint") if not mats.is_empty() else null)   # Weiß mal Eckenfarbe
 
 
-static func _add_rest(to: ArrayMesh, mesh: ArrayMesh, which: Array, mats: Array) -> void:
+static func _add_rest(to: ArrayMesh, mesh: Mesh, which: Array, mats: Array) -> void:
 	for i: int in which:
-		to.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(i))
-		to.surface_set_material(to.get_surface_count() - 1, mats[i])
+		MeshSource.add_to(to, MeshSource.read(mesh, i), mats[i])

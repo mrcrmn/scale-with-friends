@@ -131,7 +131,7 @@ static func bulbs(piece: StringName) -> PackedVector3Array:
 		var points := PackedVector3Array()
 		for i in mesh.get_surface_count() if mesh else 0:
 			if mesh.surface_get_material(i) == Kit.material("kit_lamp"):
-				points.append_array(mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX])
+				points.append_array(MeshSource.read(mesh, i)[Mesh.ARRAY_VERTEX])
 		_bulbs[piece] = cluster(points)
 	return _bulbs[piece]
 

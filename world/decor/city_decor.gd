@@ -145,23 +145,12 @@ func _claim_street() -> void:
 		for it in nature.plan.items:
 			if it.kind == &"bush":
 				spots.claim(Vector2(it.pos.x, it.pos.z), 0.8 * float(it.scale))
-	claim_street_plan(spots)
-
-
-## Gibt es einen Plan für den Straßenrand (Klasse StreetPlan), dessen Teile ebenfalls meiden.
-static func claim_street_plan(free_spots: DecorSpots) -> void:
-	for c: Dictionary in ProjectSettings.get_global_class_list():
-		if c["class"] != &"StreetPlan":
-			continue
-		var script := load(c.path) as GDScript
-		if script == null or not script.can_instantiate():
-			return
-		var street: RefCounted = script.new(free_spots.town)
-		for it: Dictionary in street.get(&"items"):
+	if spots.street:
+		for it in spots.street.items:
 			if it.piece in [&"path_slab", &"manhole"]:
 				continue
 			var at: Vector3 = it.pos if it.has("pos") else (it.xf as Transform3D).origin
-			free_spots.claim(Vector2(at.x, at.z), 0.9 if it.piece in [&"fence", &"bench"] else 0.45)
+			spots.claim(Vector2(at.x, at.z), 0.9 if it.piece in [&"fence", &"bench"] else 0.45)
 
 
 # --- Aufbau ---------------------------------------------------------------------------------------
