@@ -224,7 +224,7 @@ def mascot():
             def limb(pts, w, mat):
                 poly = band(pts, w)
                 q.plate(band(pts, w + 0.07), "white", -0.022, 0.0)
-                q.plate(poly, mat, 0.0, T)
+                q.plate(poly, mat, 0.0, T * 0.5)                               # hinter der Karte, sonst flimmern die Ansätze
 
             # Beine, Socken, Schuhe
             for s in (-1, 1):

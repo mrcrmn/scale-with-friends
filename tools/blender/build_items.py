@@ -71,7 +71,7 @@ def drill():
     p.box((0, -0.107, 0.046), (0.066, 0.006, 0.088), "ink", 0.002, seg=1)
     for s in (-1, 1):
         p.box((s * 0.0375, -0.087, 0.046), (0.004, 0.012, 0.030), "ink", 0.0015, seg=1)   # Rasten
-    with p.on("-z", (0, -0.086, -0.0036)) as q:                                # Ladeanzeige
+    with p.on("-z", (0, -0.086, -0.0040)) as q:                                # Ladeanzeige
         q.plate(rect(0, 0, 0.040, 0.013), "ink", -0.001, 0.0006, r=0.004)
         for k in range(3):
             q.box((-0.011 + k * 0.011, 0, 0.0006), (0.006, 0.006, 0.0014), "led", 0.0)
@@ -149,7 +149,7 @@ def server():
         if i:
             p.box((x - 0.0455, 0.020, 0.125), (0.0035, 0.034, 0.226), "steel", 0.0)
     # Haube: Fuge, Griffmulde, Schrauben
-    p.box((0, 0.0430, -0.165), (0.430, 0.0006, 0.0030), "tint_dark", 0.0)
+    p.box((0, 0.0430, -0.165), (0.430, 0.0010, 0.0030), "tint_dark", 0.0)
     p.box((0, 0.0430, -0.075), (0.110, 0.0016, 0.040), "tint_dark", 0.0005, seg=1)
     with p.on("+y", (0, 0.0436, -0.075)) as q:
         q.plate([(-0.012, 0.007), (0.0, -0.008), (0.012, 0.007), (0.0, 0.001)], "white", 0.0, 0.0004)
@@ -189,8 +189,8 @@ def server_front(p):
                 x, y = -0.0755 + col * 0.0835, row * 0.0185
                 q.box((x, y, 0.0010), (0.0795, 0.0335, 0.0055), "tint", 0.0022, seg=1)
                 q.box((x + 0.0285, y, 0.0046), (0.0140, 0.0235, 0.0040), "engine", 0.0014, seg=1)
-                q.quads([(x - 0.0085, y + k * 0.0075, 0.0480, 0.0032) for k in (-1, 0, 1)], "ink", 0.0040)
-                q.quads([(x - 0.0355, y - 0.0085, 0.0040, 0.0050)], "led", 0.0040)
+                q.quads([(x - 0.0085, y + k * 0.0075, 0.0480, 0.0032) for k in (-1, 0, 1)], "ink", 0.0043)
+                q.quads([(x - 0.0355, y - 0.0085, 0.0040, 0.0050)], "led", 0.0043)
         # Lufteinlass rechts
         for k in range(6):
             q.box((0.1455 + k * 0.0085, 0, 0.0006), (0.0045, 0.0600, 0.0016), "ink", 0.0, seg=1)
@@ -205,7 +205,7 @@ def server_rear(p):
             with q.placed(Matrix.Translation((x, 0, 0.0024))) as f:
                 f.rotor(0.0300, 0.0085, 7, "bezel", "white", 0.0, 0.0018)
         for y in (-0.0195, 0.0195):                                            # zwei Netzteile
-            q.box((0.169, y, 0.0025), (0.080, 0.0365, 0.0060), "steel", 0.0025, seg=1)
+            q.box((0.169, y, 0.0028), (0.080, 0.0365, 0.0054), "steel", 0.0025, seg=1)
             q.box((0.1515, y, 0.0056), (0.0270, 0.0215, 0.0014), "ink", 0.0)
             q.quads([(0.1515 + d * 0.0070, y + (0.003 if d == 0 else -0.003), 0.0028, 0.0070) for d in (-1, 0, 1)], "steel", 0.0066)
             q.box((0.1860, y, 0.0062), (0.0060, 0.0270, 0.0030), "tint", 0.0012, seg=1)
@@ -226,11 +226,11 @@ def gpu():
     # Kontaktleiste an der Längsseite
     p.box((0.012, -0.0145, 0.0540), (0.118, 0.0030, 0.0110), "pcb", 0.0)
     for side in (-1, 1):
-        p.quads_xz([(0.012 - 0.0520 + k * 0.0080, 0.0545, 0.0052, 0.0095) for k in range(14) if k != 4], "tape", -0.0145 + side * 0.0017, side)
+        p.quads_xz([(0.012 - 0.0520 + k * 0.0080, 0.0545, 0.0052, 0.0095) for k in range(14) if k != 4], "tape", -0.0145 + side * 0.0019, side)
     # Kühlkörper: Lamellen quer zur Karte, an beiden Längsseiten zu sehen
     p.box((0.002, -0.0095, -0.004), (0.236, 0.0060, 0.088), "dark", 0.0)
     for k in range(25):
-        p.box((-0.112 + k * 0.0095, -0.0035, -0.004), (0.0022, 0.0125, 0.096), "steel", 0.0)
+        p.box((-0.112 + k * 0.0095, -0.00375, -0.004), (0.0022, 0.0120, 0.096), "steel", 0.0)
     for z in (-0.030, 0.022):                                                  # Wärmerohre
         p.rod((-0.124, -0.0045, z), (0.128, -0.0045, z), 0.0034, "spring", seg=8, r=0.0)
     # Haube mit zwei Lüfterschächten
@@ -251,9 +251,9 @@ def gpu():
                 q.screw(x, y, 0.0034, "steel", z=-0.0004, h=0.0008)
     # Slotblech mit Anschlüssen
     p.box((-0.1335, 0.0, -0.002), (0.0024, 0.0385, 0.1140), "steel", 0.0008, seg=1)
-    with p.on("-x", (-0.1346, 0, -0.002)) as q:
-        q.quads([(-0.036 + k * 0.022, -0.0080, 0.0150, 0.0060) for k in range(4)], "ink", 0.0001)
-        q.quads([(-0.040 + k * 0.0100, 0.0080, 0.0055, 0.0110) for k in range(9)], "ink", 0.0001)
+    with p.on("-x", (-0.1347, 0, -0.002)) as q:
+        q.quads([(-0.036 + k * 0.022, -0.0080, 0.0150, 0.0060) for k in range(4)], "ink", 0.0005)
+        q.quads([(-0.040 + k * 0.0100, 0.0080, 0.0055, 0.0110) for k in range(9)], "ink", 0.0005)
     # Stromanschluss und Betriebsleuchte an der freien Stirnseite
     p.box((0.1240, 0.0055, 0.0300), (0.0150, 0.0130, 0.0290), "ink", 0.0020, seg=1)
     with p.on("+x", (0.1316, 0.0055, 0.0300)) as q:
@@ -307,7 +307,7 @@ class Carton(Model):
 
     def strapped(self, places, width=0.022, mat="dark"):
         """Umreifungsbänder quer um den Karton an den Stellen z."""
-        a, b, k, t = self.w / 2, self.h / 2, 0.010, EDGE - 0.0004
+        a, b, k, t = self.w / 2, self.h / 2, 0.010, EDGE - 0.0008
         corner = [(k * (1 - math.sin(i * math.pi / 6)), k * (1 - math.cos(i * math.pi / 6))) for i in range(4)]
         quarter = [(a + t / 2 - p, b + t / 2 - q) for p, q in corner]
         loop = quarter + [(x, -y) for x, y in reversed(quarter)] + [(-x, -y) for x, y in quarter] + [(-x, y) for x, y in reversed(quarter)]
@@ -427,7 +427,7 @@ def cartons():
 
 def rack_strap(c, x, width=0.030):
     """Umreifung der kurzen Seite entlang (um Deckel, Vorder- und Rückseite)."""
-    t, k = EDGE - 0.0004, 0.010
+    t, k = EDGE - 0.0008, 0.010
     b, a = c.h / 2 + t / 2, c.d / 2 + t / 2
     loop = [(b, -a + k), (b, a - k), (b - k * 0.3, a - k * 0.3), (b - k, a), (-b + k, a), (-b + k * 0.3, a - k * 0.3), (-b, a - k),
             (-b, -a + k), (-b + k * 0.3, -a + k * 0.3), (-b + k, -a), (b - k, -a), (b - k * 0.3, -a + k * 0.3), (b, -a + k)]

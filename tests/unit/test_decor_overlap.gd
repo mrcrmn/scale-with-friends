@@ -36,3 +36,11 @@ func test_hof_flimmert_nicht() -> void:
 ## Innen liegen Wandflächen auf der Außenhülle, dort sieht man sie nicht.
 func test_casino_von_aussen_flimmert_nicht() -> void:
 	_check("casino.glb", &"Inside")
+
+
+func test_laeden_flimmern_nicht() -> void:
+	_check("shops_decor.glb")
+
+
+func test_gegenstaende_flimmern_nicht() -> void:
+	_check("items.glb")

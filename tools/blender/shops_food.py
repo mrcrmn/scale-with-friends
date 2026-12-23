@@ -189,7 +189,7 @@ def coffee_bar():
     glass = [[(x0 - vw / 2 + 0.01, y + 0.05, -0.205), (x0 + vw / 2 - 0.01, y + 0.05, -0.205)], [(x0 - vw / 2 + 0.01, y + vh - 0.01, -0.150), (x0 + vw / 2 - 0.01, y + vh - 0.01, -0.150)]]
     p.sheet(glass, "glass")
     for s in (-1, 1):
-        x = x0 + s * (vw / 2 - 0.006)
+        x = x0 + s * (vw / 2 - 0.012)                                           # mittig in der Strebe
         side = [[(x, y + 0.05, -0.20), (x, y + 0.05, 0.25)], [(x, y + vh - 0.01, -0.15), (x, y + vh - 0.01, 0.25)]]
         p.sheet(side if s < 0 else [r[::-1] for r in side], "glass")
 
