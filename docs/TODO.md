@@ -84,8 +84,8 @@ Offen ist nur der Playtest: eine große Lieferung zu zweit ansehen.
 
 Plan in `docs/plaene/MINISPIELE.md`.
 
-- [ ] Bar: Verlierer trägt für eine Weile einen Praktikanten-Hut (bisher steht nur auf der Tafel, wer die Runde holt)
-- [ ] Bar: eigene Kneipenmusik (bisher läuft dort die Casino-Stimmung)
+- [ ] Kneipenmusik anhören und die Lautstärke gegen Geräusche und Gespräche beurteilen (`gain_db` in `data/music/pub_*.tres`), bisher nur gerechnet und gemessen
+- [ ] Die Dateien der 14 übrigen Musikstücke fehlen im Repo (`assets/audio/music/`): Ohne sie bleibt es überall außer in der Bar still. Titel und Quellen (CC0) stehen in `data/music/*.tres`
 
 ## Spiegelungen
 
