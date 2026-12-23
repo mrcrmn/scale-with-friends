@@ -1,8 +1,8 @@
 class_name KeyHelp
 extends RefCounted
-## Tastenübersicht im Pausenmenü. Ohne Nodes; die Belegung selbst steht in core/controls.gd und
-## Van.ensure_input_actions(). Der dritte Eintrag nennt die Eingaben, damit ein Test prüfen kann,
-## dass hier keine Taste steht, die nichts tut.
+## Tastenübersicht im Pausenmenü. Ohne Nodes; die Belegung selbst steht in core/controls.gd, Änderungen
+## des Spielers in core/key_binds.gd. Der dritte Eintrag nennt die Eingaben: Ist die Tastatur umgelegt,
+## kommen die Kappen daraus, und ein Test prüft, dass hier keine Taste steht, die nichts tut.
 ## Die Tabellen PAD_… gelten mit dem Gamepad: Statt der Kappe steht dort die Eingabe oder ein Teil des
 ## Pads aus PadMap.PARTS, daraus wird sein Icon oder sein Name.
 
@@ -59,23 +59,34 @@ const PAD_VAN := [
 	[["interact"], "Get out", ["interact"]],
 ]
 const PAD_MENU := [
-	[["stick_l"], "Move the pointer", []],
-	[["jump"], "Click, hold to drag", ["jump"]],
-	[["drop"], "Back", ["drop"]],
-	[["dpad"], "Jump to the next button", ["pad_up", "pad_down", "pad_left", "pad_right"]],
+	[["dpad"], "Choose, move a slider", ["pad_up", "pad_down", "pad_left", "pad_right"]],
+	[["menu_ok"], "Press", []],
+	[["menu_back"], "Back", []],
+	[["menu_prev", "menu_next"], "Switch tabs and apps", []],
 	[["stick_r"], "Scroll, move the map", []],
-	[["aim", "use"], "Zoom the map", ["aim", "use"]],
-	[["slot_prev", "slot_next"], "Laptop: switch apps", ["slot_prev", "slot_next"]],
+	[["zoom_out", "zoom_in"], "Zoom the map", []],
 ]
 
 
 ## Spalten für das Gerät in der Hand: [[Überschrift, Zeilen], …], die Kappen sind schon Beschriftungen.
 static func columns() -> Array:
 	if not InputDevice.on_pad():
-		return [["On foot", FOOT], ["In the van", VAN]]
+		return [["On foot", _own(FOOT)], ["In the van", _own(VAN)]]
 	return [["On foot", _named(PAD_FOOT)], ["In the van", _named(PAD_VAN)], ["Menus and laptop", _named(PAD_MENU)]]
 
 
 static func _named(rows: Array) -> Array:
 	return rows.map(func(r: Array) -> Array:
 		return [(r[0] as Array).map(func(k: String) -> String: return KeyText.of(k, k)), r[1], r[2]])
+
+
+## Kappen einer umgelegten Tastatur, jede einmal
+static func _own(rows: Array) -> Array:
+	if KeyBinds.plain():
+		return rows
+	return rows.map(func(r: Array) -> Array:
+		var keys: Array = []
+		for k: String in KeyText.caps(["1–6"]) if r[0] == ["1–6"] else (r[2] as Array).map(KeyBinds.sign_of):
+			if k not in keys:
+				keys.append(k)
+		return [keys, r[1], r[2]])

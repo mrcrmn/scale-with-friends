@@ -109,4 +109,4 @@ func _show(what: String) -> void:
 				Input.action_press(action)
 				get_tree().create_timer(GAP - 0.4).timeout.connect(func() -> void: Input.action_release(action))
 		"panel":
-			(world.get_node("FxPanel") as FxPanel).open()
+			(world.get_node("SettingsPanel") as SettingsPanel).open()

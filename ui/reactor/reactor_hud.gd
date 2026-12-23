@@ -239,7 +239,7 @@ func _draw_valve(mid: Vector2, valve: int) -> void:
 		ReactorDials.text(_c, Vector2(x, y), tr("Nothing to do here"), 22, UiKit.INK, &"title", HORIZONTAL_ALIGNMENT_LEFT, w)
 		ReactorDials.text(_c, Vector2(x, y + 32.0), tr("Wait for the call or switch valves."), 16, UiKit.SOFT, &"bold", HORIZONTAL_ALIGNMENT_LEFT, w)
 	var turn := [[KeyText.of("stick_l_x", ""), tr("Turn"), absf(sync._axis.x) > 0.1]] if InputDevice.on_pad() \
-		else [["A", "", sync._axis.x < -0.1], ["D", tr("Turn"), sync._axis.x > 0.1]]
+		else [[KeyText.of("move_left", "A"), "", sync._axis.x < -0.1], [KeyText.of("move_right", "D"), tr("Turn"), sync._axis.x > 0.1]]
 	_keys(Vector2(x, y + 104.0), turn + [[KeyText.cap("E"), tr("Let go"), false]])
 
 
@@ -278,8 +278,8 @@ func _draw_desk(r: Rect2) -> void:
 		[ok, UiKit.MINT], [Vector2(ok.y, red.y), UiKit.BUTTER], [Vector2(red.y, 1.0), UiKit.ALARM]], l.pressure_ok())
 	ReactorDials.lever(_c, Rect2(right - 158.0, y - 72.0, 16.0, 150.0), v.vent, UiKit.SKY, ax.x > 0.1, ax.x < -0.1)
 	var base := r.end.y - 27.0
-	_desk_label(Vector2(left + 30.0, base), "W", "S", tr("Power"), ax.y > 0.1, ax.y < -0.1)
-	_desk_label(Vector2(right - 30.0, base), "D", "A", tr("Steam vent"), ax.x > 0.1, ax.x < -0.1)
+	_desk_label(Vector2(left + 30.0, base), "stick_l_y", [["move_forward", "W"], ["move_back", "S"]], tr("Power"), ax.y > 0.1, ax.y < -0.1)
+	_desk_label(Vector2(right - 30.0, base), "stick_l_x", [["move_right", "D"], ["move_left", "A"]], tr("Steam vent"), ax.x > 0.1, ax.x < -0.1)
 	var mid := Rect2(left + 190.0, r.position.y + 22.0, right - left - 380.0, r.size.y - 44.0)
 	if l.phase == StartupLogic.Phase.SYNC:
 		ReactorDials.sync_dial(_c, mid.get_center() - Vector2(0, 14.0), 96.0, v.needle, l.hits, _blink())
@@ -308,13 +308,14 @@ func _corner(right: Vector2, list: Array) -> void:
 		x += ReactorDials.width_of(k[1], 15) + 18.0
 
 
-func _desk_label(at: Vector2, a: String, b: String, text: String, a_down: bool, b_down: bool) -> void:
+## stick: Teil des Pads, keys: dieselben Eingaben auf der Tastatur [[Eingabe, Taste], …]
+func _desk_label(at: Vector2, stick: String, keys: Array, text: String, a_down: bool, b_down: bool) -> void:
 	var w := ReactorDials.width_of(text, 17)
 	if InputDevice.on_pad():
-		ReactorDials.key(_c, at + Vector2(-w * 0.5 - 38.0, 0.0), KeyText.of("stick_l_y" if a == "W" else "stick_l_x", ""), a_down or b_down)   # linker Stick
+		ReactorDials.key(_c, at + Vector2(-w * 0.5 - 38.0, 0.0), KeyText.of(stick, ""), a_down or b_down)
 	else:
-		ReactorDials.key(_c, at + Vector2(-w * 0.5 - 60.0, 0.0), a, a_down)
-		ReactorDials.key(_c, at + Vector2(-w * 0.5 - 25.0, 0.0), b, b_down)
+		ReactorDials.key(_c, at + Vector2(-w * 0.5 - 60.0, 0.0), KeyText.of(keys[0][0], keys[0][1]), a_down)
+		ReactorDials.key(_c, at + Vector2(-w * 0.5 - 25.0, 0.0), KeyText.of(keys[1][0], keys[1][1]), b_down)
 	ReactorDials.text(_c, at + Vector2(w * 0.5, 0.0), text, 17, UiKit.PAPER, &"bold", HORIZONTAL_ALIGNMENT_RIGHT)
 
 

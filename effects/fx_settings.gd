@@ -1,6 +1,6 @@
 class_name FxSettings
 extends RefCounted
-## Stärke der Effekte und Lautstärken, gespeichert in user://fx.cfg. Alles 0 bis 1.
+## Stärke der Effekte, Lautstärken, Umsehen und Vollbild, gespeichert in user://fx.cfg. Alles 0 bis 1.
 ## Startoption --calm: kein Wackeln, keine Blitze, halb so viele Teilchen (nur für diesen Start,
 ## die gespeicherten Werte bleiben).
 
@@ -18,6 +18,9 @@ const DEFAULTS := {
 	&"music": 1.0,       ## Hintergrundmusik
 	&"rumble": 0.7,      ## Vibration des Gamepads (0 = aus)
 	&"pad_look": 0.5,    ## Tempo beim Umsehen mit dem Stick, 0.5 = normal
+	&"mouse_look": 0.5,  ## dasselbe für die Maus
+	&"invert_y": 0.0,    ## 1 = senkrecht umgekehrt umsehen (Maus und Stick)
+	&"fullscreen": 0.0,  ## 1 = Vollbild
 }
 const CALM := {&"particles": 0.5, &"shake": 0.0, &"flash": 0.0, &"lightning": 0.0, &"sway": 0.12}
 
@@ -65,6 +68,19 @@ func write(path := PATH) -> void:
 		file.set_value(SECTION, String(key), values[key])
 	file.set_value(SECTION, "reflections", String(ReflectChoice.IDS[reflections]))
 	file.save(path)
+
+
+## Fenster oder Vollbild. Headless und beim Bildschirmfoto bleibt alles, wie es ist.
+func apply_window() -> void:
+	if DisplayServer.get_name() == "headless" or Args.screenshot_path != "":
+		return
+	var full: bool = values[&"fullscreen"] > 0.5
+	if full != is_fullscreen():
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if full else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+static func is_fullscreen() -> bool:
+	return DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
 
 
 ## Lautstärken an die Busse geben.

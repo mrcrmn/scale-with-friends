@@ -29,7 +29,7 @@ static func start(world: Node) -> void:
 	stage = FxStage.new(world)
 	world.add_child(stage)
 	world.add_child(FxWatch.new(world, stage))
-	world.add_child(FxPanel.new(world))
+	world.add_child(SettingsPanel.new(world))
 	var at := flags.find("--fx-demo")
 	if at >= 0:
 		var only := flags[at + 1] if at + 1 < flags.size() and not flags[at + 1].begins_with("--") else ""

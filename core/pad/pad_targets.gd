@@ -1,6 +1,6 @@
 class_name PadTargets
 extends RefCounted
-## Sammelt, was der Zeiger des Gamepads auf dem Bildschirm anklicken kann: Knöpfe, Regler, Textfelder
+## Sammelt, was man mit dem Steuerkreuz auf dem Bildschirm auswählen kann: Knöpfe, Regler, Textfelder
 ## und alles mit Handzeiger. Verdecktes und Gesperrtes fehlt; was in einem Rollbereich gerade nicht zu
 ## sehen ist, bleibt dabei (seen = false), damit das Steuerkreuz dorthin rollen kann.
 
@@ -19,7 +19,7 @@ static func clickable(c: Control) -> bool:
 	return c is LineEdit or c.mouse_default_cursor_shape == Control.CURSOR_POINTING_HAND
 
 
-## Alle Ziele eines Viewports: [{control, rect, spot, seen, layer}], spot = wohin der Zeiger springt. to_screen rechnet dessen Koordinaten in
+## Alle Ziele eines Viewports: [{control, rect, spot, seen, layer}], spot = Stelle für den Klick. to_screen rechnet dessen Koordinaten in
 ## die des Bildschirms um (leer = ist schon der Bildschirm).
 static func collect(view: Viewport, to_screen := Callable()) -> Array[Dictionary]:
 	var solid: Array[Dictionary] = []      # alles, was Klicks abfängt, in Zeichenreihenfolge
@@ -52,7 +52,69 @@ static func collect(view: Viewport, to_screen := Callable()) -> Array[Dictionary
 	return out
 
 
-## Stelle für den Zeiger: bei Reglern der Griff, sonst rechts am unteren Rand, damit er die Schrift
+## Lage eines einzelnen Ziels, {rect, spot, seen} wie bei collect(). Billig genug für jedes Bild.
+static func locate(c: Control, view: Viewport, to_screen := Callable()) -> Dictionary:
+	var full := c.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, c.size)
+	var r := _clipped(c, full, view)
+	var spot := spot_in(c, r)
+	return {"rect": _screen(r, to_screen), "spot": to_screen.call(spot) if to_screen.is_valid() else spot,
+		"seen": c.is_visible_in_tree() and minf(r.size.x, r.size.y) >= minf(MIN_SEEN, minf(full.size.x, full.size.y))}
+
+
+## Was sich rollen oder verschieben lässt (Rollbereiche und Karten), das größte zuerst. dir: nur, was in
+## diese Richtung noch Platz hat.
+static func scrollers(view: Viewport, dir := Vector2i.ZERO) -> Array[Control]:
+	var out: Array[Control] = []
+	for n: Node in view.find_children("*", "Control", true, false):
+		if (n is ScrollContainer or n.has_method(&"pan")) and n.get_viewport() == view and (n as Control).is_visible_in_tree() \
+				and can_scroll(n as Control, dir):
+			out.append(n)
+	out.sort_custom(func(a: Control, b: Control) -> bool: return a.size.x * a.size.y > b.size.x * b.size.y)
+	return out
+
+
+static func can_scroll(c: Control, dir := Vector2i.ZERO) -> bool:
+	var s := c as ScrollContainer
+	if s == null:
+		return true
+	var bar := s.get_v_scroll_bar()
+	var room := bar.max_value - bar.page
+	if dir.y != 0:
+		return bar.value < room - 1.0 if dir.y > 0 else bar.value > 1.0
+	var across := s.get_h_scroll_bar()
+	return dir == Vector2i.ZERO and room > 1.0 or across.max_value - across.page > 1.0
+
+
+## Karte oder Seite, die in dieser Achse rollt? Leisten ohne sichtbaren Balken (Apps im Laptop) zählen nicht.
+static func is_page(c: Control, across := false) -> bool:
+	var s := c as ScrollContainer
+	if s == null:
+		return c.has_method(&"pan")
+	var bar: ScrollBar = s.get_h_scroll_bar() if across else s.get_v_scroll_bar()
+	var mode := s.horizontal_scroll_mode if across else s.vertical_scroll_mode
+	return bar.max_value - bar.page > 1.0 and mode not in [ScrollContainer.SCROLL_MODE_SHOW_NEVER, ScrollContainer.SCROLL_MODE_DISABLED]
+
+
+static func page_of(c: Control, across := false) -> Control:
+	var p: Node = c
+	while p:
+		if p is Control and is_page(p as Control, across):
+			return p
+		p = p.get_parent()
+	return null
+
+
+## Rollbereich oder Karte um dieses Ziel herum
+static func scroller_of(c: Control) -> Control:
+	var p: Node = c
+	while p:
+		if p is Control and (p is ScrollContainer and can_scroll(p as Control) or p.has_method(&"pan")):
+			return p
+		p = p.get_parent()
+	return null
+
+
+## Stelle für den Klick: bei Reglern der Griff, sonst rechts am unteren Rand, damit er die Schrift
 ## nicht verdeckt.
 static func spot_in(c: Control, r: Rect2) -> Vector2:
 	if c is Slider:

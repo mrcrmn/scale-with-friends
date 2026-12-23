@@ -52,7 +52,8 @@ static func hidden_side(target: Rect2, seen: Rect2) -> int:
 func _ring(r: Rect2, beat: float) -> void:
 	# Nur der Rand, keine Fläche: Schrift und Farben darunter bleiben unverändert
 	draw_style_box(_outline(UiKit.INK, 6), r.grow(1.0))
-	draw_style_box(_outline(UiKit.BUTTER.lerp(UiKit.CORAL, beat), 4), r)
+	# Mit dem Pad in der Hand ist Gelb die Auswahl (PadFrame)
+	draw_style_box(_outline((UiKit.CORAL_BG if InputDevice.on_pad() else UiKit.BUTTER).lerp(UiKit.CORAL, beat), 4), r)
 
 
 static func _outline(col: Color, width: int) -> StyleBoxFlat:

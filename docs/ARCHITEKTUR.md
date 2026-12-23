@@ -46,7 +46,7 @@ Ergänzt den Abschnitt „Architektur“ in `CLAUDE.md` um alles, was mit der be
 | `--reactortest` | Netzwerktest zum Hochfahren (läuft in `tools/check.sh` mit, gut eine Minute), mit `--offline` nur der Teil des Hosts |
 | `--datacenter 1` | drinnen ansehen: `--spawn -448,12.2,-517,0` (Gasse) |
 
-Zusätzliche Tasten: F10 stellt Ton und Effekte ein. Am Whiteboard nimmt E an der Ablage Stift oder Schwamm und steckt ihn zurück, LMB halten malt oder wischt, E mit dem Schwamm auf der Fläche halten wischt alles.
+Zusätzliche Tasten: F10 öffnet die Einstellungen. Am Whiteboard nimmt E an der Ablage Stift oder Schwamm und steckt ihn zurück, LMB halten malt oder wischt, E mit dem Schwamm auf der Fläche halten wischt alles.
 
 ## Prüfwerkzeuge
 
@@ -221,9 +221,10 @@ Alles in `core/pad/`. Die Spiellogik kennt nur Eingaben (`use`, `interact` …),
 
 - **Belegung:** `pad_map.gd` hält Knopf und Achse je Eingabe, dazu Namen (Xbox) und Icons (PlayStation), ohne Nodes. `CONTEXTS` sagt, welche Eingaben gleichzeitig gelten; ein Test prüft, dass sich darin nichts doppelt.
 - **Gerät:** `input_device.gd` merkt sich das zuletzt benutzte Gerät, seine Nummer und Marke und meldet jeden Wechsel mit `changed`. Drift und Zittern schalten nicht um (`STICK_WAKE`, `MOUSE_WAKE`).
-- **Verbindung:** `pad_rig.gd` ist das letzte Kind der Wurzel und sieht jedes Ereignis zuerst. Gehört die Maus dem Spiel, werden R2 und L2 zu `use` und `aim` (`pad_latch.gd`); ist sie frei, führt der linke Stick einen Zeiger und schickt gewöhnliche Mausereignisse mit der Gerätenummer `InputDevice.OWN`. Wird ein benutztes Pad abgesteckt, öffnet sich die Pause.
+- **Verbindung:** `pad_rig.gd` ist das letzte Kind der Wurzel und sieht jedes Ereignis zuerst. Gehört die Maus dem Spiel, werden R2 und L2 zu `use` und `aim` (`pad_latch.gd`); ist sie frei, ist immer genau ein Knopf ausgewählt. Für die Oberfläche ist die Auswahl eine unsichtbare Maus: Sie bekommt gewöhnliche Mausereignisse mit der Gerätenummer `InputDevice.OWN`. Gesten gehen direkt an das Fenster, denn über `Input.parse_input_event` stellt Godot 4.8 sie zweimal zu. Wird ein benutztes Pad abgesteckt, öffnet sich die Pause.
 - **Umsehen:** `pad_look.gd` rechnet Totzone, Kurve und Beschleunigung, `Blob` nimmt das Ergebnis wie eine Mausbewegung.
-- **Zeiger:** `pad_targets.gd` sammelt, was anklickbar und nicht verdeckt ist, `pad_nav.gd` sucht das Ziel des Steuerkreuzes, `pad_repeat.gd` wiederholt gehaltene Richtungen. Ein neues Fenster braucht dafür nichts; will es ○ selbst behandeln, kommt es in die Gruppe `PadRig.BACK` und bekommt `pad_back()`, ein eigener Viewport wie der Laptop in `PadRig.AREA`.
+- **Auswahl:** `pad_frame.gd` zeichnet den Rahmen, `pad_targets.gd` sammelt, was anklickbar und nicht verdeckt ist, `pad_nav.gd` sucht das Ziel des Steuerkreuzes, `pad_repeat.gd` wiederholt gehaltene Richtungen. Ein neues Fenster braucht dafür nichts; will es ○ selbst behandeln, kommt es in die Gruppe `PadRig.BACK` und bekommt `pad_back()`, ein eigener Viewport wie der Laptop in `PadRig.AREA`, ein Fenster mit Reitern in `PadRig.TABS` (`pad_tab()`). Kommt in einer Richtung kein Knopf mehr, rollt das Steuerkreuz weiter. Der rechte Stick rollt die Seite um die Auswahl, von einer Leiste ohne Balken aus (Apps im Laptop) die größte.
+- **Umlegen:** `core/key_binds.gd` hält die eigenen Tasten, `PadMap.remapped` und die InputMap folgen daraus. In Menüs gelten fest `PadMap.MENU` und `MENU_ACTIONS`. Für die Aufnahme einer Taste bekommt `PadRig.catch` jedes Ereignis zuerst.
 - **Texteingabe:** `pad_keyboard.gd` (Anzeige) und `pad_keys.gd` (ohne Nodes) öffnen sich, wenn man mit dem Pad ein `LineEdit` anklickt.
 - **Hinweise:** `key_text.gd` ersetzt Tasten in fertigen Sätzen, Ausnahmen stehen in `SENTENCES`. `pad_font.gd` baut beim ersten Gebrauch aus den SVG-Dateien eine Schrift mit farbigen Glyphen, deshalb stehen die Icons in jedem Label und in `draw_string`. Jedes Icon gibt es darin zweimal, das zweite Mal mit hellem Rand für dunklen Grund (`ON_DARK`). `ui/kit/key_cap.gd` zeichnet einzelne Tasten.
 - **Vibration:** `rumble.gd` (`tick`, `thump`, `hit`), Stärke in den Einstellungen (`rumble` in `fx_settings.gd`), `Fx` löst sie beim Kamerawackeln mit aus.

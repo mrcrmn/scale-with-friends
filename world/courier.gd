@@ -2,6 +2,7 @@ class_name Courier
 extends Node3D
 ## Paketbote zu Fuß (nur Optik, auf jedem Rechner gleich): läuft den Weg ab, den der Host ihm vorgibt
 ## (courier_service.gd), trägt dabei die Ware sichtbar vor sich her, klingelt und jubelt an der Tür.
+## Im Hauptmenü (menu_stage.gd) läuft damit auch der eigene Blob, dann ohne Dienstkleidung (uniform).
 
 const VAN := &"postvan"          ## sein Auto (data/cars/postvan.tres)
 const SPEED := 2.6
@@ -16,6 +17,8 @@ signal arrived
 
 var path := PackedVector3Array()   ## Eckpunkte, die noch vor ihm liegen
 var load_id := &""
+var color := COLOR
+var uniform := true              ## Mütze und Klemmbrett
 var _speed := SPEED
 var _look := Vector3.ZERO        ## dorthin dreht er sich im Stehen
 var _ground := NAN
@@ -44,11 +47,12 @@ static func cap() -> HatData:
 func _ready() -> void:
 	# Bewegt sich je Bild, nicht im Physiktakt
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_visual = BlobVisual.new(COLOR, self)
+	_visual = BlobVisual.new(color, self)
 	add_child(_visual)
-	_visual.model.wear(cap())
-	_board = Shapes.at(Shapes.box(Vector3(0.18, 0.24, 0.02), Palette.CREAM, 0.01), Vector3(0.4, 0.42, -0.06), Vector3(0, PI * 0.5, 0))
-	_visual.model.pivot.add_child(_board)
+	if uniform:
+		_visual.model.wear(cap())
+		_board = Shapes.at(Shapes.box(Vector3(0.18, 0.24, 0.02), Palette.CREAM, 0.01), Vector3(0.4, 0.42, -0.06), Vector3(0, PI * 0.5, 0))
+		_visual.model.pivot.add_child(_board)
 	_body.position = global_position
 	add_child(_body)
 
@@ -86,7 +90,8 @@ func carry(item_id: StringName) -> void:
 		_load.queue_free()
 		_load = null
 	var data := ItemDB.get_item(item_id) if item_id != &"" else null
-	_board.visible = data == null
+	if _board:
+		_board.visible = data == null
 	_visual.carry_pose = 1.0 if data else 0.0
 	_visual.carry_strain = clampf(data.weight_kg / 60.0, 0.0, 1.0) if data else 0.0
 	if data == null:
@@ -96,6 +101,17 @@ func carry(item_id: StringName) -> void:
 	_load.position = hold_at(data.size)
 	add_child(_load)
 	_visual.hold_load(_load, LoadGrip.of(data))
+
+
+## Andere Farbe, anderer Hut (id aus data/hats/), nur ohne Dienstkleidung.
+func restyle(c: Color, hat: StringName) -> void:
+	color = c
+	if _visual and not uniform:
+		_visual.restyle(c, hat)
+
+
+func cheer(seconds: float) -> void:
+	_visual.face.cheer(seconds)
 
 
 ## Mitte der Ware vor dem Boten

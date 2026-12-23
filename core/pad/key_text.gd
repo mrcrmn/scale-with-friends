@@ -1,8 +1,8 @@
 class_name KeyText
 extends RefCounted
-## Der eine Weg für Tasten in Texten. Die Spieltexte nennen Tasten der Tastatur („E: Pick up“,
+## Der eine Weg für Tasten in Texten. Die Spieltexte nennen die vorgegebenen Tasten der Tastatur („E: Pick up“,
 ## „Hold LMB on the crate.“); show() ersetzt sie durch die Tasten des Pads, sobald eins in der Hand
-## liegt, und gibt sie sonst unverändert zurück. cap() macht dasselbe für einzelne Tastenkappen, die
+## liegt, sonst durch die eigenen, falls der Spieler etwas umgelegt hat (KeyBinds). cap() macht dasselbe für einzelne Tastenkappen, die
 ## KeyCap zeichnet. Mit dem PlayStation-Pad stehen dort Icons, als Zeichen der Schrift PadFont.
 ## Labels, deren Text länger stehen bleibt, meldet man mit follow() an, dann wechseln sie mit.
 
@@ -10,8 +10,16 @@ extends RefCounted
 const ACTIONS := {
 	"E": "interact", "F": "drop", "X": "inspect", "G": "ragdoll", "V": "camera", "I": "invite",
 	"R": "van_rescue", "H": "car_horn", "Space": "jump", "Shift": "sprint", "Tab": "phone",
-	"LMB": "use", "RMB": "aim", "Esc": "drop", "Q": "rotate_left",
+	"LMB": "use", "RMB": "aim", "Esc": "menu_back", "Q": "rotate_left",
 }
+## „Marke“ der Tastatur, neben denen des Pads
+const KEYBOARD := &"keys"
+## Welche Kappe in den Texten für welche Eingabe steht; stimmt alles, bleibt der Text, wie er ist
+const CAPS := [["W", "move_forward"], ["A", "move_left"], ["S", "move_back"], ["D", "move_right"], ["W", "car_throttle"], ["S", "car_brake"],
+	["A", "car_left"], ["D", "car_right"], ["Space", "jump"], ["Space", "car_handbrake"], ["Shift", "sprint"], ["E", "interact"],
+	["F", "drop"], ["X", "inspect"], ["G", "ragdoll"], ["V", "camera"], ["I", "invite"], ["Tab", "phone"], ["H", "car_horn"],
+	["R", "van_rescue"], ["Q", "rotate_left"], ["R", "rotate_right"], ["LMB", "use"], ["RMB", "aim"], ["Wheel ↑", "slot_prev"],
+	["Wheel ↓", "slot_next"], ["1", "slot_1"], ["2", "slot_2"], ["3", "slot_3"], ["4", "slot_4"], ["5", "slot_5"], ["6", "slot_6"]]
 ## Mehrere Kappen, die auf dem Pad etwas anderes sind; "|" trennt die neuen Kappen, {eingabe} ist ihr Name
 const GROUPS := {
 	"W A S D": "{stick_l}",
@@ -22,19 +30,35 @@ const GROUPS := {
 	"Wheel": "{slot_prev}|{slot_next}",
 	"Mouse": "{stick_r}",
 }
+## Dasselbe für eine umgelegte Tastatur
+const KEY_GROUPS := {
+	"W A S D": "{move_forward}|{move_left}|{move_back}|{move_right}",
+	"W S": "{car_throttle}|{car_brake}",
+	"A D": "{car_left}|{car_right}",
+	"Q/R": "{rotate_left}|{rotate_right}",
+	"Wheel": "{slot_prev}|{slot_next}",
+	"Mouse": "Mouse",
+	"Esc": "Esc",
+}
 ## Sätze, die sich nicht Taste für Taste übersetzen lassen
 const SENTENCES := {
-	"Esc closes the wardrobe.": "{drop} closes the wardrobe.",
-	"I or Esc closes the list.": "{drop} closes the list.",
-	"E: Get up · Esc: Stay in bed": "{interact}: Get up · {drop}: Stay in bed",
-	"Drag to move, scroll to zoom": "{stick_r} to move, {aim}/{use} to zoom",
+	"Esc: cancel": "{drop}: cancel",
+	"Esc closes the wardrobe.": "{menu_back} closes the wardrobe.",
+	"I or Esc closes the list.": "{menu_back} closes the list.",
+	"E: Get up · Esc: Stay in bed": "{menu_use}: Get up · {menu_back}: Stay in bed",
+	"Drag to move, scroll to zoom": "{stick_r} to move, {zoom_out}/{zoom_in} to zoom",
 	"Keys 1–4 call the valve out": "{dpad} calls the valve out",
 	"Press F10 in the game to get back here.": "In the game: {pause}, then Settings.",
 	"Mouse: hold height and tilt · Hold LMB: push": "{stick_l}/{stick_r}: hold height and tilt · Hold {use}: push",
 	"Mouse: line it up · Hold LMB: lower": "{stick_l}/{stick_r}: line it up · Hold {use}: lower",
 	"Mouse: aim · Hold LMB: power · RMB: from above · Shift: finer · E: step back":
 		"{stick_r}: aim · {stick_l}: finer · Hold {use}: power · {aim}: from above · {interact}: step back",
+	"Tab to put the phone away": "{menu_back} to put the phone away",
 	"1–6: Guess · X: Leave": "{slot_prev}/{slot_next}: Pick · {use}: Guess · {inspect}: Leave",
+}
+const KEY_SENTENCES := {
+	"I or Esc closes the list.": "{invite} or Esc closes the list.",
+	"Keys 1–4 call the valve out": "{slot_1}, {slot_2}, {slot_3}, {slot_4} call the valve out",
 }
 const GROUP := &"key_texts"
 const KEYS := "Q/R|1–6|[1-6]|Space|Shift|Wheel|Mouse|LMB|RMB|Tab|Esc|E|F|G|H|I|Q|R|V|X"
@@ -45,16 +69,27 @@ static var _memo_for := &""
 static var _rules: Array[RegEx] = []
 
 
+## Marke, für die gerade übersetzt wird, &"" = der Text stimmt schon
+static func _now() -> StringName:
+	var dev := InputDevice.shared()
+	return dev.brand if dev.pad else (&"" if KeyBinds.plain() else KEYBOARD)
+
+
+## Nach einer neuen Belegung stimmen die gemerkten Texte nicht mehr.
+static func forget() -> void:
+	_memo.clear()
+
+
 ## Text, wie er für das Gerät in der Hand dastehen soll.
 static func show(text: String) -> String:
-	var dev := InputDevice.shared()
-	return for_pad(text, dev.brand) if dev.pad and text != "" else text
+	var brand := _now()
+	return translate(text, brand) if brand != &"" and text != "" else text
 
 
 ## Kappen für das Gerät in der Hand: ["W", "A", "S", "D"] → ["Left stick"].
 static func caps(keys: Array) -> Array:
-	var dev := InputDevice.shared()
-	return caps_for(keys, dev.brand) if dev.pad else keys
+	var brand := _now()
+	return caps_for(keys, brand) if brand != &"" else keys
 
 
 ## Eine einzelne Kappe
@@ -90,10 +125,10 @@ static func _keep(n: Node, text: String) -> void:
 		n.add_to_group(GROUP)
 
 
-## Taste zu einer Eingabe: auf dem Pad ihr Knopf, sonst die genannte Taste.
+## Taste zu einer Eingabe: auf dem Pad ihr Knopf, sonst die genannte Taste oder die eigene dafür ("" bleibt leer).
 static func of(action: String, key: String) -> String:
-	var dev := InputDevice.shared()
-	return _sign(action, dev.brand) if dev.pad else key
+	var brand := _now()
+	return key if brand == &"" or brand == KEYBOARD and key == "" else _sign(action, brand)
 
 
 ## Alle angemeldeten Texte neu schreiben. Knoten mit refresh_keys() bauen ihre Kappen selbst neu.
@@ -109,15 +144,16 @@ static func refresh(tree: SceneTree) -> void:
 
 static func caps_for(keys: Array, brand: StringName) -> Array:
 	var whole := " ".join(keys)
-	if GROUPS.has(whole):
-		return Array(_fill(GROUPS[whole], brand).split("|"))
+	var groups := KEY_GROUPS if brand == KEYBOARD else GROUPS
+	if groups.has(whole):
+		return Array(_fill(groups[whole], brand).split("|"))
 	var out: Array = []
 	for k: String in keys:
 		out.append_array(Array(_label(k, brand).split("|")))
 	return out
 
 
-static func for_pad(text: String, brand: StringName) -> String:
+static func translate(text: String, brand: StringName) -> String:
 	if _memo_for != brand or _memo.size() > MEMO:
 		_memo.clear()
 		_memo_for = brand
@@ -127,9 +163,10 @@ static func for_pad(text: String, brand: StringName) -> String:
 
 
 static func _translate(text: String, brand: StringName) -> String:
-	for s: String in SENTENCES:
+	var sentences := KEY_SENTENCES if brand == KEYBOARD else SENTENCES
+	for s: String in sentences:
 		if text == Fmt.t(s):
-			return _fill(Fmt.t(SENTENCES[s]), brand)
+			return _fill(Fmt.t(sentences[s]), brand)
 	if _rules.is_empty():
 		_rules = [
 			# „E: Drive · Tab: Map“, „Hold R: …“, „hold E: …“, „LMB in the green zone: …“, „   X: …“
@@ -152,21 +189,38 @@ static func _translate(text: String, brand: StringName) -> String:
 
 
 static func _label(key: String, brand: StringName) -> String:
-	if key.length() == 1 and key >= "1" and key <= "6":
-		key = "1–6"
-	if GROUPS.has(key):
-		return _fill(GROUPS[key], brand)
+	var slot := key.length() == 1 and key >= "1" and key <= "6"
+	if brand == KEYBOARD:
+		if slot:
+			return KeyBinds.sign_of("slot_" + key)
+		if key == "1–6":
+			return _slots()
+		if key == "Wheel" and KeyBinds.sign_of("slot_prev") == "Wheel ↑" and KeyBinds.sign_of("slot_next") == "Wheel ↓":
+			return key
+		if KEY_GROUPS.has(key):
+			return _fill(KEY_GROUPS[key], brand)
+	elif slot or GROUPS.has(key):
+		return _fill(GROUPS["1–6" if slot else key], brand)
 	return _sign(ACTIONS[key], brand) if ACTIONS.has(key) else key
 
 
+## „1–6“, solange die Ziffern noch darauf liegen
+static func _slots() -> String:
+	var all := range(1, 7).map(func(i: int) -> String: return KeyBinds.sign_of("slot_%d" % i))
+	return "1–6" if "".join(all) == "123456" else "%s…%s" % [all[0], all[5]]
+
+
 static func _sign(action: String, brand: StringName) -> String:
+	if brand == KEYBOARD:
+		return KeyBinds.sign_of(action)
 	var s := PadMap.sign_of(action, brand)
 	return Fmt.t(s) if PadMap.PARTS.has(action) else s
 
 
 static func _fill(pattern: String, brand: StringName) -> String:
-	var out := pattern
-	for action: String in PadMap.BUTTONS.keys() + PadMap.VAN_AXES.keys() + PadMap.TRIGGERS.keys() + PadMap.PARTS.keys():
-		if out.contains("{%s}" % action):
-			out = out.replace("{%s}" % action, _sign(action, brand))
+	var parts := pattern.split("{")
+	var out := parts[0]
+	for i in range(1, parts.size()):
+		var end := parts[i].find("}")
+		out += _sign(parts[i].left(end), brand) + parts[i].substr(end + 1)
 	return out

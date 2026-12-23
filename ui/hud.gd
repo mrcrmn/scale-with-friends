@@ -218,7 +218,7 @@ func _draw_hotbar(c: Control, font: Font, size: Vector2) -> void:
 		elif it and it.data is DrinkData:
 			_draw_dots(c, r, (it.data as DrinkData).sips, (it.data as DrinkData).sips_left(it), UiKit.BUTTER)
 		if not InputDevice.on_pad():
-			c.draw_string(mono, r.position + Vector2(7, 16), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.SOFT)
+			c.draw_string(mono, r.position + Vector2(7, 16), KeyText.of("slot_%d" % (i + 1), str(i + 1)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.SOFT)
 	if InputDevice.on_pad():
 		# Mit dem Pad blättert man: beide Schultertasten links neben der Leiste
 		var left := x0 - 14.0

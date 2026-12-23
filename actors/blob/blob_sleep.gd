@@ -121,8 +121,8 @@ func hold() -> void:
 
 func input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and InputDevice.grabbed():
-		var rel: Vector2 = (event as InputEventMouseMotion).relative
-		_look(-rel.x * Blob.MOUSE_SENS, -rel.y * Blob.MOUSE_SENS)
+		var rel := PadLook.mouse((event as InputEventMouseMotion).relative)
+		_look(-rel.x, -rel.y)
 	elif event.is_action_pressed("camera"):
 		outside = not outside
 		_look(0.0, 0.0)

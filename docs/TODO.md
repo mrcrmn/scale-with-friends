@@ -32,7 +32,7 @@ Vorgeschlagene Reihenfolge: erst mit Menschen spielen. Neue Funktionen erst nach
 3. Für Testbuilds die Export-Vorlagen 4.8 stable installieren (im Godot-Editor unter „Manage Export Templates“), für neue Modelle Blender.
 4. Alles Fertige liegt auf `main`. `wip/looks`, `wip/rechenzentrum` und `wip/wetter` auf GitHub sind überholt.
 
-Nicht im Repo: Testbuilds (`build/`), Spielstände und Einstellungen (`user://saves`, `fx.cfg`, `profile.cfg`). Spielstände lassen sich von Hand kopieren, auf dem Mac aus `~/Library/Application Support/Godot/app_userdata/Scale with Friends/saves/`.
+Nicht im Repo: Testbuilds (`build/`), Spielstände und Einstellungen (`user://saves`, `fx.cfg`, `profile.cfg`, `controls.cfg`). Spielstände lassen sich von Hand kopieren, auf dem Mac aus `~/Library/Application Support/Godot/app_userdata/Scale with Friends/saves/`.
 
 Mac-Testbuild, nach dem Export neu signieren:
 
@@ -120,4 +120,4 @@ Testbuilds:
 Sonstiges:
 
 - [ ] Trackpad auf einem echten Mac ausprobieren: Rollweg (`WheelScroll.GESTURE` und `glide()`, im Dezember 2026 auf die Hälfte gedämpft) und Spreizen auf der Karte, bisher nur mit erzeugten Eingaben geprüft
-- [ ] Controller mit einem echten DualSense ausprobieren (Kabel und Bluetooth): Tempo beim Umsehen, Vibration, Touchpad nach dem Wiederanstecken und ob Steam Input Eingaben doppelt schickt, bisher nur mit erzeugten Eingaben geprüft
+- [ ] Controller mit einem echten DualSense ausprobieren (Kabel und Bluetooth): Tempo beim Umsehen, Vibration, Auswahl mit dem Steuerkreuz, umgelegte Tasten, Touchpad nach dem Wiederanstecken und ob Steam Input Eingaben doppelt schickt, bisher nur mit erzeugten Eingaben geprüft

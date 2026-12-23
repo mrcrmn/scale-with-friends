@@ -12,7 +12,7 @@ func after_each() -> void:
 
 ## Lesbare Schreibweise der Erwartung → Zeichen der Icons
 static func _icons(text: String) -> String:
-	for pair: Array in [["D-pad ←", "van_rescue"], ["D-pad →", "invite"], ["Touchpad", "phone"], ["Options", "pause"], ["□", "interact"],
+	for pair: Array in [["D-pad ←", "van_rescue"], ["D-pad →", "invite"], ["D-pad ↑", "phone"], ["Options", "pause"], ["□", "interact"],
 			["◯", "drop"], ["△", "inspect"], ["✕", "jump"], ["R3", "camera"], ["R2", "use"], ["L2", "aim"], ["L1", "slot_prev"], ["R1", "slot_next"],
 			["LS", "stick_l"], ["RS", "stick_r"]]:
 		text = text.replace(pair[0], PadMap.sign_of(pair[1], PS))
@@ -26,8 +26,8 @@ func test_ohne_pad_bleibt_alles_wie_es_ist() -> void:
 
 func test_hinweise() -> void:
 	for pair: Array in [
-		["E: Exit · Tab: Map · V: Camera · H: Horn", "□: Exit · Touchpad: Map · R3: Camera · △: Horn"],
-		["Tab: Back · Wheel: Zoom", "Touchpad: Back · L1/R1: Zoom"],
+		["E: Exit · Tab: Map · V: Camera · H: Horn", "□: Exit · D-pad ↑: Map · R3: Camera · △: Horn"],
+		["Tab: Back · Wheel: Zoom", "D-pad ↑: Back · L1/R1: Zoom"],
 		["E: Carry (Server, 24 kg) · Hold LMB: Cut open", "□: Carry (Server, 24 kg) · Hold R2: Cut open"],
 		["E: Open hood   X: Exploded view", "□: Open hood   △: Exploded view"],
 		["LMB: Wipe · hold E: Wipe everything", "R2: Wipe · hold □: Wipe everything"],
@@ -42,25 +42,25 @@ func test_hinweise() -> void:
 		["Q/R: turn the plug · LMB: plug in", "L1/R1: turn the plug · R2: plug in"],
 		["Esc: Back to the game · Leaving saves your progress", "◯: Back to the game · Leaving saves your progress"],
 		["Close laptop (Esc)", "Close laptop (◯)"],
-		["Tab to put the phone away", "Touchpad to put the phone away"],
+		["Tab to put the phone away", "◯ to put the phone away"],
 		["X again: Leave the game", "△ again: Leave the game"],
 		["Practice · LMB: Draw · RMB: Zoom · F: Return the bow", "Practice · R2: Draw · L2: Zoom · ◯: Return the bow"],
 		["Press I to invite Steam friends", "Press D-pad → to invite Steam friends"],
 		["Mouse: line it up · Hold LMB: lower", "LS/RS: line it up · Hold R2: lower"],
 	]:
-		assert_eq(KeyText.for_pad(pair[0], PS), _icons(pair[1]), pair[0])
+		assert_eq(KeyText.translate(pair[0], PS), _icons(pair[1]), pair[0])
 
 
 func test_xbox_namen() -> void:
-	assert_eq(KeyText.for_pad("E: Exit · Tab: Map", PadMap.XBOX), "X: Exit · View: Map")
-	assert_eq(KeyText.for_pad("Hold LMB: Dig", PadMap.XBOX), "Hold RT: Dig")
-	assert_eq(KeyText.for_pad("Mouse: line it up · Hold LMB: lower", PadMap.XBOX), "Left stick/Right stick: line it up · Hold RT: lower")
+	assert_eq(KeyText.translate("E: Exit · Tab: Map", PadMap.XBOX), "X: Exit · D-pad ↑: Map")
+	assert_eq(KeyText.translate("Hold LMB: Dig", PadMap.XBOX), "Hold RT: Dig")
+	assert_eq(KeyText.translate("Mouse: line it up · Hold LMB: lower", PadMap.XBOX), "Left stick/Right stick: line it up · Hold RT: lower")
 
 
 func test_normaler_text_bleibt() -> void:
 	for text: String in ["Press the marked + Add button.", "Pick a model in the Models app and press Train.",
 		"Series E: closed", "Everything waits for you.", "Hold it steady", "Congrats! Hold on tight."]:
-		assert_eq(KeyText.for_pad(text, PS), text)
+		assert_eq(KeyText.translate(text, PS), text)
 
 
 func test_kappen() -> void:
@@ -84,7 +84,7 @@ func test_kein_text_nennt_mit_dem_pad_noch_eine_taste() -> void:
 				if left.search(text) == null:
 					continue
 				seen += 1
-				var now := KeyText.for_pad(text, PS)
+				var now := KeyText.translate(text, PS)
 				assert_null(left.search(now), "%s: „%s“ → „%s“" % [path, text, now])
 	assert_gt(seen, 60, "die Suche findet die Hinweise wirklich")
 

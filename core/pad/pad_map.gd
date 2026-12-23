@@ -1,7 +1,8 @@
 class_name PadMap
 extends RefCounted
-## Belegung des Gamepads und die Namen seiner Tasten, ohne Nodes. Controls.ensure() und
+## Vorgegebene Belegung des Gamepads und die Namen seiner Tasten, ohne Nodes. Controls.ensure() und
 ## Van.ensure_input_actions() tragen sie in die InputMap ein, KeyText leitet daraus die Hinweise ab.
+## Was der Spieler umgelegt hat, steht in remapped (geschrieben von KeyBinds).
 ## Die Knöpfe heißen in Godot nach dem Xbox-Pad: A = ✕, B = ○, X = □, Y = △.
 
 const XBOX := &"xbox"
@@ -21,7 +22,7 @@ const BUTTONS := {
 	"ragdoll": [JOY_BUTTON_DPAD_DOWN],
 	"van_rescue": [JOY_BUTTON_DPAD_LEFT],
 	"invite": [JOY_BUTTON_DPAD_RIGHT],
-	"phone": [JOY_BUTTON_TOUCHPAD, JOY_BUTTON_BACK],
+	"phone": [JOY_BUTTON_DPAD_UP, JOY_BUTTON_TOUCHPAD, JOY_BUTTON_BACK],
 	"pause": [JOY_BUTTON_START],
 	"pad_up": [JOY_BUTTON_DPAD_UP],
 	"pad_down": [JOY_BUTTON_DPAD_DOWN],
@@ -49,6 +50,12 @@ const VAN_AXES := {
 ## „gerade gedrückt“, und L3 soll beim Rennen einrasten.
 const TRIGGERS := {"use": JOY_AXIS_TRIGGER_RIGHT, "aim": JOY_AXIS_TRIGGER_LEFT}
 const SPRINT := JOY_BUTTON_LEFT_STICK
+## In Menüs liegen die Knöpfe fest, egal was im Spiel darauf liegt: PadRig führt sie aus.
+const MENU := {"menu_ok": JOY_BUTTON_A, "menu_back": JOY_BUTTON_B, "menu_use": JOY_BUTTON_X,
+	"menu_prev": JOY_BUTTON_LEFT_SHOULDER, "menu_next": JOY_BUTTON_RIGHT_SHOULDER}
+const MENU_TRIGGERS := {"zoom_out": JOY_AXIS_TRIGGER_LEFT, "zoom_in": JOY_AXIS_TRIGGER_RIGHT}
+## … und diese drei bedeuten dort immer dasselbe
+const MENU_ACTIONS := {JOY_BUTTON_X: "interact", JOY_BUTTON_BACK: "phone", JOY_BUTTON_TOUCHPAD: "phone", JOY_BUTTON_START: "pause"}
 ## Ohne eigene Taste: Mit dem Pad blättert man durch die Hotbar.
 const VIA_SLOTS := ["slot_1", "slot_2", "slot_3", "slot_4", "slot_5", "slot_6"]
 
@@ -104,6 +111,7 @@ const ICONS := {
 }
 const TRIGGER_ICONS := {JOY_AXIS_TRIGGER_LEFT: "l2", JOY_AXIS_TRIGGER_RIGHT: "r2"}
 
+static var remapped := {}                ## Eingabe → eigene Taste ("b0", "a5+")
 static var _icons: Array[String] = []
 
 
@@ -130,8 +138,26 @@ static func _add(action: String, ev: InputEvent) -> void:
 		InputMap.action_add_event(action, ev)
 
 
-## Alle Tasten und Achsen einer Eingabe als Schlüssel ("b0", "a5+"), für die Prüfung auf Doppelbelegung.
+## Alle Tasten und Achsen, die eine Eingabe gerade auslösen, als Schlüssel ("b0", "a5+").
 static func inputs_of(action: String) -> Array[String]:
+	if remapped.has(action):
+		return [remapped[action]]
+	return defaults_of(action)
+
+
+## Eingaben, die an dieser Schultertaste hängen und die PadRig schickt
+static func on_trigger(axis: int) -> Array[String]:
+	var out: Array[String] = []
+	var code := "a%d+" % axis
+	for r: KeyBinds.Row in KeyBinds.rows().values():
+		for action: String in r.actions:
+			if code in inputs_of(action) and KeyBinds.by_rig(action, code):
+				out.append(action)
+	return out
+
+
+## Dasselbe, wie es ausgeliefert wird
+static func defaults_of(action: String) -> Array[String]:
 	var out: Array[String] = []
 	for b: int in BUTTONS.get(action, VAN_BUTTONS.get(action, [])):
 		out.append("b%d" % b)
@@ -145,9 +171,10 @@ static func inputs_of(action: String) -> Array[String]:
 	return out
 
 
-## Hat der Knopf eines Pads diese Eingabe ausgelöst? Für Knöpfe, die nur auf dem Pad etwas Zusätzliches tun.
+## Hat ein Pad diese Eingabe ausgelöst? Für Knöpfe, die nur auf dem Pad etwas Zusätzliches tun. Von einer
+## Schultertaste kommt sie über PadRig.
 static func pressed(event: InputEvent, action: String) -> bool:
-	return event is InputEventJoypadButton and event.is_action_pressed(action)
+	return (event is InputEventJoypadButton or event is InputEventAction and event.device == InputDevice.OWN) and event.is_action_pressed(action)
 
 
 static func button_name(button: int, brand: StringName) -> String:
@@ -163,7 +190,7 @@ static func label_of(action: String, brand: StringName) -> String:
 	var axis := _trigger_of(action)
 	if axis >= 0:
 		return TRIGGER_NAMES[brand][axis]
-	var b := _button_of(action, brand)
+	var b := _button_of(action)
 	return button_name(b, brand) if b >= 0 else ""
 
 
@@ -174,7 +201,7 @@ static func icon_of(action: String, brand: StringName) -> String:
 	if PARTS.has(action):
 		return ICON % PARTS[action][1]
 	var axis := _trigger_of(action)
-	var short: String = TRIGGER_ICONS[axis] if axis >= 0 else ICONS.get(_button_of(action, brand), "")
+	var short: String = TRIGGER_ICONS[axis] if axis >= 0 else ICONS.get(_button_of(action), "")
 	return ICON % short if short != "" else ""
 
 
@@ -209,18 +236,29 @@ static func icon_at(sign_text: String) -> String:
 
 
 static func _trigger_of(action: String) -> int:
-	var axis: int = TRIGGERS.get(action, VAN_AXES.get(action, [-1])[0])
-	return axis if TRIGGER_ICONS.has(axis) else -1
-
-
-## Ein Touchpad hat nur PlayStation, sonst gilt die zweite Taste.
-static func _button_of(action: String, brand: StringName) -> int:
-	if action == "sprint":
-		return SPRINT
-	for b: int in BUTTONS.get(action, VAN_BUTTONS.get(action, [])):
-		if b != JOY_BUTTON_TOUCHPAD or brand == PLAYSTATION:
-			return b
+	if MENU_TRIGGERS.has(action):
+		return MENU_TRIGGERS[action]
+	for code in inputs_of(action):
+		if code.begins_with("a") and TRIGGER_ICONS.has(int(code.substr(1))):
+			return int(code.substr(1))
 	return -1
+
+
+static func _button_of(action: String) -> int:
+	if MENU.has(action):
+		return MENU[action]
+	for code in inputs_of(action):
+		if code.begins_with("b"):
+			return int(code.substr(1))
+	return -1
+
+
+## Beschriftung einer Taste nach ihrem Schlüssel, für die Einstellungen
+static func sign_of_code(code: String, brand: StringName) -> String:
+	var n := int(code.substr(1))
+	if code.begins_with("a"):
+		return char_of(ICON % TRIGGER_ICONS[n]) if brand == PLAYSTATION else String(TRIGGER_NAMES[brand][n])
+	return sign_of_button(n, brand)
 
 
 ## Marke aus dem, was das Gerät über sich sagt. Unbekannte Pads bekommen die üblichen Xbox-Namen.

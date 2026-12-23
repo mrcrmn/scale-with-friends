@@ -132,7 +132,7 @@ Kennzeichnung: **[G]** im Code oder in den Docs gelesen, **[R]** von mir gerechn
 - Lachgas: Tempofaktoren multiplizieren sich, beide Bildeffekte laufen parallel, Gas macht nicht nüchtern.
 - Ragdoll bricht das Trinken ab, der Pegel bleibt. [G] `ragdoll_state.gd` steht nach höchstens 6 s auf, für den Filmriss reicht das.
 
-**Regler:** Schlüssel `sway` in `effects/fx_settings.gd:9/18` und eine Zeile in `ui/fx_panel.gd:6`; mit `--calm` fast aus. Er dämpft nur das Bild, Laufen und Lenken bleiben.
+**Regler:** Schlüssel `sway` in `effects/fx_settings.gd:9/18` und eine Zeile in `EFFECTS` von `ui/settings/settings_panel.gd`; mit `--calm` fast aus. Er dämpft nur das Bild, Laufen und Lenken bleiben.
 
 **Bierglas:** `items/drink_data.gd` als eigener Typ, nicht als `BoostData`, sonst löst `use()` (708) das Inhalieren aus. `held_state/held_item` (`world_sync.gd:239–255`) kennt Restmengen nur für `BoostData` und braucht dafür eine kleine Erweiterung [G].
 
@@ -151,7 +151,7 @@ Kennzeichnung: **[G]** im Code oder in den Docs gelesen, **[R]** von mir gerechn
 
 **1 – Bier und Rausch im Casino** ✅
 - Neu: `drink_data.gd`, `data/items/beer.tres`, `data/grips/beer.tres`, Overlay und Shader, `fun_sync.gd`, Bedienfläche am Tresen (Muster `world/slot_machine.gd`).
-- Geändert: `blob.gd`, `van.gd`, `world_sync.gd`, `world.gd`, `casino.gd`, `ledger.gd`, `game_sim.gd`, `app_views.gd`, `fx_settings.gd`, `fx_panel.gd`.
+- Geändert: `blob.gd`, `van.gd`, `world_sync.gd`, `world.gd`, `casino.gd`, `ledger.gd`, `game_sim.gd`, `app_views.gd`, `fx_settings.gd`, `settings_panel.gd`.
 - Modelle: Bierglas, Kaffeebecher, Wasserglas.
 - Start: `--drunk <0–3>`, kombinierbar mit `--seat 0`, `--gas`, `--dummy`.
 - Fertig, wenn jede Stufe allein und beim Mitspieler sichtbar ist und der Regler wirkt.

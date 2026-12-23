@@ -219,12 +219,11 @@ func test_ohne_buehne_passiert_nichts() -> void:
 
 
 func test_einstellungsfeld_im_menue() -> void:
-	var panel := FxPanel.new()
+	var panel := SettingsPanel.new()
 	add_child(panel)
 	assert_true(panel.is_open(), "im Menü geht es sofort auf")
-	assert_eq(panel._sliders.size(), FxPanel.ROWS.size())
 	for key: StringName in FxSettings.DEFAULTS:
-		assert_true(panel._sliders.has(key), "Regler für %s" % key)
+		assert_true(panel._sliders.has(key) or key in [&"invert_y", &"fullscreen"], "Regler für %s" % key)
 	panel.free()
 
 

@@ -190,7 +190,7 @@ func _input(ev: InputEvent) -> void:
 	if blob == null or not InputDevice.grabbed():
 		return
 	if ev is InputEventMouseMotion:
-		turn(-(ev as InputEventMouseMotion).relative.x * Blob.MOUSE_SENS)
+		turn(-PadLook.mouse((ev as InputEventMouseMotion).relative).x)
 	elif ev.is_action_pressed("interact") or ev.is_action_pressed("pause"):
 		if loading >= 0.0:
 			loading = -1.0                # Laden abbrechen, ohne zu stoßen

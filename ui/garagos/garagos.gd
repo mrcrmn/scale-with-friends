@@ -400,6 +400,7 @@ func _update_dock(snap: Dictionary) -> void:
 		var active := id == app
 		var bg: Panel = _app_buttons[id][1]
 		var text: Label = _app_buttons[id][2]
+		(_app_buttons[id][0] as Button).set_meta(PadRig.FIRST, true if active else null)
 		bg.add_theme_stylebox_override("panel", UiKit.box(UiKit.NIGHT3, 14, 2, UiKit.PAPER) if active else StyleBoxEmpty.new())
 		text.add_theme_color_override("font_color", UiKit.PAPER if active else UiKit.MUTE)
 		var n := _badge_count(a, snap)

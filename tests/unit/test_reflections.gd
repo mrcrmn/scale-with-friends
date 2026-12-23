@@ -133,7 +133,7 @@ func test_choice_is_saved_and_unknown_words_fall_back() -> void:
 
 func test_panel_offers_raytracing_only_when_the_driver_can() -> void:
 	var before := FxSettings.shared().reflections
-	var panel := FxPanel.new()
+	var panel := SettingsPanel.new()
 	add_child(panel)
 	var can := Reflections.can_trace()
 	assert_false(can, "ohne Grafikkarte kein Raytracing")
@@ -143,7 +143,7 @@ func test_panel_offers_raytracing_only_when_the_driver_can() -> void:
 	assert_false((panel._choices[ReflectChoice.Mode.SIMPLE] as Button).disabled)
 	panel._reflect(ReflectChoice.Mode.OFF)
 	assert_eq(FxSettings.shared().reflections, ReflectChoice.Mode.OFF)
-	assert_eq(panel._choices.size(), 3, "Knöpfe neu gezeichnet")
+	assert_eq(panel._choices.size(), 3, "alle drei bleiben stehen")
 	FxSettings.shared().reflections = before
 	panel.free()
 

@@ -59,6 +59,7 @@ func _ready() -> void:
 	viewport.add_child(os)
 	os.close_requested.connect(close)
 	add_to_group(PadRig.AREA)
+	add_to_group(PadRig.TABS)
 	_build_body()
 	# Fenstergröße oder Vollbild ändert sich, während jemand vor dem Display sitzt
 	get_viewport().size_changed.connect(_refit)
@@ -299,13 +300,16 @@ func _to_screen(at: Vector2) -> Vector2:
 	return (Vector2(p.x * vis.y / vis.x, -p.y) / half + Vector2.ONE) * 0.5 * vis
 
 
-## Für den Zeiger des Gamepads (PadRig): GaragOS, solange die Kamera davorsteht.
+## Für die Auswahl mit dem Gamepad (PadRig): GaragOS, solange die Kamera davorsteht.
 func pad_area() -> Dictionary:
 	return {"view": viewport, "to_screen": _to_screen} if _docked and _cam else {}
 
 
-func pad_tab(dir: int) -> void:
+func pad_tab(dir: int) -> bool:
+	if pad_area().is_empty():
+		return false
 	os.step_app(dir)
+	return true
 
 
 func _push_mouse(ev: InputEventMouse) -> void:

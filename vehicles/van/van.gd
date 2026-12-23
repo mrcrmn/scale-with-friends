@@ -229,24 +229,7 @@ func _mount(thing: Node3D, xf: Transform3D) -> void:
 
 
 static func ensure_input_actions() -> void:
-	var defs := {
-		"car_throttle": [KEY_W, KEY_UP],
-		"car_brake": [KEY_S, KEY_DOWN],
-		"car_left": [KEY_A, KEY_LEFT],
-		"car_right": [KEY_D, KEY_RIGHT],
-		"car_handbrake": [KEY_SPACE],
-		"car_reset": [KEY_R],
-		"car_horn": [KEY_H],
-	}
-	for action: String in defs:
-		if InputMap.has_action(action):
-			continue
-		InputMap.add_action(action, 0.1)
-		for k: int in defs[action]:
-			var ev := InputEventKey.new()
-			ev.physical_keycode = k
-			InputMap.action_add_event(action, ev)
-	PadMap.bind(PadMap.VAN_BUTTONS, PadMap.VAN_AXES)
+	Controls.ensure_van()
 
 
 # ---------------------------------------------------------------------------

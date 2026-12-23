@@ -13,6 +13,9 @@ var _shot_timer := -1.0
 func _ready() -> void:
 	Controls.ensure()
 	Van.ensure_input_actions()   # KeyText und Hinweise kennen auch die Tasten des Vans
+	KeyBinds.read()              # was der Spieler umgelegt hat
+	if Args.window_size.x <= 0 and Args.window_pos == Vector2i(-1, -1):
+		FxSettings.shared().apply_window()
 	PadRig.start(get_tree())
 	Net.session_started.connect(_on_session_started)
 	Net.session_failed.connect(_on_session_failed)

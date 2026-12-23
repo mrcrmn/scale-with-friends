@@ -250,16 +250,8 @@ static func button(text: String, kind := &"secondary", icon_name := "", min_h :=
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.custom_minimum_size.y = min_h
-	var colors: Array = KINDS.get(kind, KINDS[&"secondary"])
+	recolor(b, kind)
 	var small := min_h < 40
-	for st: String in BUTTON_STATES:
-		var s := button_box(st, colors[0], 10 if small else 14)
-		if small:
-			insets(s, 12, 5)
-			s.content_margin_top += 3 if st == "pressed" else 0
-		b.add_theme_stylebox_override(st, s)
-	for c: String in BUTTON_COLORS:
-		b.add_theme_color_override(c, colors[1])
 	if icon_name != "":
 		var px := 18 if small else 22
 		b.icon = icon_tex(icon_name, px)
@@ -269,6 +261,20 @@ static func button(text: String, kind := &"secondary", icon_name := "", min_h :=
 	if on_press.is_valid():
 		b.pressed.connect(on_press)
 	return b
+
+
+## Gibt einem Knopf die Farben einer Art, auch nachträglich (Auswahl aus mehreren).
+static func recolor(b: Button, kind: StringName) -> void:
+	var colors: Array = KINDS.get(kind, KINDS[&"secondary"])
+	var small := b.custom_minimum_size.y < 40.0
+	for st: String in BUTTON_STATES:
+		var s := button_box(st, colors[0], 10 if small else 14)
+		if small:
+			insets(s, 12, 5)
+			s.content_margin_top += 3 if st == "pressed" else 0
+		b.add_theme_stylebox_override(st, s)
+	for c: String in BUTTON_COLORS:
+		b.add_theme_color_override(c, colors[1])
 
 
 ## Gibt einen Knopf frei oder sperrt ihn; gesperrt nennt der Tooltip den Grund.

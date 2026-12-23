@@ -14,7 +14,6 @@ const EYE_HEIGHT := 1.08 * BlobVisual.SIZE   ## hoch genug, um von oben auf die 
 const ABYSS := -30.0              ## tiefer liegt nur noch, wer durch den Boden gefallen ist
 const SEAT_EYE := 0.88 * BlobVisual.SEAT_SIZE ## Augen über dem Sitz im Van
 const MASS := 45.0
-const MOUSE_SENS := 0.0022
 const PAD_FOCUS := 0.7         ## Stick über einem Ziel ruhiger, damit man es trifft
 const REACH := 2.4
 const PUSH_FORCE := 320.0      ## N, mit denen ein Blob lose Gegenstände schiebt
@@ -213,13 +212,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		sleep.input(event)
 		return
 	if event is InputEventMouseMotion and InputDevice.grabbed():
-		var rel: Vector2 = (event as InputEventMouseMotion).relative
+		var rel := PadLook.mouse((event as InputEventMouseMotion).relative)
 		var turn := carry.turn_factor() if carry else 1.0
 		var slow := board_hand.look_factor() if board_hand else 1.0   # ruhige Hand beim Malen
 		slow *= darts.look_factor() if darts else 1.0
 		slow *= archer.look_factor() if archer else 1.0
-		var dx := -rel.x * MOUSE_SENS * turn * slow
-		var dy := -rel.y * MOUSE_SENS * slow
+		var dx := -rel.x * turn * slow
+		var dy := -rel.y * slow
 		_look(dx, dy)
 		return
 	if is_ragdoll():
@@ -1125,11 +1124,11 @@ func _seated_input(event: InputEvent) -> void:
 	elif nav_zoom.open and event.is_action_pressed("camera"):
 		_toggle_nav()
 	elif event is InputEventMouseMotion and InputDevice.grabbed():
-		var rel: Vector2 = (event as InputEventMouseMotion).relative
+		var rel := PadLook.mouse((event as InputEventMouseMotion).relative)
 		_view_idle = 0.0
-		_seat_yaw -= rel.x * MOUSE_SENS
+		_seat_yaw -= rel.x
 		_seat_yaw = wrapf(_seat_yaw, -PI, PI) if _outside_cam else clampf(_seat_yaw, -SEAT_LOOK, SEAT_LOOK)
-		look_pitch = clampf(look_pitch - rel.y * MOUSE_SENS, -1.2, 0.9)
+		look_pitch = clampf(look_pitch - rel.y, -1.2, 0.9)
 	elif event.is_action_pressed("interact"):
 		var w := _world()
 		if w:
@@ -1189,7 +1188,7 @@ func _seated_camera(delta: float) -> void:
 	viewmodel.visible = false
 	var stick := Vector2.ZERO
 	if input_enabled and not phone_open:
-		stick = PadLook.shape(InputDevice.shared().right_stick(), 1.3)
+		stick = PadLook.shape(InputDevice.shared().right_stick(), 1.3) * Vector2(1.0, PadLook.flip())
 	_pad_view = _pad_view.lerp(stick * Vector2(-2.6 if outside else -SEAT_LOOK, -0.6), 1.0 - exp(-9.0 * delta))
 	# Fahrer mit Außenkamera: Wer die Maus eine Weile ruhen lässt, schaut wieder nach vorn
 	_view_idle += delta

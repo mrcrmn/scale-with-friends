@@ -191,7 +191,8 @@ Gespielt wird in der First-Person-Perspektive, und fast jede Handlung braucht da
 
 - Spielbar mit Maus und Tastatur oder ganz mit dem Controller (DualSense, andere Pads genauso); gewechselt wird jederzeit, es zählt das zuletzt benutzte Gerät.
 - Hinweise zeigen immer die Tasten des Geräts in der Hand, beim DualSense als eigene Icons.
-- In Menüs, Laptop und Telefon führt der linke Stick einen Zeiger, damit jede Oberfläche ohne Sonderfassung bedienbar bleibt.
+- In Menüs, Laptop und Telefon wählt das Steuerkreuz den Knopf, der rechte Stick rollt; einen Zeiger gibt es nicht.
+- Alle Tasten lassen sich für Tastatur und Controller umlegen.
 - Vibration ist dezent und abschaltbar.
 
 ### Inventar

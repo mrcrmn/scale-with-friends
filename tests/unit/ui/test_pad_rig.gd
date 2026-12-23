@@ -1,6 +1,6 @@
 extends GutTest
 ## Das Gamepad auf dem ganzen Weg: erzeugte Pad-Ereignisse gehen durch Input, PadRig macht daraus
-## Eingaben, Zeiger und Klicks.
+## Eingaben, eine Auswahl in den Menüs und Klicks.
 
 const Fixture := preload("res://tests/unit/ui/ui_fixture.gd")
 
@@ -57,6 +57,7 @@ func after_each() -> void:
 		_axis(a, 0.0)
 	await wait_process_frames(2)
 	rig.free()
+	KeyBinds.reset()
 	InputDevice.shared().pad = false
 	InputDevice.grab(false)
 	get_tree().root.size = _size
@@ -101,7 +102,7 @@ func test_trigger_drueckt_genau_einmal() -> void:
 
 
 func test_knoepfe_kommen_als_eingaben_an() -> void:
-	for pair: Array in [[JOY_BUTTON_A, "jump"], [JOY_BUTTON_X, "interact"], [JOY_BUTTON_B, "drop"], [JOY_BUTTON_TOUCHPAD, "phone"],
+	for pair: Array in [[JOY_BUTTON_A, "jump"], [JOY_BUTTON_X, "interact"], [JOY_BUTTON_B, "drop"], [JOY_BUTTON_DPAD_UP, "phone"],
 			[JOY_BUTTON_START, "pause"], [JOY_BUTTON_DPAD_DOWN, "ragdoll"]]:
 		await _tap(pair[0])
 		assert_eq(ear.pressed.get(pair[1], 0), 1, pair[1])
@@ -149,7 +150,7 @@ func test_van_gas_und_lenkung_sind_analog() -> void:
 	assert_eq(Input.get_action_strength("car_brake"), 0.0)
 
 
-# --- Zeiger ---------------------------------------------------------------------------------
+# --- Auswahl in Menüs -----------------------------------------------------------------------
 
 func _pause_menu() -> PauseMenu:
 	var world: FakeWorld = add_child_autofree(FakeWorld.new())
@@ -175,7 +176,7 @@ func test_pausenmenue_ohne_maus() -> void:
 	var m := await _pause_menu()
 	var closed := [0]
 	m.closed.connect(func() -> void: closed[0] += 1)
-	assert_not_null(_under(m), "der Zeiger springt auf einen Knopf")
+	assert_not_null(_under(m), "ein Knopf ist gleich ausgewählt")
 	var first := _under(m)
 	await _tap(JOY_BUTTON_DPAD_DOWN)
 	assert_ne(_under(m), first)
@@ -183,7 +184,7 @@ func test_pausenmenue_ohne_maus() -> void:
 	assert_eq(ear.raw, 0)
 	# „Controls“ anklicken, ○ geht einen Schritt zurück, noch einmal ○ schließt
 	var controls: Button = m.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Controls")[0]
-	rig._move(controls.get_global_rect().get_center())
+	assert_true(rig.select(controls))
 	await _tap(JOY_BUTTON_A)
 	assert_true(m._keys.visible)
 	assert_eq(m._columns.get_child_count(), 3, "mit dem Pad auch die Spalte für Menüs")
@@ -194,14 +195,236 @@ func test_pausenmenue_ohne_maus() -> void:
 	assert_eq(closed[0], 1)
 
 
-func test_zeiger_faehrt_mit_dem_stick() -> void:
-	await _pause_menu()
-	rig._move(Vector2(400, 300))
-	_axis(JOY_AXIS_LEFT_X, 1.0)
-	await wait_seconds(0.2)
+func test_stick_waehlt_wie_das_steuerkreuz() -> void:
+	var m := await _pause_menu()
+	var first := rig.selected()
+	assert_true(rig._frame.visible, "mit Rahmen")
+	_axis(JOY_AXIS_LEFT_Y, 1.0)
+	await wait_process_frames(3)
+	_axis(JOY_AXIS_LEFT_Y, 0.0)
+	await wait_process_frames(2)
+	assert_ne(rig.selected(), first, "ein Schritt weiter")
+	assert_eq(_under(m), rig.selected(), "und nicht frei irgendwohin")
+
+
+func test_auswahl_folgt_ihrem_knopf_und_sucht_sich_einen_neuen() -> void:
+	var box := CanvasLayer.new()
+	add_child_autofree(box)
+	var a := _knob(box, Vector2(300, 300))
+	var b := _knob(box, Vector2(300, 380))
+	await _in_menu()
+	assert_true(rig.select(a))
+	a.position.x = 700.0
+	await wait_process_frames(3)
+	assert_eq(rig.selected(), a)
+	assert_true(a.get_global_rect().has_point(rig.at), "die unsichtbare Maus kommt mit")
+	a.visible = false
+	await wait_process_frames(3)
+	assert_eq(rig.selected(), b)
+	b.free()
+	await wait_process_frames(3)
+	assert_null(rig.selected())
+	assert_false(rig._frame.visible, "nichts da, kein Rahmen")
+
+
+func test_neues_fenster_nimmt_die_auswahl_und_gibt_sie_zurueck() -> void:
+	var low := CanvasLayer.new()
+	add_child_autofree(low)
+	_knob(low, Vector2(300, 300))
+	var was := _knob(low, Vector2(300, 380))
+	await _in_menu()
+	assert_true(rig.select(was))
+	var top := CanvasLayer.new()
+	top.layer = 5
+	add_child(top)
+	var sheet := ColorRect.new()
+	sheet.size = Vector2(1600, 900)
+	top.add_child(sheet)
+	_knob(top, Vector2(600, 200))
+	var first := _knob(top, Vector2(600, 600))
+	first.set_meta(PadRig.FIRST, true)
+	await wait_seconds(PadRig.WATCH_S + 0.15)
+	assert_eq(rig.selected(), first)
+	top.free()
+	await wait_process_frames(4)
+	assert_eq(rig.selected(), was, "dort, wo man vorher war")
+
+
+func test_lange_seite_rollt_bis_zum_ende() -> void:
+	var box := CanvasLayer.new()
+	add_child_autofree(box)
+	var top := Button.new()
+	top.custom_minimum_size.y = 40
+	var text := Control.new()
+	text.custom_minimum_size.y = 900
+	var end := Button.new()
+	end.custom_minimum_size.y = 40
+	var page := UiKit.scroll(UiKit.vbox(0, [top, text, end, UiKit.vspace(500)]))
+	page.position = Vector2(300, 100)
+	page.size = Vector2(400, 300)
+	box.add_child(page)
+	var below := _knob(box, Vector2(300, 500))
+	await _in_menu()
+	assert_true(rig.select(top))
+	rig._roll(Vector2(0, 50))      # wie das Steuerkreuz
+	await wait_process_frames(2)
+	assert_eq(page.scroll_vertical, 50, "Gesten kommen nur einmal an")
+	_axis(JOY_AXIS_RIGHT_Y, 1.0)
+	await wait_seconds(0.3)
+	_axis(JOY_AXIS_RIGHT_Y, 0.0)
+	assert_gt(page.scroll_vertical, 60)
+	assert_eq(rig.selected(), top, "herausgerollt, aber nicht vergessen")
+	assert_false(rig._frame.visible)
+	for i in 12:
+		await _tap(JOY_BUTTON_DPAD_DOWN)
+		if rig.selected() == below:
+			break
+		if rig.selected() == end:
+			end.set_meta(&"seen", true)
+	assert_true(end.has_meta(&"seen"), "erst der Knopf am Ende")
+	assert_eq(rig.selected(), below, "dann, nach dem letzten Rest, der darunter")
+
+
+## Laptop: Die Auswahl steht auf der Leiste mit den Apps, der rechte Stick meint trotzdem die Seite.
+func test_rechter_stick_rollt_die_seite_auch_von_der_leiste_aus() -> void:
+	var lists: Array[ScrollContainer] = []
+	for i in 2:
+		var rows: Array = range(30).map(func(k: int) -> Control: return UiKit.button("%d/%d" % [i, k], &"paper"))
+		var s := UiKit.scroll(UiKit.vbox(6, rows))
+		s.position = Vector2(40 + i * 160, 40)
+		s.size = Vector2(120 + i * 200, 400)
+		add_child_autofree(s)
+		lists.append(s)
+	lists[0].vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	await _in_menu()
+	assert_true(rig.select(lists[0].find_children("*", "Button", true, false)[0]))
+	_axis(JOY_AXIS_RIGHT_Y, 1.0)
+	await wait_seconds(0.15)
+	_axis(JOY_AXIS_RIGHT_Y, 0.0)
+	assert_eq(lists[0].scroll_vertical, 0, "die Leiste bleibt stehen")
+	assert_gt(lists[1].scroll_vertical, 40, "die Seite rollt")
+
+
+func test_menueknoepfe_bleiben_auch_wenn_im_spiel_etwas_anderes_darauf_liegt() -> void:
+	KeyBinds.assign(KeyBinds.row(&"interact"), KeyBinds.Device.PAD, "b%d" % JOY_BUTTON_A)
+	var box := CanvasLayer.new()
+	add_child_autofree(box)
+	var clicks := [0]
+	var a := _knob(box, Vector2(300, 300))
+	a.pressed.connect(func() -> void: clicks[0] += 1)
+	await _in_menu()
+	assert_true(rig.select(a))
+	await _tap(JOY_BUTTON_A)
+	assert_eq(clicks[0], 1)
+	assert_eq(ear.pressed.get("interact", 0), 0, "✕ klickt nur")
+	await _tap(JOY_BUTTON_X)
+	assert_eq(ear.pressed.get("interact", 0), 1, "□ benutzt weiter")
+	KeyBinds.assign(KeyBinds.row(&"interact"), KeyBinds.Device.PAD, "b%d" % JOY_BUTTON_Y)
+	await _tap(JOY_BUTTON_Y)
+	assert_eq(ear.pressed.get("interact", 0), 1, "△ hat im Menü nichts zu tun")
+
+
+func _knob(on: Node, at: Vector2) -> Button:
+	var b := Button.new()
+	b.position = at
+	b.size = Vector2(200, 50)
+	on.add_child(b)
+	return b
+
+
+func _in_menu() -> void:
+	InputDevice.grab(false)
+	_axis(JOY_AXIS_LEFT_X, 0.55)
 	_axis(JOY_AXIS_LEFT_X, 0.0)
-	assert_gt(rig.at.x, 500.0)
-	assert_almost_eq(rig.at.y, 300.0, 0.5)
+	await wait_seconds(PadRig.SETTLE_S + 0.1)
+
+
+# --- Umgelegte Tasten -------------------------------------------------------------------------
+
+func test_umgelegte_tasten_wirken_im_spiel() -> void:
+	KeyBinds.assign(KeyBinds.row(&"jump"), KeyBinds.Device.PAD, "a%d+" % JOY_AXIS_TRIGGER_RIGHT)
+	_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	await wait_process_frames(2)
+	assert_eq(ear.pressed.get("jump", 0), 1, "Springen an R2")
+	assert_eq(ear.pressed.get("use", 0), 0)
+	_axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	await wait_process_frames(2)
+	assert_false(Input.is_action_pressed("jump"))
+	await _tap(JOY_BUTTON_A)
+	assert_eq(ear.pressed.get("use", 0), 1, "das Werkzeug ist auf ✕ gerutscht")
+
+
+func test_rennen_rastet_auch_an_einem_anderen_knopf_ein() -> void:
+	KeyBinds.assign(KeyBinds.row(&"sprint"), KeyBinds.Device.PAD, "b%d" % JOY_BUTTON_B)
+	_axis(JOY_AXIS_LEFT_Y, -1.0)
+	await _tap(JOY_BUTTON_B)
+	assert_true(Input.is_action_pressed("sprint"))
+	assert_eq(ear.pressed.get("drop", 0), 0)
+	_axis(JOY_AXIS_LEFT_Y, 0.0)
+	await wait_seconds(PadRig.WALK_REST_S + 0.15)
+	assert_false(Input.is_action_pressed("sprint"))
+
+
+# --- Einstellungen ----------------------------------------------------------------------------
+
+func _settings_open(tab: SettingsPanel.Tab) -> SettingsPanel:
+	var p := SettingsPanel.new()
+	add_child(p)
+	p.show_tab(tab)
+	await _in_menu()
+	return p
+
+
+func test_einstellungen_mit_dem_pad() -> void:
+	var p := await _settings_open(SettingsPanel.Tab.GRAPHICS)
+	assert_eq((rig.selected() as Button).text, "Graphics", "der offene Reiter")
+	await _tap(JOY_BUTTON_RIGHT_SHOULDER)
+	await wait_process_frames(4)
+	assert_true(p._pages[SettingsPanel.Tab.SOUND].visible)
+	assert_eq((rig.selected() as Button).text, "Sound", "die Auswahl wandert mit")
+	await _tap(JOY_BUTTON_DPAD_DOWN)
+	assert_eq(rig.selected(), p._sliders[&"master"])
+	p.free()
+
+
+func test_taste_aufnehmen() -> void:
+	var p := await _settings_open(SettingsPanel.Tab.CONTROLS)
+	var t := p.keys
+	var pad_cell: Button = t._cells[[&"jump", KeyBinds.Device.PAD]]
+	t._listen(KeyBinds.row(&"jump"), KeyBinds.Device.PAD)
+	assert_eq(pad_cell.text, "Press a button …")
+	await _tap(JOY_BUTTON_Y)
+	assert_false(t.listening())
+	assert_eq(PadMap.inputs_of("jump"), ["b%d" % JOY_BUTTON_Y] as Array[String])
+	assert_eq(PadMap.inputs_of("inspect"), ["b%d" % JOY_BUTTON_A] as Array[String], "getauscht")
+	assert_string_contains(t.last, "Take a closer look")
+	# Tastatur: Leertaste → J; Esc bricht ab und schließt das Fenster nicht
+	t._listen(KeyBinds.row(&"jump"), KeyBinds.Device.KEYS)
+	await _key(KEY_ESCAPE)
+	assert_false(t.listening())
+	assert_true(p.is_open())
+	assert_eq(KeyBinds.sign_of("jump"), "Space")
+	t._listen(KeyBinds.row(&"jump"), KeyBinds.Device.KEYS)
+	await _key(KEY_J)
+	assert_eq(KeyBinds.sign_of("jump"), "J")
+	assert_true(InputMap.action_get_events("jump").any(func(e: InputEvent) -> bool: return e is InputEventKey and e.physical_keycode == KEY_J))
+	t._listen(KeyBinds.row(&"jump"), KeyBinds.Device.KEYS)
+	await _key(KEY_F10)
+	assert_true(t.listening(), "F10 geht nicht, weiter warten")
+	t._reset()
+	assert_false(KeyBinds.any_changed())
+	p.free()
+	assert_false(PadRig.catch.is_valid())
+
+
+func _key(code: Key) -> void:
+	for down: bool in [true, false]:
+		var k := InputEventKey.new()
+		k.physical_keycode = code
+		k.keycode = code
+		k.pressed = down
+		Input.parse_input_event(k)
+		await wait_process_frames(1)
 
 
 func test_regler_mit_dem_steuerkreuz() -> void:
@@ -215,7 +438,7 @@ func test_regler_mit_dem_steuerkreuz() -> void:
 	_axis(JOY_AXIS_LEFT_X, 0.9)
 	_axis(JOY_AXIS_LEFT_X, 0.0)
 	await wait_process_frames(2)
-	rig._move(s.get_global_rect().get_center())
+	assert_true(rig.select(s))
 	await _tap(JOY_BUTTON_DPAD_RIGHT)
 	assert_eq(s.value, 55.0)
 	await _tap(JOY_BUTTON_DPAD_LEFT)
@@ -234,7 +457,7 @@ func test_textfeld_oeffnet_die_tastatur() -> void:
 	_axis(JOY_AXIS_LEFT_X, 0.9)
 	_axis(JOY_AXIS_LEFT_X, 0.0)
 	await wait_process_frames(2)
-	rig._move(e.get_global_rect().get_center())
+	assert_true(rig.select(e))
 	await _tap(JOY_BUTTON_A)
 	assert_true(rig.keyboard.is_open())
 	rig.keyboard.keys.at = Vector2i(4, 3)     # b
@@ -296,25 +519,26 @@ func test_laptop_mit_dem_pad() -> void:
 	await wait_process_frames(3)
 	var p := Vector2(300, 500)
 	assert_almost_eq(laptop._to_os(laptop._to_screen(p)) as Vector2, p, Vector2.ONE)
-	# App-Leiste: Zeiger auf den Shop, ✕ öffnet ihn; R1 blättert weiter
+	# App-Leiste: den Shop auswählen, ✕ öffnet ihn; R1 blättert weiter
 	var shop: Button = laptop.os._app_buttons[&"shop"][0]
-	rig._move(laptop._to_screen(shop.get_global_rect().get_center()))
+	assert_true(rig.select(shop))
 	await _tap(JOY_BUTTON_A)
 	assert_eq(laptop.os.app, &"shop")
 	await _tap(JOY_BUTTON_RIGHT_SHOULDER)
 	assert_eq(laptop.os.app, &"deliveries")
+	await wait_process_frames(3)
+	assert_eq(rig.selected(), laptop.os._app_buttons[&"deliveries"][0], "die Auswahl steht auf der offenen App")
 	await _tap(JOY_BUTTON_LEFT_SHOULDER)
 	assert_eq(laptop.os.app, &"shop")
 	await wait_process_frames(3)
 	# Rechter Stick rollt, das Steuerkreuz findet Ziele auf dem Display
-	rig._move(laptop._to_screen(laptop.os._scroll.get_global_rect().get_center()))
 	_axis(JOY_AXIS_RIGHT_Y, 1.0)
 	await wait_seconds(0.25)
 	_axis(JOY_AXIS_RIGHT_Y, 0.0)
 	assert_gt(laptop.os._scroll.scroll_vertical, 60)
-	var before := rig.at
-	await _tap(JOY_BUTTON_DPAD_UP)
-	assert_ne(rig.at, before)
+	var before := rig.selected()
+	await _tap(JOY_BUTTON_DPAD_RIGHT)
+	assert_ne(rig.selected(), before)
 	assert_true(PadTargets.clickable(laptop.viewport.gui_get_hovered_control()))
 	laptop.user = null
 	Game.stop()

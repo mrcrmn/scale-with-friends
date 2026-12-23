@@ -12,6 +12,7 @@ extends ScrollContainer
 const NOTCH := 40.0        ## Strecke je Raste in Layout-Pixeln (etwa zwei Textzeilen)
 ## Strecke je Einheit einer Geste: Der Mac meldet 0,03 je Punkt Fingerweg, der Inhalt läuft also etwa halb so
 ## weit wie in anderen Programmen. 36 wäre 1 : 1, das war auf dem Laptop im Spiel viel zu schnell.
+## Godot 4.8 stellt jede Geste des Systems zweimal zu, das ist hier schon eingerechnet.
 const GESTURE := 18.0
 
 var _rest := Vector2.ZERO

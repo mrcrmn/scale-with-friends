@@ -28,7 +28,9 @@ func _ready() -> void:
 	_sub = v.get_child(0).find_children("*", "Label", true, false).back()
 	_buttons = UiKit.vbox(10, _menu())
 	_columns = UiKit.hbox(28)
-	_keys = UiKit.vbox(16, [_columns, UiKit.button(tr("Back"), &"secondary", "continue", 46, _show_keys.bind(false))])
+	_keys = UiKit.vbox(16, [_columns, UiKit.hbox(10, [
+		UiKit.expand(UiKit.button(tr("Back"), &"secondary", "continue", 46, _show_keys.bind(false))),
+		UiKit.expand(UiKit.button(tr("Change keys"), &"secondary", "controls", 46, _settings.bind(SettingsPanel.Tab.CONTROLS)))])])
 	refresh_keys()
 	add_to_group(KeyText.GROUP)
 	_card = v
@@ -112,8 +114,8 @@ func _section(title: String, rows: Array) -> Control:
 	return grid
 
 
-func _panel() -> FxPanel:
-	return world.get_node_or_null("FxPanel") as FxPanel
+func _panel() -> SettingsPanel:
+	return world.get_node_or_null("SettingsPanel") as SettingsPanel
 
 
 ## Solange die Einstellungen offen sind, liegt die Karte nicht dahinter.
@@ -122,10 +124,11 @@ func _process(_delta: float) -> void:
 	_card.visible = p == null or not p.is_open()
 
 
-func _settings() -> void:
+## tab: Reiter, -1 = der zuletzt offene
+func _settings(tab := -1) -> void:
 	var p := _panel()
 	if p:
-		p.open()
+		p.open(tab)
 
 
 func _leave(quit: bool) -> void:
