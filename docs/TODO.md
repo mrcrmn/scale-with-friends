@@ -104,7 +104,7 @@ Gemessen am 23.12.2026 ohne andere Last (Ryzen 9 5900X, RTX 3080, 1920×1080, D3
 Aufbau der Welt im fertigen Spiel, derselbe Rechner: 8 s (anfangs 25 s), beim allerersten Start 15 s (anfangs 32 s), weil die Grafikkarte dann noch Shader übersetzt.
 
 - [ ] Rest des Aufbaus: Pläne und Bodennetze sind vorberechnet (`world/bake/`), übrig sind viele Posten bis 0,7 s, vor allem das Verschmelzen der Deko (Gärten, Läden, Land) und das Aufstellen der Natur. Fertige Netze mitzuliefern ginge nur zusammen mit dem Verzeichnis, welche Ecken zu welchem umfahrbaren Stück gehören (`BreakIndex`)
-- [ ] Erststart: Der Shader-Baker im Export (`shader_baker/enabled`) spart nur 0,7 von 6 s und macht das Paket 13 MB größer, weil die Materialien erst im Code entstehen. Deshalb aus. Besser wäre, den Zwischenspeicher eines Probelaufs mitzuliefern
+- [ ] Erststart auf fremden Karten: `tools/export_windows.sh` liefert die übersetzten Shader eines Probelaufs mit, auf der RTX 3080 übersetzt das Spiel beim ersten Start keinen mehr selbst. Auf AMD und Intel ungeprüft; passt die Prüfsumme dort nicht, übersetzt es wie bisher selbst. Für macOS fehlt derselbe Schritt noch
 - [ ] Unter D3D12 belegt das Spiel 5 bis 6 GB Grafikspeicher, mit Vulkan unter 1 GB (schon vor den Neuerungen so). Auf Karten mit 4 bis 6 GB prüfen; spricht für den Umstieg auf Vulkan
 - [ ] Der Garagenspiegel kostet mit der zweiten Kamera rund 4 ms, solange er im Bild ist (F10 → Reflections)
 
@@ -122,5 +122,3 @@ Testbuilds:
 Sonstiges:
 
 - [ ] Trackpad auf einem echten Mac ausprobieren: Rollweg (`WheelScroll.GESTURE`) und Spreizen auf der Karte, bisher nur mit erzeugten Eingaben geprüft
-- [ ] Kampagnen-Bot bleibt manchmal hängen: `_better()` in `tests/unit/sim/campaign_bot.gd` kennt den gefundenen Makel eines geprüften Modells nicht. `release_model()` lehnt dann ab, und der Bot versucht es alle 2 h wieder, statt die nächste Version zu trainieren (gesehen mit `tools/measure_balance.gd`, Seed 1, `--sell`, 194 bis 400 h)
-- [ ] Deckungsgleiche Flächen verschiedener Farbe in älteren Modellen: `shops_decor.glb` (`mascot`, `coffee_bar`, `display_pc`, `ad_grokk`), `items.glb` (`server_racklord_2u`), Prüfung mit `FaceOverlap.find()`

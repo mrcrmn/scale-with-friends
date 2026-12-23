@@ -43,6 +43,8 @@ Testbuilds (Presets „macOS“ und „Windows“ in `export_presets.cfg`, lande
 $GODOT --headless --path . --export-release "Windows" build/windows/ScaleWithFriends.exe
 ```
 
+Unter Windows besser `tools/export_windows.sh` (Git Bash): baut, sammelt in Probeläufen die übersetzten Shader ein und liefert sie mit (`addons/shader_ship/`), damit schon der erste Start schnell ist.
+
 Das Windows-Icon `assets/icon/icon.ico` entsteht aus `assets/icon/icon.svg`: nach Änderungen am SVG `$GODOT --headless --path . -s tools/make_icon.gd` laufen lassen und die `.ico` einchecken. Das Steam-Overlay geht nur, wenn Steam das Spiel startet; I öffnet deshalb eine eigene Freundesliste.
 
 Balancing prüfen (Bot spielt mehrere Seeds und Spielweisen, gut 30 s): Stand vor der Änderung mit `--save` ablegen, danach mit `--against vorher.json` vergleichen:
