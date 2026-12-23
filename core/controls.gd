@@ -1,5 +1,6 @@
 class_name Controls
 ## Eingabe-Aktionen werden beim Start angelegt, damit project.godot lesbar bleibt.
+## Hier stehen Tastatur und Maus, das Gamepad steht in core/pad/pad_map.gd.
 
 const KEYS := {
 	"move_forward": [KEY_W, KEY_UP],
@@ -48,33 +49,5 @@ static func ensure() -> void:
 			var ev := InputEventMouseButton.new()
 			ev.button_index = b
 			InputMap.action_add_event(action, ev)
-	# Gamepad-Grundbelegung
-	_pad("jump", JOY_BUTTON_A)
-	_pad("interact", JOY_BUTTON_X)
-	_pad("drop", JOY_BUTTON_B)
-	_pad("ragdoll", JOY_BUTTON_Y)
-	_pad("camera", JOY_BUTTON_RIGHT_STICK)
-	_pad("slot_next", JOY_BUTTON_RIGHT_SHOULDER)
-	_pad("slot_prev", JOY_BUTTON_LEFT_SHOULDER)
-	_pad_axis("move_forward", JOY_AXIS_LEFT_Y, -1.0)
-	_pad_axis("move_back", JOY_AXIS_LEFT_Y, 1.0)
-	_pad_axis("move_left", JOY_AXIS_LEFT_X, -1.0)
-	_pad_axis("move_right", JOY_AXIS_LEFT_X, 1.0)
-	_pad_axis("use", JOY_AXIS_TRIGGER_RIGHT, 1.0)
-	_pad_axis("aim", JOY_AXIS_TRIGGER_LEFT, 1.0)
+	PadMap.bind(PadMap.BUTTONS, PadMap.AXES)
 	# Fahrzeug-Aktionen legt Van.ensure_input_actions() an
-
-
-static func _pad(action: String, button: JoyButton) -> void:
-	var ev := InputEventJoypadButton.new()
-	ev.button_index = button
-	if not InputMap.action_has_event(action, ev):
-		InputMap.action_add_event(action, ev)
-
-
-static func _pad_axis(action: String, axis: JoyAxis, value: float) -> void:
-	var ev := InputEventJoypadMotion.new()
-	ev.axis = axis
-	ev.axis_value = value
-	if not InputMap.action_has_event(action, ev):
-		InputMap.action_add_event(action, ev)

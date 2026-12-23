@@ -33,7 +33,7 @@ static func glide(delta: Vector2) -> Vector2:
 static func move_of(event: InputEvent) -> Vector2:
 	var pan := event as InputEventPanGesture
 	if pan:
-		return glide(pan.delta)
+		return pan.delta if pan.device == InputDevice.OWN else glide(pan.delta)   # vom Stick: schon in Pixeln
 	var mb := event as InputEventMouseButton
 	if mb == null or not mb.pressed or mb.ctrl_pressed:
 		return Vector2.ZERO

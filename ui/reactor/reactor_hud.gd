@@ -229,7 +229,7 @@ func _draw_valve(mid: Vector2, valve: int) -> void:
 		ReactorDials.text(_c, Vector2(x, y), tr("It's stuck!"), 32, UiKit.RED, &"title", HORIZONTAL_ALIGNMENT_LEFT, w)
 		ReactorDials.text(_c, Vector2(x, y + 34.0), tr(String(_why.get(valve, StartupLogic.JAMS[0]))), 17, UiKit.SOFT, &"bold", HORIZONTAL_ALIGNMENT_LEFT, w)
 		ReactorDials.bar(_c, Rect2(x, y + 54.0, w, 18.0), 1.0 - jam, UiKit.CORAL)
-		_keys(Vector2(x, y + 104.0), [["Space", tr("Hammer it loose!"), _blink(6.0) > 0.5]])
+		_keys(Vector2(x, y + 104.0), [[KeyText.cap("Space"), tr("Hammer it loose!"), _blink(6.0) > 0.5]])
 		return
 	if want >= 0.0:
 		ReactorDials.text(_c, Vector2(x, y), tr("Turn it to"), 17, UiKit.SOFT, &"bold", HORIZONTAL_ALIGNMENT_LEFT, w)
@@ -238,14 +238,16 @@ func _draw_valve(mid: Vector2, valve: int) -> void:
 	else:
 		ReactorDials.text(_c, Vector2(x, y), tr("Nothing to do here"), 22, UiKit.INK, &"title", HORIZONTAL_ALIGNMENT_LEFT, w)
 		ReactorDials.text(_c, Vector2(x, y + 32.0), tr("Wait for the call or switch valves."), 16, UiKit.SOFT, &"bold", HORIZONTAL_ALIGNMENT_LEFT, w)
-	_keys(Vector2(x, y + 104.0), [["A", "", sync._axis.x < -0.1], ["D", tr("Turn"), sync._axis.x > 0.1], ["E", tr("Let go"), false]])
+	var turn := [[KeyText.of("stick_l_x", ""), tr("Turn"), absf(sync._axis.x) > 0.1]] if InputDevice.on_pad() \
+		else [["A", "", sync._axis.x < -0.1], ["D", tr("Turn"), sync._axis.x > 0.1]]
+	_keys(Vector2(x, y + 104.0), turn + [[KeyText.cap("E"), tr("Let go"), false]])
 
 
 ## Tasten mit Beschriftung in einer Reihe: [Taste, Text, gedrückt]
 func _keys(at: Vector2, list: Array) -> void:
 	var x := at.x
 	for k: Array in list:
-		var w := maxf(ReactorDials.width_of(k[0], 16) + 16.0, 30.0)
+		var w := KeyCap.wide(k[0], 16, 30.0)
 		ReactorDials.key(_c, Vector2(x + w * 0.5, at.y), k[0], k[2])
 		x += w + 8.0
 		if k[1] != "":
@@ -263,7 +265,7 @@ func _draw_desk(r: Rect2) -> void:
 	for p: Vector2 in [Vector2(18, 18), Vector2(r.size.x - 18, 18), Vector2(18, r.size.y - 18), Vector2(r.size.x - 18, r.size.y - 18)]:
 		_c.draw_circle(r.position + p, 6.0, UiKit.INK)
 		_c.draw_circle(r.position + p, 4.0, UiKit.MUTE)
-	_corner(Vector2(r.end.x - 26.0, r.position.y - 26.0), [["F", tr("Emergency stop")], ["E", tr("Get up")]])
+	_corner(Vector2(r.end.x - 26.0, r.position.y - 26.0), [[KeyText.cap("F"), tr("Emergency stop")], [KeyText.cap("E"), tr("Get up")]])
 	var band := l.band()
 	var y := r.position.y + 134.0
 	var left := r.position.x + 146.0
@@ -281,10 +283,11 @@ func _draw_desk(r: Rect2) -> void:
 	var mid := Rect2(left + 190.0, r.position.y + 22.0, right - left - 380.0, r.size.y - 44.0)
 	if l.phase == StartupLogic.Phase.SYNC:
 		ReactorDials.sync_dial(_c, mid.get_center() - Vector2(0, 14.0), 96.0, v.needle, l.hits, _blink())
-		var w := ReactorDials.width_of("Space", 16) + 16.0
+		var knob := KeyText.cap("Space")
+		var w := KeyCap.wide(knob, 16, 30.0)
 		var text := tr("when the needle points up")
 		var x := mid.get_center().x - (w + 8.0 + ReactorDials.width_of(text, 16)) * 0.5
-		ReactorDials.key(_c, Vector2(x + w * 0.5, base), "Space", false)
+		ReactorDials.key(_c, Vector2(x + w * 0.5, base), knob, false)
 		ReactorDials.text(_c, Vector2(x + w + 8.0, base), text, 16, UiKit.PAPER, &"bold", HORIZONTAL_ALIGNMENT_LEFT)
 		return
 	_draw_calls(mid)
@@ -294,11 +297,11 @@ func _draw_desk(r: Rect2) -> void:
 func _corner(right: Vector2, list: Array) -> void:
 	var w := 18.0
 	for k: Array in list:
-		w += maxf(ReactorDials.width_of(k[0], 16) + 16.0, 30.0) + 8.0 + ReactorDials.width_of(k[1], 15) + 18.0
+		w += KeyCap.wide(k[0], 16, 30.0) + 8.0 + ReactorDials.width_of(k[1], 15) + 18.0
 	_c.draw_style_box(UiKit.box(Color(UiKit.NIGHT3, 0.92), 20, 3, UiKit.INK, 3, 0), Rect2(right.x - w, right.y - 21.0, w, 42.0))
 	var x := right.x - w + 18.0
 	for k: Array in list:
-		var key := maxf(ReactorDials.width_of(k[0], 16) + 16.0, 30.0)
+		var key := KeyCap.wide(k[0], 16, 30.0)
 		ReactorDials.key(_c, Vector2(x + key * 0.5, right.y - 1.0), k[0])
 		x += key + 8.0
 		ReactorDials.text(_c, Vector2(x, right.y), k[1], 15, UiKit.PAPER, &"bold", HORIZONTAL_ALIGNMENT_LEFT)
@@ -307,8 +310,11 @@ func _corner(right: Vector2, list: Array) -> void:
 
 func _desk_label(at: Vector2, a: String, b: String, text: String, a_down: bool, b_down: bool) -> void:
 	var w := ReactorDials.width_of(text, 17)
-	ReactorDials.key(_c, at + Vector2(-w * 0.5 - 60.0, 0.0), a, a_down)
-	ReactorDials.key(_c, at + Vector2(-w * 0.5 - 25.0, 0.0), b, b_down)
+	if InputDevice.on_pad():
+		ReactorDials.key(_c, at + Vector2(-w * 0.5 - 38.0, 0.0), KeyText.of("stick_l_y" if a == "W" else "stick_l_x", ""), a_down or b_down)   # linker Stick
+	else:
+		ReactorDials.key(_c, at + Vector2(-w * 0.5 - 60.0, 0.0), a, a_down)
+		ReactorDials.key(_c, at + Vector2(-w * 0.5 - 25.0, 0.0), b, b_down)
 	ReactorDials.text(_c, at + Vector2(w * 0.5, 0.0), text, 17, UiKit.PAPER, &"bold", HORIZONTAL_ALIGNMENT_RIGHT)
 
 
@@ -333,6 +339,8 @@ func _draw_calls(area: Rect2) -> void:
 		_c.draw_circle(Vector2(mid, r.position.y + 32.0), 22.0, UiKit.INK)
 		_c.draw_circle(Vector2(mid, r.position.y + 32.0), 19.0, color)
 		ReactorDials.text(_c, Vector2(mid, r.position.y + 32.0), str(i + 1), 25, UiKit.INK, &"title")
+		if InputDevice.on_pad():
+			ReactorDials.key(_c, Vector2(r.end.x - 22.0, r.position.y + 24.0), KeyText.of(ReactorSync.PAD_CALLS[i], ""), false, 12)
 		ReactorDials.text(_c, Vector2(mid, r.position.y + 68.0), tr(StartupLogic.VALVE_NAMES[i]), 15, UiKit.INK, &"bold", HORIZONTAL_ALIGNMENT_CENTER, w - 14.0)
 		# Kleiner Balken: Stellung des Rads mit den drei Rasten
 		var track := Rect2(r.position.x + 14.0, r.position.y + 86.0, w - 28.0, 12.0)
@@ -350,7 +358,7 @@ func _draw_calls(area: Rect2) -> void:
 	var y := area.end.y - 5.0
 	var alone := l.crew.size() <= 1
 	var text := tr("Get up with E and turn it yourself") if alone else tr("Keys 1–4 call the valve out")
-	ReactorDials.text(_c, Vector2(area.get_center().x, y), text, 15, UiKit.MUTE, &"bold", HORIZONTAL_ALIGNMENT_CENTER, area.size.x)
+	ReactorDials.text(_c, Vector2(area.get_center().x, y), KeyText.on_dark(KeyText.show(text)), 15, UiKit.MUTE, &"bold", HORIZONTAL_ALIGNMENT_CENTER, area.size.x)
 
 
 # --- Meldungen --------------------------------------------------------------------------

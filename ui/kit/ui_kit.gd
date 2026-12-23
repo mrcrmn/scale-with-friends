@@ -64,6 +64,7 @@ const BlobButton := preload("res://ui/kit/blob_button.gd")
 static var _theme: Theme
 static var _fonts := {}
 static var _icons := {}
+static var _pad_icons: FontFile
 
 
 # --- Schriften --------------------------------------------------------------------
@@ -83,7 +84,7 @@ static func font(kind := &"body") -> Font:
 	var file: String = FONT_FILES.get(kind, FONT_FILES[&"body"])
 	var base: FontFile = load(file)
 	base.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
-	base.fallbacks = [ThemeDB.fallback_font]
+	base.fallbacks = [ThemeDB.fallback_font, pad_icons()] if kind == &"mono" else [ThemeDB.fallback_font, symbols(), pad_icons()]
 	var f := FontVariation.new()
 	f.base_font = base
 	f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): FONT_WEIGHTS.get(kind, 600)}
@@ -91,6 +92,21 @@ static func font(kind := &"body") -> Font:
 		f.variation_transform = Transform2D(Vector2(1, 0), Vector2(0.2, 1), Vector2.ZERO)
 	_fonts[kind] = f
 	return f
+
+
+## Schrift für Zeichen, die den anderen fehlen: Pfeile und ✕ ◯ □ △ stehen in JetBrains Mono.
+static func symbols() -> Font:
+	return load(FONT_FILES[&"mono"])
+
+
+## Icons der PlayStation-Tasten als Schrift, damit sie in jedem Text stehen können (PadFont).
+static func pad_icons() -> Font:
+	if _pad_icons == null:
+		var sources: Array[String] = []
+		for icon in PadMap.all_icons():
+			sources.append((load(ICON_DIR % icon) as DPITexture).get_source())
+		_pad_icons = PadFont.build(sources)
+	return _pad_icons
 
 
 ## Das Theme für alle Oberflächen (einmal gebaut, siehe KitTheme)
@@ -214,14 +230,15 @@ static func icon(name: String, size := 24, tint := Color.WHITE) -> TextureRect:
 ## Icon in der Größe, in der es gezeichnet wird. Die SVGs sind als DPITexture importiert: Godot
 ## rastert sie passend zur echten Pixeldichte. Eine andere Zeichengröße als size würde das fertige
 ## Bild strecken und unscharf machen.
-static func icon_tex(name: String, size := ICON_PX) -> Texture2D:
-	var key := "%s@%d" % [name, size]
+## rim = heller Rand für dunklen Grund, nur für die Tasten des Gamepads (PadFont.rimmed).
+static func icon_tex(name: String, size := ICON_PX, rim := false) -> Texture2D:
+	var key := "%s@%d%s" % [name, size, "+" if rim else ""]
 	if _icons.has(key):
 		return _icons[key]
 	var path := ICON_DIR % name
 	var tex: DPITexture = load(path) if ResourceLoader.exists(path) else null
-	if tex and size != ICON_PX:
-		tex = DPITexture.create_from_string(tex.get_source(), float(size) / ICON_PX)
+	if tex and (size != ICON_PX or rim):
+		tex = DPITexture.create_from_string(PadFont.rimmed(tex.get_source()) if rim else tex.get_source(), float(size) / ICON_PX)
 	_icons[key] = tex
 	return tex
 

@@ -138,7 +138,7 @@ func invite() -> bool:
 	if not available or lobby_id == 0:
 		return false
 	# Maus freigeben, damit man im Overlay klicken kann
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	InputDevice.grab(false)
 	_st.activateGameOverlayInviteDialog(lobby_id)
 	return true
 

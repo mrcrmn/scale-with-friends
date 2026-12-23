@@ -11,6 +11,7 @@ const ENTER := 4.2                        ## so nah muss man beim Anstoß stehen
 const TURN := 0.55                        ## Maus dreht den Queue langsamer als den Kopf
 const TURN_FINE := 0.22                   ## … mit Shift und beim Laden noch langsamer
 const PAD_TURN := 1.3                     ## rad/s bei vollem Stick
+const PAD_FINE := 0.16                    ## … mit dem linken Stick: ein Hauch
 const LOAD_S := 1.35                      ## bis zur vollen Stärke, danach wieder zurück
 const LEAST := 0.04
 const SWAY := 0.0062                      ## rad, die eine nüchterne Hand schwankt
@@ -186,7 +187,7 @@ func _on_updated() -> void:
 
 func _input(ev: InputEvent) -> void:
 	# Ohne gefangene Maus (Einstellungen offen, Fenster gewechselt) gehört die Eingabe den anderen
-	if blob == null or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if blob == null or not InputDevice.grabbed():
 		return
 	if ev is InputEventMouseMotion:
 		turn(-(ev as InputEventMouseMotion).relative.x * Blob.MOUSE_SENS)
@@ -203,14 +204,14 @@ func _input(ev: InputEvent) -> void:
 		look_down(true)
 	elif ev.is_action_released("aim"):
 		look_down(false)
-	elif not (ev is InputEventMouse or ev is InputEventKey):
+	elif not (ev is InputEventMouse or ev is InputEventKey or ev is InputEventJoypadButton):
 		return
 	get_viewport().set_input_as_handled()
 
 
 ## Klick ins Fenster fängt die Maus wieder ein.
 func _unhandled_input(ev: InputEvent) -> void:
-	if blob and ev is InputEventMouseButton and ev.is_pressed() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if blob and ev is InputEventMouseButton and ev.is_pressed() and not InputDevice.grabbed():
 		blob.capture_mouse(true)
 		get_viewport().set_input_as_handled()
 
@@ -286,9 +287,11 @@ func _process(delta: float) -> void:
 		_over_t = 0.0
 	if my_turn():
 		_begin_turn()
-		var stick := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
-		if absf(stick) > 0.15:
-			turn(-stick * absf(stick) * PAD_TURN / TURN * delta)
+		# Rechter Stick grob, linker fein
+		var pad := InputDevice.shared()
+		var way := PadLook.shape(pad.right_stick()).x * PAD_TURN + PadLook.shape(pad.left_stick()).x * PAD_FINE
+		if way != 0.0:
+			turn(-way / TURN * delta)
 		if loading >= 0.0:
 			loading += delta
 		view.sync.aim(angle_now(), power_now())

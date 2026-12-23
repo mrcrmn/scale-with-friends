@@ -70,7 +70,7 @@ func _process(delta: float) -> void:
 		_await = false
 	var row := blob.focus as SolarRow if is_instance_valid(blob.focus) else null
 	var ready := holds_mop(blob) and blob.carried == null and blob.vehicle == null and not blob.is_ragdoll() and not blob.phone_open
-	var down := bot_use or (blob.input_enabled and Input.is_action_pressed("use") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
+	var down := bot_use or (blob.input_enabled and Input.is_action_pressed("use") and InputDevice.grabbed())
 	var works := ready and down and row != null and SolarFarm.source() != null and row.seen_from(blob.camera.global_position)
 	if works:
 		_wipe(row, blob.focus_point, delta)

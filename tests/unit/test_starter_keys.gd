@@ -54,6 +54,8 @@ func test_nie_mehr_als_vier_zeilen_und_nach_dem_aufbau_keine() -> void:
 
 
 func test_jede_eingabe_gibt_es_wirklich() -> void:
+	Controls.ensure()
+	Van.ensure_input_actions()
 	for r: Array in StarterKeys.FOOT + StarterKeys.VAN:
 		for a: String in r[3]:
-			assert_true(Controls.KEYS.has(a) or Controls.MOUSE.has(a), a)
+			assert_true(InputMap.has_action(a), a)

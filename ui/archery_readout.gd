@@ -90,6 +90,7 @@ func _status(c: Control, d: Dictionary) -> void:
 	elif d.tired:
 		text = Fmt.t("Arms gave up. Let go and draw again.")
 		tint = UiKit.CORAL_BG
+	text = KeyText.show(text)
 	var font := UiKit.font(&"bold")
 	var fs := 18
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

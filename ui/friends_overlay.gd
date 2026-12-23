@@ -122,7 +122,7 @@ func _open_overlay() -> void:
 
 
 func open() -> void:
-	_recapture = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	_recapture = InputDevice.grabbed()
 	super()
 
 

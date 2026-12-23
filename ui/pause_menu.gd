@@ -4,11 +4,11 @@ extends CardOverlay
 ## Knöpfe: weiter, Freunde einladen, Van zurück auf die Straße, Tasten, Einstellungen, verlassen.
 
 const WIDTH := 440
-const KEY_H := 26
 
 var world: Node
 var _buttons: VBoxContainer
 var _keys: VBoxContainer
+var _columns: HBoxContainer
 var _sub: Label
 var _card: Control              ## alles außer der Abdunklung; weicht den Einstellungen
 
@@ -27,8 +27,10 @@ func _ready() -> void:
 	var v := _build_card(Control.PRESET_CENTER, 0, WIDTH, "app-status", UiKit.BUTTER, tr("Paused"), " ")
 	_sub = v.get_child(0).find_children("*", "Label", true, false).back()
 	_buttons = UiKit.vbox(10, _menu())
-	_keys = UiKit.vbox(16, [UiKit.hbox(28, [_section(tr("On foot"), KeyHelp.FOOT), _section(tr("In the van"), KeyHelp.VAN)]),
-		UiKit.button(tr("Back"), &"secondary", "continue", 46, _show_keys.bind(false))])
+	_columns = UiKit.hbox(28)
+	_keys = UiKit.vbox(16, [_columns, UiKit.button(tr("Back"), &"secondary", "continue", 46, _show_keys.bind(false))])
+	refresh_keys()
+	add_to_group(KeyText.GROUP)
 	_card = v
 	while _card.get_parent() != self:
 		_card = _card.get_parent()
@@ -88,16 +90,22 @@ func _show_keys(on: bool) -> void:
 	_buttons.visible = not on
 
 
+## Spalten der Tastenliste für das Gerät in der Hand, auch nach einem Wechsel (KeyText.refresh)
+func refresh_keys() -> void:
+	for c in _columns.get_children():
+		_columns.remove_child(c)
+		c.queue_free()
+	for col: Array in KeyHelp.columns():
+		_columns.add_child(_section(tr(col[0]), col[1]))
+
+
 func _section(title: String, rows: Array) -> Control:
 	var grid := UiKit.vbox(5, [UiKit.caps(title)])
 	for r: Array in rows:
 		var caps := UiKit.hbox(4)
 		caps.custom_minimum_size.x = 128
 		for k: String in r[0]:
-			var l := UiKit.label(k, 13, UiKit.INK, &"bold")
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			l.custom_minimum_size = Vector2(KEY_H - 12, 0)
-			caps.add_child(UiKit.framed(UiKit.box(UiKit.PAPER, 7, 2, UiKit.INK, 3, 5), l))
+			caps.add_child(KeyCap.new(k, 13, false))
 		var what := UiKit.label(tr(r[1]), 15)
 		what.custom_minimum_size.x = 236
 		grid.add_child(UiKit.hbox(8, [caps, what]))

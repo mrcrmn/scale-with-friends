@@ -42,7 +42,7 @@ func _build_card(preset: Control.LayoutPreset, edge: int, width: int, icon: Stri
 
 ## Kleine Zeile am Fuß, mit welcher Taste es zurückgeht
 func _hint(text: String) -> Label:
-	var l := UiKit.para(text, 13)
+	var l := KeyText.follow(UiKit.para("", 13), text)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return l
 

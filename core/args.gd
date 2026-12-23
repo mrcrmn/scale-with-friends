@@ -22,6 +22,7 @@ const VALUES := {
 	"--ram": "ram",
 	"--talk": "talk", "--favor": "favor", "--damage": "damage", "--sleep": "sleep", "--wind": "wind",
 	"--renewables": "renewables", "--surplus": "surplus", "--town-stage": "town_stage", "--plea": "plea", "--reflect": "reflect", "--reflect-lab": "reflect_lab",
+	"--pad": "pad",
 }
 
 var host := false
@@ -51,6 +52,7 @@ var bar_test := false        ## --bartest: Host und Gast bestellen und spielen D
 var pool := ""               ## --pool [play|top|bots][:short|eight|nine]: am Billardtisch in der Bar beginnen; play spielt sofort gegen einen Stammgast, dahinter die Spielart
 var pool_test := false       ## --pooltest: Host und Gast spielen Billard und vergleichen die Endpositionen (check.sh)
 var reactor_test := false    ## --reactortest: Host und Gast fahren als Bots den Reaktor hoch, Gast geht, Notabschaltung (tools/check.sh)
+var pad := ""                ## --pad ps|xbox: Hinweise für dieses Gamepad zeigen, auch wenn keins angesteckt ist
 var plain := false           ## --plain: ohne Oberflächenstruktur und Decals (Vergleich, Leistung messen)
 var dummy := false           ## Test-Blob vor die Kamera stellen (Aussehen prüfen)
 var flop := false            ## eigener Blob fällt nach kurzer Zeit als Ragdoll um (Kamera prüfen)

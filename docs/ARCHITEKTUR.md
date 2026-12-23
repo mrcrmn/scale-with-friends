@@ -215,6 +215,20 @@ Struktur (Putz, Holz, Beton, Metall, Stoff) liegt als graue, nahtlose Kachel in 
 
 - **Bote:** hält den eigenen Blob auf und schiebt ihn, gibt aber nach, wenn man mit dem Rücken zu Wand oder Auto steht. Deko ohne Kollision macht seinen Weg teuer statt zu (`CourierPath.soften`); neue Stücke ohne Kasten in `SOLIDS` melden `HomesDecor` und `YardDecor` von selbst. Zurück steigt er an der ersten erreichbaren Tür ein (`world/courier_exit.gd`); kommt er nirgends hin, verschwindet er erst, wenn niemand hinsieht. Ob er irgendwo hinkommt, sagt `CourierPath.reachable()` für alle Zellen auf einmal; das ist billiger als eine Wegsuche je Platz.
 - **Rollen:** `ui/kit/wheel_scroll.gd` versteht Mausrad, feine Räder unter Windows und Trackpad-Gesten vom Mac, waagerecht, sobald `horizontal_scroll_mode` an ist. Gesten im Laptop reicht `world/laptop.gd` weiter. Die Karte (`ui/phone/map_view.gd`) verschiebt man mit zwei Fingern oder gedrückter Maus.
+## Gamepad
+
+Alles in `core/pad/`. Die Spiellogik kennt nur Eingaben (`use`, `interact` …), nie Knöpfe eines Pads.
+
+- **Belegung:** `pad_map.gd` hält Knopf und Achse je Eingabe, dazu Namen (Xbox) und Icons (PlayStation), ohne Nodes. `CONTEXTS` sagt, welche Eingaben gleichzeitig gelten; ein Test prüft, dass sich darin nichts doppelt.
+- **Gerät:** `input_device.gd` merkt sich das zuletzt benutzte Gerät, seine Nummer und Marke und meldet jeden Wechsel mit `changed`. Drift und Zittern schalten nicht um (`STICK_WAKE`, `MOUSE_WAKE`).
+- **Verbindung:** `pad_rig.gd` ist das letzte Kind der Wurzel und sieht jedes Ereignis zuerst. Gehört die Maus dem Spiel, werden R2 und L2 zu `use` und `aim` (`pad_latch.gd`); ist sie frei, führt der linke Stick einen Zeiger und schickt gewöhnliche Mausereignisse mit der Gerätenummer `InputDevice.OWN`. Wird ein benutztes Pad abgesteckt, öffnet sich die Pause.
+- **Umsehen:** `pad_look.gd` rechnet Totzone, Kurve und Beschleunigung, `Blob` nimmt das Ergebnis wie eine Mausbewegung.
+- **Zeiger:** `pad_targets.gd` sammelt, was anklickbar und nicht verdeckt ist, `pad_nav.gd` sucht das Ziel des Steuerkreuzes, `pad_repeat.gd` wiederholt gehaltene Richtungen. Ein neues Fenster braucht dafür nichts; will es ○ selbst behandeln, kommt es in die Gruppe `PadRig.BACK` und bekommt `pad_back()`, ein eigener Viewport wie der Laptop in `PadRig.AREA`.
+- **Texteingabe:** `pad_keyboard.gd` (Anzeige) und `pad_keys.gd` (ohne Nodes) öffnen sich, wenn man mit dem Pad ein `LineEdit` anklickt.
+- **Hinweise:** `key_text.gd` ersetzt Tasten in fertigen Sätzen, Ausnahmen stehen in `SENTENCES`. `pad_font.gd` baut beim ersten Gebrauch aus den SVG-Dateien eine Schrift mit farbigen Glyphen, deshalb stehen die Icons in jedem Label und in `draw_string`. Jedes Icon gibt es darin zweimal, das zweite Mal mit hellem Rand für dunklen Grund (`ON_DARK`). `ui/kit/key_cap.gd` zeichnet einzelne Tasten.
+- **Vibration:** `rumble.gd` (`tick`, `thump`, `hit`), Stärke in den Einstellungen (`rumble` in `fx_settings.gd`), `Fx` löst sie beim Kamerawackeln mit aus.
+- **Ansehen ohne Gerät:** `--pad ps` oder `--pad xbox`.
+
 ## Effekte, Klang, Musik
 
 - **Effekte** (`effects/`): auslösen mit einer Zeile `Fx.…` (`fx.gd`), Bausteine in `fx_stage.gd`, Teilchen in `fx_particles.gd`, Bildschirmebene `fx_overlay.gd`. `fx_watch.gd` erkennt Schritte, Aufprall, Rack, Tore und Strom aus gespiegelten Zuständen, ohne Netzbefehle. Wie groß ein Ereignis gefeiert wird, steht in `milestones.gd`. Effekte ändern nie den Spielzustand; headless gibt es sie nicht.

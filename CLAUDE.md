@@ -104,6 +104,7 @@ Weitere Prüfwerkzeuge (Wetter, Paketbote, Anhänger, Turbinen) stehen mit Aufru
 - `--minigame server|gpu|<Karten-id>`: Minigame sofort als Probelauf öffnen, z. B. `--minigame gpu_hodler`; `--minigame-bot <0–1>` lässt einen Bot mit diesem Können spielen
 - `--hat <id>`: Wunschhut (ids in `data/hats/`; gesperrte Hüte setzt der Host nicht), mit `--dummy` trägt ihn auch der Test-Blob; `--wardrobe`: Kleiderschrank am Spiegel sofort öffnen; `--hat intern` setzt den Praktikanten-Hut auf (Host/offline)
 - `--friends`: Freundesliste zum Einladen sofort öffnen (ohne Steam, also auch mit `--screenshot`, mit Beispielfreunden)
+- `--pad ps|xbox`: Hinweise für dieses Gamepad zeigen, auch wenn keins angesteckt ist, z. B. für Bilder; Maus und Tastatur schalten dann nicht um
 - `--gas`: Lachgasflasche in der Hand, nach 2,5 s wird eingeatmet (mit `--dummy` macht der Test-Blob mit)
 - `--sleep sofa|cot|bed[,still]`: legt sich beim Start hin (mit `--dummy` auch der Test-Blob), z. B. `--time 21 --sleep cot`; `still` lässt die Nacht nicht beginnen, `--carcam` zeigt es von außen
 - `--drunk <0–3>`: Bier in der Hand und diese Rauschstufe, nach 2 s ein Schluck (mit `--dummy` macht der Test-Blob mit)
@@ -136,6 +137,18 @@ Am vollen Server tauscht E mit einer GPU in der Hand die ausgefallene oder schw�
 Stromfeier: E am großen Schalter vor dem Rathaus legt ihn um. Bitten des Bürgermeisters beantwortet man in der App „Power“ oder am Telefon.
 Minigames (E am Rack mit Server in den Händen bzw. GPU in der Hand): Maus ausrichten, LMB halten schieben/absenken, LMB im grünen Bereich schrauben/einrasten, Q/R Stecker drehen, Esc abbrechen.
 
+### Controller (DualSense, andere Pads genauso)
+
+Es zählt das zuletzt benutzte Gerät, alle Hinweise wechseln sofort mit. Die vollständige Liste steht im Pausenmenü unter „Controls“.
+
+- Zu Fuß: linker Stick laufen, rechter umsehen, ✕ springen, □ benutzen (E), ○ ablegen (F), △ die X-Taste, R2 Werkzeug (LMB), L2 zielen (RMB), L1/R1 Hotbar, L3 rennen (rastet ein), Touchpad oder Create Telefon, Options Pause, Steuerkreuz: unten umplumpsen, rechts Freunde einladen, links halten stellt den Van zurück.
+- Im Van: R2 Gas, L2 Bremse und Rückwärts, linker Stick lenken, ✕ Handbremse, △ Hupe, R3 Außenkamera, Touchpad oder Create Navi (L1/R1 zoomen), Steuerkreuz links tippen richtet ihn auf, halten stellt ihn auf die Straße, □ aussteigen.
+- Menüs, Laptop, Telefon: linker Stick führt einen Zeiger, das Steuerkreuz springt von Knopf zu Knopf und verstellt Regler, ✕ klickt (halten zieht), ○ zurück, rechter Stick rollt und verschiebt die Karte, L2/R2 zoomt sie, L1/R1 wechselt die App im Laptop. Ein Klick in ein Textfeld öffnet die Bildschirmtastatur.
+- Gespräche: Steuerkreuz wählt die Antwort, □ oder ✕ gibt sie. Pitch & Guess: L1/R1 markiert, R2 rät oder malt, △ macht mit und steigt aus.
+- Minigames am Rack: beide Sticks ausrichten, R2 oder ✕ schieben und einrasten, L1/R1 Stecker drehen, ○ abbrechen. Dart und Bogen: R2 halten und loslassen, L2 Atem bzw. Zoom. Billard: rechter Stick grob, linker fein, R2 halten und loslassen, L2 von oben, □ zurück, ○ Spielart.
+- Kraftwerk am Pult: linker Stick Leistung und Dampf, Steuerkreuz oben, rechts, unten, links für Ventil 1–4, ✕ oder R2 Schalter, ○ roter Knopf, □ aufstehen. Am Ventil: linker Stick drehen, ✕ oder R2 losschlagen, □ loslassen.
+- Vibration und Tempo beim Umsehen stehen in den Einstellungen.
+
 ## Architektur
 
 - Spiellogik ohne Nodes (testbar ohne 3D): `items/inventory.gd`, `building/rack/rack_model.gd`, `actors/blob/carry_model.gd`, `minigames/*_logic.gd`, `minigames/quality_score.gd`.
@@ -143,6 +156,7 @@ Minigames (E am Rack mit Server in den Händen bzw. GPU in der Hand): Maus ausri
 - Welt: `world/world.gd` baut auf und hält die Verweise, `rack_work.gd` Ein- und Ausbau an den Racks, `deliveries.gd` Pakete, `world_sync.gd` RPCs, `world_saver.gd` Spielstand. Startargumente stehen als Tabellen in `core/args.gd`; was sie in der Welt auslösen, in `world/start_options.gd`.
 - Oberfläche: Bausteine in `ui/kit/` (`UiKit`), Laptop in `ui/garagos/` mit einer Datei je App, Telefon in `ui/phone/`, Fenster über dem Spiel erben von `ui/card_overlay.gd`. Texte und Zahlen der Apps rechnet `core/apps/app_views.gd`, Ziele `core/goal_steps.gd`, Meldungen `event_news.gd` und `rival_news.gd`. Rollbereiche entstehen immer über `UiKit.scroll()` (Mausrad, Trackpad-Gesten, waagerecht).
 - Scharfe Oberfläche: Wer vor dem Laptop sitzt, sieht GaragOS in echter Bildschirmauflösung, ein Bildpunkt je Pixel (`world/screen_fit.gd`); das Layout bleibt in `GaragOS.SIZE`. UI-Icons (`assets/ui/icons/*.svg`) mit dem Importer „SVG“ (`DPITexture`) importieren, nicht als `Texture2D`, und mit `UiKit.icon_tex(name, größe)` in der Zeichengröße holen; `test_sharp_ui.gd` prüft das.
+- Gamepad (`core/pad/`): `pad_map.gd` ist die einzige Stelle für Belegung, Namen und Icons (ohne Nodes), `pad_rig.gd` macht aus dem Pad Eingaben und den Zeiger in Menüs. Ob die Maus dem Spiel gehört, fragt man mit `InputDevice.grabbed()` und setzt es mit `InputDevice.grab()`, nie über `Input.mouse_mode`. Texte nennen weiter Tastaturtasten („E: Pick up“); wer sie anzeigt, nimmt `KeyText.show()`, für stehende Labels `KeyText.follow()`, für einzelne Kappen `KeyCap`, auf dunklem Grund zusätzlich `KeyText.on_dark()`. Neue Eingabe: Zeile in `Controls`, in `PadMap` und in `KeyText.ACTIONS`. Icons `assets/ui/icons/pad-ps-*.svg`, die Taste selbst ist darin das erste Element.
 - Steam (`core/steam_lobby.gd`, Hilfen ohne Steam in `core/steam_connect.gd`): GodotSteam 4.24 als GDExtension in `addons/godotsteam/` (nur macOS, Windows 64, Linux 64; Updater weggelassen). Liefert nur den `SteamMultiplayerPeer`, alles darüber bleibt wie bei ENet.
 - Netzwerk (`core/net.gd`, `world/world.gd`): Host-autoritativ nach GDD-Tabelle. Eigene Bewegung = Client, getragene Objekte = Träger, lose Objekte = Host, Van und seine Ladung = Fahrer, Minigames = Ausführender schickt Ergebnis, Host prüft und baut ein. Über ENet wartet der Host bis zu 180 s auf einen ladenden Gast (`LOADING_MS`), über Steam nicht.
 - Gelände (`docs/WELT.md`): Terrain3D, Karte in `world/terrain/valley_layout.gd`, Straßennetz in `world/terrain/road_network.gd` (Meshes und Schilder: `world/road_builder.gd`), Orte und Kulissen-Parzellen in `world/terrain/town_plan.gd` (gebaut von `world/scenery.gd`), Natur in `world/terrain/nature_plan.gd` (gezeichnet von `world/nature.gd`), Wasser in `world/water.gd`, benannte Orte in `world/terrain/places.gd`, Wegweiser-Ziele in `world/terrain/signposts.gd`, Kartenbild der Karten-App aus `world/terrain/map_painter.gd`. Nach Änderungen an der Karte `$GODOT --headless --path . -s tools/build_terrain.gd` laufen lassen und `world/terrain/data/` sowie `assets/map/valley_map.png` mit einchecken (nur das Kartenbild: `tools/build_map.gd`, z. B. nach Änderungen an Parzellen oder Natur).

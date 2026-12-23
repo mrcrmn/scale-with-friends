@@ -72,7 +72,7 @@ func _process(delta: float) -> void:
 		if key != _goal_key:
 			_goal_key = key
 			_goal_age = 0.0
-	if visible and blob and is_instance_valid(blob) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if visible and blob and is_instance_valid(blob) and InputDevice.grabbed():
 		_keys.note(_key_state(), func(a: String) -> bool: return Input.is_action_pressed(a), delta)
 	for t: Dictionary in _toasts:
 		t.t -= delta
@@ -217,7 +217,16 @@ func _draw_hotbar(c: Control, font: Font, size: Vector2) -> void:
 			_draw_dots(c, r, (it.data as BoostData).puffs, (it.data as BoostData).puffs_left(it), UiKit.MINT)
 		elif it and it.data is DrinkData:
 			_draw_dots(c, r, (it.data as DrinkData).sips, (it.data as DrinkData).sips_left(it), UiKit.BUTTER)
-		c.draw_string(mono, r.position + Vector2(7, 16), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.SOFT)
+		if not InputDevice.on_pad():
+			c.draw_string(mono, r.position + Vector2(7, 16), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.SOFT)
+	if InputDevice.on_pad():
+		# Mit dem Pad blättert man: beide Schultertasten links neben der Leiste
+		var left := x0 - 14.0
+		for k: String in ["slot_next", "slot_prev"]:
+			var knob := KeyText.of(k, "")
+			left -= KeyCap.wide(knob)
+			_cap(c, font, Vector2(left, y0 + SLOT * 0.5 - 14.0), knob)
+			left -= 4.0
 	# Name des gewählten Gegenstands über der Leiste
 	var sel_it := inv.selected_item()
 	if sel_it:
@@ -326,7 +335,7 @@ func _draw_goal(c: Control, size: Vector2) -> float:
 	var title: String = goal.get("title", "")
 	if title == "":
 		title = g.step.get("title", "")
-	var hint: String = goal.get("hint", "")
+	var hint: String = KeyText.show(goal.get("hint", ""))
 	var bold := UiKit.font(&"bold")
 	var body := UiKit.font(&"body")
 	var w := clampf(size.x * 0.27, 300.0, 400.0)
@@ -385,16 +394,23 @@ func _draw_keys(c: Control, top: float) -> void:
 	var y := top + 16.0
 	for row: Dictionary in _keys.rows(_key_state()):
 		var x := 24.0
-		for k: String in row.keys:
-			var kw := maxf(bold.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 16.0, 28.0)
-			c.draw_style_box(UiKit.box(UiKit.PAPER, 7, 2, UiKit.INK, 3, 0), Rect2(Vector2(x, y), Vector2(kw, 28.0)))
-			c.draw_string(bold, Vector2(x, y + 19.0), k, HORIZONTAL_ALIGNMENT_CENTER, kw, 14, UiKit.INK)
-			x += kw + 4.0
+		for k: String in KeyText.caps(row.keys):
+			x += _cap(c, bold, Vector2(x, y), k) + 4.0
 		var text := Fmt.t(row.text)
 		var tw := body.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		c.draw_style_box(UiKit.box(Color(UiKit.PAPER, 0.82), 9, 0, UiKit.INK, 0, 0), Rect2(Vector2(x + 2.0, y + 1.0), Vector2(tw + 16.0, 26.0)))
 		c.draw_string(body, Vector2(x + 10.0, y + 19.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiKit.INK)
 		y += 36.0
+
+
+## Eine Tastenkappe mit der linken oberen Ecke bei at; gibt ihre Breite zurück.
+func _cap(c: Control, font: Font, at: Vector2, key: String) -> float:
+	var w := KeyCap.wide(key)
+	if KeyCap.paint_icon(c, at + Vector2(w * 0.5, 14.0), key):
+		return w
+	c.draw_style_box(UiKit.box(UiKit.PAPER, 7, 2, UiKit.INK, 3, 0), Rect2(at, Vector2(w, 28.0)))
+	c.draw_string(font, at + Vector2(0, 19.0), key, HORIZONTAL_ALIGNMENT_CENTER, w, 14, UiKit.INK)
+	return w
 
 
 ## Wegmarker für das Ziel des nächsten Schritts und für angekommene Lieferungen.
@@ -503,6 +519,7 @@ func _icon_pill(c: Control, font: Font, right_x: float, y: float, icon: String, 
 
 ## Text in einer runden Pille, zentriert auf at.
 func _pill(c: Control, font: Font, at: Vector2, text: String, fs: int, bg: Color, fg := Palette.INK) -> void:
+	text = KeyText.show(text)
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 32.0
 	var h := fs + 16.0
 	c.draw_style_box(UiKit.box(bg, int(h * 0.5), 2, Color(UiKit.INK, bg.a), 3, 0), Rect2(at - Vector2(w, h) * 0.5, Vector2(w, h)))

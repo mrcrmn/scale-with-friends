@@ -148,7 +148,7 @@ func _look() -> void:
 
 func _press(delta: float) -> void:
 	var use := _pressed(&"use")
-	var free_mouse := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or not bot.is_empty()
+	var free_mouse := InputDevice.grabbed() or not bot.is_empty()
 	if not use:
 		_locked = false
 	elif not _down and (not aiming() or not _captured or _wait > 0.0):

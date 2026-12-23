@@ -63,7 +63,7 @@ func _gui_input(event: InputEvent) -> void:
 	var pinch := event as InputEventMagnifyGesture
 	var drag := event as InputEventMouseMotion
 	var slide := event as InputEventPanGesture
-	var by := slide.delta * FOLLOW if slide else WheelScroll.move_of(event)
+	var by := slide.delta * FOLLOW if slide and slide.device != InputDevice.OWN else WheelScroll.move_of(event)
 	if pinch:
 		_spread *= pinch.factor
 		if _spread > PINCH or _spread < 1.0 / PINCH:

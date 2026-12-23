@@ -244,7 +244,7 @@ func _build_home(d: Dictionary) -> void:
 		UiKit.caps(Fmt.t("Notifications")),
 		UiKit.para(Fmt.t("Nothing new. Enjoy the silence."), 14) if d.notes.is_empty() else null])
 	_show(d.notes.map(_note))
-	_show([_centered(UiKit.para(Fmt.t("Tab to put the phone away"), 13))])
+	_show([_centered(KeyText.follow(UiKit.para("", 13), Fmt.t("Tab to put the phone away")))])
 
 
 func _tile(a: Array, value: String, unread: int, level: StringName) -> Control:
@@ -421,7 +421,7 @@ func _build_map(d: Dictionary) -> void:
 		_dirty = _dirty or map_look == Vector2.INF   # der Knopf zurück zu mir erscheint
 		map_look = to)
 	var side: Control = UiKit.button(Fmt.t("Back to me"), &"secondary", "", 36, open.bind(&"map")) if d.moved \
-		else UiKit.label(Fmt.t("Drag to move, scroll to zoom"), 13, UiKit.SOFT)
+		else KeyText.follow(UiKit.label("", 13, UiKit.SOFT), Fmt.t("Drag to move, scroll to zoom"))
 	side.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	var frame := UiKit.framed(UiKit.box(UiKit.PAPER, 18, 2, UiKit.INK, 0, 0), view)
 	frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW

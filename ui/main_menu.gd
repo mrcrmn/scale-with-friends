@@ -229,7 +229,7 @@ func _on_continue(as_host: bool) -> void:
 	Game.load_name = _save
 	Game.save_name = _save
 	if as_host:
-		_begin_host(tr("Opening your garage on Steam · press I to invite"), tr("Opening your garage on port %d"))
+		_begin_host(KeyText.on_dark(KeyText.show(tr("Opening your garage on Steam · press I to invite"))), tr("Opening your garage on port %d"))
 	else:
 		_begin(tr("Opening your garage · offline"), func(n: String) -> void: offline_pressed.emit(n))
 
@@ -256,7 +256,7 @@ func _on_solo() -> void:
 
 func _on_host() -> void:
 	_new_game()
-	_begin_host(tr("Opening a Steam lobby · press I to invite"), tr("Hosting on port %d · waiting for friends"))
+	_begin_host(KeyText.on_dark(KeyText.show(tr("Opening a Steam lobby · press I to invite"))), tr("Hosting on port %d · waiting for friends"))
 
 
 func _on_join() -> void:

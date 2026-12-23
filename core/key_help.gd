@@ -3,6 +3,8 @@ extends RefCounted
 ## Tastenübersicht im Pausenmenü. Ohne Nodes; die Belegung selbst steht in core/controls.gd und
 ## Van.ensure_input_actions(). Der dritte Eintrag nennt die Eingaben, damit ein Test prüfen kann,
 ## dass hier keine Taste steht, die nichts tut.
+## Die Tabellen PAD_… gelten mit dem Gamepad: Statt der Kappe steht dort die Eingabe oder ein Teil des
+## Pads aus PadMap.PARTS, daraus wird sein Icon oder sein Name.
 
 const FOOT := [
 	[["W", "A", "S", "D"], "Walk", ["move_forward", "move_left", "move_back", "move_right"]],
@@ -29,3 +31,51 @@ const VAN := [
 	[["R"], "Hold: back on the road", ["car_reset", "van_rescue"]],
 	[["E"], "Get out", ["interact"]],
 ]
+const PAD_FOOT := [
+	[["stick_l"], "Walk", ["move_forward", "move_left", "move_back", "move_right"]],
+	[["stick_r"], "Look around", []],
+	[["jump"], "Jump", ["jump"]],
+	[["sprint"], "Run until you stop", ["sprint"]],
+	[["interact"], "Use, pick up, open, talk", ["interact"]],
+	[["use"], "Use the tool in your hand", ["use"]],
+	[["aim"], "Take aim with the bow, steady a dart", ["aim"]],
+	[["drop"], "Put it down", ["drop"]],
+	[["slot_prev", "slot_next"], "Take an item in your hand", ["slot_prev", "slot_next"]],
+	[["dpad_y"], "Pick an answer", ["pad_up", "pad_down"]],
+	[["phone"], "Phone: news and map", ["phone"]],
+	[["inspect"], "Take a closer look, change the bet", ["inspect"]],
+	[["ragdoll"], "Fall over", ["ragdoll"]],
+	[["invite"], "Invite Steam friends", ["invite"]],
+]
+const PAD_VAN := [
+	[["car_throttle", "car_brake"], "Accelerate, brake and reverse", ["car_throttle", "car_brake"]],
+	[["stick_l_x"], "Steer", ["car_left", "car_right"]],
+	[["car_handbrake"], "Handbrake", ["car_handbrake"]],
+	[["phone"], "Look at the map", ["phone"]],
+	[["camera"], "Outside camera", ["camera"]],
+	[["car_horn"], "Honk", ["car_horn"]],
+	[["car_reset"], "Tap: flip it upright", ["car_reset"]],
+	[["car_reset"], "Hold: back on the road", ["car_reset", "van_rescue"]],
+	[["interact"], "Get out", ["interact"]],
+]
+const PAD_MENU := [
+	[["stick_l"], "Move the pointer", []],
+	[["jump"], "Click, hold to drag", ["jump"]],
+	[["drop"], "Back", ["drop"]],
+	[["dpad"], "Jump to the next button", ["pad_up", "pad_down", "pad_left", "pad_right"]],
+	[["stick_r"], "Scroll, move the map", []],
+	[["aim", "use"], "Zoom the map", ["aim", "use"]],
+	[["slot_prev", "slot_next"], "Laptop: switch apps", ["slot_prev", "slot_next"]],
+]
+
+
+## Spalten für das Gerät in der Hand: [[Überschrift, Zeilen], …], die Kappen sind schon Beschriftungen.
+static func columns() -> Array:
+	if not InputDevice.on_pad():
+		return [["On foot", FOOT], ["In the van", VAN]]
+	return [["On foot", _named(PAD_FOOT)], ["In the van", _named(PAD_VAN)], ["Menus and laptop", _named(PAD_MENU)]]
+
+
+static func _named(rows: Array) -> Array:
+	return rows.map(func(r: Array) -> Array:
+		return [(r[0] as Array).map(func(k: String) -> String: return KeyText.of(k, k)), r[1], r[2]])

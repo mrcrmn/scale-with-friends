@@ -80,7 +80,7 @@ func _ready() -> void:
 	_build_ui()
 	if world.hud:
 		world.hud.visible = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	InputDevice.grab(true)
 
 
 ## Lage auf dem Weg nach s Metern (Höhe vom Boden, Blick in Fahrtrichtung).

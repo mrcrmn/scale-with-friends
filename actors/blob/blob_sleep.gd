@@ -120,7 +120,7 @@ func hold() -> void:
 
 
 func input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if event is InputEventMouseMotion and InputDevice.grabbed():
 		var rel: Vector2 = (event as InputEventMouseMotion).relative
 		_look(-rel.x * Blob.MOUSE_SENS, -rel.y * Blob.MOUSE_SENS)
 	elif event.is_action_pressed("camera"):
@@ -291,6 +291,10 @@ func _snore() -> void:
 func camera(delta: float) -> bool:
 	if not _in and share <= 0.0:
 		return false
+	if _in and blob.input_enabled and InputDevice.grabbed():
+		var turn := blob.pad_turn.turn(InputDevice.shared().right_stick(), delta, FxSettings.amount(&"pad_look"))
+		if turn != Vector2.ZERO:
+			_look(-turn.x, -turn.y)
 	var cam := blob.camera
 	var t := smoothstep(0.0, 1.0, share)
 	blob.visual.set_first_person(t < 0.3)

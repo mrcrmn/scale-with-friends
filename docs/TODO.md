@@ -120,3 +120,4 @@ Testbuilds:
 Sonstiges:
 
 - [ ] Trackpad auf einem echten Mac ausprobieren: Rollweg (`WheelScroll.GESTURE` und `glide()`, im Dezember 2026 auf die Hälfte gedämpft) und Spreizen auf der Karte, bisher nur mit erzeugten Eingaben geprüft
+- [ ] Controller mit einem echten DualSense ausprobieren (Kabel und Bluetooth): Tempo beim Umsehen, Vibration, Touchpad nach dem Wiederanstecken und ob Steam Input Eingaben doppelt schickt, bisher nur mit erzeugten Eingaben geprüft

@@ -58,6 +58,7 @@ func _ready() -> void:
 	os = GaragOS.new()
 	viewport.add_child(os)
 	os.close_requested.connect(close)
+	add_to_group(PadRig.AREA)
 	_build_body()
 	# Fenstergröße oder Vollbild ändert sich, während jemand vor dem Display sitzt
 	get_viewport().size_changed.connect(_refit)
@@ -287,6 +288,24 @@ func _to_os(pos: Vector2) -> Variant:
 	if uv.x < -0.005 or uv.y < -0.005 or uv.x > 1.005 or uv.y > 1.005:
 		return null
 	return uv.clamp(Vector2.ZERO, Vector2.ONE) * Vector2(GaragOS.SIZE)
+
+
+## Umkehrung von _to_os: Punkt in GaragOS → Punkt auf dem Bildschirm
+func _to_screen(at: Vector2) -> Vector2:
+	var vis := get_viewport().get_visible_rect().size
+	var uv := at / Vector2(GaragOS.SIZE)
+	var p := _cam.to_local(_screen.to_global(Vector3((uv.x - 0.5) * SCREEN.x, (0.5 - uv.y) * SCREEN.y, 0.0)))
+	var half := tan(deg_to_rad(_cam.fov) * 0.5) * -p.z
+	return (Vector2(p.x * vis.y / vis.x, -p.y) / half + Vector2.ONE) * 0.5 * vis
+
+
+## Für den Zeiger des Gamepads (PadRig): GaragOS, solange die Kamera davorsteht.
+func pad_area() -> Dictionary:
+	return {"view": viewport, "to_screen": _to_screen} if _docked and _cam else {}
+
+
+func pad_tab(dir: int) -> void:
+	os.step_app(dir)
 
 
 func _push_mouse(ev: InputEventMouse) -> void:

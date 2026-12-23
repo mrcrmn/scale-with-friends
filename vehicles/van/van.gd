@@ -246,23 +246,7 @@ static func ensure_input_actions() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = k
 			InputMap.action_add_event(action, ev)
-		match action:
-			"car_throttle", "car_brake", "car_left", "car_right":
-				var axes := {
-					"car_throttle": [JOY_AXIS_TRIGGER_RIGHT, 1.0],
-					"car_brake": [JOY_AXIS_TRIGGER_LEFT, 1.0],
-					"car_left": [JOY_AXIS_LEFT_X, -1.0],
-					"car_right": [JOY_AXIS_LEFT_X, 1.0],
-				}
-				var ev := InputEventJoypadMotion.new()
-				ev.axis = axes[action][0]
-				ev.axis_value = axes[action][1]
-				InputMap.action_add_event(action, ev)
-			"car_handbrake", "car_reset", "car_horn":
-				var btn := {"car_handbrake": JOY_BUTTON_A, "car_reset": JOY_BUTTON_Y, "car_horn": JOY_BUTTON_LEFT_STICK}
-				var ev := InputEventJoypadButton.new()
-				ev.button_index = btn[action]
-				InputMap.action_add_event(action, ev)
+	PadMap.bind(PadMap.VAN_BUTTONS, PadMap.VAN_AXES)
 
 
 # ---------------------------------------------------------------------------

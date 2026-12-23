@@ -9,6 +9,10 @@ static func make() -> Theme:
 		return _theme
 	var t := Theme.new()
 	t.default_font_size = 20
+	var font := FontVariation.new()
+	font.base_font = ThemeDB.fallback_font
+	font.fallbacks = [UiKit.symbols(), UiKit.pad_icons()]   # Tasten des Gamepads
+	t.default_font = font
 	t.set_color("font_color", "Label", Palette.INK)
 	t.set_color("font_color", "Button", Palette.INK)
 	t.set_color("font_hover_color", "Button", Palette.INK)

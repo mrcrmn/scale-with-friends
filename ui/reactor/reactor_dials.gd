@@ -41,7 +41,9 @@ static func bar(c: Control, r: Rect2, value: float, fill: Color, marks: Array[fl
 
 ## Tastenkappe, gibt ihre Breite zurück
 static func key(c: Control, at: Vector2, label: String, down := false, size := 16) -> float:
-	var w := maxf(width_of(label, size) + 16.0, size + 14.0)
+	var w := KeyCap.wide(label, size, size + 14.0)
+	if KeyCap.paint_icon(c, at, label, size, down):
+		return w
 	var r := Rect2(at - Vector2(w * 0.5, size * 0.9), Vector2(w, size * 1.8))
 	if down:
 		r.position.y += 2.0

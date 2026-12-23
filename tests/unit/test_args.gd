@@ -39,7 +39,7 @@ func test_werte_mit_passendem_typ() -> void:
 	var want := {"--join 1.2.3.4": ["join_ip", "1.2.3.4"], "--port 77": ["port", 77], "--name Mo": ["player_name", "Mo"],
 		"--load a": ["load_name", "a"], "--save b": ["save_name", "b"], "--lobby 109775241": ["steam_lobby", 109775241],
 		"--screenshot x.png": ["screenshot_path", "x.png"], "--shot-at 2.5": ["shot_at", 2.5], "--time 21.5": ["start_hour", 21.5],
-		"--turbine run": ["turbine", "run"],
+		"--turbine run": ["turbine", "run"], "--pad xbox": ["pad", "xbox"],
 		"--seat 1": ["seat", 1], "--trunk open": ["trunk", "open"], "--open trunk,hood": ["open", "trunk,hood"],
 		"--perf 30": ["perf", 30.0], "--drive 0.5": ["drive", 0.5], "--bail 3": ["bail", 3.0],
 		"--minigame gpu": ["minigame", &"gpu"], "--scroll 120": ["scroll", 120], "--event heat_wave": ["event", "heat_wave"], "--weather storm": ["weather", "storm"], "--wind 2.5": ["wind", 2.5],

@@ -11,6 +11,8 @@ extends Node
 
 signal happened(event: Dictionary)   ## jedes Ereignis des Startversuchs, auf jedem Rechner
 
+## Steuerkreuz am Pult: Ventil 1 bis 4 im Uhrzeigersinn ansagen
+const PAD_CALLS := ["pad_up", "pad_right", "pad_down", "pad_left"]
 const STATE_S := 1.0 / 12.0
 const INPUT_S := 1.0 / 15.0
 const INPUT_TIMEOUT := 1.0         ## s ohne Eingabe, dann gilt die Achse als losgelassen
@@ -465,11 +467,11 @@ func _input(event: InputEvent) -> void:
 		return
 	var b: Blob = world.local_blob
 	if event is InputEventMouseMotion:
-		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if InputDevice.grabbed():
 			var rel := (event as InputEventMouseMotion).relative
 			b._look(-rel.x * Blob.MOUSE_SENS, -rel.y * Blob.MOUSE_SENS)
 		return
-	if event is InputEventMouseButton and event.is_pressed() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if event is InputEventMouseButton and event.is_pressed() and not InputDevice.grabbed():
 		b.capture_mouse(true)      # Fenster war nicht im Vordergrund
 		get_viewport().set_input_as_handled()
 		return
@@ -484,7 +486,7 @@ func _input(event: InputEvent) -> void:
 			act(&"red")
 	else:
 		for v in StartupLogic.VALVES:
-			if event.is_action_pressed("slot_%d" % (v + 1)):
+			if event.is_action_pressed("slot_%d" % (v + 1)) or event.is_action_pressed(PAD_CALLS[v]):
 				if my_seat == StartupLogic.DESK:
 					act(&"call", v)
 				get_viewport().set_input_as_handled()
@@ -531,6 +533,8 @@ func _process(delta: float) -> void:
 		_drive_bot(delta)
 	elif my_seat >= 0:
 		_axis = Input.get_vector("move_left", "move_right", "move_back", "move_forward")
+		if InputDevice.grabbed() and is_instance_valid(world.local_blob):
+			(world.local_blob as Blob).pad_look(delta)
 	if my_seat >= 0:
 		_send_axis(delta)
 	for peer: int in world.blobs:

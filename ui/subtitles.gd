@@ -18,6 +18,7 @@ var _name: Label
 var _tag: PanelContainer
 var _text: Label
 var _more: Control
+var _pick: Control                ## „Steuerkreuz: Choose“, nur mit dem Pad
 var _answers: VBoxContainer
 var _key := ""
 var _beat := {}
@@ -25,6 +26,7 @@ var _shown := 0.0                ## Buchstaben, die schon da sind
 var _voice := 0.0
 var _pitch := 1.0
 var _tween: Tween
+var _marked := 0                 ## Antwort, die das Steuerkreuz gewählt hat
 
 
 func _init(sync: TalkSync) -> void:
@@ -49,10 +51,12 @@ func _ready() -> void:
 	_text = UiKit.para("", 20, UiKit.INK, &"body")
 	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_more = _cap_row("E", tr("Next"))
+	_pick = _cap_row(PadMap.sign_of("dpad_y", InputDevice.shared().brand), tr("Choose"), 14, false)
 	_answers = UiKit.vbox(6)
 	_card = UiKit.framed(UiKit.insets(UiKit.box(Color(UiKit.PAPER, 0.97), 20, 2, UiKit.INK, 5), 20, 14),
-		UiKit.vbox(8, [UiKit.spread([_tag], [_more]), _text, _answers]))
+		UiKit.vbox(8, [UiKit.spread([_tag], [_more, _pick]), _text, _answers]))
 	_root.add_child(_card)
+	add_to_group(KeyText.GROUP)
 	for c: Node in _card.find_children("*", "Control", true, false) + [_card]:
 		(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.visible = false
@@ -62,9 +66,8 @@ func _ready() -> void:
 
 
 ## Taste als Kappe, daneben, was sie tut
-static func _cap_row(key: String, text: String, size := 14) -> HBoxContainer:
-	var cap := UiKit.framed(UiKit.insets(UiKit.box(UiKit.PAPER, 7, 2, UiKit.INK, 3), 8, 1), UiKit.label(key, 14, UiKit.INK, &"bold"))
-	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+static func _cap_row(key: String, text: String, size := 14, follows := true) -> HBoxContainer:
+	var cap := KeyCap.new(key, 14, follows)
 	var l := UiKit.para(text, size, UiKit.INK if size > 14 else UiKit.SOFT, &"bold")
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if size <= 14:
@@ -102,6 +105,7 @@ func _process(delta: float) -> void:
 	var asks := not (_beat.get("choices", []) as Array).is_empty()
 	_answers.visible = mine() and asks and _shown >= total
 	_more.visible = mine() and not asks
+	_pick.visible = _answers.visible and InputDevice.on_pad()
 	if mine():
 		blob.prompt = ""             # E gehört gerade dem Gespräch, nicht dem, worauf man schaut
 	_place()
@@ -125,17 +129,30 @@ func _open(key: String) -> void:
 	_voice = 0.0
 	var data := DialogData.of(s.dialog) if not s.is_empty() else null
 	_pitch = data.voice if data else 1.0
-	for c in _answers.get_children():
-		_answers.remove_child(c)
-		c.queue_free()
-	var i := 0
-	for a: Dictionary in _beat.choices:
-		i += 1
-		_answers.add_child(_cap_row(str(i), TalkSync.line_of(a), 17))
+	_marked = 0
+	refresh_keys()
 	if not _card.visible:
 		_card.visible = true
 		_card.modulate.a = 0.0
 		_fade(1.0)
+
+
+## Antworten mit ihren Tasten: Zahlen, mit dem Pad ein Zeiger, den das Steuerkreuz bewegt.
+func refresh_keys() -> void:
+	(_pick.get_child(0) as KeyCap).show_sign(PadMap.sign_of("dpad_y", InputDevice.shared().brand))
+	for c in _answers.get_children():
+		_answers.remove_child(c)
+		c.queue_free()
+	var choices: Array = _beat.get("choices", [])
+	for i in choices.size():
+		if InputDevice.on_pad():
+			var row := _cap_row("E", TalkSync.line_of(choices[i]), 17)
+			if i != _marked:
+				row.get_child(0).modulate.a = 0.0     # Platz halten, damit die Zeilen fluchten
+				row.modulate.a = 0.6
+			_answers.add_child(row)
+		else:
+			_answers.add_child(_cap_row(str(i + 1), TalkSync.line_of(choices[i]), 17))
 
 
 func _close() -> void:
@@ -157,6 +174,22 @@ func _input(event: InputEvent) -> void:
 	var blob: Blob = talk.world.local_blob
 	if not is_instance_valid(blob) or not blob.input_enabled or blob.phone_open:
 		return
+	var asks := _answers.visible and _answers.get_child_count() > 0
+	if InputDevice.on_pad():
+		var way := int(event.is_action_pressed("pad_down")) - int(event.is_action_pressed("pad_up"))
+		if way != 0:
+			# Auch wenn noch keine Antworten da sind: Sonst fällt man mitten im Gespräch um
+			get_viewport().set_input_as_handled()
+			if not asks:
+				return
+			_marked = posmod(_marked + way, _answers.get_child_count())
+			Sfx.play("ui_hover", null, -14.0)
+			refresh_keys()
+			return
+		if asks and (event.is_action_pressed("interact") or PadMap.pressed(event, "jump")):
+			get_viewport().set_input_as_handled()
+			answer(_marked)
+			return
 	if event.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()
 		press()

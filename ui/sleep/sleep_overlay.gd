@@ -107,7 +107,7 @@ func _process(delta: float) -> void:
 			lids = maxf(1.0 - smoothstep(0.0, VIEW_OPEN, lapse.t - VIEW_IN), 1.0 - smoothstep(0.0, VIEW_CLOSE, left))
 		_time.text = Fmt.clock(sleep.hour())
 		var clock: DayClock = sleep.world.day_night.clock
-		_day.text = Fmt.t("Day %d · E: Get up") % clock.day
+		_day.text = KeyText.on_dark(KeyText.show(Fmt.t("Day %d · E: Get up") % clock.day))
 	elif _opening > 0.0:
 		_opening = maxf(_opening - delta / WAKE, 0.0)
 		lids = smoothstep(0.0, 1.0, _opening)

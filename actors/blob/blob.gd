@@ -15,7 +15,7 @@ const ABYSS := -30.0              ## tiefer liegt nur noch, wer durch den Boden 
 const SEAT_EYE := 0.88 * BlobVisual.SEAT_SIZE ## Augen über dem Sitz im Van
 const MASS := 45.0
 const MOUSE_SENS := 0.0022
-const PAD_LOOK := 2.8          ## rad/s bei vollem Stickausschlag
+const PAD_FOCUS := 0.7         ## Stick über einem Ziel ruhiger, damit man es trifft
 const REACH := 2.4
 const PUSH_FORCE := 320.0      ## N, mit denen ein Blob lose Gegenstände schiebt
 const DROP_DISTANCE := 1.7     ## Gegenstand hängt zu weit hinterher: loslassen
@@ -100,6 +100,7 @@ var _van_cam := VanCam.new()   ## Cockpit- und Außenkamera (nur eigener Blob)
 var rescue_key := HoldPress.new(1.1)    ## R: Van aufrichten oder zurück auf die Straße
 var rescue_hint := ""                   ## Hinweis dazu fürs HUD
 var nav_zoom := NavZoom.new()  ## Tab im Van: Kamera direkt vor dem Navi (nur eigener Blob)
+var pad_turn := PadLook.new()  ## rechter Stick zu Fuß und im Bett
 var _pad_view := Vector2.ZERO  ## rechter Stick im Sitz: umschauen, losgelassen wieder nach vorn
 var _seat_fov := FOV           ## Blickfeld im Sitz, wächst mit dem Tempo
 var _view_idle := 0.0          ## s seit der letzten Mausbewegung im Sitz
@@ -181,9 +182,7 @@ func set_look(c: Color, hat_id: StringName) -> void:
 
 
 func capture_mouse(on: bool) -> void:
-	if Args.is_headless() or Args.screenshot_path != "":
-		return
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
+	InputDevice.grab(on)
 
 
 func is_controllable() -> bool:
@@ -203,7 +202,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not input_enabled or phone_open:
 		return
-	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if event is InputEventMouseButton and event.pressed and not InputDevice.grabbed():
 		capture_mouse(true)
 		get_viewport().set_input_as_handled()
 		return
@@ -213,7 +212,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if sleep.active():
 		sleep.input(event)
 		return
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if event is InputEventMouseMotion and InputDevice.grabbed():
 		var rel: Vector2 = (event as InputEventMouseMotion).relative
 		var turn := carry.turn_factor() if carry else 1.0
 		var slow := board_hand.look_factor() if board_hand else 1.0   # ruhige Hand beim Malen
@@ -270,11 +269,12 @@ func _look(dx: float, dy: float) -> void:
 		viewmodel.look_kick(dx, dy)
 
 
-func _pad_look(delta: float) -> void:
-	var v := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
-	if v.length() < 0.15:
+func pad_look(delta: float) -> void:
+	var v := pad_turn.turn(InputDevice.shared().right_stick(), delta, FxSettings.amount(&"pad_look"))
+	if v == Vector2.ZERO:
 		return
-	v = v * v.length()   # feiner um die Mitte
+	if focus and InputDevice.shared().right_stick().length() < PadLook.BOOST_AT:
+		v *= PAD_FOCUS
 	if board_hand:
 		v *= board_hand.look_factor()
 	if darts:
@@ -282,7 +282,7 @@ func _pad_look(delta: float) -> void:
 	if archer:
 		v *= archer.look_factor()
 	var turn := carry.turn_factor() if carry else 1.0
-	_look(-v.x * PAD_LOOK * turn * delta, -v.y * PAD_LOOK * 0.7 * delta)
+	_look(-v.x * turn, -v.y)
 
 
 # ---------------------------------------------------------------------------
@@ -311,7 +311,7 @@ func _physics_process(delta: float) -> void:
 	_jump_held = false
 	if bot:
 		wish = bot_wish.limit_length(1.0)
-	elif input_enabled:
+	elif input_enabled and not (phone_open and InputDevice.on_pad()):   # der Stick führt dann den Zeiger
 		var iv := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 		wish = Basis(Vector3.UP, look_yaw) * Vector3(iv.x, 0.0, iv.y)
 		_sprinting = Input.is_action_pressed("sprint") and iv.y < 0.2 and not phone_open
@@ -938,8 +938,8 @@ func _process(delta: float) -> void:
 		return
 	if sleep.camera(delta):
 		return
-	if input_enabled:
-		_pad_look(delta)
+	if input_enabled and InputDevice.grabbed():
+		pad_look(delta)
 	_tp = move_toward(_tp, 1.0 if is_ragdoll() or mirror_view else 0.0, delta / TP_BLEND)
 	if _tp > 0.0:
 		var t := smoothstep(0.0, 1.0, _tp)
@@ -1124,7 +1124,7 @@ func _seated_input(event: InputEvent) -> void:
 			Sfx.play("ui_click", null, -14.0)
 	elif nav_zoom.open and event.is_action_pressed("camera"):
 		_toggle_nav()
-	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	elif event is InputEventMouseMotion and InputDevice.grabbed():
 		var rel: Vector2 = (event as InputEventMouseMotion).relative
 		_view_idle = 0.0
 		_seat_yaw -= rel.x * MOUSE_SENS
@@ -1147,7 +1147,7 @@ func _escape() -> void:
 	if nav_zoom.open:
 		_toggle_nav()
 	elif w == null or not input_enabled or phone_open or not w.open_pause():
-		capture_mouse(Input.mouse_mode != Input.MOUSE_MODE_CAPTURED)
+		capture_mouse(not InputDevice.grabbed())
 
 
 ## R: im Van antippen = aufrichten, halten = zurück auf die Straße. Zu Fuß geht Halten, solange der
@@ -1189,9 +1189,7 @@ func _seated_camera(delta: float) -> void:
 	viewmodel.visible = false
 	var stick := Vector2.ZERO
 	if input_enabled and not phone_open:
-		stick = Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
-	if stick.length() < 0.15:
-		stick = Vector2.ZERO
+		stick = PadLook.shape(InputDevice.shared().right_stick(), 1.3)
 	_pad_view = _pad_view.lerp(stick * Vector2(-2.6 if outside else -SEAT_LOOK, -0.6), 1.0 - exp(-9.0 * delta))
 	# Fahrer mit Außenkamera: Wer die Maus eine Weile ruhen lässt, schaut wieder nach vorn
 	_view_idle += delta

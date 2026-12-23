@@ -120,7 +120,7 @@ func _process(delta: float) -> void:
 	elif not _down and (not aiming() or not _captured):
 		_locked = true                     # neben dem Board gedrückt oder Fenster angeklickt: kein Strich
 	_down = down
-	_captured = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or not bot.is_empty()
+	_captured = InputDevice.grabbed() or not bot.is_empty()
 	var e := _pressed(&"interact")
 	if not e:
 		_e_locked = false

@@ -56,6 +56,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_layout)
 	_layout()
 	Game.notified.connect(_on_notified)
+	add_to_group(PadRig.BACK)
 
 
 func _layout() -> void:
@@ -117,6 +118,14 @@ func close() -> void:
 		blob.capture_mouse(true)
 	Sfx.play("ui_close", null, -10.0, 1.25)
 	_slide(false)
+
+
+## ○ geht im Telefon erst eine Seite zurück; auf der Startseite steckt PadRig es weg.
+func pad_back() -> bool:
+	if not is_open or phone.screen == &"home":
+		return false
+	phone.back()
+	return true
 
 
 func _slide(show: bool) -> void:
@@ -189,7 +198,7 @@ func _peek(it: Dictionary, buzz: bool) -> void:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.add_child(UiKit.hbox(10, [
 		UiKit.icon_tile(FEED_ICONS.get(StringName(it.get("app", &"")), "phone"), UiKit.TONES[tone][0], 36, 10),
-		UiKit.expand(UiKit.vbox(2, [title, body, UiKit.caps(Fmt.t("Tab to open"))]))]))
+		UiKit.expand(UiKit.vbox(2, [title, body, UiKit.caps(KeyText.show(Fmt.t("Tab to open")))]))]))
 	_peeks.add_child(c)
 	c.modulate.a = 0.0
 	c.pivot_offset = Vector2(170, 30)

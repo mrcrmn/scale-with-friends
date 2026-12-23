@@ -12,6 +12,8 @@ var _shot_timer := -1.0
 
 func _ready() -> void:
 	Controls.ensure()
+	Van.ensure_input_actions()   # KeyText und Hinweise kennen auch die Tasten des Vans
+	PadRig.start(get_tree())
 	Net.session_started.connect(_on_session_started)
 	Net.session_failed.connect(_on_session_failed)
 	Net.steam.join_requested.connect(_on_steam_join)
@@ -51,7 +53,7 @@ func _show_menu(message := "") -> void:
 		menu.join_steam_pressed.connect(func(n: String, lobby: int) -> void: Net.join_steam(lobby, n))
 	menu.visible = true
 	menu.set_status(message)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	InputDevice.grab(false)
 
 
 func _on_session_started() -> void:

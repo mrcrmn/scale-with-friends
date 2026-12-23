@@ -256,6 +256,7 @@ func _help(mid: float) -> void:
 
 func _pill(text: String, at: Vector2, fs: int, color: Color, alpha: float) -> void:
 	var font := UiKit.font(&"bold")
+	text = KeyText.show(text)
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 30.0
 	var h := fs + 16.0
 	draw_style_box(UiKit.box(Color(color, 0.95 * alpha), 14, 2, Color(UiKit.INK, alpha), 3 if alpha > 0.9 else 0, 0), Rect2(at - Vector2(w, h) * 0.5, Vector2(w, h)))

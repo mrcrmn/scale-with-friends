@@ -187,6 +187,13 @@ Gespielt wird in der First-Person-Perspektive, und fast jede Handlung braucht da
 - Einbau-Minigames zoomen in eine feste Nahansicht des Bauteils.
 - Customizing und Emotes zeigen den eigenen Blob in Third-Person oder im Spiegel der Garage.
 
+### Steuerung
+
+- Spielbar mit Maus und Tastatur oder ganz mit dem Controller (DualSense, andere Pads genauso); gewechselt wird jederzeit, es zählt das zuletzt benutzte Gerät.
+- Hinweise zeigen immer die Tasten des Geräts in der Hand, beim DualSense als eigene Icons.
+- In Menüs, Laptop und Telefon führt der linke Stick einen Zeiger, damit jede Oberfläche ohne Sonderfassung bedienbar bleibt.
+- Vibration ist dezent und abschaltbar.
+
 ### Inventar
 
 | Bereich | Inhalt | Regel |

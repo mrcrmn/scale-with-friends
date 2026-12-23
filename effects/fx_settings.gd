@@ -16,6 +16,8 @@ const DEFAULTS := {
 	&"world": 1.0,       ## Geräusche in der Welt
 	&"ui": 1.0,          ## Oberfläche und Fanfaren
 	&"music": 1.0,       ## Hintergrundmusik
+	&"rumble": 0.7,      ## Vibration des Gamepads (0 = aus)
+	&"pad_look": 0.5,    ## Tempo beim Umsehen mit dem Stick, 0.5 = normal
 }
 const CALM := {&"particles": 0.5, &"shake": 0.0, &"flash": 0.0, &"lightning": 0.0, &"sway": 0.12}
 

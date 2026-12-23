@@ -62,6 +62,6 @@ func test_leaving_is_reported() -> void:
 
 
 func test_every_key_in_the_help_does_something() -> void:
-	for r: Array in KeyHelp.FOOT + KeyHelp.VAN:
+	for r: Array in KeyHelp.FOOT + KeyHelp.VAN + KeyHelp.PAD_FOOT + KeyHelp.PAD_VAN + KeyHelp.PAD_MENU:
 		for action: String in r[2]:
 			assert_true(InputMap.has_action(action), "%s: %s" % [r[1], action])

@@ -226,7 +226,7 @@ func _hint() -> Control:
 		text = table.tr("Waiting for a second player · X: Leave")
 	else:
 		text = table.tr("X: Play again") if table.stage() == S.OVER else table.tr("X: Start")
-	var l := UiKit.para(text, 13, UiKit.RED if table.leaving() else UiKit.SOFT, &"bold")
+	var l := KeyText.follow(UiKit.para("", 13, UiKit.RED if table.leaving() else UiKit.SOFT, &"bold"), text)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return l
 

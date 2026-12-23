@@ -197,6 +197,7 @@ func shake(amount: float, pos := Vector3.INF) -> void:
 		var near := 1.0 - clampf(cam.global_position.distance_to(pos) / HEARING, 0.0, 1.0)
 		amount *= near * near
 	trauma.add(amount)
+	Rumble.hit(amount)
 
 
 ## Kurzer Stoß im Blickfeld (Grad); die Kamera des Blobs federt von selbst zurück.

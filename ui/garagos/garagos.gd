@@ -121,6 +121,12 @@ func open(id: StringName) -> void:
 	_refresh(true)
 
 
+## Nächste oder vorige App der Leiste (Schultertasten des Gamepads)
+func step_app(dir: int) -> void:
+	var ids := apps.map(func(a: Array) -> StringName: return a[ID])
+	open(ids[posmod(ids.find(app) + dir, ids.size())])
+
+
 ## Befehl an die Simulation; Fehler erscheinen als Toast im Laptop.
 func run(c: Dictionary, success := "") -> bool:
 	var r := Game.command(c)
@@ -263,7 +269,7 @@ func _build_main() -> Control:
 	_header_sub = UiKit.para("", 14)
 	var close := UiKit.button("", &"secondary", "close", 44, func() -> void: close_requested.emit())
 	close.custom_minimum_size.x = 44
-	close.tooltip_text = Fmt.t("Close laptop (Esc)")
+	KeyText.follow_tip(close, Fmt.t("Close laptop (Esc)"))
 	close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_header = UiKit.hbox(14, [_header_icon, UiKit.expand(UiKit.vbox(0, [_header_title, _header_sub])), close])
 	mark(&"close", close)
@@ -368,7 +374,7 @@ func _guide_row(g: Dictionary) -> Control:
 		var a := info(g.app)
 		go = UiKit.button(Fmt.t("Open %s") % Fmt.t(a[TITLE]), &"primary", a[ICON], 36, open.bind(g.app))
 	var head := Fmt.t("Urgent") if g.urgent else Fmt.t("Step %d of %d") % [g.step, g.total]
-	var hint := UiKit.para(g.hint, 14, UiKit.INK)
+	var hint := KeyText.follow(UiKit.para("", 14, UiKit.INK), g.hint)
 	var row := UiKit.hbox(12, [UiKit.icon("status-alarm" if g.urgent else "goal", 26),
 		UiKit.expand(UiKit.vbox(0, [
 			UiKit.hbox(8, [UiKit.label(g.title, 16, UiKit.INK, &"bold"), UiKit.caps(head)]), hint])),

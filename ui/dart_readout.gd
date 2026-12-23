@@ -12,7 +12,7 @@ func draw(c: Control, darts: DartsSync) -> void:
 		return
 	if darts.hand.aiming():
 		_draw_aim(c, darts.hand)
-		var hint := darts.hand.hint()
+		var hint := KeyText.show(darts.hand.hint())
 		if hint != "":
 			var font := UiKit.font(&"bold")
 			var w := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 32.0

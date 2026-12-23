@@ -96,7 +96,7 @@ func _ready() -> void:
 	_hint = _label("", 17)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_hint)
-	v.add_child(_label(tr("Esc: cancel"), 14, Palette.INK.lightened(0.45)))
+	v.add_child(KeyText.follow(_label("", 14, Palette.INK.lightened(0.45)), tr("Esc: cancel")))
 	_refresh()
 
 
@@ -117,7 +117,7 @@ func _input(event: InputEvent) -> void:
 	if _result != null:
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed("pause"):
+	if event.is_action_pressed("pause") or PadMap.pressed(event, "drop"):
 		get_viewport().set_input_as_handled()
 		_abort()
 		return
@@ -125,7 +125,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		input.add_mouse((event as InputEventMouseMotion).relative)
-	elif event.is_action_pressed("use"):
+	elif event.is_action_pressed("use") or PadMap.pressed(event, "jump"):
 		input.press()
 	elif event.is_action_pressed("rotate_left"):
 		input.rotate(-1)
@@ -155,8 +155,9 @@ func _physics_process(delta: float) -> void:
 	if bot_skill >= 0.0:
 		inp = logic.bot_input(bot_skill)
 	else:
-		input.held = Input.is_action_pressed("use")
-		input.keys = Input.get_vector("move_left", "move_right", "move_back", "move_forward")
+		var stick := PadLook.shape(InputDevice.shared().right_stick())
+		input.held = Input.is_action_pressed("use") or InputDevice.on_pad() and Input.is_action_pressed("jump")
+		input.keys = Input.get_vector("move_left", "move_right", "move_back", "move_forward") + Vector2(stick.x, -stick.y)
 		inp = input.take(delta)
 	logic.step(delta, inp)
 	if logic.is_done():
@@ -185,7 +186,7 @@ func _refresh() -> void:
 		_bar.value = 1.0
 	else:
 		_phase.text = tr(logic.phase_name())
-		_hint.text = tr(logic.hint())
+		_hint.text = KeyText.show(tr(logic.hint()))
 		_bar.value = logic.progress()
 	_stage.queue_redraw()
 
@@ -193,6 +194,7 @@ func _refresh() -> void:
 func _on_event(what: String) -> void:
 	match what:
 		"jam":
+			Rumble.thump()
 			_shake = 1.0
 			_flash = Color(Palette.LED_RED, 0.5)
 			Sfx.play("thud", null, -4.0, 0.7)
@@ -204,6 +206,7 @@ func _on_event(what: String) -> void:
 			Sfx.play("drill", null, -6.0, 1.0 + 0.1 * randf())
 		"rotate":
 			Sfx.play("click", null, -2.0)
+			Rumble.tick()
 		"click":
 			_seated()
 		"done":
@@ -224,6 +227,7 @@ func _seated() -> void:
 	else:
 		Fx.reset_screws()
 		Fx.snap(to_screen * Vector2(_stage.size.x * 0.5, FACE_Y), "latch")
+	Rumble.thump()   # nach dem Wackeln, das sonst seinen eigenen, schwächeren Stoß schickt
 
 
 # ---------------------------------------------------------------------------
@@ -437,5 +441,5 @@ func _draw_plug(s: Control, at: Vector2, orientation: int) -> void:
 		s.draw_circle(Vector2(-12 + (i % 2) * 24, -10 + floori(i / 2.0) * 20), 5.0, Palette.INK)
 	s.draw_set_transform(Vector2.ZERO)
 	var font := get_theme_default_font()
-	s.draw_string(font, at + Vector2(-80, 64), "Q ⟲   R ⟳", HORIZONTAL_ALIGNMENT_CENTER, 160, 16, Palette.INK)
+	s.draw_string(font, at + Vector2(-80, 64), "%s ⟲   %s ⟳" % [KeyText.of("rotate_left", "Q"), KeyText.of("rotate_right", "R")], HORIZONTAL_ALIGNMENT_CENTER, 160, 16, Palette.INK)
 

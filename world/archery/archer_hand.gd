@@ -101,7 +101,7 @@ func _process(dt: float) -> void:
 		return
 	if blob.carried or blob.plug:
 		sync.ask_leave()                       # beide Hände voll: Der Bogen geht zurück
-	var grabbed := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or not bot.is_empty()
+	var grabbed := InputDevice.grabbed() or not bot.is_empty()
 	var down := _pressed(&"use") and grabbed
 	if not down:
 		_locked = false

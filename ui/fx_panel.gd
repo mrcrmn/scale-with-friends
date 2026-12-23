@@ -13,6 +13,8 @@ const ROWS := [
 	[&"flash", "Flashes and speed lines", ""],
 	[&"lightning", "Lightning in storms", ""],
 	[&"sway", "Drunk camera", ""],
+	[&"rumble", "Controller vibration", ""],
+	[&"pad_look", "Controller look speed", ""],
 ]
 const REFLECTIONS: Array[String] = ["Off", "Simple", "Raytraced"]      ## Reihenfolge wie ReflectChoice.Mode
 
@@ -44,7 +46,7 @@ func open() -> void:
 	if is_open():
 		return
 	_build()
-	_had_mouse = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	_had_mouse = InputDevice.grabbed()
 	var b := _blob()
 	if b:
 		_had_input = b.input_enabled
@@ -115,7 +117,7 @@ func _build() -> void:
 	var hv := UiKit.vbox(2)
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hv.add_child(UiKit.title(tr("Sound and effects"), 24))
-	var note := UiKit.para(tr("Press F10 in the game to get back here."), 14)
+	var note := KeyText.follow(UiKit.para("", 14), tr("Press F10 in the game to get back here."))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hv.add_child(note)
 	head.add_child(hv)
@@ -196,6 +198,8 @@ func _taste(key: StringName, sample: String) -> void:
 	if sample != "":
 		var b := _blob()
 		Sfx.play(sample, b.global_position if key == &"world" and b else null, -4.0)
+	elif key == &"rumble":
+		Rumble.thump()
 	elif Fx.stage and is_instance_valid(Fx.stage):
 		match key:
 			&"shake":
