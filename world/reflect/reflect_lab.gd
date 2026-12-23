@@ -1,6 +1,6 @@
 class_name ReflectLab
 extends Node
-## --reflect-lab <ordner>: vergleicht die Spiegelungen in einem Lauf. Stellt den eigenen Blob
+## --reflect-lab <ordner>[,station,…]: vergleicht die Spiegelungen in einem Lauf. Stellt den eigenen Blob
 ## nacheinander vor die Spiegel und das Planschbecken, macht je Verfahren ein Bild und misst danach
 ## abwechselnd (A/B/C, mehrere Runden) die Bildzeiten. Zeilen beginnen mit REFLECT, am Ende Schluss.
 ## Verglichen wird der Median: Mittelwerte verderben einzelne lange Bilder anderer Programme.
@@ -22,6 +22,7 @@ const PANE := Vector2(2.6, 1.5)      ## Prüfspiegel am nächsten Überweg: Mark
 
 var host: Reflections
 var folder: String
+var only: PackedStringArray            ## nur diese Stationen, leer = alle
 
 
 ## Messwerte eines Verfahrens an einer Stelle.
@@ -43,7 +44,9 @@ class Tally:
 
 func _init(reflections: Reflections, target: String) -> void:
 	host = reflections
-	folder = target
+	only = target.split(",", false)
+	folder = only[0]
+	only.remove_at(0)
 	name = "ReflectLab"
 
 
@@ -56,7 +59,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	var blob: Blob = host.world.local_blob
-	await _wait(5.0)
+	await _wait(5.0 if Args.cable == "" else 14.0)          # --cable geht erst noch ein paar Schritte
 	print("REFLECT Treiber %s, Raytracing %s" % [RenderingServer.get_current_rendering_driver_name(), "ja" if Reflections.can_trace() else "nein"])
 	# Name → Verfahren; „whole“ ist die zweite Kamera ohne alles, was ihr Arbeit erspart
 	var modes := {&"off": ReflectChoice.Mode.OFF, &"whole": ReflectChoice.Mode.SIMPLE, &"simple": ReflectChoice.Mode.SIMPLE}
@@ -68,6 +71,8 @@ func _run() -> void:
 	print("REFLECT Wolken ziehen im Zenit %.2f Grad je Sekunde" % rad_to_deg(atan(dome.wind_speed * 0.01 / (dome.cumulus_size * 0.0212242) / 50.0)))
 	dome.process_method = SkyDome.MANUAL
 	for s: Array in STATIONS + _street():
+		if only and not only.has(s[0]):
+			continue
 		_stand(blob, s[1], s[2])
 		Game.speed = 0.0
 		if Game.sim:

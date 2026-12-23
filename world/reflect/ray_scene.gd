@@ -13,7 +13,7 @@ const INSTANCES := 8000
 const SEARCH := 0.5                   ## Sekunden zwischen zwei Suchen
 const LOAD_MS := 2.5                  ## so lange lädt ein Bild höchstens Neues nach
 const TREES := 45.0                   ## Büschel und Bäume (MultiMesh) nur bis hierhin
-const WORDS := 16.0                   ## Schrift (Label3D) nur bis hierhin; was zu klein ist, fällt schon vorher weg
+const WORDS := 24.0                   ## Schrift (Label3D) nur bis hierhin; was zu klein ist, fällt schon vorher weg
 
 ## Ein Knoten der Welt in der TLAS.
 class Entry:

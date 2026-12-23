@@ -31,7 +31,7 @@ Ergänzt den Abschnitt „Architektur“ in `CLAUDE.md` um alles, was mit der be
 | `--fx-demo [name]` | alle Effekte der Reihe nach vorführen oder nur einen (Namen in `effects/fx_demo.gd`) |
 | `--calm`, `--no-fx` | ohne Wackeln, Blitze und Kamerabewegung im Van bzw. ganz ohne Effekte |
 | `--plain` | ohne gemalte Oberflächen und Abziehbilder (Vergleich, Leistung messen) |
-| `--reflect-lab <ordner>` | alle Spiegelungen an sieben Stellen vergleichen: Bilder in den Ordner, Bildzeiten (Median) und Zeichenaufrufe als `REFLECT …`, danach beenden. `whole` ist die zweite Kamera ohne alles, was ihr Arbeit erspart. Dauert gut zwei Minuten. Am besten mit `--offline --starter --no-traffic`, Raytracing nur mit `--rendering-driver vulkan` vor dem `--` |
+| `--reflect-lab <ordner>[,station,…]` | alle Spiegelungen an acht Stellen (oder nur den genannten, Namen in `reflect_lab.gd`) vergleichen: Bilder in den Ordner, Bildzeiten (Median) und Zeichenaufrufe als `REFLECT …`, danach beenden. `whole` ist die zweite Kamera ohne alles, was ihr Arbeit erspart. Dauert gut zwei Minuten. Am besten mit `--offline --starter --no-traffic`, Raytracing nur mit `--rendering-driver vulkan` vor dem `--` |
 | `--minigame <geräte-id>` | auch einzelne Geräte, z. B. `--minigame server_octet_4u` |
 | `--whiteboard [draw\|full\|wipe\|clear\|tray\|hold\|hall]` | am Whiteboard beginnen, ein Bot malt oder wischt |
 | `--boardtest` | Host und Gast malen und wischen gleichzeitig und vergleichen (Teil von `tools/check.sh`) |

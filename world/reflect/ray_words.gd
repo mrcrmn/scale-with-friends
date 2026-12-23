@@ -6,8 +6,8 @@ extends RefCounted
 ## Kopien dahinter. TextMesh der Engine taugt dafür nicht: Es scheitert an Schriften, deren Umrisse sich
 ## überschneiden (Fredoka, Nunito). Ohne Grafikkarte, damit Tests ihn prüfen können.
 
-const FINE := 0.016              ## so groß muss ein Buchstabe vom Spiegel aus sein (Höhe durch Abstand)
-const RIM := 0.024               ## … und so groß, damit er auch seinen Rand bekommt
+const FINE := 0.009              ## so groß muss ein Buchstabe vom Spiegel aus sein (Höhe durch Abstand)
+const RIM := 0.02                ## … und so groß, damit er auch seinen Rand bekommt
 const CURVE := 3                 ## Stücke je Bogen eines Umrisses
 const FLAT := 0.012              ## Höhen, die näher beieinander liegen, zählen als eine (gemessen an der Schriftgröße)
 const STROKE := 0.25             ## Rand in Bildpunkten je Einheit von outline_size (so rechnet der FreeType-Stift)
