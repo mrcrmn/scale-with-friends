@@ -20,7 +20,7 @@ Alle offenen Punkte, Stand 23.12.2026. Der gemeinsame Stand liegt in `agents/ges
 | Bar mit Dart, Pitch & Guess | fertig, im Playtest ansehen | `docs/plaene/MINISPIELE.md` |
 | Billard | fertig, im Playtest ansehen | `docs/plaene/MINISPIELE.md` |
 | Grafik-Looks | verworfen, Classic bleibt | unten |
-| Bogenplatz „Moving Targets“ | in Arbeit | Branch `agents/bogen` |
+| Bogenplatz „Moving Targets“ | fertig, im Playtest ansehen | `docs/plaene/MINISPIELE.md` |
 | Kleinere Restpunkte | offen | unten |
 
 Vorgeschlagene Reihenfolge: alles Fertige zusammenführen, Kartenbild neu bauen, `tools/check.sh --parallel`, dann mit Menschen spielen. Neue Funktionen erst nach den Rückmeldungen aus diesem Playtest.
@@ -85,6 +85,7 @@ Plan in `docs/plaene/MINISPIELE.md`.
 
 - [ ] Bar: Verlierer trägt für eine Weile einen Praktikanten-Hut (bisher steht nur auf der Tafel, wer die Runde holt)
 - [ ] Bar: eigene Kneipenmusik (bisher läuft dort die Casino-Stimmung)
+- [ ] Bogenplatz: Wind an das Wetter anschließen (`RangeWind.source`, Callable ohne Argumente, liefert `Vector2`: x quer, y Gegenwind). Bis dahin würfelt ihn der Host je Runde
 
 ## Spiegelungen
 

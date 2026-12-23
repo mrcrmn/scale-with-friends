@@ -168,8 +168,8 @@ Kennzeichnung: **[G]** im Code oder in den Docs gelesen, **[R]** von mir gerechn
 **5 – Billard** ✅
 - Neu: `world/fun/pool_view.gd`, Tisch, Queue und Kugeln in eigener `pool.glb`. Start: `--pool`.
 
-**6 – Bogenplatz**
-- Neu: `world/archery_range.gd`, `tools/blender/build_archery.py` → `archery.glb`, `data/grips/bow.tres`, `test_archery_place.gd`. Start: `--archery`.
+**6 – Bogenplatz** ✅
+- Neu: `world/archery/`, `minigames/archery/`, `tools/blender/build_archery.py` → `archery.glb`, `data/grips/Bow.tres` und `Arrow.tres`, `test_archery_place.gd`. Start: `--archery`.
 
 Neue Startargumente gehören nach `core/args.gd`, `world/start_options.gd` und `tests/unit/test_args.gd`, dazu eine Zeile in `CLAUDE.md`. Entscheidung 1 ändert `docs/GDD.md:13` und `:653`.
 

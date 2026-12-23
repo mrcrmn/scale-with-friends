@@ -201,6 +201,8 @@ am Leuchtturm). Hauptwege steigen höchstens 8 % (Viaduct Road 9 %), Abkürzunge
 - **Sunrise Road** (8 %): östlicher Bogen zwischen Wüste und Hafen mit Schrägseilbrücke.
 - Auf der zweiten Terrasse steht „Park & Fly“: eine Sprungrampe, die ihren Namen verdient. Gemessen wird bei der
   „Park & Fly Open“; die Schneise dahinter (`TownPlan.JUMP`) bleibt frei von Laternen und Möbeln.
+- Am Westufer des Sees liegt der Bogenplatz „Moving Targets“ (`TownPlan.ARCHERY`, Zufahrt von der Lakeshore Road):
+  Geschossen wird nach Osten auf den See hinaus, die Schussbahn bleibt frei von Natur und Möbeln.
 
 ### Fahrzeiten
 
@@ -237,7 +239,6 @@ Abgesteckt, eben, mit Zufahrt (`TownPlan.PLOTS`). Bebaut ist bisher `datacenter`
 | --- | --- | --- |
 | `datacenter` | Industrie, neben dem Umspannwerk: hier entsteht das Rechenzentrum | 90 × 60 m |
 | `logistics` | Hafen, am Kai | 80 × 50 m |
-| `lakeside` | Westufer des Sees | 36 × 48 m |
 | `campus` | Wüste | 150 × 100 m |
 | `terrace_lot` | zweite Terrasse | 30 × 13 m |
 
