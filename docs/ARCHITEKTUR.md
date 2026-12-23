@@ -26,6 +26,7 @@ Ergänzt den Abschnitt „Architektur“ in `CLAUDE.md` um alles, was mit der be
 | `--fx-demo [name]` | alle Effekte der Reihe nach vorführen oder nur einen (Namen in `effects/fx_demo.gd`) |
 | `--calm`, `--no-fx` | ohne Wackeln, Blitze und Kamerabewegung im Van bzw. ganz ohne Effekte |
 | `--plain` | ohne gemalte Oberflächen und Abziehbilder (Vergleich, Leistung messen) |
+| `--reflect-lab <ordner>` | alle Spiegelungen an vier Stellen vergleichen: Bilder in den Ordner, Bildzeiten als `REFLECT …`, danach beenden. Am besten mit `--offline --starter --no-traffic`, Raytracing nur mit `--rendering-driver vulkan` vor dem `--` |
 | `--minigame <geräte-id>` | auch einzelne Geräte, z. B. `--minigame server_octet_4u` |
 | `--whiteboard [draw\|full\|wipe\|clear\|tray\|hold\|hall]` | am Whiteboard beginnen, ein Bot malt oder wischt |
 | `--boardtest` | Host und Gast malen und wischen gleichzeitig und vergleichen (Teil von `tools/check.sh`) |
@@ -60,6 +61,9 @@ Belegte Ebenen für Netze und Lichter, damit sich niemand in die Quere kommt:
 | Ebene | Wofür |
 | --- | --- |
 | 1 | alles Übliche |
+| 2 | `BlobModel.LAYER_SELF`: eigener Körper vor einem Spiegel, die eigene Kamera zeigt ihn nicht |
+| 3 | `BlobModel.LAYER_HANDS`: Arme der Ich-Ansicht, der Spiegel zeigt sie nicht |
+| 4, 5 | `MirrorSun.LAYER` (Zwillinge von Sonne und Mond für die Spiegelkamera) und `LAYER_REAL` (die echten) |
 | 11–16 | Möbel je Zimmer in Nr. 42 (`House42.LAYER`), Schatten nur im eigenen Zimmer |
 | 17 | `House42.SHADE_LAYER`: was im Lampenlicht der WG Schatten wirft (Wände, Türen, Blobs im Haus) |
 | 18, 19 | `DatacenterLife.HOUSE_LAYER` (Schattennetz der Halle) und `ACTOR_LAYER` (Blobs und Van) |
@@ -115,6 +119,11 @@ Belegte Ebenen für Netze und Lichter, damit sich niemand in die Quere kommt:
 - **Funde** (`world/finds/`): Plätze rechnet jeder Rechner selbst aus Seed und Karte, übers Netz gehen nur Stiche, Schrauben und Entnahmen. Der Host zählt höchstens einen Stich je Spieler alle 0,4 s, mehrere Spieler graben gemeinsam schneller. Die Karte bekommt, wer zuerst E drückt; ist die Hotbar voll, liegt sie vor den Füßen. `world.finds.places()` nennt Orte und Hinweise, `world.finds.hint(n)` einen fertigen Satz; bei jedem zweiten Besuch erzählt ihn ein Bewohner als Gerücht (`TalkSync.rumor_for`). Schwung beim Graben: `actors/blob/dig_swing.gd`, Modelle aus `build_finds.py`.
 - **Klang im Tunnel:** `world/terrain/tunnel_tube.gd` rechnet, wie tief ein Punkt in der Röhre steckt, `world/tunnel_air.gd` blendet danach einen Hall auf dem Bus „World“ ein und aus. Der direkte Klang bleibt unverändert; es zählt, wo die Kamera steht.
 
+## Spiegelungen
+
+- **Zwei Verfahren, eine Textur** (`world/reflect/`): Zweite Kamera und Raytracing füllen dieselbe Textur, die Shader der Flächen (`mirror_glass.gdshader`, `pool_water.gdshader`) merken keinen Unterschied. Geometrie in `mirror_view.gd`, Auswahl und Bildgröße in `reflect_choice.gd` (beide ohne Nodes).
+- **Raytracing:** `ray_scene.gd` hält Netze (`ray_mesh.gd`, Arme mit Knochen `ray_skin.gd`), Lage und Materialien rund um den Spiegel auf der Grafikkarte, `ray_mirror.glsl` verfolgt die Strahlen und beleuchtet.
+- **Sonne im Spiegel:** Die Engine legt Sonnenschatten um die gerade Blickachse, das schiefe Sichtfeld eines Spiegels liegt daneben. Deshalb hat die Spiegelkamera eigene Zwillinge von Sonne und Mond (`mirror_sun.gd`).
 ## Boden
 
 - **Planung** (`world/ground/`, ohne Nodes): `GroundPlan` beantwortet, welcher Belag wo liegt (`surface_at`) und wie tief ein Schlagloch ist (`dip`); der Van fragt beides ab. `WayPlan` plant Auffahrten, Haus- und Treppenwege und ist die einzige Quelle für die Fahrbahnbreite (`road_half`), `RoadWear` Belagwechsel, Flicken, Risse und Schlaglöcher.

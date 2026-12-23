@@ -7,7 +7,7 @@ Alle offenen Punkte, Stand 23.12.2026. Der gemeinsame Stand liegt in `agents/ges
 | Aufgabe | Stand | Wo |
 |---|---|---|
 | Paketbote mit eigenem Postvan | fertig, im Playtest ansehen | unten |
-| Spiegelungen, Raytracing | in Arbeit | Branch `agents/raytracing` |
+| Spiegelungen, Raytracing | fertig, Entscheidung zu Vulkan offen | unten |
 | Wetter | fertig, Klänge noch anhören | unten |
 | Wind in Bäumen und Gräsern | in Arbeit | Branch `agents/wind` |
 | Ideen aus dem Playtest: Schlafen, Nr. 42, Funde, Gespräche, Umfahren, Schäden | fertig, im Playtest ansehen | `docs/plaene/PLAYTEST.md` |
@@ -86,9 +86,15 @@ Plan in `docs/plaene/MINISPIELE.md`.
 - [ ] Bar: Verlierer trägt für eine Weile einen Praktikanten-Hut (bisher steht nur auf der Tafel, wer die Runde holt)
 - [ ] Bar: eigene Kneipenmusik (bisher läuft dort die Casino-Stimmung)
 
-## Raytracing für spiegelnde Oberflächen
+## Spiegelungen
 
-In Arbeit auf `agents/raytracing`. Wunsch: Spiegel in der Garage und Planschbecken spiegeln wirklich, bei Regen auch nasse Straßen und Pfützen. In den Optionen abschaltbar.
+Garagenspiegel und Planschbecken spiegeln wirklich (`world/reflect/`), einstellbar unter F10: Off, Simple (zweite Kamera, Standard), Raytraced (nur Vulkan und eine Karte mit Raytracing; unter D3D12 und auf dem Mac grau).
+
+- [ ] Entscheiden, ob Windows auf Vulkan umsteigt. Nur dann ist Raytracing ohne Startargument wählbar. Stand (RTX 3080, neben anderer Last gemessen): Rundreise durch sieben Orte und Fahrt unter beiden Treibern ohne Fehler und mit gleichem Bild; Fahrt mit beiden 75 fps (Grenze des Monitors), Rundreise ohne Grenze je Ort 8 bis 18 ms, D3D12 draußen meist etwas schneller. Ungeprüft: AMD, Intel, Mehrspieler und lange Runden unter Vulkan
+- [ ] Im Raytracing-Becken sitzen die Wolken leicht versetzt zur zweiten Kamera; Ursache offen
+- [ ] Raytracing zeigt keine Kabel, 3D-Schrift und Fahrbahnmarkierungen und kennt eigene Shader nur über `ray_materials.gd`
+- [ ] Pfützen und nasse Straßen. Vorschlag: `soak()` in `wet.gdshaderinc` rechnet die Pfützenmaske `pool` schon aus. Dazu eine waagerechte `MirrorSurface` auf Höhe der Straße vor der Kamera, die mitwandert und nur bei `weather_ground.y > 0` läuft. Bild und Lage gehen als globale Shader-Werte an Straße und Boden und ersetzen dort in der Pfütze den Himmelsglanz, gewichtet mit `pool` und Fresnel, UV wie in `MirrorView.uv`, verschoben um die Regenringe. Pfützen, die mehr als ein paar Zentimeter über oder unter dieser Ebene liegen (Gefälle), blenden auf den Himmelsglanz zurück. Für die zweite Kamera heißt das: die Welt draußen ein zweites Mal zeichnen, also mit kurzer Sichtweite anfangen und messen
+
 ## Grafik-Looks: verworfen, Classic bleibt
 
 Ink Pop, Clay Set und Gouache werden nicht weiterverfolgt. `agents/looks` und `wip/looks` nicht zusammenführen.
