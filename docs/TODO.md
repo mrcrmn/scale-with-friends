@@ -64,10 +64,9 @@ Mit Ton anhören (bisher nur gerechnet):
 
 Plan in `docs/plaene/STROM.md`. Das Wichtigste daraus: Jedes gebaute oder restaurierte Kraftwerk steht sichtbar in der Welt.
 
-- [ ] Sichtbare Leitung vom Solarfeld zum Umspannwerk
-- [ ] Batterien auch am Rechenzentrum
+- [ ] Batterien am Solarfeld laden nachts mit voller Leistung und drosseln dabei ein ausgelastetes Rechenzentrum, die am Rechenzentrum nehmen nur, was frei ist (`BatterySource._night_kw`). Nach dem Playtest entscheiden, ob beide so rechnen sollen
+- [ ] Der Balancing-Bot kauft keine Batterien am Rechenzentrum
 - [ ] Werte des Netzes nach dem ersten Playtest mit eigenen Kraftwerken nachstellen (`data/grid/valley.tres`)
-- [ ] Ampeln fallen im dunklen Viertel noch nicht aus
 - [ ] Preise von Valley Atomic mit Stromverkauf prüfen: Ohne Verkauf hat sich das Werk im Bot-Lauf erst nach rund 50 Spieltagen bezahlt gemacht
 
 ## Paketbote mit Postvan
