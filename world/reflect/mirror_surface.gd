@@ -26,6 +26,22 @@ func _init(extent: Vector2, mat: ShaderMaterial, distance := 9.0) -> void:
 	name = "Spiegelflaeche"
 
 
+## Fertiges Glas, das vor einen Spiegel im Modell gesetzt wird (Vorderseite +Z).
+static func pane(extent: Vector2, distance := 5.0) -> MirrorSurface:
+	var glass := ShaderMaterial.new()
+	glass.shader = preload("res://world/reflect/mirror_glass.gdshader")
+	glass.set_shader_parameter(&"glass", Vector4(0.0, 0.0, -extent.x, extent.y))
+	var quad := MeshInstance3D.new()
+	var mesh := QuadMesh.new()
+	mesh.size = extent
+	quad.mesh = mesh
+	quad.material_override = glass
+	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var s := MirrorSurface.new(extent, glass, distance)
+	s.add_child(quad)
+	return s
+
+
 func _ready() -> void:
 	add_to_group(GROUP)
 

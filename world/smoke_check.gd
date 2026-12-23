@@ -4,7 +4,8 @@ extends Node
 ## Gast: Snapshot da, eigener Blob und Host-Blob mit Netzposition, Gegenstände vorhanden → ok, Ende.
 ## Host: Gast-Blob hat Positionen geschickt und der Gast ist danach gegangen → ok, Ende.
 
-const TIMEOUT := 20.0
+const TIMEOUT := 20.0             ## s, sobald beide Welten stehen
+const LOADING := 90.0             ## s, die der Host auf den Gast wartet: Der baut seine Welt erst nach dem Beitritt auf
 
 var world: Node
 var _t := 0.0
@@ -23,13 +24,14 @@ func _process(delta: float) -> void:
 	if _done:
 		return
 	_t += delta
-	if _t > TIMEOUT:
+	if _t > (LOADING if Net.is_host() and not _saw_guest else TIMEOUT):
 		_finish(false, "Zeitüberschreitung (Blobs %d, Gegenstände %d, Spieler %d)" % [world.blobs.size(), world.props.size(), Net.players.size()])
 		return
 	if Net.is_host():
 		if not _saw_guest and _remote_blob_seen():
 			_saw_guest = true
-			print("SMOKE Host sieht Gast-Blob")
+			print("SMOKE Host sieht Gast-Blob nach %.1f s" % _t)
+			_t = 0.0
 		if _saw_guest and Net.players.size() == 1:
 			_finish(true, "Host: Gast war da und ist sauber gegangen")
 	elif world.traffic.enabled and not _traffic_ok:

@@ -69,6 +69,7 @@ var _setup_t := 0.0                ## bis zur nächsten Meldung an die Simulatio
 
 
 func _ready() -> void:
+	var from := Time.get_ticks_msec()
 	add_to_group("world")
 	SleepSpots.clear()
 	# Wirtschaftssimulation für Laptop und Telefon: Der Host rechnet, Gäste spiegeln ihn
@@ -281,7 +282,7 @@ func _ready() -> void:
 	if Args.archery_test:
 		add_child(ArcheryCheck.new(self))
 	options.world_ready()
-	print("WORLD bereit (%s)" % ("Host" if Net.is_host() else "Gast, warte auf Snapshot"))
+	print("WORLD bereit (%s), aufgebaut in %.1f s" % ["Host" if Net.is_host() else "Gast, warte auf Snapshot", (Time.get_ticks_msec() - from) / 1000.0])
 
 
 ## I: Steam-Freunde einladen. Die Liste im Spiel geht auch, wenn das Steam-Overlay fehlt.

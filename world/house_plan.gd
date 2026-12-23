@@ -131,6 +131,9 @@ const LAMPS := {
 	&"guest": [Vector3(-2.76, 2.1, -2.4), 1.15, 5.0],
 	&"kids": [Vector3(2.76, 2.2, -2.9), 1.15, 5.0],
 }
+## Glas des Spiegelschranks im Bad, einen Hauch vor dem gemalten; blickt nach −Z ins Zimmer
+const BATH_MIRROR := Vector3(2.31, FLOOR + 1.47, 1.2035)
+const BATH_MIRROR_SIZE := Vector2(0.57, 0.45)
 ## Schalter: Zimmer → [Ort an der Wand, Drehung (Blick in den Raum)]
 const SWITCHES := {
 	&"hall": [Vector3(0.93, 1.25, 4.8), 180.0],

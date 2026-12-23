@@ -190,6 +190,9 @@ func _build_rooms() -> void:
 		_build_lamp(room, i)
 		var s := HouseSwitch.new(self, room)
 		_inside.add_child(s)
+	var mirror := MirrorSurface.pane(HousePlan.BATH_MIRROR_SIZE)      # über dem Waschtisch
+	mirror.transform = Transform3D(Basis(Vector3.UP, PI), HousePlan.BATH_MIRROR)
+	_inside.add_child(mirror)
 	_probe = RoomLight.add(_inside, Vector3(HousePlan.INNER.size.x + 0.1, HousePlan.CEILING - HousePlan.FLOOR + 0.1, HousePlan.INNER.size.y + 0.1),
 			Vector3(0, (HousePlan.CEILING + HousePlan.FLOOR) * 0.5, 0), AMBIENT.y)
 
