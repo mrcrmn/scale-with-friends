@@ -9,7 +9,7 @@ Alle offenen Punkte, Stand 23.12.2026. Der gemeinsame Stand liegt in `agents/ges
 | Paketbote mit eigenem Postvan | fertig, im Playtest ansehen | unten |
 | Spiegelungen, Raytracing | fertig, Entscheidung zu Vulkan offen | unten |
 | Wetter | fertig, Klänge noch anhören | unten |
-| Wind in Bäumen und Gräsern | in Arbeit | Branch `agents/wind` |
+| Wind in Bäumen und Gräsern | fertig, im Playtest ansehen | `CLAUDE.md` |
 | Ideen aus dem Playtest: Schlafen, Nr. 42, Funde, Gespräche, Umfahren, Schäden | fertig, im Playtest ansehen | `docs/plaene/PLAYTEST.md` |
 | Strom, Etappen 1 bis 3: Rechenzentrum, Netz, Gasturbinen | fertig, im Playtest ansehen | `docs/plaene/STROM.md` |
 | Strom, Etappe 4: Sonne, Wind, Batterien | in Arbeit | Branch `agents/sonnewind` |
@@ -98,10 +98,6 @@ Garagenspiegel und Planschbecken spiegeln wirklich (`world/reflect/`), einstellb
 ## Grafik-Looks: verworfen, Classic bleibt
 
 Ink Pop, Clay Set und Gouache werden nicht weiterverfolgt. `agents/looks` und `wip/looks` nicht zusammenführen.
-
-## Wind in Bäumen, Gräsern und Pflanzen
-
-In Arbeit auf `agents/wind`: Böen laufen als Wellen durch Gras, Laub, Hecken, Gärten und Efeu, Töpfe und Pfähle stehen still. Beim Zusammenführen gilt für `world/instanced.gdshader` die Fassung von dort.
 
 ## Kleinere Restpunkte
 
