@@ -45,6 +45,7 @@ func test_jeder_ort_hat_seine_stimmung() -> void:
 	assert_eq(_dir.wish({"tier": 1, "night": true}), &"garage_night")
 	assert_eq(_dir.wish({"tier": 2, "night": true}), &"hall")
 	assert_eq(_dir.wish({"casino": true}), &"casino")
+	assert_eq(_dir.wish({"bar": true}), &"bar")
 	assert_eq(_dir.wish({"tier": 0}), &"outside")
 	assert_eq(_dir.wish({"tier": 1, "seated": true, "km_h": 50.0}), &"drive")
 	assert_eq(_dir.wish({"tier": 1, "seated": true, "km_h": 0.0}), &"garage_day", "Einsteigen allein ist keine Fahrt")

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MusicTrack" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/music_track.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+enabled = true
+file = "pub_round_on_the_intern"
+title = "This Round's on the Intern"
+artist = "The Stand-up Trio"
+license = "Own work"
+source = "res://tools/build_pub_music.py"
+moods = Array[StringName]([&"bar"])
+gain_db = 0.0
+loop = true
+loop_start = 0.0
+loop_end = 0.0
