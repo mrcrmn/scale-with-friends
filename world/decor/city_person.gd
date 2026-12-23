@@ -80,8 +80,8 @@ func step(delta: float, swings: Array[Node3D]) -> void:
 			model.look(look * 0.5, 0.0)
 			body.rotation.y = look * 0.35
 			body.scale = Vector3(1, 1.0 + 0.012 * sin(_t * 2.1), 1)
-			model.arms[0].rotation = Vector3(0, 0, -0.18)
-			model.arms[1].rotation = Vector3(0, 0, 0.18)
+			model.arms[0].swing(Vector3(0, 0, -0.28))
+			model.arms[1].swing(Vector3(0, 0, 0.28))
 		&"sit":                              # nickt langsam ein und schreckt wieder hoch
 			var nod := fposmod(_t * 0.16, 1.0)
 			body.rotation.x = -0.24 * smoothstep(0.1, 0.85, nod) * (1.0 - smoothstep(0.94, 0.97, nod))
@@ -114,9 +114,9 @@ func step(delta: float, swings: Array[Node3D]) -> void:
 			var duck := smoothstep(0.80, 0.86, fposmod(_t * 0.09, 1.0)) * (1.0 - smoothstep(0.95, 1.0, fposmod(_t * 0.09, 1.0)))
 			body.position.y = -0.55 * duck
 			model.look(sin(_t * 0.8) * 0.45, 0.15)
-			model.arms[1].rotation = Vector3(0, 0, 2.3 + sin(_t * 6.0) * 0.25 if fposmod(_t * 0.09, 1.0) < 0.18 else 0.2)
+			model.arms[1].swing(Vector3(0, 0, 2.3 + sin(_t * 6.0) * 0.25 if fposmod(_t * 0.09, 1.0) < 0.18 else 0.3))
 
 
 ## Arm so drehen, dass die Hand zu einem Punkt vor dem Körper zeigt (Koordinaten des Blobs).
 func _reach(arm: int, to: Vector3) -> void:
-	model.arms[arm].quaternion = Quaternion(Vector3.DOWN, (to - model.arm_rest[arm]).normalized())
+	model.arms[arm].point(to)

@@ -35,7 +35,7 @@ func _init(index: int, color: Color, spot: TalkSpot) -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	model = BlobModel.new(color)
 	model.rotation.y = PI            # Blobs schauen nach -Z
-	model.arms[1].rotation.z = 0.25  # der freie Arm hängt
+	model.arms[1].swing(Vector3(0.0, 0.0, 0.3))  # der freie Arm hängt
 	add_child(model)
 	sign_root.name = "Sign"
 	sign_root.position = HELD
@@ -131,7 +131,7 @@ func _grab() -> void:
 	var grip := Grips.of_model("street.glb", &"protest_sign")
 	var arm := model.arms[0]
 	arm.rotation = Vector3.ZERO
-	model.arms[1].rotation = Vector3(0.0, 0.0, 0.25)
+	model.arms[1].swing(Vector3(0.0, 0.0, 0.3))
 	model.arms[1].pose_fingers(FingerPose.relaxed())
 	# ohne Größe: Ein neues Schild wächst kurz (BreakSync)
 	var stick := (model.transform * arm.transform).affine_inverse() * sign_root.transform.orthonormalized()

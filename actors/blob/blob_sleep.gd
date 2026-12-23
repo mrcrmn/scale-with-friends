@@ -14,6 +14,8 @@ const SINK := 0.05
 const TILT := 0.10
 const WAIST := 0.42                ## halbe Dicke des Körpers im Körpermaß
 ## Körpermitte längs im Bett (m, negativ = zum Kopfkissen), je Art des Betts
+const ON_BELLY := Vector2(0.17, 0.42) ## hier liegen die Hände (seitlich, Höhe im Körpermaß)
+const OVER_SKIN := 0.055           ## Handmitte über der Haut: Decke und halbe Hand dazwischen (m)
 const ALONG := {&"sofa": 0.02, &"cot": -0.12, &"bed": -0.22}
 
 const HOP := 0.55                  ## s für Hinlegen und Aufstehen
@@ -193,14 +195,24 @@ func _pose_limbs(m: BlobModel, t: float, breath: float) -> void:
 		var sgn := -1.0 if i == 0 else 1.0
 		var arm := m.arms[i]
 		var flap := Vector3(sin(_t * 17.0 + i) * 0.3, 0.0, sgn * 1.5)
-		var rest := Vector3(0.62 + breath * 0.05, 0.0, sgn * -0.10)
+		var calm := smoothstep(0.5, 1.0, t)
 		arm.position = m.arm_rest[i]
-		arm.rotation = flap.lerp(rest, smoothstep(0.5, 1.0, t))
-		arm.relax()
-		arm.pose_fingers(FingerPose.relaxed())
+		arm.swing(flap.lerp(Vector3(0.62 + breath * 0.05, 0.0, sgn * 0.3), calm))
+		arm.reach_blend(arm.transform.affine_inverse() * on_belly(sgn), calm, arm.basis.inverse() * Vector3(sgn * 0.75, -0.3, -0.6))
+		arm.pose_fingers(FingerPose.relaxed().toward(FingerPose.flat(), calm * 0.6))
 	for i in m.feet.size():
 		m.feet[i].position = BlobModel.foot_rest(i)
 		m.feet[i].rotation = Vector3(-0.28 * t, (0.26 if i == 0 else -0.26) * (0.45 + t * 0.55), 0)
+
+
+## Hand flach auf der Decke, Finger schräg zur Mitte (Körpermaß, Handmaß). side: 1 rechts, -1 links.
+static func on_belly(side: float) -> Transform3D:
+	var far := BlobOutline.radius(ON_BELLY.y, 0.9) + OVER_SKIN
+	var at := Vector3(ON_BELLY.x, ON_BELLY.y, -sqrt(far * far - ON_BELLY.x * ON_BELLY.x))
+	var up := Vector3(at.x, 0.0, at.z).normalized()
+	var back := -Vector3(-0.85, -0.45, 0.0).slide(up).normalized()
+	var hand := Transform3D(Basis(up.cross(back), up, back).scaled(Vector3.ONE * HandShape.get_shape().scale), at)
+	return hand if side > 0.0 else HandShape.mirrored(hand)
 
 
 ## Decke und Zipfelmütze anlegen; Antenne oder Hut bleiben solange weg.

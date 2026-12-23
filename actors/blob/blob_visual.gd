@@ -429,10 +429,11 @@ func _pose_arms(delta: float, amount: float, lean_z: float) -> void:
 		var free := 1.0 - still
 		var swing := sin(_phase + PI * i) * 0.7 * amount * free
 		var idle := sin(_time * 1.7 + i) * 0.06 * free
-		var loose := Vector3(swing, 0.0, sgn * (0.2 + idle) - lean_z * 2.0 * free)
+		var loose := Vector3(swing, 0.0, sgn * (0.3 + idle) - lean_z * 2.0 * free)
 		var flap := Vector3(sin(_time * 17.0 + i * 1.3) * 0.25, 0.0, sgn * (1.9 + sin(_time * 19.0 + i) * 0.35))
 		var wheel := Vector3(1.35 + look_pitch * 0.4, 0.0, sgn * -0.12)
-		arm.rotation = loose.lerp(flap, _air * free).lerp(wheel, 0.85 if driving else 0.0)
+		arm.position = model.arm_rest[i]
+		arm.swing(loose.lerp(flap, _air * free).lerp(wheel, 0.85 if driving else 0.0))
 		var fingers := FingerPose.fist() if driving else FingerPose.relaxed()
 		if carry_pose > 0.0 and _load:
 			arm.position = _shoulder(i, LOAD_TURN * carry_pose)
@@ -449,7 +450,6 @@ func _pose_arms(delta: float, amount: float, lean_z: float) -> void:
 			arm.reach_blend(arm.transform.affine_inverse() * _hold_at(amount), still, out)
 			fingers = fingers.toward(_grip.fingers, still)
 		else:
-			arm.position = model.arm_rest[i]
 			arm.relax()
 		arm.pose_fingers(fingers)
 

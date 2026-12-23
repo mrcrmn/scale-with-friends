@@ -131,7 +131,7 @@ func _rest() -> void:
 	model.pivot.transform = Transform3D(Basis.from_scale(Vector3(1, 1.0 + 0.012 * sin(_t * 2.0), 1)), Vector3.ZERO)
 	model.position = Vector3.ZERO
 	for i in 2:
-		model.arms[i].rotation = Vector3(0, 0, -0.2 if i == 0 else 0.2)
+		model.arms[i].swing(Vector3(0, 0, -0.3 if i == 0 else 0.3))
 		model.feet[i].position = BlobModel.foot_rest(i)
 
 
@@ -142,7 +142,7 @@ func _stride() -> void:
 	for i in 2:
 		var s := sin(w + PI * i)
 		model.feet[i].position += Vector3(0, maxf(0.0, cos(w + PI * i)) * 0.10, -s * 0.16)
-		model.arms[i].rotation.x = -s * 0.6
+		model.arms[i].swing(Vector3(-s * 0.6, 0, -0.3 if i == 0 else 0.3))
 
 
 ## Tätigkeit am Platz. Koordinaten des Blobs: vorn ist -Z, rechts +X.
@@ -234,7 +234,7 @@ func _hail() -> void:
 
 
 func _reach(arm: int, to: Vector3) -> void:
-	model.arms[arm].quaternion = Quaternion(Vector3.DOWN, (to - model.arm_rest[arm]).normalized())
+	model.arms[arm].point(to)
 
 
 ## Angerempelt: kippt von dem weg, der ihn berührt, und schwingt wie ein Stehaufmännchen zurück.

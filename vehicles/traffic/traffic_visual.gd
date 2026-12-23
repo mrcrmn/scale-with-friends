@@ -243,7 +243,7 @@ func seat_driver() -> void:
 	driver.scale = Vector3.ONE * car.data.seat_scale
 	for i in driver.arms.size():
 		var sgn := -1.0 if i == 0 else 1.0
-		driver.arms[i].rotation = Vector3(0.35 if car.data.driverless else 1.18, 0.0, sgn * -0.08)
+		driver.arms[i].swing(Vector3(0.35 if car.data.driverless else 1.18, 0.0, sgn * -0.08))
 	hull.add_child(driver)
 
 

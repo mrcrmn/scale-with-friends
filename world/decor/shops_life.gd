@@ -277,8 +277,8 @@ func _animate(f: Dictionary, delta: float, eye: Vector3) -> void:
 			m.look(atan2(-to.x, -to.z), atan2(to.y - 1.0, Vector2(to.x, to.z).length()))
 		else:
 			m.look(0.35 * sin(t * 0.6) * signf(sin(t * 0.23)), -0.08)
-	m.arms[0].rotation.z = -arms.x
-	m.arms[1].rotation.z = arms.y
+	m.arms[0].swing(Vector3(0, 0, -arms.x))
+	m.arms[1].swing(Vector3(0, 0, arms.y))
 	var breath := 1.0 + 0.018 * sin(t * 2.2)
 	var wide := 1.0 / sqrt(breath)
 	# In einem Zug setzen: Jede Änderung wandert durch alle Teile des Blobs

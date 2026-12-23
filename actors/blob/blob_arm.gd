@@ -10,6 +10,10 @@ const ELBOW := 1
 const WRIST := 2
 const NODES: Array[String] = ["Upper", "Elbow", "Wrist"]
 const THIN := 0.82                     ## dünner wird ein gedehnter Arm nicht
+## So viel Platz lassen Ellbogen, Handgelenk und Hand zum Körper (Radius in m). Der Oberarm darf in
+## ihn hineinragen, er ist dort angewachsen.
+const ROOM: Array[float] = [0.026, 0.056, 0.044]
+const ROOM_BENT := 0.058               ## dasselbe für die Mitte des gebeugten Arms
 const STILL := 0.0004                  ## kleinere Bewegungen der Hand (m) lassen die Knochen in Ruhe
 
 var side := 1.0                        ## 1 rechts, -1 links
@@ -18,6 +22,8 @@ var hand := Transform3D()              ## Hand in Koordinaten dieses Knotens, im
 var hand_rest := Transform3D()         ## dieselbe bei hängendem Arm
 var holder := Node3D.new()             ## sitzt in der Hand, trägt den Gegenstand
 var item: Node3D                       ## was er gerade hält, sonst null
+var grown := false                     ## am Körper angewachsen: weicht seinem Umriss aus
+var _spots: Array[Vector4] = []        ## Stellen, die frei bleiben sollen, w = Radius
 var _bones: Skeleton3D
 var _ids: Array[int] = []              ## Upper, Elbow, Wrist, Hand, dann zwölf Glieder
 var _rest: Array[Transform3D] = []
@@ -49,6 +55,9 @@ func _init(rig: Skeleton3D, right: bool) -> void:
 	hand_rest = Transform3D(turn.scaled(Vector3.ONE * HandShape.get_shape().scale), _rest[3].origin)
 	hand = hand_rest
 	holder.transform = hand
+	for i in ROOM.size():
+		var at := _rest[ELBOW + i].origin
+		_spots.append(Vector4(at.x, at.y, at.z, ROOM[i]))
 	pose_fingers(FingerPose.relaxed())
 
 
@@ -84,6 +93,22 @@ func hold(visual: Node3D, at := Transform3D()) -> void:
 	if visual:
 		holder.add_child(visual)
 		visual.transform = at
+
+
+## Den ganzen Arm an der Schulter drehen. Am Körper bleibt er dabei an dessen Seite liegen, statt
+## darin zu verschwinden. Vorher die Schulter setzen (position).
+func swing(turn: Vector3) -> void:
+	lay(Basis.from_euler(turn))
+
+
+## Dasselbe mit fertiger Drehung. In einem Zug gesetzt: Jede Änderung wandert durch alle Teile.
+func lay(turn: Basis) -> void:
+	basis = BlobOutline.clear(position, turn, _spots, side) if grown else turn
+
+
+## Gestreckten Arm auf eine Stelle zeigen lassen (Koordinaten des Körpers).
+func point(to: Vector3) -> void:
+	lay(Basis(Quaternion(Vector3.DOWN, (to - position).normalized())))
 
 
 ## Hand nach to bringen (Koordinaten dieses Knotens, Handmaß). out: Richtung, in der der Arm die
@@ -134,6 +159,8 @@ func _bend(out: Vector3) -> void:
 	var a := from + out * pull
 	var b := wrist - into * pull
 	var mid := (from + (a + b) * 3.0 + wrist) / 8.0
+	if grown:                                            # Ellbogen um den Körper herum statt hindurch
+		mid = transform.affine_inverse() * BlobOutline.push(transform * mid, ROOM_BENT, side)
 	var along := (wrist + b - a - from) * 0.75
 	var stretch := clampf(along.length() / _long, 0.55, 6.0)
 	var turned := hand.basis.orthonormalized() * hand_rest.basis.orthonormalized().inverse()

@@ -166,13 +166,13 @@ func _act(i: int, delta: float) -> void:
 	m.pivot.rotation.z = sin(beat * 0.45) * 0.035
 	if speaker:                                   # redet mit den Händen und schaut in die Runde
 		m.look(sin(_t * 0.5) * 0.45, -0.12)
-		m.arms[1].rotation = Vector3(0.5, 0.0, 0.7 + sin(_t * 2.6) * 0.45)
-		m.arms[0].rotation = Vector3(0.7, 0.0, -0.3 - 0.2 * maxf(sin(_t * 1.1), 0.0))
+		m.arms[1].swing(Vector3(0.5, 0.0, 0.7 + sin(_t * 2.6) * 0.45))
+		m.arms[0].swing(Vector3(0.7, 0.0, -0.3 - 0.2 * maxf(sin(_t * 1.1), 0.0)))
 		return
 	m.look(sin(_t * 0.31 + i) * 0.3, 0.2)
 	if not _flags.has(i):
-		m.arms[0].rotation = Vector3(0.35, 0.0, -0.25)
-	m.arms[1].rotation = Vector3(0.35, 0.0, 0.25)
+		m.arms[0].swing(Vector3(0.35, 0.0, -0.3))
+	m.arms[1].swing(Vector3(0.35, 0.0, 0.3))
 
 
 ## Der Bürgermeister sagt alle paar Sekunden etwas Neues.

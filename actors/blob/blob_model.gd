@@ -70,6 +70,7 @@ func _init(c: Color, hat_id := &"") -> void:
 		_brows.append(brow)
 		_brow_rest.append(brow.position)
 		var arm := _arm(src, tag, skins)
+		arm.grown = true
 		pivot.add_child(arm)
 		_part(arm.mesh, Vector4(arm.position.x, arm.position.y, arm.position.z, 0))
 		arms.append(arm)
