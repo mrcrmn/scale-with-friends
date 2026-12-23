@@ -9,7 +9,7 @@ const Bot := preload("res://tests/unit/sim/campaign_bot.gd")
 const MINUTES_PER_H := 50.0 / 60.0   ## echte Minuten je Spielstunde
 const STYLES := {"slow": "Langsame Gruppe", "normal": "Normale Gruppe", "skilled": "Geübte Gruppe"}
 const NAMES := {&"release": "Release", &"seed": "Seed", &"hall": "Halle", &"v1": "v1", &"clients10": "10 Kd.",
-	&"series_a": "Serie A", &"v2": "v2", &"v3": "v3"}
+	&"series_a": "Serie A", &"v2": "v2", &"v3": "v3", &"datacenter": "RZ", &"v4": "v4"}
 const WIDTH := 8
 
 
