@@ -11,6 +11,7 @@ var world: Node
 var mode := ReflectChoice.Mode.OFF     ## läuft gerade (nach Prüfung des Treibers)
 var planar: PlanarView
 var rays: RayView
+var puddles: PuddleMirror
 var _self_shown := false
 
 
@@ -22,6 +23,8 @@ func _init(game_world: Node) -> void:
 
 func _ready() -> void:
 	set_mode(wanted())
+	puddles = PuddleMirror.new(self)
+	add_child(puddles)
 	if _comparing():
 		add_child(ReflectLab.new(self, Args.reflect_lab))
 
@@ -81,7 +84,8 @@ func _process(_delta: float) -> void:
 		if i not in chosen:
 			all[i].hide_view()
 	if chosen.is_empty():
-		_hide_self()
+		if not puddles.busy():
+			_hide_self()
 		if planar:
 			planar.rest()
 		return
