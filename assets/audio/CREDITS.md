@@ -1,6 +1,6 @@
 # Sounds
 
-Alle `.ogg`-Dateien direkt in diesem Ordner stammen von Kenney (https://kenney.nl) und stehen unter
+Alle `.ogg`-Dateien direkt in diesem Ordner außer `pool_*.ogg` (siehe „Billard“) stammen von Kenney (https://kenney.nl) und stehen unter
 **CC0 1.0** (Public Domain): frei nutzbar, auch kommerziell, ohne Namensnennung.
 Nennung trotzdem gern: „Sounds: Kenney (kenney.nl)“.
 
@@ -9,7 +9,7 @@ abgewechselt werden. Gibt es einen Namen als `.ogg` und als `.wav`, spielt das S
 
 Alle `.wav`-Dateien direkt in diesem Ordner sind selbst gerechnet (`tools/build_sfx.py`, keine fremden
 Aufnahmen); neu erzeugen mit `blender -b --factory-startup -P tools/build_sfx.py`.
-`pool_*.wav` kommt aus `tools/build_pool_sfx.py`. Nur Lachgas
+`pool_*.wav` kommt aus `tools/build_pool_sfx.py` und klingt nur, wenn die Aufnahme `pool_*.ogg` fehlt. Nur Lachgas
 (gas_hiss, giggle, deflate), Spielautomat (slot_…) und Verkehr (car) erzeugt `core/sfx.gd` beim Start.
 
 | Datei | Paket | Original |
@@ -60,6 +60,23 @@ fremden Aufnahmen, keine Klangbibliothek, keine bekannte Melodie. Neu erzeugen m
 |---|---|---|
 | pub_fifteen_minute_standup | Fifteen Minute Stand-up | Swing in F, 122 Schläge je Minute, 100 Takte |
 | pub_round_on_the_intern | This Round's on the Intern | langsamer Blues in B, 88 Schläge je Minute, 72 Takte |
+
+## Billard (`pool_*.ogg`)
+
+Echte Aufnahmen von [Freesound](https://freesound.org), alle **CC0 1.0** (geprüft am 23.12.2026): frei nutzbar,
+auch kommerziell, ohne Namensnennung. Geschnitten, gefiltert und in der Lautheit angeglichen von
+`tools/cut_pool_sfx.py`; dort steht je Klang die genaue Stelle. Die Originale liegen nicht im Projekt.
+
+| Nummer | Titel | Von | Verwendet in |
+|---|---|---|---|
+| [539854](https://freesound.org/people/Za-Games/sounds/539854/) | billiard ball clack | Za-Games | pool_click |
+| [350918](https://freesound.org/people/csaszi/sounds/350918/) | BILLIARD pool shots- CsG.wav | csaszi | pool_click_2, _3, pool_crack, _3, pool_rail, _2 |
+| [204187](https://freesound.org/people/reg7783/sounds/204187/) | pool_break.wav | reg7783 | pool_click_4, pool_crack_2 |
+| [886454](https://freesound.org/people/harrisonlace/sounds/886454/) | SPRTIndor_Billiards Cue Strike x 3 | harrisonlace | pool_cue, _2, _3 |
+| [42364](https://freesound.org/people/mccarthy@bedmas.com/sounds/42364/) | pool-ball-bounce-off-rail.wav | mccarthy@bedmas.com | pool_rail_3 |
+| [441857](https://freesound.org/people/Yarmonics/sounds/441857/) | B_1 pool ball falling.wav | Yarmonics | pool_drop |
+| [732675](https://freesound.org/people/LewisEmmott5/sounds/732675/) | Pool Table Ball Release | LewisEmmott5 | pool_drop, _2 |
+| [365477](https://freesound.org/people/Caitlin_100/sounds/365477/) | Adding chalk to a snooker cue | Caitlin_100 | pool_chalk |
 
 ## Weitere Klänge
 

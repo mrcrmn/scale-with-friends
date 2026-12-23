@@ -97,3 +97,14 @@ func test_griff_um_den_queue() -> void:
 	assert_not_null(grip)
 	assert_true(grip.item.is_finite())
 	assert_almost_eq(absf(grip.item.basis.determinant()), 1.0, 0.05, "Griff verzerrt nicht")
+
+
+func test_klaenge_sind_aufnahmen_in_der_lautstaerke_der_alten() -> void:
+	var many := {"pool_click": 4, "pool_crack": 3, "pool_cue": 3, "pool_rail": 3, "pool_drop": 2, "pool_chalk": 1}
+	for sound: String in many:
+		var takes: Array = Sfx._variants.get(sound, [Sfx.streams.get(sound)])
+		assert_eq(takes.size(), many[sound], sound)
+		assert_eq(Sfx._gain[sound], Sfx.GAIN_WAV, sound)
+		for take: AudioStream in takes:
+			assert_true(take is AudioStreamOggVorbis, sound)
+			assert_between(take.get_length(), 0.1, 1.3, sound)

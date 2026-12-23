@@ -18,7 +18,10 @@ const JITTER := 0.06          ## zufällige Tonhöhe, damit nichts wie eine Masc
 ## Pegel der Aufnahmen an die gerechneten Klänge angleichen (Rest: GAIN_OGG bzw. GAIN_WAV).
 const GAIN_OGG := -6.0
 const GAIN_WAV := -3.0
-const FILE_GAIN := {"ui_hover": -12.0, "ui_click": -8.0, "ui_toggle": -10.0, "ui_cash": -8.0, "success": -4.0, "breaker": -2.0, "thud": -3.0, "hum": 0.0}
+const FILE_GAIN := {"ui_hover": -12.0, "ui_click": -8.0, "ui_toggle": -10.0, "ui_cash": -8.0, "success": -4.0, "breaker": -2.0, "thud": -3.0, "hum": 0.0,
+	# tools/cut_pool_sfx.py stellt die Lautheit schon wie bei den gerechneten ein
+	"pool_click": GAIN_WAV, "pool_crack": GAIN_WAV, "pool_cue": GAIN_WAV, "pool_rail": GAIN_WAV, "pool_drop": GAIN_WAV,
+	"pool_chalk": GAIN_WAV}
 ## Klänge mit fester Tonhöhe: ohne Zufall, sonst klingen Tonleitern und Fanfaren verstimmt.
 const TONAL: Array[String] = ["bell", "success", "fanfare", "fanfare_big", "fanfare_huge", "sparkle", "coin",
 	"screw", "rack_part", "cash_big", "alarm", "power_up", "spin_up", "honk", "glass"]

@@ -290,7 +290,7 @@ func _show_fallen(i: int, delta: float) -> void:
 	if i not in _tray:
 		_tray.append(i)
 	var slot := _tray.find(i)
-	var roll := clampf((_fall[i] - DROP_S - 0.12) / 0.46, 0.0, 1.0)     # so lange poltert pool_drop.wav
+	var roll := clampf((_fall[i] - DROP_S - 0.12) / 0.46, 0.0, 1.0)     # so lange poltert pool_drop
 	var way := (TRAY_SLOTS - 1 - slot) * TRAY_GAP                          # vom rechten Ende der Rinne her
 	node.visible = roll > 0.0
 	node.position = TRAY + Vector3(slot * TRAY_GAP + (1.0 - roll) * way, 0.0, 0.0)
