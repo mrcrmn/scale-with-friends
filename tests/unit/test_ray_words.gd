@@ -55,3 +55,32 @@ func test_letters_stay_light() -> void:
 	var n: int = RayWords.build(l, 1).surface_get_array_len(0)
 	gut.p("%d Ecken" % n)
 	assert_lt(n, 54 * 300)
+
+
+func _area(t: PackedVector2Array) -> float:
+	var sum := 0.0
+	for i in range(0, t.size(), 3):
+		sum += absf((t[i + 1] - t[i]).cross(t[i + 2] - t[i])) * 0.5
+	return sum
+
+
+func test_holes_stay_open_and_crossing_outlines_fill_once() -> void:
+	var ring: Array[PackedVector2Array] = [PackedVector2Array([Vector2(0, 0), Vector2(10, 0), Vector2(10, 10), Vector2(0, 10)]),
+			PackedVector2Array([Vector2(2, 2), Vector2(2, 8), Vector2(8, 8), Vector2(8, 2)])]
+	assert_almost_eq(_area(RayWords.cut(ring, 0.1)), 64.0, 0.01, "Loch gegen den Umlauf")
+	var cross: Array[PackedVector2Array] = [PackedVector2Array([Vector2(4, 0), Vector2(6, 0), Vector2(6, 10), Vector2(4, 10)]),
+			PackedVector2Array([Vector2(0, 4), Vector2(10, 4), Vector2(10, 6), Vector2(0, 6)])]
+	assert_almost_eq(_area(RayWords.cut(cross, 0.1)), 36.0, 0.01, "zwei Balken übereinander")
+
+
+## Alle Schriften des Spiels: jedes Zeichen bekommt Fläche, keines ragt über seinen Platz hinaus.
+func test_every_font_of_the_game_can_be_cut() -> void:
+	for file: String in ["", "res://assets/fonts/Fredoka.ttf", "res://assets/fonts/Nunito.ttf", "res://assets/fonts/JetBrainsMono.ttf"]:
+		var l := _label("")
+		l.font = load(file) if file else null
+		for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzäöüß0123456789&%$@!?#+=":
+			l.text = c
+			var t := RayWords.outline(l)
+			var area := _area(t)
+			assert_between(area, 40.0, 64.0 * 64.0, "%s in %s" % [c, file.get_file()])
+	assert_push_error_count(0)

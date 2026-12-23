@@ -13,11 +13,12 @@ const STATIONS := [
 	["mirror", Vector3(1.9, 0.0, -1.5), Vector3(3.45, 1.0, -1.45), 14.0, false],
 	["mirror_side", Vector3(2.0, 0.0, -2.75), Vector3(3.45, 0.95, -1.45), 17.5, true],
 	["mirror_far", Vector3(-1.8, 0.0, 0.4), Vector3(3.45, 0.95, -1.45), 21.5, false],
-	["mirror_door", Vector3(2.6, 0.0, -3.4), Vector3(3.45, 0.9, -1.45), 11.0, true],
+	["rack", Vector3(1.0, 0.0, 2.0), Vector3(3.45, 0.9, -1.45), 11.0, true],
 	["bath", Vector3(-5.95, 0.1, -0.35), Vector3(-5.89, 1.5, 0.6), 21.0, false],
 	["pool", Vector3(11.7, 0.0, 10.9), Vector3(11.6, 0.35, 9.2), 11.0, false],
 	["pool_low_sun", Vector3(9.4, 0.0, 9.6), Vector3(11.7, 0.35, 9.2), 19.6, false],
 ]
+const PANE := Vector2(2.6, 1.5)      ## Prüfspiegel am nächsten Überweg: Markierungen, Schilder, viel Straße
 
 var host: Reflections
 var folder: String
@@ -66,7 +67,7 @@ func _run() -> void:
 	var dome: SkyDome = host.world.day_night.sky.sky
 	print("REFLECT Wolken ziehen im Zenit %.2f Grad je Sekunde" % rad_to_deg(atan(dome.wind_speed * 0.01 / (dome.cumulus_size * 0.0212242) / 50.0)))
 	dome.process_method = SkyDome.MANUAL
-	for s: Array in STATIONS:
+	for s: Array in STATIONS + _street():
 		_stand(blob, s[1], s[2])
 		Game.speed = 0.0
 		if Game.sim:
@@ -146,3 +147,31 @@ func _stand(b: Blob, at: Vector3, target: Vector3) -> void:
 	b.look_yaw = atan2(-way.x, -way.z)
 	b.look_pitch = atan2(way.y, Vector2(way.x, way.z).length())
 	b.reset_physics_interpolation()
+
+
+## Stellt am Überweg, der der Garage am nächsten liegt, einen Spiegel quer auf die Straße. Nur hier im
+## Vergleich, im Spiel steht dort keiner.
+func _street() -> Array:
+	var net: RoadNetwork = host.world.valley.roads
+	var built: Array[Node] = host.world.find_children("*", "RoadBuilder", false, false)
+	if built.is_empty():
+		return []
+	var best := INF
+	var at := Vector2.ZERO
+	var way := Vector2.ZERO
+	for n in (built[0] as RoadBuilder).junctions.nodes:
+		for a: JunctionPlan.Arm in n.arms:
+			var p: Vector2 = net.point_at(a.road, a.at(a.cross.y))
+			if a.cross != Vector2.ZERO and p.length() < best:
+				best = p.length()
+				at = p + a.dir * 4.5
+				way = a.dir
+	if best == INF:
+		return []
+	var ground: float = host.world.valley.height(at.x, at.y)
+	var pane := MirrorSurface.pane(PANE, 9.0)
+	host.world.add_child(pane)
+	pane.global_position = Vector3(at.x, ground + 0.2 + PANE.y * 0.5, at.y)
+	pane.rotation.y = atan2(-way.x, -way.y)
+	var eye := at - way * 2.6 + way.orthogonal() * 0.7
+	return [["street", Vector3(eye.x, 0.0, eye.y), Vector3(at.x, 0.75, at.y), 10.0, false]]
