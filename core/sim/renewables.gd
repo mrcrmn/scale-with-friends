@@ -7,13 +7,16 @@ extends RefCounted
 const SOLAR := &"solar"
 const WIND := &"wind"
 const BATTERY := &"battery"
+const BATTERY_DC := &"battery_dc"        ## Batterien am Rechenzentrum
+## Orte für Batterie-Container; ADD_BATTERY und GRID_CHARGE nennen den Platz in dieser Liste
+const BATTERIES: Array[StringName] = [BATTERY, BATTERY_DC]
 
 const BUY_FIELD := &"buy_field"
 const ADD_ROWS := &"add_rows"            ## n = Anzahl
 const LEASE := &"lease"                  ## n = Rad 0–4
 const END_LEASE := &"end_lease"
-const ADD_BATTERY := &"add_battery"
-const GRID_CHARGE := &"grid_charge"      ## n = 1: Batterien laden nachts auch aus dem Netz
+const ADD_BATTERY := &"add_battery"      ## n = Ort aus BATTERIES
+const GRID_CHARGE := &"grid_charge"      ## n = Ort · 2 + 1: laden nachts auch aus dem Netz, ohne die 1 nicht
 const ACTIONS: Array[StringName] = [BUY_FIELD, ADD_ROWS, LEASE, END_LEASE, ADD_BATTERY, GRID_CHARGE]
 
 const DUSTY := 0.7                       ## ab diesem mittleren Staub meldet sich das Telefon …
@@ -28,8 +31,14 @@ static func wind(sources: SourceRoster) -> WindSource:
 	return sources.by_id(WIND) as WindSource
 
 
-static func battery(sources: SourceRoster) -> BatterySource:
-	return sources.by_id(BATTERY) as BatterySource
+## Batterien an einem Ort aus BATTERIES, null = noch keine
+static func battery(sources: SourceRoster, place := BATTERY) -> BatterySource:
+	return sources.by_id(place) as BatterySource
+
+
+## Steht das Rechenzentrum? Erst dann gibt es dort Stellplätze.
+static func has_datacenter(sim: GameSim) -> bool:
+	return sim.sites.is_rented(TurnkeyFloor.DATACENTER)
 
 
 ## Vorhandene Quelle dieser Art, sonst eine neue
@@ -40,12 +49,13 @@ static func ensure(sources: SourceRoster, kind: StringName) -> PowerSource:
 
 
 static func unlocked(sim: GameSim) -> bool:
-	return sim.funding.series_a_done or [SOLAR, WIND, BATTERY].any(func(id: StringName) -> bool: return sim.sources.by_id(id) != null)
+	return sim.funding.series_a_done or [SOLAR, WIND, BATTERY, BATTERY_DC].any(func(id: StringName) -> bool: return sim.sources.by_id(id) != null)
 
 
 ## Für Laptop und Telefon, was nicht schon in stats().sources steht
 static func public(sim: GameSim) -> Dictionary:
-	return {"unlocked": unlocked(sim), "sun": snappedf(sim.sun_share(), 0.01), "wind": snappedf(sim.wind_share(), 0.01)}
+	return {"unlocked": unlocked(sim), "sun": snappedf(sim.sun_share(), 0.01), "wind": snappedf(sim.wind_share(), 0.01),
+		"datacenter": has_datacenter(sim)}
 
 
 # --- Laptop --------------------------------------------------------------------------------------
@@ -64,12 +74,12 @@ static func command(sim: GameSim, what: StringName, n: int) -> Dictionary:
 		END_LEASE:
 			return _end_lease(sim, n)
 		ADD_BATTERY:
-			return _add_battery(sim)
+			return _add_battery(sim, n)
 		GRID_CHARGE:
-			var b := battery(sim.sources)
+			var b := battery(sim.sources, BATTERIES[n >> 1]) if n >= 0 and n >> 1 < BATTERIES.size() else null
 			if b == null:
 				return _no("No batteries yet")
-			b.grid_charge = n > 0
+			b.grid_charge = n & 1 == 1
 			return {"ok": true}
 	return _no("Unknown command")
 
@@ -136,18 +146,28 @@ static func _end_lease(sim: GameSim, i: int) -> Dictionary:
 	return {"ok": true}
 
 
-static func _add_battery(sim: GameSim) -> Dictionary:
-	if solar(sim.sources) == null:
+static func _add_battery(sim: GameSim, n: int) -> Dictionary:
+	if n < 0 or n >= BATTERIES.size():
+		return _no("Unknown command")
+	var place := BATTERIES[n]
+	if place == BATTERY and solar(sim.sources) == null:
 		return _no("They need the concrete pads at the solar field. Buy it first")
-	var b := battery(sim.sources)
-	if b != null and b.units + b.queue >= b.data.units:
+	if place == BATTERY_DC and not has_datacenter(sim):
+		return _no("The pads come with the data center. Finish it first")
+	var b := battery(sim.sources, place)
+	if b != null and b.units + b.queue >= b.slots():
 		return _no("All pads are taken")
 	if not sim.ledger.spend(RenewablesData.current().unit_price, &"bau", "Battery container", sim.time_h):
 		return _no("Not enough money")
-	b = ensure(sim.sources, BATTERY)
+	b = ensure(sim.sources, place)
 	b.queue += 1
-	sim._emit({"type": &"green_battery_ordered", "hours": b.data.unit_hours})
+	sim._emit({"type": &"green_battery_ordered", "hours": b.data.unit_hours, "place": place})
 	return {"ok": true}
+
+
+## Nummer des ersten Containers an diesem Ort: Am Rechenzentrum geht es hinter dem Solarfeld weiter.
+static func first_battery(place: StringName) -> int:
+	return 1 if place == BATTERY else RenewablesData.current().units + 1
 
 
 # --- Vor Ort (die Welt prüft, ob jemand danebensteht) ---------------------------------------------
@@ -197,9 +217,10 @@ static func step(sim: GameSim, dt: float) -> void:
 		if dust > DUSTY and not s.warned:
 			sim._emit({"type": &"green_dusty", "loss": dust * s.data.dust_loss})
 		s.warned = dust > DUSTY or (s.warned and dust > CLEAN)
-	var b := battery(sim.sources)
-	if b != null and b.deliver(dt) > 0:
-		sim._emit({"type": &"green_battery_ready", "units": b.units})
+	for place in BATTERIES:
+		var b := battery(sim.sources, place)
+		if b != null and b.deliver(dt) > 0:
+			sim._emit({"type": &"green_battery_ready", "units": first_battery(place) + b.units - 1, "place": place})
 	var w := wind(sim.sources)
 	if w == null:
 		return

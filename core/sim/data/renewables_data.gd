@@ -27,7 +27,8 @@ const FILE := "res://data/power/renewables.tres"
 @export_range(0.0, 1.0) var stuck_chance := 0.5 ## nach einem Sturm klemmt so oft die Bremse eines Rades
 
 @export_group("Batterien")
-@export var units := 4                     ## Fundamente für Container
+@export var units := 4                     ## Fundamente für Container am Solarfeld …
+@export var dc_units := 4                  ## … und am Rechenzentrum
 @export var unit_price := 90000.0
 @export var unit_kwh := 2000.0
 @export var unit_kw := 500.0

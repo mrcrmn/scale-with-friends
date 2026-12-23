@@ -24,7 +24,8 @@ const SOURCES: Array[String] = ["res://world/terrain/", "res://world/ground/", "
 	"res://world/decor/country_plan.gd", "res://world/decor/country_decor.gd", "res://world/decor/garden_plan.gd",
 	"res://world/decor/industry_plan.gd", "res://world/decor/parking_plan.gd", "res://world/decor/shops_plan.gd",
 	"res://world/decor/outdoor_plan.gd", "res://world/decor/walls_plan.gd", "res://world/decor/yard_plan.gd",
-	"res://world/decor/backs_plan.gd"]
+	"res://world/decor/backs_plan.gd", "res://world/renewables/renewables_plan.gd", "res://world/renewables/solar_line_plan.gd",
+	"res://world/renewables/dc_battery_plan.gd"]
 
 static var mode := Mode.OFF
 static var _parts := {}          ## wie BakedWorld.parts

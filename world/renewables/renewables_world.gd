@@ -14,6 +14,8 @@ var plan: RenewablesPlan
 var farm: SolarFarm
 var wind: WindPark
 var batteries: BatteryYard
+var dc_batteries: BatteryYard    ## Reihe vor dem Rechenzentrum
+var line: SolarLine
 var hand: MopHand
 var _map_t := 0.0
 
@@ -24,13 +26,27 @@ func _init(w: Node) -> void:
 	plan = RenewablesPlan.new(w.town)
 	farm = SolarFarm.new(plan)
 	batteries = BatteryYard.new(plan)
+	dc_batteries = BatteryYard.new(plan, Renewables.BATTERY_DC)
+	_keep_grass_out(w.decor_spots)
 	wind = WindPark.new(self, plan, w.day_night.clock)
 	hand = MopHand.new(self)
+	line = SolarLine.new(plan.line, _in_the_way)
 
 
 func _ready() -> void:
-	for n: Node in [farm, batteries, wind, MopRack.new(self, plan.shed()), hand]:
+	for n: Node in [farm, batteries, dc_batteries, line, wind, MopRack.new(self, plan.shed()), hand]:
 		add_child(n)
+
+
+## Kies und Platten: Hier wächst kein Gras hindurch
+func _keep_grass_out(spots: DecorSpots) -> void:
+	if spots == null:
+		return
+	var areas: Array[Rect2] = [DcBatteryPlan.strip()]
+	if plan.line:
+		areas.append(plan.line.yard_rect())
+	for r in areas:
+		spots.cover(r.get_center(), r.size * 0.5)
 
 
 ## Entscheidet dieser Rechner (Host oder ohne Netz)?
@@ -41,6 +57,12 @@ func decides() -> bool:
 func _near(peer: int, at: Vector3, reach: float) -> bool:
 	var b: Blob = world.blobs.get(peer)
 	return b != null and b.global_position.distance_to(at) <= reach
+
+
+## Steht hier gerade jemand oder der Van? Dann bekommt ein neuer Mast seine Kollision erst später.
+func _in_the_way(at: Vector3, reach: float) -> bool:
+	var there: Array = (world.blobs as Dictionary).values() + [world.van]
+	return there.any(func(n: Variant) -> bool: return is_instance_valid(n) and (n as Node3D).global_position.distance_to(at) < reach)
 
 
 func _process(delta: float) -> void:
@@ -55,6 +77,8 @@ func refresh() -> void:
 	_map_t = 0.0
 	farm.refresh(true)
 	batteries.refresh()
+	dc_batteries.refresh()
+	line.refresh()
 	wind.refresh()
 
 

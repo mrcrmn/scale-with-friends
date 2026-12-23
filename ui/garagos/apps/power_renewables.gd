@@ -11,7 +11,8 @@ static func build(os: Control, d: Dictionary) -> Control:
 	if not d.unlocked:
 		return OsUi.section("weather-sun", Fmt.t("Sun and wind"), null, [
 			OsUi.empty("lock", Fmt.t("There is a dead solar farm in the desert and five idle turbines on the ridge. After a Series A they will take your calls."))])
-	return UiKit.vbox(18, [_solar(os, d.solar), _wind(os, d.wind), _battery(os, d.battery)])
+	return UiKit.vbox(18, [_solar(os, d.solar), _wind(os, d.wind), _battery(os, d.battery),
+		_battery(os, d.battery_dc) if not (d.battery_dc as Dictionary).is_empty() else null])
 
 
 static func _solar(os: Control, s: Dictionary) -> Control:
@@ -57,18 +58,19 @@ static func _battery(os: Control, b: Dictionary) -> Control:
 	var parts: Array = []
 	if b.units > 0:
 		var on := UiKit.toggle(b.grid_charge)
-		on.toggled.connect(func(yes: bool) -> void: os.run(AppCommands.renewables(Renewables.GRID_CHARGE, 1 if yes else 0)))
+		on.toggled.connect(func(yes: bool) -> void: os.run(AppCommands.renewables(Renewables.GRID_CHARGE, int(b.place) * 2 + (1 if yes else 0))))
 		parts = [UiKit.bar(b.level, UiKit.traffic(b.level, 0.45, 0.15), 22, [0.25, 0.5, 0.75]),
 			UiKit.spread([UiKit.line(b.state_text)], [UiKit.mono(b.level_text, 13)]),
-			UiKit.spread([UiKit.line(Fmt.t("Top up with cheap night power"))], [on])]
+			UiKit.spread([UiKit.line(Fmt.t("Top up with cheap night power"))], [on]),
+			UiKit.para(b.grid_text, 13) if b.grid_text != "" else null]
 	else:
 		parts = [UiKit.para(b.about, 14)]
 	var add := UiKit.button(b.add_text, &"secondary", "check", 40,
-		func() -> void: os.run(AppCommands.renewables(Renewables.ADD_BATTERY), Fmt.t("Battery ordered. Look out for the truck.")))
+		func() -> void: os.run(AppCommands.renewables(Renewables.ADD_BATTERY, b.place), Fmt.t("Battery ordered. Look out for the truck.")))
 	parts.append(_line(b.build_text, 0.0, UiKit.SKY, "") if b.build_text != "" else null)
 	parts.append(UiKit.gate(add, b.can_add and b.affordable, b.lock_text if b.lock_text != "" else (Fmt.t("Not enough money") if b.can_add else b.add_text)))
 	parts.append(UiKit.para(b.lock_text, 13) if b.lock_text != "" else null)
-	return OsUi.section("battery", Fmt.t("Batteries"), UiKit.mono(b.units_text, 14), parts)
+	return OsUi.section("battery", b.title, UiKit.mono(b.units_text, 14), parts)
 
 
 ## Beschriftung, Balken, Wert; ohne Wert steht die Beschriftung allein über dem Balken

@@ -10,6 +10,8 @@ const ANGER := 0.85
 const HOME_DISTRICT := &"residential"
 ## Weiter drosselt das Umspannwerk nicht, sonst fielen die Racks ganz aus
 const MIN_CAP := 0.1
+## Bis zu dieser Auslastung laden Batterien am Rechenzentrum aus dem Netz (knapp unter ValleyGrid.TIGHT_AT)
+const CALM := 0.9
 
 
 static func step(sim: GameSim, dt: float) -> void:
@@ -40,6 +42,12 @@ static func popularity(sim: GameSim, site: StringName) -> float:
 	var home: Footprint = sim.sites.main().footprint
 	var there: Footprint = sim.sites.get_site(site).footprint
 	return (home.acceptance() + there.acceptance()) * 0.5
+
+
+## So viel darf nachts zum Laden aus dem Netz kommen, ohne dass im Tal das Licht flackert (kW, für alles, was die
+## Firma zieht). 0, solange das Rechenzentrum gedrosselt ist: Dann sind erst die Racks dran.
+static func spare_kw(sim: GameSim) -> float:
+	return maxf(sim.valley.supply_kw() * CALM - sim.valley.town_kw, 0.0) if sim.pool.caps.is_empty() else 0.0
 
 
 static func wait_factor(sim: GameSim, site: StringName) -> float:

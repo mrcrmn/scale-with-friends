@@ -18,11 +18,13 @@ static func _source(snap: Dictionary, id: StringName) -> Dictionary:
 static func build(snap: Dictionary) -> Dictionary:
 	var r: Dictionary = snap.get("renewables", {})
 	var cash := float((snap.get("stats", {}) as Dictionary).get("available", 0.0))
-	var d := {"unlocked": bool(r.get("unlocked", false)), "solar": {}, "wind": {}, "battery": {}}
+	var d := {"unlocked": bool(r.get("unlocked", false)), "solar": {}, "wind": {}, "battery": {}, "battery_dc": {}}
 	if d.unlocked:
 		d.solar = solar(_source(snap, Renewables.SOLAR), float(r.get("sun", 0.0)), cash)
 		d.wind = wind(_source(snap, Renewables.WIND), float(r.get("wind", 0.0)), cash)
-		d.battery = battery(_source(snap, Renewables.BATTERY), not (d.solar as Dictionary).is_empty() and bool(d.solar.owned), cash)
+		d.battery = battery(_source(snap, Renewables.BATTERY), bool(d.solar.owned), cash)
+		if bool(r.get("datacenter", false)):
+			d.battery_dc = battery(_source(snap, Renewables.BATTERY_DC), true, cash, Renewables.BATTERY_DC)
 	return d
 
 
@@ -89,8 +91,11 @@ static func wind_text(breeze: float, share: float) -> String:
 	return _t("Enough wind for %s of full power.") % Fmt.percent(share)
 
 
-static func battery(s: Dictionary, has_field: bool, cash: float) -> Dictionary:
+## Karte der Batterien an einem Ort; has_pads = dort gibt es Stellplätze
+static func battery(s: Dictionary, has_pads: bool, cash: float, place := Renewables.BATTERY) -> Dictionary:
 	var data := RenewablesData.current()
+	var at_dc := place == Renewables.BATTERY_DC
+	var slots := data.dc_units if at_dc else data.units
 	var units := int(s.get("units", 0))
 	var queue := int(s.get("queue", 0))
 	var out := float(s.get("output_kw", 0.0))
@@ -101,14 +106,17 @@ static func battery(s: Dictionary, has_field: bool, cash: float) -> Dictionary:
 		state = _t("Supplying %s") % Fmt.kw(out)
 	elif float(s.get("level", 0.0)) < 0.01:
 		state = _t("Empty")
-	return {"units": units, "queue": queue, "level": float(s.get("level", 0.0)), "units_text": _t("%d of %d containers") % [units, data.units],
+	return {"place": Renewables.BATTERIES.find(place), "title": _t("Data center batteries") if at_dc else _t("Batteries"),
+		"units": units, "queue": queue, "level": float(s.get("level", 0.0)), "units_text": _t("%d of %d containers") % [units, slots],
 		"level_text": _t("%s of %s") % [kwh(float(s.get("charge_kwh", 0.0))), kwh(units * data.unit_kwh)], "state_text": state, "charging": out < -0.5,
-		"can_add": has_field and units + queue < data.units, "affordable": cash >= data.unit_price,
-		"add_text": _t("Add a battery · %s") % Fmt.money(data.unit_price) if units + queue < data.units else _t("All pads are taken"),
-		"lock_text": "" if has_field else _t("They go on the concrete pads at the solar field."),
-		"about": _t("Each stores %s and delivers %s. They fill up when power is left over and take over in the evening.") % [kwh(data.unit_kwh), Fmt.kw(data.unit_kw)],
+		"can_add": has_pads and units + queue < slots, "affordable": cash >= data.unit_price,
+		"add_text": _t("Add a battery · %s") % Fmt.money(data.unit_price) if units + queue < slots else _t("All pads are taken"),
+		"lock_text": "" if has_pads else _t("They go on the concrete pads at the solar field."),
+		"about": (_t("Each stores %s and delivers %s. They stand by the fence and carry your racks through the expensive evening.") if at_dc
+			else _t("Each stores %s and delivers %s. They fill up when power is left over and take over in the evening.")) % [kwh(data.unit_kwh), Fmt.kw(data.unit_kw)],
 		"build_text": _t("A truck is on its way, %s to go") % _days((queue - float(s.get("progress", 0.0))) * data.unit_hours) if queue > 0 else "",
-		"grid_charge": bool(s.get("grid_charge", true))}
+		"grid_charge": bool(s.get("grid_charge", true)),
+		"grid_text": _t("Only takes what the substation can spare. Your racks come first.") if at_dc else ""}
 
 
 static func kwh(v: float) -> String:

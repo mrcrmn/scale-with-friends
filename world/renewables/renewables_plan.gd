@@ -25,6 +25,7 @@ var y: float                     ## Höhe des Geländes am Solarfeld
 var turbines: Array[Dictionary] = []
 var mouths: Array[Vector2] = []  ## Einmündung des Wegs je Windrad
 var sign_at := Vector2.INF       ## Tafel „Hot Air Ridge“: an der mittleren Einmündung
+var line: SolarLinePlan          ## Freileitung zum Umspannwerk, null auf Karten ohne
 
 
 func _init(town: TownPlan) -> void:
@@ -36,6 +37,8 @@ func _init(town: TownPlan) -> void:
 		mouths.append(_mouth(town.layout.roads, t))
 	var front := TownPlan.front(turbines[2])
 	sign_at = mouths[2] - front * 3.6 + Vector2(front.y, -front.x) * 6.0
+	if SolarLinePlan.fits(town):
+		line = SolarLinePlan.new(town)
 
 
 ## Hat diese Karte Solarfeld und Windräder? (Tests bauen auch leere Karten)
@@ -216,9 +219,9 @@ func hof() -> Rect2:
 	return Rect2(rect.position + Vector2(0.4, 1.4), Vector2(HOF - 2.2, rect.size.y - 2.8))
 
 
-## Liegt hier eine Zufahrt oder ein Schild? Dort wachsen keine Bäume (ruft NaturePlan beim Aussortieren).
+## Liegt hier eine Zufahrt, ein Schild, ein Mast oder ein Platz für Batterien? Dort wachsen keine Bäume (ruft NaturePlan beim Aussortieren).
 func blocks(p: Vector2) -> bool:
-	if near_drive(p) or rect.grow(1.5).has_point(p):
+	if near_drive(p) or rect.grow(1.5).has_point(p) or (line and line.blocks(p)) or DcBatteryPlan.blocks(p):
 		return true
 	for i in turbines.size():
 		var d: Vector2 = p - turbines[i].pos
@@ -247,4 +250,7 @@ static func taken(town: TownPlan) -> Array[Vector3]:
 	for i in plan.turbines.size():
 		var b := plan.brake(i, town.layout)
 		out.append(Vector3(b.origin.x, b.origin.z, 1.6))
+	if plan.line:
+		out.append_array(plan.line.taken())
+	out.append_array(DcBatteryPlan.taken())
 	return out

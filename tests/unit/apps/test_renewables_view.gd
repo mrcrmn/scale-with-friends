@@ -52,6 +52,22 @@ func test_full_field_offers_no_more_rows() -> void:
 	assert_almost_eq(float(v.battery.level), 0.68, 0.05)
 
 
+func test_datacenter_batteries_get_their_own_card() -> void:
+	var sim := _sim()
+	RenewablesDemo.start(sim, "run")
+	assert_true(_view(sim).battery_dc.is_empty(), "ohne Rechenzentrum keine Karte")
+	sim.sites.rent(TurnkeyFloor.DATACENTER)
+	var v := _view(sim)
+	assert_eq([v.battery.place, v.battery_dc.place], [0, 1])
+	assert_true(v.battery_dc.can_add)
+	assert_eq(v.battery_dc.lock_text, "")
+	assert_eq(v.battery_dc.units, 0)
+	assert_ne(v.battery_dc.title, v.battery.title)
+	Renewables.command(sim, Renewables.ADD_BATTERY, v.battery_dc.place)
+	assert_eq(_view(sim).battery_dc.queue, 1)
+	assert_ne(_view(sim).battery_dc.build_text, "")
+
+
 func test_dust_is_mentioned_only_when_it_matters() -> void:
 	var sim := _sim()
 	var s := Renewables.open_field(sim, 2)

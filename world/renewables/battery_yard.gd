@@ -2,6 +2,7 @@ class_name BatteryYard
 extends Node3D
 ## Batterie-Container am Solarfeld, längs zur Straße: Die Ladeanzeige liest man im Vorbeifahren. Daneben steht
 ## eine Mignonzelle so hoch wie ein Haus, die den Stand aller Container zusammen zeigt.
+## Dieselben Container stehen in einer Reihe vor dem Zaun des Rechenzentrums (DcBatteryPlan), sobald es fertig ist.
 
 const GAUGE := Vector2(4.5, 1.25)            ## Aussparung im Modell rn_container …
 const GAUGE_AT := Vector3(0, 1.62, 1.255)    ## … und ihre Mitte
@@ -9,6 +10,8 @@ const TOWER_GAUGE := Vector2(0.9, 3.3)
 const LOOK_EVERY := 0.25
 
 var plan: RenewablesPlan
+var place: StringName                        ## Ort aus Renewables.BATTERIES
+var _spots: Array[Transform3D] = []
 var _boxes: Array[BatteryBox] = []
 var _pads: Array[Node3D] = []
 var _big: Node3D
@@ -21,38 +24,45 @@ var _units := -1
 var _t := INF
 
 
-func _init(p: RenewablesPlan) -> void:
+func _init(p: RenewablesPlan, where := Renewables.BATTERY) -> void:
 	plan = p
-	name = "Batterien"
+	place = where
+	var d := RenewablesData.current()
+	for i in d.units if place == Renewables.BATTERY else d.dc_units:
+		_spots.append(Transform3D(RenewablesPlan.to_road(), plan.pad(i)) if place == Renewables.BATTERY else DcBatteryPlan.pad(i))
+	name = "Batterien" if place == Renewables.BATTERY else "BatterienRechenzentrum"
 
 
-static func source() -> BatterySource:
-	return Renewables.battery(Game.sim.sources) if Game.sim != null else null
+static func source(where := Renewables.BATTERY) -> BatterySource:
+	return Renewables.battery(Game.sim.sources, where) if Game.sim != null else null
 
 
 func _ready() -> void:
 	_gauge = _gauge_material(12.0, false)
 	_tall = _gauge_material(10.0, true)
-	for i in RenewablesData.current().units:
-		var at := Transform3D(RenewablesPlan.to_road(), plan.pad(i))
+	for i in _spots.size():
+		var at := _spots[i]
 		_pads.append(_make_pad(at))
-		var box := BatteryBox.new(i)
+		var box := BatteryBox.new(i, place)
 		box.transform = at
 		add_child(box)
 		var body := ModelShelf.take(SolarFarm.FILE, &"rn_container")
 		box.add_child(body)
 		_tints.append(body)
 		box.add_child(_panel(GAUGE, GAUGE_AT, _gauge))
-		var nr := Shapes.label(str(i + 1), 160)
+		var nr := Shapes.label(str(box.number()), 160)
 		nr.outline_size = 0
 		nr.double_sided = false
 		nr.position = Vector3(-2.72, 2.42, 1.235)
 		box.add_child(nr)
 		_boxes.append(box)
-	_build_big()
+	if place == Renewables.BATTERY:
+		_build_big()
+	else:
+		_build_strip()
 	_hum = AudioStreamPlayer3D.new()
 	_hum.stream = Sfx.loop("hum")
-	_hum.position = plan.pad(1) + Vector3.UP
+	_hum.position = _spots[1].origin + Vector3.UP
 	_hum.unit_size = 5.0
 	_hum.max_distance = 60.0
 	_hum.volume_db = -8.0
@@ -93,6 +103,26 @@ func _make_pad(at: Transform3D) -> Node3D:
 		c.position = Vector3(x, 0.22, 1.1)
 		n.add_child(c)
 	return n
+
+
+## Kies und Kabelkanal vor dem Rechenzentrum: hinter den Containern entlang bis zum Schacht am Zaun
+func _build_strip() -> void:
+	var r := DcBatteryPlan.strip()
+	var y := _spots[0].origin.y
+	var gravel := Shapes.box(Vector3(r.size.x, 0.1, r.size.y), Color("d6d0c6"), 0.03)
+	gravel.position = Vector3(r.get_center().x, y + 0.03, r.get_center().y)
+	add_child(gravel)
+	var pit := DcBatteryPlan.pit()
+	var back := r.position.y + 0.35
+	var duct := Shapes.box(Vector3(r.size.x - 1.6, 0.16, 0.4), Color("b9b5ad"), 0.03)
+	duct.position = Vector3(r.get_center().x, y + 0.13, back)
+	add_child(duct)
+	var branch := Shapes.box(Vector3(0.4, 0.16, back - pit.z), Color("b9b5ad"), 0.03)
+	branch.position = Vector3(pit.x, y + 0.08, (back + pit.z) * 0.5)
+	add_child(branch)
+	var lid := Shapes.box(Vector3(1.1, 0.3, 0.9), Color("a5a19a"), 0.05)
+	lid.position = pit + Vector3.UP * 0.12
+	add_child(lid)
 
 
 func _build_big() -> void:
@@ -139,14 +169,16 @@ func _process(delta: float) -> void:
 
 
 func refresh() -> void:
-	var b := source()
+	var b := source(place)
+	if place == Renewables.BATTERY_DC:
+		visible = b != null or (Game.sim != null and Renewables.has_datacenter(Game.sim))
 	var units := b.units if b else 0
 	var coming := b.queue if b else 0
 	for i in _boxes.size():
 		_boxes[i].set_there(i < units)
 		_pads[i].visible = i >= units
 	if _units >= 0 and units > _units:            # neuer Container setzt auf
-		var at := plan.pad(units - 1)
+		var at := _spots[units - 1].origin
 		Sfx.play("thud", at, 4.0, 0.6)
 		if Fx._on():
 			Fx.stage.burst(FxParticles.Form.PUFF, 30, at + Vector3.UP * 0.1, {"colors": Fx.DUST_SAND, "box": Vector3(1.6, 0.05, 3.3), "dir": Vector3.UP * 0.1,
@@ -154,7 +186,7 @@ func refresh() -> void:
 			Fx.stage.shake(0.5, at)
 	_units = units
 	var there := units > 0 or coming > 0
-	if _big.visible != there:
+	if _big and _big.visible != there:
 		_big.visible = there
 		for c: Node in _big.get_children():
 			if c is CollisionShape3D:
@@ -164,7 +196,8 @@ func refresh() -> void:
 	for m: ShaderMaterial in [_gauge, _tall]:
 		m.set_shader_parameter("level", level)
 		m.set_shader_parameter("flow", flow)
-	_big_text.text = Fmt.percent(level)
+	if _big_text:
+		_big_text.text = Fmt.percent(level)
 	if _hum.stream:
 		if absf(flow) > 0.0 and not _hum.playing:
 			_hum.play()
