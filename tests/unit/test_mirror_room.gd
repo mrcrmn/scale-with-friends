@@ -18,8 +18,11 @@ func test_open_door_in_the_mirror_lets_the_view_out() -> void:
 	var shut := [true]
 	var room := MirrorRoom.new(_box).hole(AABB(Vector3(-3.2, 0, -0.5), Vector3(0.2, 2, 1)), func() -> bool: return shut[0])
 	assert_lt(room.sight(_plane, SIZE, _eye, 220.0), 10.0, "zu")
+	assert_true(room.closed())
 	shut[0] = false
 	assert_eq(room.sight(_plane, SIZE, _eye, 220.0), 220.0, "offen")
+	assert_false(room.closed())
+	assert_false(MirrorRoom.new(_box).hole(AABB(Vector3(0, 1, 4), Vector3.ONE)).closed(), "ein Fenster lässt immer Licht herein")
 
 
 func test_only_what_the_glass_shows_counts() -> void:

@@ -4,19 +4,22 @@ extends Node3D
 ## an Lampenschatten. Bewegt sich ein Blob, malt der Spiegel sie also jedes Bild noch einmal, mit allem, was
 ## im Umkreis der Lampen steht: in der Garage 2500 Zeichenaufrufe, mehr als alles andere zusammen. Deshalb
 ## - bekommen die Lampen im Raum des Spiegels wie die Sonne (MirrorSun) einen Zwilling, für den nur Blobs
-##   Schatten werfen (die der Möbel sieht man im Spiegel so gut wie nicht),
-## - und Lampen weit weg vom Glas leuchten im Spiegel gar nicht, von ihnen käme nichts Sichtbares an.
+##   und die Wände Schatten werfen (die der Möbel sieht man im Spiegel so gut wie nicht),
+## - leuchten Lampen weit weg vom Glas im Spiegel gar nicht, von ihnen käme nichts Sichtbares an,
+## - und Lampen nebenan auch nicht, solange der Raum zu ist.
 
 const CASTER := 1 << 25          ## Ebene hinter denen der Kameras: wirft im Spiegel Lampenschatten
 const EVERY := 500               ## ms zwischen zwei Suchen
 const SEEN := 8.0                ## so weit vom Glas zählt eine Lampe noch
 const FAR := 40.0                ## weiter hinten wird gar nicht nach Lampen gesucht
+const OUTER := 0.3               ## so weit um das lichte Maß gehört noch zum Raum (m)
 const ALL := 0xffffffff
 const COPY: Array[StringName] = [&"light_color", &"light_energy", &"light_cull_mask", &"shadow_enabled", &"shadow_opacity"]
 
 var _twins := {}                 ## Light3D → Zwilling, null: im Spiegel aus
 var _layers := {}                ## Light3D → Ebenen vor dem Tausch
 var _look_at := 0
+var _walled := {}                ## MirrorRoom → true: seine Wände sind markiert
 
 
 func _init() -> void:
@@ -60,6 +63,11 @@ func _search(plane: Transform3D, room: MirrorRoom, view: Camera3D) -> void:
 		var l := instance_from_id(id) as Light3D
 		if l and not l is DirectionalLight3D and l.shadow_enabled and l.layers != MirrorSun.LAYER:
 			var near := l.global_position.distance_to(plane.origin) < SEEN
+			if near and room and not room.box.grow(OUTER).has_point(l.global_position):
+				if room.closed():
+					near = false
+				elif l.shadow_caster_mask == ALL:
+					continue                    # scheint von nebenan herein: Da zählt jede Wand, sie bleibt, wie sie ist
 			if room or not near:
 				found[l] = near
 	for real: Variant in _twins.keys():
@@ -73,7 +81,10 @@ func _search(plane: Transform3D, room: MirrorRoom, view: Camera3D) -> void:
 			if _twins[real]:
 				add_child(_twins[real])
 	if room:
-		_mark(room.box.grow(0.3))
+		_mark(room.box.grow(OUTER))
+		if not _walled.has(room):
+			_walled[room] = true
+			_mark_walls(room.box, scenario)
 
 
 ## Zweites Licht mit allen Werten des ersten auf der Ebene des Spiegels.
@@ -123,3 +134,19 @@ func _mark(box: AABB) -> void:
 			for g: GeometryInstance3D in blob.find_children("*", "GeometryInstance3D", true, false):
 				if g.layers != BlobModel.LAYER_HANDS and g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 					RenderingServer.instance_set_layer_mask(g.get_instance(), g.layers | CASTER)
+
+
+## Die Wände: das kleinste Netz, in dem der ganze Raum steckt. Ohne sie schiene das Licht hindurch nach
+## draußen. Häuser mit eigener Auswahl (Nr. 42) haben keins und brauchen keins, siehe twin().
+func _mark_walls(box: AABB, scenario: RID) -> void:
+	var best: MeshInstance3D
+	var least := INF
+	for id in RenderingServer.instances_cull_aabb(box, scenario):
+		var mi := instance_from_id(id) as MeshInstance3D
+		if mi and mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			var b := mi.global_transform * mi.get_aabb()
+			if b.get_volume() < least and b.grow(0.05).encloses(box):
+				best = mi
+				least = b.get_volume()
+	if best:
+		RenderingServer.instance_set_layer_mask(best.get_instance(), best.layers | CASTER)

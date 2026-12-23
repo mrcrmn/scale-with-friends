@@ -31,6 +31,11 @@ func sight(plane: Transform3D, size: Vector2, eye: Vector3, far: float) -> float
 	return minf(MirrorRoom.deep(plane, box) + BEHIND, far)
 
 
+## Kommt von draußen gerade kein Licht herein, weil alle Öffnungen zu sind?
+func closed() -> bool:
+	return _shut.all(func(shut: Callable) -> bool: return shut.is_valid() and shut.call())
+
+
 ## Abstand der hintersten Ecke eines Quaders von der Ebene des Glases.
 static func deep(plane: Transform3D, of: AABB) -> float:
 	var out := 0.0
