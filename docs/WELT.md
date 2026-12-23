@@ -247,6 +247,7 @@ Dazugekommene Orte, alle auf Karte und Navi (`Places`):
 - Bar „The Stand-up“ an der Birch Road auf dem früheren Bauplatz `birch_lot` (`TownPlan.BAR`): Eingang nach Westen zur Straße, Schotterparkplatz mit abgesenktem Bordstein.
 - Kraftwerk „Valley Atomic“ hinter dem Umspannwerk (`TownPlan.POWER_STATION`).
 - Verleih „Megawatt Mike“ an der Mill Road (`TurbinePlan.YARD`).
+- Solarfeld „Sunk Cost Solar“ in der Wüste mit Hof an der Westseite und Windpark „Hot Air Ridge“ auf dem Kamm (`RenewablesPlan`).
 ### Aufbau
 
 - `ValleyLayout`: Terrassen und Plateaus in `FLATS` (`edge` = Breite des Übergangs je Seite; an einer

@@ -28,7 +28,7 @@ Jede Etappe ist für sich spielbar. Alle Zahlen sind Startwerte, die ein Bot-Lau
 - Man zieht sie mit dem Van zum Rechenzentrum, schließt sie an und tankt sie nach. Der Van bekommt dafür eine Anhängerkupplung.
 - Sie bleiben neben dem Rechenzentrum stehen, mit Abgasfahne und flimmernder Luft, solange sie laufen.
 
-## Etappe 4: Sonne, Wind und Batterien
+## Etappe 4: Sonne, Wind und Batterien ✅
 - Das Solarfeld in der Wüste kaufen und ausbauen, die fünf Windräder auf dem Kamm pachten.
 - Das Solarfeld wächst Reihe für Reihe. Die Windräder stehen still, bis ihr sie pachtet, und drehen sich dann mit dem Wind.
 - Die Batterien sind Container mit Ladeanzeige außen, an der man den Stand im Vorbeifahren abliest.

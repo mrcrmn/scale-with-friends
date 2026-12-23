@@ -12,7 +12,7 @@ Alle offenen Punkte, Stand 23.12.2026. Der gemeinsame Stand liegt in `agents/ges
 | Wind in Bäumen und Gräsern | fertig, im Playtest ansehen | `CLAUDE.md` |
 | Ideen aus dem Playtest: Schlafen, Nr. 42, Funde, Gespräche, Umfahren, Schäden | fertig, im Playtest ansehen | `docs/plaene/PLAYTEST.md` |
 | Strom, Etappen 1 bis 3: Rechenzentrum, Netz, Gasturbinen | fertig, im Playtest ansehen | `docs/plaene/STROM.md` |
-| Strom, Etappe 4: Sonne, Wind, Batterien | in Arbeit | Branch `agents/sonnewind` |
+| Strom, Etappe 4: Sonne, Wind, Batterien | fertig, im Playtest ansehen | `docs/plaene/STROM.md` |
 | Strom, Etappe 5: Gebäude „Valley Atomic“ | fertig | `docs/plaene/STROM.md` |
 | Strom, Etappe 5: Kraftwerk kaufen und hochfahren | in Arbeit | Branch `agents/kraftwerk-spiel` |
 | Strom: Zahlen aller Etappen nachstellen | nach dem Playtest | unten |
@@ -65,6 +65,8 @@ Mit Ton anhören (bisher nur gerechnet):
 
 Plan in `docs/plaene/STROM.md`. Das Wichtigste daraus: Jedes gebaute oder restaurierte Kraftwerk steht sichtbar in der Welt.
 
+- [ ] Sichtbare Leitung vom Solarfeld zum Umspannwerk
+- [ ] Batterien auch am Rechenzentrum
 - [ ] Werte des Netzes nach dem ersten Playtest mit eigenen Kraftwerken nachstellen (`data/grid/valley.tres`)
 - [ ] Ampeln fallen im dunklen Viertel noch nicht aus
 
