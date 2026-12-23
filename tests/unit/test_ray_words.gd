@@ -84,3 +84,9 @@ func test_every_font_of_the_game_can_be_cut() -> void:
 			var area := _area(t)
 			assert_between(area, 40.0, 64.0 * 64.0, "%s in %s" % [c, file.get_file()])
 	assert_push_error_count(0)
+
+
+func test_line_break_leaves_no_mark() -> void:
+	var one := _area(RayWords.outline(_label("This is not"))) + _area(RayWords.outline(_label("a meeting room")))
+	assert_almost_eq(_area(RayWords.outline(_label("This is not\na meeting room"))), one, 1.0)
+	assert_almost_eq(_area(RayWords.outline(_label("This is not \n\ta meeting room"))), one, 1.0)

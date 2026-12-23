@@ -11,6 +11,7 @@ const RIM := 0.02                ## … und so groß, damit er auch seinen Rand 
 const CURVE := 3                 ## Stücke je Bogen eines Umrisses
 const FLAT := 0.012              ## Höhen, die näher beieinander liegen, zählen als eine (gemessen an der Schriftgröße)
 const STROKE := 0.25             ## Rand in Bildpunkten je Einheit von outline_size (so rechnet der FreeType-Stift)
+const UNSEEN := TextServer.GRAPHEME_IS_SPACE | TextServer.GRAPHEME_IS_BREAK_HARD      ## der Umbruch hätte sonst ein leeres Kästchen
 const FRONT := 0.0008            ## Schrift vor ihrem Rand (m)
 const KEEP := 400                ## so viele fertige Texte bleiben höchstens liegen
 
@@ -102,7 +103,7 @@ static func outline(l: Label3D) -> PackedVector2Array:
 	var ts := TextServerManager.get_primary_interface()
 	var text := TextParagraph.new()
 	text.width = l.width if l.autowrap_mode != TextServer.AUTOWRAP_OFF or l.horizontal_alignment == HORIZONTAL_ALIGNMENT_FILL else -1.0
-	text.break_flags = TextServer.BREAK_MANDATORY | _breaks(l.autowrap_mode)
+	text.break_flags = TextServer.BREAK_MANDATORY | _breaks(l.autowrap_mode) | l.autowrap_trim_flags
 	text.add_string(l.text.to_upper() if l.uppercase else l.text, font, l.font_size, l.language)
 	var lines := text.get_line_count()
 	var tall := -l.line_spacing
@@ -124,7 +125,7 @@ static func outline(l: Label3D) -> PackedVector2Array:
 		pen.y -= text.get_line_ascent(i)
 		for g: Dictionary in ts.shaped_text_get_glyphs(text.get_line_rid(i)):
 			for again: int in g.repeat:
-				if (g.font_rid as RID).is_valid():
+				if (g.font_rid as RID).is_valid() and not int(g.flags) & UNSEEN:
 					var shift: Vector2 = pen + Vector2(g.offset.x, -g.offset.y)
 					out.append_array(Transform2D(0.0, shift) * _glyph(ts, g.font_rid, g.font_size, g.index))
 				pen.x += g.advance
