@@ -138,6 +138,7 @@ func test_alle_meilensteine_gibt_es_wirklich() -> void:
 # --- Klänge ----------------------------------------------------------------
 
 func test_alle_verwendeten_klangnamen_existieren() -> void:
+	ArcherySounds.add()                      # entstehen sonst erst mit dem Bogenplatz
 	var names := {}
 	var call := RegEx.create_from_string("Sfx\\.play\\(([^,)]*(?:\\[[^\\]]*\\])?[^,)]*)")
 	var quoted := RegEx.create_from_string("\"([a-z][a-z0-9_]*)\"")
