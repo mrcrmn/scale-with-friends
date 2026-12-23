@@ -133,6 +133,7 @@ func _host() -> void:
 	if _game().over():
 		_pool().start()
 	var first := _game().game_no
+	var opener: int = _game().match_state.players[0]   # wer anstößt, steht vorn
 	# Schwarz liegt vor der Tasche: Host gewinnt, der Gast will Revanche
 	var me := _pool().me()
 	while _game().current() != me:
@@ -153,7 +154,7 @@ func _host() -> void:
 	_tell(2)
 	if not await _until(func() -> bool: return _game().playing() and _game().game_no > first):
 		return
-	if _game().current() == me:
+	if _game().current() == opener:
 		_finish(false, "bei der Revanche stößt der andere an")
 		return
 	print("POOLTEST Host gewinnt, Revanche läuft (Partie %d)" % _game().game_no)
