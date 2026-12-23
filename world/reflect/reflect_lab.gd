@@ -14,7 +14,7 @@ const STATIONS := [
 	["mirror_side", Vector3(2.0, 0.0, -2.75), Vector3(3.45, 0.95, -1.45), 17.5, true],
 	["mirror_far", Vector3(-1.8, 0.0, 0.4), Vector3(3.45, 0.95, -1.45), 21.5, false],
 	["rack", Vector3(1.0, 0.0, 2.0), Vector3(3.45, 0.9, -1.45), 11.0, true],
-	["gate_night", Vector3(2.75, 0.0, -2.6), Vector3(3.45, 1.0, -1.45), 22.0, true],
+	["mirror_night", Vector3(2.75, 0.0, -2.6), Vector3(3.45, 1.0, -1.45), 22.0, true],
 	["bath", Vector3(-5.95, 0.1, -0.35), Vector3(-5.89, 1.5, 0.6), 21.0, false],
 	["pool", Vector3(11.7, 0.0, 10.9), Vector3(11.6, 0.35, 9.2), 11.0, false],
 	["pool_low_sun", Vector3(9.4, 0.0, 9.6), Vector3(11.7, 0.35, 9.2), 19.6, false],
@@ -101,8 +101,14 @@ func _run() -> void:
 				await _loaded()
 				await _measure(tallies[m])
 		for m: StringName in modes:
-			print("REFLECT %-13s %-10s %s" % [s[0], m, (tallies[m] as Tally).text()])
+			print("REFLECT %-12s %-10s %s" % [s[0], m, (tallies[m] as Tally).text()])
 	print("REFLECT Speicher %.0f MB" % (RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0))
+	# Zum Schluss umschalten wie im Spiel mit F10: Dabei wird das Verfahren davor aufgelöst
+	Args.reflect_lab = ""
+	for m: ReflectChoice.Mode in modes.values() + [ReflectChoice.Mode.SIMPLE]:
+		host.set_mode(m)
+		await _wait(1.2)
+	get_viewport().get_texture().get_image().save_png("%s/%s_umgeschaltet.png" % [folder, RenderingServer.get_current_rendering_driver_name()])
 	get_tree().quit()
 
 
