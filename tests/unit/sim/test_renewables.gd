@@ -240,5 +240,105 @@ func test_every_event_has_a_message() -> void:
 			{"type": &"green_row_done", "rows": 3, "left": 1, "kw": 450.0}, {"type": &"green_dusty", "loss": 0.25},
 			{"type": &"green_leased", "turbine": 1}, {"type": &"green_started", "turbine": 1}, {"type": &"green_storm"},
 			{"type": &"green_stuck", "turbine": 1}, {"type": &"green_battery_ordered", "hours": 6.0},
-			{"type": &"green_battery_ready", "units": 1}]:
+			{"type": &"green_battery_ready", "units": 1}, {"type": &"green_battery_ordered", "hours": 6.0, "place": Renewables.BATTERY_DC}]:
 		assert_ne(String(feed.from_event(e).get("title", "")), "", str(e.type))
+
+
+# --- Batterien am Rechenzentrum --------------------------------------------------------------------
+
+func _with_datacenter() -> GameSim:
+	var s := GameSim.new(SimConfig.from_site(SimConfig.load_site(), 1))
+	s.funding.series_a_done = true
+	s.ledger.cash = 5000000.0
+	s.sites.rent(TurnkeyFloor.DATACENTER)
+	return s
+
+
+func test_datacenter_has_its_own_pads() -> void:
+	var s := _rich()
+	assert_false(Renewables.command(s, Renewables.ADD_BATTERY, 1).ok, "erst das Rechenzentrum")
+	s = _with_datacenter()
+	var d := RenewablesData.current()
+	assert_false(Renewables.command(s, Renewables.ADD_BATTERY, 0).ok, "am Solarfeld weiterhin erst nach dem Kauf")
+	for n in [-1, Renewables.BATTERIES.size()]:
+		assert_false(Renewables.command(s, Renewables.ADD_BATTERY, n).ok, "Ort %d gibt es nicht" % n)
+		assert_false(Renewables.command(s, Renewables.GRID_CHARGE, n * 2 + 1).ok)
+	var cash := s.ledger.cash
+	for i in d.dc_units:
+		assert_true(Renewables.command(s, Renewables.ADD_BATTERY, 1).ok)
+	assert_almost_eq(s.ledger.cash, cash - d.dc_units * d.unit_price, 0.1, "derselbe Preis wie am Solarfeld")
+	assert_false(Renewables.command(s, Renewables.ADD_BATTERY, 1).ok, "alle Plätze belegt")
+	assert_null(Renewables.battery(s.sources), "am Solarfeld steht nichts")
+	s.take_events()
+	s.step(d.unit_hours + 0.1)
+	var b := Renewables.battery(s.sources, Renewables.BATTERY_DC)
+	assert_eq([b.units, b.queue], [1, d.dc_units - 1])
+	assert_eq([b.capacity_kw(), b.size_kwh()], [d.unit_kw, d.unit_kwh])
+	var ready := s.take_events().filter(func(e: Dictionary) -> bool: return e.type == &"green_battery_ready")
+	assert_eq(ready[0].units, d.units + 1, "Nummern gehen hinter dem Solarfeld weiter")
+
+
+func test_both_places_switch_night_power_on_their_own() -> void:
+	var s := _with_datacenter()
+	for place in Renewables.BATTERIES:
+		Renewables.ensure(s.sources, place)
+	assert_true(Renewables.command(s, Renewables.GRID_CHARGE, 2).ok)
+	assert_eq(Renewables.BATTERIES.map(func(p: StringName) -> bool: return Renewables.battery(s.sources, p).grid_charge), [true, false])
+	assert_true(Renewables.command(s, Renewables.GRID_CHARGE, 0).ok)
+	assert_true(Renewables.command(s, Renewables.GRID_CHARGE, 3).ok)
+	assert_eq(Renewables.BATTERIES.map(func(p: StringName) -> bool: return Renewables.battery(s.sources, p).grid_charge), [false, true])
+
+
+func test_datacenter_batteries_take_only_what_is_left_at_night() -> void:
+	var b := BatteryDcSource.new()
+	b.units = 4
+	var env := _env(3.0, 0.0, 0.0, 700.0)
+	env.spare_kw = 1500.0
+	b.step(0.1, env)
+	assert_almost_eq(b.output_kw, -800.0, 0.001)
+	env.spare_kw = 0.0
+	b.step(0.1, env)
+	assert_eq(b.output_kw, 0.0, "nichts frei, nichts geladen")
+	env.need_kw = -600.0
+	b.step(0.1, env)
+	assert_almost_eq(b.output_kw, -600.0, 0.001, "eigener Überschuss geht immer")
+	env = _env(19.0, 0.0, 0.0, 900.0)
+	b.charge = 1000.0
+	b.step(0.1, env)
+	assert_almost_eq(b.output_kw, 900.0, 0.001, "abends liefern sie wie die am Solarfeld")
+
+
+## Acht volle Container zögen zusammen so viel, wie das ganze Umspannwerk hergibt
+func test_night_charging_never_darkens_the_valley() -> void:
+	var s := _with_datacenter()
+	for place in Renewables.BATTERIES:
+		(Renewables.ensure(s.sources, place) as BatterySource).units = 4
+	for i in 480:                    # zwei Tage
+		s.step(0.1)
+		assert_eq(s.valley.dark, &"")
+	var b := Renewables.battery(s.sources, Renewables.BATTERY_DC)
+	assert_eq(s.valley.cuts, 0)
+	assert_gt(b.units, 0)
+
+
+func test_datacenter_batteries_survive_saving_and_old_saves_load() -> void:
+	var a := _with_datacenter()
+	for i in 2:
+		Renewables.command(a, Renewables.ADD_BATTERY, 1)
+	a.step(7.0)
+	var x := Renewables.battery(a.sources, Renewables.BATTERY_DC)
+	x.charge = 1234.0
+	x.grid_charge = false
+	var saved: Dictionary = SaveGame.decode(SaveGame.encode({"version": 1, "sim": a.to_dict()})).sim
+	var b := GameSim.new(SimConfig.from_site(SimConfig.load_site(), 1))
+	b.load_dict(saved)
+	var y := Renewables.battery(b.sources, Renewables.BATTERY_DC)
+	assert_true(y is BatteryDcSource)
+	assert_eq([y.units, y.queue, y.grid_charge], [x.units, x.queue, false])
+	assert_almost_eq(y.charge, 1234.0, 0.01)
+	assert_almost_eq(y.progress, x.progress, 0.001)
+	# Stand von früher: ein Eintrag „battery“, vom Rechenzentrum steht nichts darin
+	var old := GameSim.new(SimConfig.from_site(SimConfig.load_site(), 1))
+	old.load_dict({"sources": {"sources": [{"id": "battery", "kind": "battery", "units": 3, "queue": 1, "charge": 900.0}]}})
+	assert_eq(Renewables.battery(old.sources).units, 3)
+	assert_null(Renewables.battery(old.sources, Renewables.BATTERY_DC))

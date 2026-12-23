@@ -22,6 +22,7 @@ wind_from = 0.08
 wind_full = 0.7
 stuck_chance = 0.5
 units = 4
+dc_units = 4
 unit_price = 90000.0
 unit_kwh = 2000.0
 unit_kw = 500.0

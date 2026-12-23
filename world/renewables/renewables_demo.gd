@@ -4,6 +4,7 @@ extends RefCounted
 ##   bought  gerade gekauft: zwei alte Reihen voller Sand, ein Windrad gepachtet, Bremse noch fest
 ##   site    Baustelle: vier Reihen, drei bestellt (eine halb fertig), ein Container steht, einer kommt
 ##   run     alles in Betrieb: zwölf Reihen, fünf Räder, vier Container
+## Mit --datacenter 1 stehen bei site und run auch Container am Rechenzentrum.
 ##   wipe    wie bought, dazu ein Bot, der mit dem Wischer an der Reihe entlangläuft
 ## Mit --grid dc gibt es dazu jemanden, der den Strom verbraucht.
 
@@ -22,6 +23,8 @@ static func start(sim: GameSim, what: String) -> void:
 			_dust(s, 0.35)
 			_turbines(sim, 3, 2)
 			_batteries(sim, 1, 0.5).queue = 1
+			if Renewables.has_datacenter(sim):
+				_batteries(sim, 1, 0.5, Renewables.BATTERY_DC).queue = 1
 		"run":
 			var s := Renewables.open_field(sim, RenewablesData.current().rows)
 			s.queue = 0
@@ -29,6 +32,8 @@ static func start(sim: GameSim, what: String) -> void:
 			_dust(s, 0.12)
 			_turbines(sim, 5, 5)
 			_batteries(sim, 4, 0.68).queue = 0
+			if Renewables.has_datacenter(sim):
+				_batteries(sim, 3, 0.45, Renewables.BATTERY_DC).queue = 0
 		_:
 			if not MODES.has(what):
 				push_warning("--renewables %s: unbekannt" % what)
@@ -49,8 +54,8 @@ static func _turbines(sim: GameSim, leased: int, free: int) -> void:
 		w.locked[i] = i >= free
 
 
-static func _batteries(sim: GameSim, units: int, level: float) -> BatterySource:
-	var b := Renewables.ensure(sim.sources, Renewables.BATTERY) as BatterySource
+static func _batteries(sim: GameSim, units: int, level: float, place := Renewables.BATTERY) -> BatterySource:
+	var b := Renewables.ensure(sim.sources, place) as BatterySource
 	b.units = units
 	b.charge = b.size_kwh() * level
 	return b

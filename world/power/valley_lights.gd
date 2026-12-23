@@ -79,8 +79,23 @@ func _power_of(id: StringName, v: ValleyGrid, rest: float) -> float:
 	return minf(rest, lerpf(0.25, 1.0, up) * GridGlow.flicker(1.0 - up * 0.6, Game.sim.time_h))
 
 
+## Hat dieser Ort überhaupt Strom? Flackern und Hochfahren zählen als ja: für alles, was nur an oder aus sein kann.
+static func has_power(at: Vector2, v: ValleyGrid, black_s: float) -> bool:
+	if GridGlow.is_own(at):
+		return true
+	return black_s <= RETURN_S and (v == null or v.dark == &"" or GridGlow.area_of(at) != v.dark)
+
+
+## Ampeln haben eine Steuerung: Sie flackern nicht mit, sondern fallen aus und starten neu.
+func _switch_signals(v: ValleyGrid) -> void:
+	var signals: SignalPlan = world.town.signals
+	for ji: int in signals.programs:
+		signals.set_power(ji, has_power((signals.programs[ji] as SignalPlan.Program).node.pos, v, blackout))
+
+
 func _process(delta: float) -> void:
 	blackout = maxf(blackout - delta, 0.0)
+	_switch_signals(Game.sim.valley if Game.sim else null)
 	var v := Game.sim.valley if Game.sim else null
 	if v == null or (blackout <= 0.0 and v.state == ValleyGrid.OK and v.dark == &"" and v.back == &""):
 		if _busy:

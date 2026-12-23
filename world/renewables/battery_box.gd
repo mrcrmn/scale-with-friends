@@ -3,11 +3,13 @@ extends StaticBody3D
 ## Ein Batterie-Container auf seinem Stellplatz: Kollision und was man beim Hinschauen erfährt.
 
 var index := 0
+var place: StringName            ## Ort aus Renewables.BATTERIES
 var _shape: CollisionShape3D
 
 
-func _init(i: int) -> void:
+func _init(i: int, where := Renewables.BATTERY) -> void:
 	index = i
+	place = where
 	name = "Container%d" % (i + 1)
 	collision_layer = SolidBuilder.LAYER
 	collision_mask = 0
@@ -19,6 +21,11 @@ func _init(i: int) -> void:
 	add_child(_shape)
 
 
+## Nummer auf der Tür
+func number() -> int:
+	return Renewables.first_battery(place) + index
+
+
 func set_there(on: bool) -> void:
 	if visible != on or _shape.disabled == on:
 		visible = on
@@ -26,10 +33,10 @@ func set_there(on: bool) -> void:
 
 
 func interaction_prompt(_blob: Node) -> String:
-	var b := BatteryYard.source()
+	var b := BatteryYard.source(place)
 	if b == null or index >= b.units:
 		return ""
-	var line := tr("Battery %d · %s full") % [index + 1, Fmt.percent(b.level())]
+	var line := tr("Battery %d · %s full") % [number(), Fmt.percent(b.level())]
 	var kw := absf(b.output_kw) / b.units
 	if kw < 0.5:
 		return line + " · " + tr("waiting for the evening")

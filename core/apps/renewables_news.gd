@@ -32,7 +32,8 @@ func write() -> Dictionary:
 			return _warn(PhoneFeed.STATUS, _t("Turbine %d is stuck") % (_int("turbine") + 1), _t("The storm slammed the rotor brake shut. Someone has to drive up and release it."))
 		&"green_battery_ordered":
 			return _info(PhoneFeed.DELIVERIES, _t("Battery container ordered"),
-				_t("A truck drops it at the solar field in %s.") % Fmt.duration(float(e.get("hours", 0.0))), false)
+				(_t("A truck drops it at the data center in %s.") if e.get("place") == Renewables.BATTERY_DC
+					else _t("A truck drops it at the solar field in %s.")) % Fmt.duration(float(e.get("hours", 0.0))), false)
 		&"green_battery_ready":
 			return _good(PhoneFeed.SITES, _t("Battery %d connected") % _int("units"), _t("It fills up when power is cheap and empties when it is not."))
 	return {}

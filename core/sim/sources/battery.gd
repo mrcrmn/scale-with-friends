@@ -1,6 +1,6 @@
 class_name BatterySource
 extends PowerSource
-## Batterie-Container am Solarfeld. Sie laden, was Sonne und Wind übrig lassen, auf Wunsch auch billigen
+## Batterie-Container am Solarfeld (am Rechenzentrum: BatteryDcSource). Sie laden, was Sonne und Wind übrig lassen, auf Wunsch auch billigen
 ## Nachtstrom aus dem Netz, und liefern in den teuren Stunden am Abend. Beim Laden ist output_kw negativ.
 ## Billig und teuer richtet sich nach dem Haustarif (PowerGrid.price_at), nicht nach dem Preis des Tages.
 
@@ -29,6 +29,16 @@ func size_kwh() -> float:
 	return units * data.unit_kwh
 
 
+## So viele Container haben an diesem Ort Platz
+func slots() -> int:
+	return data.units
+
+
+## Leistung, mit der nachts aus dem Netz geladen wird
+func _night_kw(_env: Dictionary) -> float:
+	return capacity_kw()
+
+
 ## Ladestand 0–1
 func level() -> float:
 	return charge / size_kwh() if units > 0 else 0.0
@@ -43,7 +53,7 @@ func _run(dt: float, env: Dictionary) -> void:
 	var room := (size_kwh() - charge) / data.efficiency / dt
 	var take := maxf(-need, 0.0)
 	if grid_charge and tariff <= CHEAP:
-		take = capacity_kw()
+		take = maxf(take, _night_kw(env))
 	take = minf(minf(take, capacity_kw()), room)
 	if take > 0.0:
 		output_kw = -take
@@ -74,7 +84,7 @@ func deliver(dt: float) -> int:
 
 
 func public_extra() -> Dictionary:
-	return {"units": units, "units_max": data.units, "queue": queue, "progress": progress, "charge_kwh": charge,
+	return {"units": units, "units_max": slots(), "queue": queue, "progress": progress, "charge_kwh": charge,
 		"size_kwh": size_kwh(), "level": level(), "grid_charge": grid_charge}
 
 
@@ -83,8 +93,8 @@ func save_extra() -> Dictionary:
 
 
 func load_extra(d: Dictionary) -> void:
-	units = clampi(int(d.get("units", 0)), 0, data.units)
-	queue = clampi(int(d.get("queue", 0)), 0, data.units - units)
+	units = clampi(int(d.get("units", 0)), 0, slots())
+	queue = clampi(int(d.get("queue", 0)), 0, slots() - units)
 	progress = clampf(float(d.get("progress", 0.0)), 0.0, 1.0)
 	charge = clampf(float(d.get("charge", 0.0)), 0.0, size_kwh())
 	grid_charge = bool(d.get("grid_charge", true))

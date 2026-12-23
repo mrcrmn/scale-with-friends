@@ -362,3 +362,97 @@ func test_nobody_runs_a_red_light_and_everybody_gets_through() -> void:
 	assert_gt(seen[0], 8, "es wird gefahren")
 	assert_eq(seen[1], 0, "niemand bei Rot")
 	assert_lt(seen[2], SignalPlan.CYCLE * 1.5, "niemand steht ewig")
+
+
+## Ohne Strom hält jeder an der Linie, dann geht es der Reihe nach. Danach regeln wieder die Ampeln.
+func test_dark_junctions_work_like_an_all_way_stop() -> void:
+	var town := TownPlan.new(ValleyLayout.new())
+	var g := LaneGraph.new(town.layout.roads, 0.0, town.junctions, town.signals)
+	for seed_value: int in [5, 6, 7]:
+		var sim := TrafficSim.new(g, seed_value)
+		sim.signal_time = 600.0
+		for lane in g.lanes:
+			if sim.cars.size() < 26 and lane.signal_group < 0 and not lane.turn and lane.length > 45.0 and absf(lane.at(0.0).z - 20.0) < 70.0:
+				sim.add(sim.cars.size() % 5, 7 + sim.cars.size(), lane.id, 20.0, 6.0)
+		_run(sim, 20.0)
+		for ji: int in g.signals.programs:
+			g.signals.set_power(ji, false, sim.signal_time)
+		var was := {}
+		var seen := {"passed": 0, "fast": 0, "still": 0.0, "together": 0, "arms": {}, "t": 0.0}
+		_run(sim, 150.0, func() -> void:
+			seen.t += DT
+			var inside := {}                       # Kreuzung → Wege, auf denen gerade jemand fährt
+			for c in sim.cars:
+				var lane := g.lanes[c.lane]
+				var nose := c.s + c.data.nose()
+				if lane.signal_group >= 0:
+					if nose >= lane.length and was.get(c.id, INF) < lane.length and seen.t > 8.0:
+						seen.passed += 1
+						seen.arms[lane.id] = true
+						seen.fast += int(c.v > 5.0)
+					was[c.id] = nose
+				else:
+					was.erase(c.id)
+				if lane.turn and lane.from >= 0 and g.lanes[lane.from].signal_group >= 0:
+					for other: int in inside.get(lane.node, []):
+						seen.together += int(other in lane.clashes)
+					inside[lane.node] = inside.get(lane.node, []) + [lane.id]
+				seen.still = maxf(seen.still, c.still))
+		assert_gt(seen.passed, 8, "Seed %d: es geht voran" % seed_value)
+		assert_gt((seen.arms as Dictionary).size(), 2, "aus mehreren Richtungen")
+		assert_eq(seen.fast, 0, "niemand rauscht durch")
+		assert_eq(seen.together, 0, "nie zwei, die sich in die Quere kommen")
+		assert_lt(seen.still, 40.0, "niemand steht ewig")
+		for ji: int in g.signals.programs:
+			g.signals.set_power(ji, true, sim.signal_time)
+		was.clear()
+		var red := [0, 0]
+		_run(sim, 100.0, func() -> void:
+			for c in sim.cars:
+				var lane := g.lanes[c.lane]
+				var nose := c.s + c.data.nose()
+				if lane.signal_group >= 0:
+					if nose >= lane.length and was.get(c.id, INF) < lane.length:
+						red[0] += 1
+						red[1] += int(g.signals.state(lane.node, lane.signal_group, sim.signal_time) in [SignalPlan.State.RED, SignalPlan.State.RED_YELLOW])
+					was[c.id] = nose
+				else:
+					was.erase(c.id))
+		assert_gt(red[0], 4, "die Ampeln lassen wieder fahren")
+		assert_eq(red[1], 0, "und niemand fährt bei Rot")
+
+
+func test_first_to_stop_goes_first_without_power() -> void:
+	var town := TownPlan.new(ValleyLayout.new())
+	var g := LaneGraph.new(town.layout.roads, 0.0, town.junctions, town.signals)
+	var ji: int = g.signals.programs.keys()[0]
+	g.signals.set_power(ji, false, 600.0)
+	# Zwei Wege, die sich kreuzen, aus verschiedenen Richtungen
+	var first: LaneGraph.Lane = null
+	var second: LaneGraph.Lane = null
+	for lane in g.lanes:
+		if first == null and lane.turn and lane.node == ji and lane.from >= 0 and g.lanes[lane.from].signal_group >= 0:
+			for k in lane.clashes:
+				if g.lanes[k].from != lane.from and g.lanes[k].from >= 0 and g.lanes[lane.from].length > 12.0 and g.lanes[g.lanes[k].from].length > 12.0 \
+						and g.lanes[lane.from].next.size() > 0:
+					first = lane
+					second = g.lanes[k]
+					break
+	assert_not_null(first)
+	for swapped in [false, true]:
+		var sim := TrafficSim.new(g, 9)
+		sim.signal_time = 600.0
+		var ways := [second, first] if swapped else [first, second]
+		var cars := []
+		for i in 2:
+			var from := g.lanes[ways[i].from]
+			var c := sim.add(COMPACT, 3 + i, from.id, from.length - 7.0 - i * 4.5, 1.0)
+			c.route = PackedInt32Array([ways[i].id, ways[i].next[0]])
+			sim._plan(c)
+			cars.append(c)
+		var entered := []
+		_run(sim, 25.0, func() -> void:
+			for i in 2:
+				if not i in entered and (cars[i] as TrafficCar).lane != ways[i].from:
+					entered.append(i))
+		assert_eq(entered, [0, 1], "wer zuerst stand, fährt zuerst")

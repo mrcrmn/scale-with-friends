@@ -13,6 +13,7 @@ const RED := Color("ff2410")
 const YELLOW := Color("ffa80a")
 const GREEN := Color("12f08a")
 const WALK_WHITE := Color("d8fff0")
+const DEAD_GLASS := 0.16           ## Glas ohne Strom bei Nacht: Sonst sähen im Dunkeln alle drei Farben wie an aus
 const HIGH := 5.62                 ## Höhe der großen Signalgeber
 const LOW := 2.5
 const PLATE := 3.28                ## Vorfahrtszeichen darüber, es gilt, wenn die Ampel blinkt
@@ -68,12 +69,15 @@ func show_time(t: float) -> void:
 			if colors[i].a != on:
 				colors[i].a = on
 				changed = true
-		if changed or absf(float(j.night) - night) > 0.02:
+		var dead := plan.is_dark(j.ji)
+		if changed or dead != j.dead or absf(float(j.night) - night) > 0.02:
 			j.night = night
+			j.dead = dead
 			j.colors = colors
 			for m: ShaderMaterial in j.mats:
 				m.set_shader_parameter("lamps", colors)
 			j.mats[0].set_shader_parameter("energy", lerpf(2.6, 1.7, night))
+			j.mats[0].set_shader_parameter("glass", lerpf(1.0, DEAD_GLASS, night) if dead else 1.0)
 			j.mats[1].set_shader_parameter("strength", lerpf(0.55, 0.8, night))
 
 
@@ -267,4 +271,4 @@ func _light_up(ji: int, mid: Vector3) -> Dictionary:
 	for b: Array in bent:
 		BreakMark.points(b[0], meshes[b[1]], b[2], b[3], b[4], Transform3D(Basis(), mid))
 	assert(_lamps.size() <= 96)
-	return {"ji": ji, "lamps": _lamps, "colors": colors, "mats": mats, "night": -1.0}
+	return {"ji": ji, "lamps": _lamps, "colors": colors, "mats": mats, "night": -1.0, "dead": false}

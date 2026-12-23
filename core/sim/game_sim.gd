@@ -220,7 +220,7 @@ func _step_sources(dt: float) -> void:
 		need += (s.grid as PowerGrid).total_kw
 	Renewables.weather(self)
 	sources.step(dt, need, {"time_h": time_h, "hour": clock.hours, "sun": sun_share(), "wind": wind_share(), "price_kwh": power_price(),
-		"turbine_kw": TurbineFleet.share(sites, sources)})
+		"turbine_kw": TurbineFleet.share(sites, sources), "spare_kw": ValleyLink.spare_kw(self)})
 	TurbineFleet.watch(self)
 	Renewables.step(self, dt)
 	PlantDeal.watch(self)
