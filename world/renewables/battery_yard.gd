@@ -60,9 +60,12 @@ func _ready() -> void:
 		_build_big()
 	else:
 		_build_strip()
+	var colors := LogoPlate.new(0.0)
+	colors.changed.connect(_paint)
+	add_child(colors)
 	_hum = AudioStreamPlayer3D.new()
 	_hum.stream = Sfx.loop("hum")
-	_hum.position = _spots[1].origin + Vector3.UP
+	_hum.position = _spots[mini(1, _spots.size() - 1)].origin + Vector3.UP
 	_hum.unit_size = 5.0
 	_hum.max_distance = 60.0
 	_hum.volume_db = -8.0
@@ -143,9 +146,6 @@ func _build_big() -> void:
 	_big_text.pixel_size = 0.0032
 	_big_text.position = Vector3(0, 0.62, 1.07)
 	_big.add_child(_big_text)
-	var colors := LogoPlate.new(0.0)
-	colors.changed.connect(_paint)
-	add_child(colors)
 	var c := CollisionShape3D.new()
 	var cyl := CylinderShape3D.new()
 	cyl.radius = 1.3
