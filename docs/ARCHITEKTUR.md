@@ -74,7 +74,7 @@ Belegte Ebenen für Netze und Lichter, damit sich niemand in die Quere kommt:
 | 4, 5 | `MirrorSun.LAYER` (Zwillinge von Sonne, Mond und Lampen für die Spiegelkamera) und `LAYER_REAL` (die echten) |
 | 11–16 | Möbel je Zimmer in Nr. 42 (`House42.LAYER`), Schatten nur im eigenen Zimmer |
 | 17 | `House42.SHADE_LAYER`: was im Lampenlicht der WG Schatten wirft (Wände, Türen, Blobs im Haus) |
-| 25, 26 | nur auf dem RenderingServer, für keine Kamera: Boden der Strahlen (`RayGround.LAYER`), Blobs mit Lampenschatten im Spiegel (`MirrorLamps.CASTER`) |
+| 25, 26 | nur auf dem RenderingServer, für keine Kamera: Boden der Strahlen (`RayGround.LAYER`), Blobs und Wände mit Lampenschatten im Spiegel (`MirrorLamps.CASTER`) |
 | 18, 19 | `DatacenterLife.HOUSE_LAYER` (Schattennetz der Halle) und `ACTOR_LAYER` (Blobs und Van) |
 | 20 | Nebel von Sky3D |
 ## Van und Verkehr
@@ -134,7 +134,7 @@ Belegte Ebenen für Netze und Lichter, damit sich niemand in die Quere kommt:
 - **Raytracing:** `ray_scene.gd` hält Netze (`ray_mesh.gd`, Arme mit Knochen `ray_skin.gd`, Kabel `ray_cable.gd`, Schrift `ray_words.gd`), Lage und Materialien rund um den Spiegel auf der Grafikkarte, `ray_mirror.glsl` verfolgt die Strahlen und beleuchtet.
 - **Schrift und Markierungen im Raytracing:** `Label3D` wird mit `TextMesh` zu Dreiecken (nur nah und groß genug, nichts, was sich zur Kamera dreht). Fahrbahnmarkierungen rechnet `mark()` in `ray_mirror.glsl` ohne das Rauschen des Originals; sie dürfen durchscheinen, dann geht der Strahl dahinter weiter (`cover`). Was fehlt, steht in `RayMaterials.LEFT_OUT`.
 - **Himmel im Raytracing:** `ray_sky.gd` ist eine zweite Kamera, die nur den Himmel zeichnet, aus demselben Blick wie die Strahlen. Ein abgelesenes Rundumbild taugt dafür nicht: Die Wolken ziehen im Zenit gut zwei Grad je Sekunde.
-- **Was die zweite Kamera spart:** Teuer war nicht das Bild, sondern die Lampenschatten: Jede Kamera malt sie für sich neu. `mirror_lamps.gd` gibt den Lampen im Raum Zwillinge, für die nur Blobs Schatten werfen, `mirror_room.gd` begrenzt die Sicht auf den Raum, solange kein offenes Tor und kein Fenster im Spiegelbild liegt, `mirror_pace.gd` lässt jedes zweite Bild aus, wenn man weit weg still steht. Ein neuer Spiegel in einem Haus setzt `surface.room = MirrorRoom.new(kasten).hole(öffnung, ist_zu)`.
+- **Was die zweite Kamera spart:** Teuer war nicht das Bild, sondern die Lampenschatten: Jede Kamera malt sie für sich neu. `mirror_lamps.gd` gibt den Lampen im Raum Zwillinge, für die nur Blobs und die Wände Schatten werfen; Lampen nebenan sind aus, solange der Raum zu ist. `mirror_room.gd` begrenzt die Sicht auf den Raum, solange kein offenes Tor und kein Fenster im Spiegelbild liegt, `mirror_pace.gd` lässt jedes zweite Bild aus, wenn man weit weg still steht. Der Aufpreis des Garagenspiegels sank damit von 4,7 bis 6,1 auf 2,2 bis 2,6 ms (D3D12, neben anderer Last). Ein neuer Spiegel in einem Haus setzt `surface.room = MirrorRoom.new(kasten).hole(öffnung, ist_zu)`.
 - **Sonne im Spiegel:** Die Engine legt Sonnenschatten um die gerade Blickachse, das schiefe Sichtfeld eines Spiegels liegt daneben. Deshalb hat die Spiegelkamera eigene Zwillinge von Sonne und Mond (`mirror_sun.gd`).
 ## Boden
 
