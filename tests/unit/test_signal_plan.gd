@@ -169,3 +169,70 @@ func test_poles_stand_beside_the_road_and_outside_of_houses() -> void:
 		assert_false(net.on_road(e.pos.x, e.pos.y, 0.05), "Mast auf der Fahrbahn bei %s" % e.pos)
 		for lot in town.lots:
 			assert_false(TownPlan.footprint(lot).has_point(e.pos), "Mast im Haus bei %s" % e.pos)
+
+
+# --- Stromausfall ---------------------------------------------------------------------------------------
+
+func test_no_lamp_burns_without_power() -> void:
+	var p := SignalPlan.new(JunctionPlan.new(ValleyLayout.new().roads))
+	var first: int = p.programs.keys()[0]
+	var other: int = p.programs.keys()[1]
+	p.set_power(first, false, NOON)
+	for i in (p.programs[first] as SignalPlan.Program).groups.size():
+		for k in 60:
+			var s := p.state(first, i, NOON + k)
+			assert_eq(s, S.OFF)
+			for kind in 8:
+				assert_false(Signals.is_lit(kind, s, NOON + k))
+	assert_ne(p.state(other, 0, NOON), S.OFF, "die Nachbarkreuzung hat Strom")
+
+
+func test_lights_come_back_all_red_and_then_in_step() -> void:
+	var roads := ValleyLayout.new().roads
+	var steady := SignalPlan.new(JunctionPlan.new(roads))
+	for shift in range(0, int(SignalPlan.CYCLE), 3):      # der Strom kommt zu jedem Zeitpunkt des Umlaufs zurück
+		var p := SignalPlan.new(JunctionPlan.new(roads))
+		var back := NOON + shift
+		for ji: int in p.programs:
+			p.set_power(ji, false, back - 30.0)
+			p.set_power(ji, true, back)
+			p.set_power(ji, true, back + 1.0)             # jeder Aufruf sagt nur, wie es ist
+			for i in (p.programs[ji] as SignalPlan.Program).groups.size():
+				var last := S.RED
+				for k in int((SignalPlan.CYCLE + 10.0) * 5.0):
+					var t := back + k * 0.2
+					var s := p.state(ji, i, t)
+					if t < back + SignalPlan.RESTART:
+						assert_eq(s, S.RED, "erst alle Rot")
+					elif t > back + SignalPlan.RESTART + SignalPlan.YELLOW:
+						assert_eq(s, steady.state(ji, i, t), "wieder im gemeinsamen Takt")
+					if s == S.YELLOW:
+						assert_true(last in [S.GREEN, S.YELLOW], "Gelb nur nach Grün")
+					last = s
+
+
+func test_blinking_junctions_blink_again_at_once() -> void:
+	var p := SignalPlan.new(JunctionPlan.new(ValleyLayout.new().roads))
+	var ji: int = p.programs.keys()[0]
+	(p.programs[ji] as SignalPlan.Program).sleeps = true
+	p.set_power(ji, false, 90.0)
+	assert_eq(p.state(ji, 0, 95.0), S.OFF)
+	p.set_power(ji, true, 100.0)
+	assert_eq(p.state(ji, 0, 100.5), S.BLINK, "nachts um zwei blinkt sie sofort weiter")
+
+
+## Das dunkle Viertel und die Notabschaltung im Kraftwerk nehmen den Kreuzungen darin den Strom
+func test_dark_district_takes_its_junctions_along() -> void:
+	var v := ValleyGrid.new({"districts": [{"id": &"residential", "name": "A"}, {"id": &"business", "name": "B"}]})
+	var by := {}
+	var p := SignalPlan.new(JunctionPlan.new(ValleyLayout.new().roads))
+	for ji: int in p.programs:
+		by[ji] = GridGlow.area_of((p.programs[ji] as SignalPlan.Program).node.pos)
+		assert_ne(by[ji], &"", "Kreuzung %d liegt in einem Viertel" % ji)
+	for dark: StringName in [&"", &"residential", &"business"]:
+		v.dark = dark
+		for ji: int in p.programs:
+			var at := (p.programs[ji] as SignalPlan.Program).node.pos
+			assert_eq(ValleyLights.has_power(at, v, 0.0), by[ji] != dark, "Kreuzung %d, dunkel: %s" % [ji, dark])
+			assert_false(ValleyLights.has_power(at, v, ValleyLights.RETURN_S + 1.0), "Notabschaltung: alles dunkel")
+			assert_eq(ValleyLights.has_power(at, v, ValleyLights.RETURN_S - 1.0), by[ji] != dark, "danach stottert es wieder hoch")

@@ -20,6 +20,7 @@ const PASS_CLEAR := 65.0       ## so weit muss die Gegenspur frei sein …
 const PASS_CLEAR_LATE := 28.0  ## … und so weit, wenn er schon lange steht (Entgegenkommende bremsen für ihn)
 const YIELD_MAX := 6.0         ## so lange wartet ein Auto höchstens auf Vorfahrt
 const REROUTE_AFTER := 14.0    ## dann biegt er eben anders ab
+const LOOK_AROUND := 0.7       ## s: so lange steht jeder an einer Ampel ohne Strom, bevor er losfährt
 const YELLOW_BRAKE := 3.0      ## bei Gelb hält, wer so sanft noch zum Stehen kommt
 const ZEBRA_PATIENCE := 9.0    ## so lange wartet er auf jemanden, der am Überweg nur herumsteht
 const LOOP_WAIT := 20.0        ## lange Autos am Straßenende: warten, dann doch wenden
@@ -301,6 +302,7 @@ func _at_junction(c: TrafficCar, lead: Array) -> float:
 		if way.id in c.claims:
 			_give_back(c, way.id)
 		c.still = 0.0                      # an der Ampel wird niemand ungeduldig
+		c.halted = false
 		return stop if rest < 60.0 else INF
 	if way.id in c.claims:
 		if c.v < 0.1 and rest > 0.5 and c.waited > 2.0:
@@ -311,8 +313,12 @@ func _at_junction(c: TrafficCar, lead: Array) -> float:
 	# Der Reihe nach: Wer hinter einem Wartenden steht, belegt noch nichts
 	if _someone_waits_ahead(c, here):
 		return INF
-	if here.rule == JunctionPlan.Rule.STOP and not c.halted:
+	var dead := _is_dead(here)
+	if (dead or here.rule == JunctionPlan.Rule.STOP) and not c.halted:
 		c.halted = c.v < 0.15 and rest < 2.2
+		c.halted_at = clock
+		return stop
+	if dead and clock - c.halted_at < LOOK_AROUND:
 		return stop
 	if _may_enter(c, way):
 		_begging.erase(way.id)
@@ -345,6 +351,23 @@ func _is_green(c: TrafficCar, here: LaneGraph.Lane, rest: float) -> bool:
 	return SignalPlan.is_open(s)
 
 
+## Ampel ohne Strom: Dort hält jeder und fährt, wenn er an der Reihe ist.
+func _is_dead(here: LaneGraph.Lane) -> bool:
+	return here.signal_group >= 0 and graph.signals.is_dark(here.node)
+
+
+## An einer Kreuzung ohne Strom fährt zuerst, wer zuerst stand. Wer hinter der Kreuzung keinen Platz hat,
+## hält die anderen nicht auf.
+func _is_next(c: TrafficCar, way: LaneGraph.Lane) -> bool:
+	for o in cars:
+		if o == c or not o.halted or o.halted_at > c.halted_at or (o.halted_at == c.halted_at and o.id > c.id):
+			continue
+		var line := _next_line(o)
+		if not line.is_empty() and (line[1] as LaneGraph.Lane).id in way.clashes and _has_room(o, line[1]):
+			return false
+	return true
+
+
 func _someone_waits_ahead(c: TrafficCar, here: LaneGraph.Lane) -> bool:
 	for id: int in [c.lane, here.id]:
 		for o: TrafficCar in _on_lane.get(id, []):
@@ -357,24 +380,35 @@ func _may_enter(c: TrafficCar, way: LaneGraph.Lane) -> bool:
 	for k in way.clashes:
 		if _claimed.has(k) or (_begging.has(k) and c.still <= YIELD_MAX):
 			return false
-	# Hinter der Kreuzung muss Platz sein
+	if not _has_room(c, way):
+		return false
+	if c.still > YIELD_MAX:
+		return true
+	var clear_in := (way.length + c.length()) / 4.5 + 0.6
+	if way.from >= 0 and _is_dead(graph.lanes[way.from]):
+		return _is_next(c, way) and _no_player_comes(way, clear_in)
+	var ahead := _with_priority(way)
+	if ahead.is_empty():
+		return true
+	for o in cars:
+		if o != c and (o.v > 0.4 or o.lane in ahead) and _reaches(o, ahead) < clear_in:
+			return false
+	return _no_player_comes(way, clear_in)
+
+
+## Hinter der Kreuzung muss Platz sein
+func _has_room(c: TrafficCar, way: LaneGraph.Lane) -> bool:
 	var need := c.length() + GAP + 1.0
 	for o: TrafficCar in _on_lane.get(way.id, []):
 		need += o.length() + GAP
 	var out: Array = _on_lane.get(way.next[0], [])
-	if not out.is_empty():
-		var last: TrafficCar = out.back()
-		if last.s - last.data.tail() < need and last.v < 3.0:
-			return false
-	if c.still > YIELD_MAX:
+	if out.is_empty():
 		return true
-	var ahead := _with_priority(way)
-	if ahead.is_empty():
-		return true
-	var clear_in := (way.length + c.length()) / 4.5 + 0.6
-	for o in cars:
-		if o != c and (o.v > 0.4 or o.lane in ahead) and _reaches(o, ahead) < clear_in:
-			return false
+	var last: TrafficCar = out.back()
+	return last.s - last.data.tail() >= need or last.v >= 3.0
+
+
+func _no_player_comes(way: LaneGraph.Lane, clear_in: float) -> bool:
 	for o in obstacles:
 		if o.vehicle:
 			var rel := way.center - o.pos

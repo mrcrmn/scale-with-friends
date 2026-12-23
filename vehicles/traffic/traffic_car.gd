@@ -36,6 +36,7 @@ var waited := 0.0              ## steht so lange vor einem Hindernis
 var still := 0.0               ## steht so lange überhaupt
 var claims := PackedInt32Array()   ## Kreuzungswege, die für dieses Auto frei gehalten werden
 var halted := false            ## stand schon an der Stopplinie
+var halted_at := 0.0           ## seit wann (Uhr der Rechnung): an einer Kreuzung ohne Strom die Reihenfolge
 var zebra_wait := 0.0          ## hält so lange für Fußgänger
 var honk_in := 0.0
 var work_in := INF             ## Zeit bis zum nächsten Arbeitshalt (Müllwagen)

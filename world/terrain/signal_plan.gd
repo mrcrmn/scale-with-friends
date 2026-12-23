@@ -7,6 +7,8 @@ extends RefCounted
 ## Ablauf: Hauptstraße geradeaus und rechts → Linksabbieger mit eigener Spur (geschützt) → Nebenstraße.
 ## Dazwischen Gelb und eine Räumzeit, in der alle Rot haben. Fußgänger gehen neben dem Verkehr, der
 ## in dieselbe Richtung fährt; Abbieger warten auf sie. Nachts blinken kleinere Kreuzungen gelb.
+## Ohne Strom (set_power, ruft ValleyLights auf) sind alle Lampen aus. Kommt er wieder, haben erst alle Rot,
+## dann geht es im gemeinsamen Takt weiter, als wäre nichts gewesen.
 
 enum State { RED, RED_YELLOW, GREEN, YELLOW, BLINK, OFF }
 enum What { DRIVE, LEFT, WALK }
@@ -23,6 +25,7 @@ const NIGHT_FROM := 23.0
 const NIGHT_TO := 5.5
 const START_YELLOW := 3.0          ## morgens: erst alle Gelb, dann alle Rot
 const START := 6.0
+const RESTART := 4.0               ## nach einem Stromausfall: so lange erst alle Rot
 const POLE_AT := 0.45              ## so weit neben der Fahrbahn stehen die niedrigen Masten
 const MAST_AT := 0.8
 
@@ -43,6 +46,8 @@ var programs := {}                 ## Kreuzung (Index) → Program
 var stands: Array[Dictionary] = []
 var seconds_per_hour := 50.0
 var now := -1.0                    ## gemeinsame Zeit, geglättet (siehe follow)
+var _dark := {}                    ## Kreuzungen ohne Strom
+var _back := {}                    ## Kreuzung → Zeit, ab der sie nach einem Ausfall wieder im Takt läuft
 
 
 func _init(plan: JunctionPlan, minutes_per_day := 20.0) -> void:
@@ -167,8 +172,36 @@ func walk_of(ji: int, arm: int) -> int:
 	return -1
 
 
+## Strom an einer Kreuzung weg oder (zur Zeit t) wieder da
+func set_power(ji: int, on: bool, t := now) -> void:
+	if on != _dark.has(ji):
+		return
+	if on:
+		_dark.erase(ji)
+		_back[ji] = t + RESTART
+	else:
+		_dark[ji] = true
+
+
+func is_dark(ji: int) -> bool:
+	return _dark.has(ji)
+
+
 ## Zustand einer Signalgruppe zur Zeit t.
 func state(ji: int, group: int, t: float) -> State:
+	if _dark.has(ji):
+		return State.OFF
+	var s := _in_step(ji, group, t)
+	var from: float = _back.get(ji, -INF)
+	if t > from + YELLOW or is_open(s):
+		return s
+	if t < from or (s == State.YELLOW and _in_step(ji, group, from) == State.YELLOW):
+		return State.RED                   # Gelb ohne Grün davor zeigt sie nicht
+	return s
+
+
+## Zustand nach Programm, ohne Stromausfälle
+func _in_step(ji: int, group: int, t: float) -> State:
 	var p: Program = programs[ji]
 	var g := p.groups[group]
 	var walk := g.what == What.WALK
