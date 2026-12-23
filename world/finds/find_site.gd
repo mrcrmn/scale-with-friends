@@ -8,6 +8,12 @@ const UP := -0.05              ## … und freigelegt
 const PEEK := 0.55             ## ab diesem Anteil der Stiche schaut sie heraus
 const SOIL: Array[Color] = [Color("7a5a44"), Color("5f4433"), Color("8d6c50")]
 const REACH := 2.4             ## m bis zur Mitte, so weit reicht die Schaufel
+## Was Carl in den Deckel geschrieben hat
+const LID := {
+	&"tree": "IOU one graphics card.\nMarket will recover.\n– Carl",
+	&"lake": "Cold storage. Finally.\nOne for each partner.\n– Carl",
+	&"hill": "For when the chart dips.\nBreathe in. HODL.\n– Carl",
+}
 
 var _hole: Node3D
 var _heap: Node3D
@@ -70,7 +76,7 @@ func show_taken(finder: Blob) -> void:
 		return
 	Sfx.play("crate_open", global_position, 0.0, 0.85)
 	Sfx.play("squeak", global_position, -10.0, 0.6)
-	var card := ItemVisual.build(ItemDB.get_item(FindPlan.FINDS[id].item))
+	var card := _loot_visual()
 	add_child(card)
 	card.position = _chest.transform * _point(_chest, "slot")
 	launch(card, Vector3.UP * 0.75, finder)
@@ -106,7 +112,7 @@ func _build() -> void:
 	_chest = _take(&"kiste")
 	_lid = _chest.get_node("KisteDeckel")
 	print_on(_chest, "front", tr("PROPERTY OF C."), Color("4a2f22"))
-	print_on(_lid, "note", tr("IOU one graphics card.\nMarket will recover.\n– Carl"), Palette.INK, Vector3.DOWN, Vector3.FORWARD)
+	print_on(_lid, "note", tr(LID[id]), Palette.INK, Vector3.DOWN, Vector3.FORWARD)
 	var post := _take(&"grabschild")
 	post.position = _ground(Vector2(1.05, 0.55))
 	post.rotation.y = 0.28

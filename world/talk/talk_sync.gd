@@ -292,7 +292,12 @@ func _stage() -> int:
 ## Gerücht über eine Fundstelle: jeder kennt ein anderes, bei jedem zweiten Besuch erzählt er es.
 func rumor_for(key: String, visit: int) -> Dictionary:
 	var finds: FindSync = world.get("finds")
-	if finds == null or (absi(key.hash()) + visit) % 2 == 1:
+	if finds == null:
+		return {}
+	var secret := finds.secret_for(speaker(key).get("dialog", &""))
+	if not secret.is_empty():
+		return secret
+	if (absi(key.hash()) + visit) % 2 == 1:
 		return {}
 	return finds.rumor(absi(key.hash()) / 2 + visit / 2)
 

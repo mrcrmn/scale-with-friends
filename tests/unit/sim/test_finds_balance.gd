@@ -16,7 +16,7 @@ func _play(style: StringName, with_finds: bool, stingy := false) -> Dictionary:
 		var bot := Bot.new(SimConfig.from_site(SimConfig.load_site(), s), style, s)
 		if with_finds:
 			for id: StringName in FindPlan.FINDS:
-				bot.finds.append({"item": FindPlan.FINDS[id].item, "condition": FindPlan.FINDS[id].condition})
+				bot.finds.append({"item": FindPlan.FINDS[id].get("item", &""), "condition": FindPlan.FINDS[id].get("condition", 1.0), "cash": FindPlan.cash(id)})
 		bot.stingy = stingy
 		bot.run(HOURS)
 		out.release += float(bot.at.get(&"release", HOURS)) / SEEDS.size()
