@@ -10,9 +10,13 @@ const ACTIONS: Array[StringName] = [BUY, RESTORE, STOP]
 ## Merker in GameSim._unlocked: Das Angebot der Stadt ist schon verschickt
 const OFFER := &"plant_offer"
 
+static var _data: PlantData      ## festgehalten: load() läse die Datei sonst bei jedem Rechenschritt neu
+
 
 static func data() -> PlantData:
-	return load(PlantSource.DATA)
+	if _data == null:
+		_data = load(PlantSource.DATA)
+	return _data
 
 
 ## Das gekaufte Kraftwerk oder null
@@ -111,7 +115,7 @@ static func scram(sim: GameSim, reason: String) -> bool:
 static func watch(sim: GameSim) -> void:
 	var p := plant(sim)
 	if p == null:
-		if unlocked(sim) and not sim._unlocked.has(OFFER):
+		if not sim._unlocked.has(OFFER) and unlocked(sim):
 			sim._unlocked[OFFER] = true
 			var d := data()
 			sim._emit({"type": &"plant_offer", "name": d.display_name, "price": d.price, "kw": d.capacity_kw})

@@ -5,11 +5,13 @@ extends Node
 ## Weg. Am Ende vergleichen sie den Stand, die Bestmarken überstehen den Spielstand, und der Gast geht
 ## mitten in der Revanche. Mit --load: Bestmarken aus dem Spielstand nennen. Exit-Code 0/1.
 
-const TIMEOUT := 110.0
+const TIMEOUT := 110.0            ## s, ohne die Ladezeit des Gasts
+const LOADING := 90.0             ## s, die der Host auf den Gast wartet: Der baut seine Welt erst nach dem Beitritt auf
 
 var world: Node
 var bot: DartBot
 var _t := 0.0
+var _alone := false                ## Host: wartet noch auf den ladenden Gast
 var _over := false
 var _step := "Start"
 var _said := {}                    ## was die Gegenseite gemeldet hat → Wert
@@ -31,7 +33,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if _t > TIMEOUT and not _over:
+	if _t > (LOADING if _alone else TIMEOUT) and not _over:
 		_finish(false, "Zeitüberschreitung bei „%s“" % _step)
 
 
@@ -65,8 +67,11 @@ func _host() -> void:
 	bot.on = false
 	print("BARTEST Host wirft allein: noch %d Punkte, Gäste: %d" % [_shown().score(_darts().me()), Net.players.size() - 1])
 	_step = "Gast vergleicht den Snapshot"
+	_alone = true
 	if not await _until(func() -> bool: return _said.has("snapshot")):
 		return
+	_alone = false
+	_t = 0.0
 	if not _same(_state(), _said.snapshot, "spät beigetreten"):
 		return
 	_step = "Verbotenes und Tresen"

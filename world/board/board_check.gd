@@ -5,12 +5,14 @@ extends Node
 ## wird gespeichert, neu geladen, alles gewischt, und die Stifte des Gasts finden zurück.
 ## Mit --load: Bild aus dem Spielstand laden und seine Prüfsumme nennen. Exit-Code 0/1.
 
-const TIMEOUT := 55.0
+const TIMEOUT := 55.0            ## s, ohne die Ladezeit des Gasts
+const LOADING := 90.0             ## s, die der Host auf den Gast wartet: Der baut seine Welt erst nach dem Beitritt auf
 const CALM := 1.0
 
 var world: Node
 var bot: BoardBot
 var _t := 0.0
+var _alone := false                ## Host: wartet noch auf den ladenden Gast
 var _over := false
 var _stage := 0                    ## so weit ist die Gegenseite
 var _report := []                  ## letzter Vergleich vom Gast
@@ -32,7 +34,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if _t > TIMEOUT and not _over:
+	if _t > (LOADING if _alone else TIMEOUT) and not _over:
 		_finish(false, "Zeitüberschreitung (Stufe %d)" % _stage)
 
 
@@ -55,8 +57,11 @@ func _host() -> void:
 	bot.speed = 6.0
 	await bot.draw([_wave(300, 300, 2600, 60.0)])
 	print("BOARDTEST Host malt allein: %d Stücke, Gäste: %d" % [_board().feed.log.pieces.size(), Net.players.size() - 1])
+	_alone = true
 	if not await _until(func() -> bool: return _stage >= 1):
 		return
+	_alone = false
+	_t = 0.0
 	# Beide gleichzeitig: der Host malt und wischt mitten durch die Striche des Gasts
 	bot.speed = 2.0
 	await bot.grab(BoardScript.BLUE)

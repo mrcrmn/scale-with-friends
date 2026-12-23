@@ -6,12 +6,14 @@ extends Node
 ## alte wieder da, auch beim Gast und im Spielstand. Exit-Code 0/1.
 
 const S := PitchRound.Stage
-const TIMEOUT := 110.0
-const LIMIT := TIMEOUT + 10.0       ## danach ist in jedem Fall Schluss
+const TIMEOUT := 110.0            ## s, ohne die Ladezeit des Gasts
+const LOADING := 90.0             ## s, die der Host auf den Gast wartet: Der baut seine Welt erst nach dem Beitritt auf
+const LIMIT := LOADING + TIMEOUT + 10.0       ## danach ist in jedem Fall Schluss
 
 var world: Node
 var table: PitchTable
 var _t := 0.0
+var _alone := false                ## Host: wartet noch auf den ladenden Gast
 var _over := false
 var _step := 0                     ## so weit ist die Gegenseite
 var _heard: Array = []             ## Gast: [Zug, Stufe, Zeichner, Begriff oder ""] je Nachricht
@@ -41,7 +43,7 @@ static func guard(tree: SceneTree) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if _t > TIMEOUT and not _over:
+	if _t > (LOADING if _alone else TIMEOUT) and not _over:
 		_finish(false, "Zeitüberschreitung (Stufe %d, Partie %s)" % [_step, table.seen])
 
 
@@ -71,11 +73,14 @@ func _host() -> void:
 	if (world.saver.capture().world.boards.list[0].ink as String) != table._before or before != _sum_of(table._before):
 		return _finish(false, "der Spielstand mitten in der Partie enthält nicht das alte Bild")
 	# Ohne Gast läuft die Zeit nicht weg
+	_alone = true
 	while Net.players.size() < 2 or _step < 1:
 		r.game.time_left = maxf(r.game.time_left, 60.0)
 		if _over:
 			return
 		await get_tree().process_frame
+	_alone = false
+	_t = 0.0
 	var guest: int = Net.players.keys().filter(func(p: int) -> bool: return p != 1)[0]
 	if not await _until(func() -> bool: return r.game.has(guest)):
 		return
