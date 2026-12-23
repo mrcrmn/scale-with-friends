@@ -74,12 +74,11 @@ Plan in `docs/plaene/STROM.md`. Das Wichtigste daraus: Jedes gebaute oder restau
 
 Aufbau: siehe „Lieferung mit Bote und Postvan“ in `CLAUDE.md`.
 
-- [ ] Große Bestellung: Kommt der Bote beim letzten Stück nicht bis an den freien Platz (Ware oder Spieler im Weg), wartet er 8 Sekunden (`STUCK_S`), bevor er es abstellt. Schöner wäre, gleich eine erreichbare Stelle zu nehmen
+Offen ist nur der Playtest: eine große Lieferung zu zweit ansehen.
 
 ## Erkunden und Fahren
 
 - [ ] Weitere Fundstellen (zweite Runde aus `docs/plaene/PLAYTEST.md`, Punkt 2); `FindPlan.MAX_CE` und der Bot-Lauf halten die Obergrenze fest
-- [ ] Umfahren: Protestschilder der Nachbarn und Vorgarten-Schilder (`world/neighbors.gd`) sind eigene Knoten und halten noch; Gartenzwerge und Flamingos kippen wie bisher nur um
 
 ## Bar und Minispiele
 
