@@ -16,7 +16,7 @@ Alle offenen Punkte, Stand 23.12.2026. Der gemeinsame Stand liegt in `agents/ges
 | Strom, Etappe 5: Gebäude „Valley Atomic“ | fertig | `docs/plaene/STROM.md` |
 | Strom, Etappe 5: Kraftwerk kaufen und hochfahren | fertig, im Playtest ansehen | `docs/plaene/STROM.md` |
 | Strom: Zahlen aller Etappen nachstellen | nach dem Playtest | unten |
-| Strom, Etappe 6: an die Stadt verkaufen | in Arbeit | Branch `agents/verkauf` |
+| Strom, Etappe 6: an die Stadt verkaufen | fertig, im Playtest ansehen | `docs/plaene/STROM.md` |
 | Bar mit Dart, Pitch & Guess | fertig, im Playtest ansehen | `docs/plaene/MINISPIELE.md` |
 | Billard | fertig, im Playtest ansehen | `docs/plaene/MINISPIELE.md` |
 | Grafik-Looks | verworfen, Classic bleibt | unten |
@@ -114,4 +114,5 @@ Testbuilds:
 Sonstiges:
 
 - [ ] Trackpad auf einem echten Mac ausprobieren: Rollweg (`WheelScroll.GESTURE`) und Spreizen auf der Karte, bisher nur mit erzeugten Eingaben geprüft
+- [ ] Kampagnen-Bot bleibt manchmal hängen: `_better()` in `tests/unit/sim/campaign_bot.gd` kennt den gefundenen Makel eines geprüften Modells nicht. `release_model()` lehnt dann ab, und der Bot versucht es alle 2 h wieder, statt die nächste Version zu trainieren (gesehen mit `tools/measure_balance.gd`, Seed 1, `--sell`, 194 bis 400 h)
 - [ ] Deckungsgleiche Flächen verschiedener Farbe in älteren Modellen: `shops_decor.glb` (`mascot`, `coffee_bar`, `display_pc`, `ad_grokk`), `items.glb` (`server_racklord_2u`), Prüfung mit `FaceOverlap.find()`

@@ -41,7 +41,7 @@ Jede Etappe ist für sich spielbar. Alle Zahlen sind Startwerte, die ein Bot-Lau
 - Hochfahren als Koop-Aufgabe: Einer regelt am Pult, andere drehen Ventile. Allein geht es auch, nur langsamer.
 - Wer es verpatzt, löst eine Notabschaltung aus: Das Tal ist kurz dunkel, dann neuer Versuch. Nichts geht dauerhaft kaputt.
 
-## Etappe 6: Strom verkaufen
+## Etappe 6: Strom verkaufen ✅
 - Überschuss geht zum Tagespreis an die Stadt. Am Ende hängt das Tal an euch, mit Schlagzeilen und Bürgermeister dazu.
 
 ## Reihenfolge und Prüfung
