@@ -15,10 +15,7 @@ func _merged(from: Mesh, xf: Transform3D) -> Array:
 
 
 func test_verschmilzt_wie_das_netz_selbst() -> void:
-	var mesh := CityBake.model("nature", &"bush")
-	if mesh.get_surface_count() == 0:
-		mesh = ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, BoxMesh.new().get_mesh_arrays())
+	var mesh := CityBake.model("city_decor.glb", &"gitarre")
 	var xf := Transform3D(Basis(Vector3.UP, 0.7).scaled(Vector3.ONE * 1.5), Vector3(3, 1, -2))
 	var a := _merged(mesh, xf)
 	var b := _merged(MeshSource.of(mesh), xf)
