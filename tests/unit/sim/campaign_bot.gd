@@ -451,9 +451,10 @@ func _think_training(_st: Dictionary) -> void:
 		# Eine neue Generation lohnt, sobald sie in vertretbarer Zeit fertig wird; sonst eine Zwischenversion
 		var hours: float = float(v.budget_ce_h) / ce
 		var limit: float = 110.0 if int(v.minor) == 0 else 60.0
-		# Zwischenversionen, die kaum noch etwas bringen, lohnen nur, wenn sonst nichts geht
+		# Zwischenversionen, die kaum noch etwas bringen oder hinter dem laufenden Modell bleiben, lohnen nur, wenn sonst nichts geht
 		var gain: float = float(v.target_quality) / maxf(float(v.base_quality), 1.0) - 1.0
-		if int(v.minor) > 0 and gain < 0.02 and sim.version_options().any(func(o: Dictionary) -> bool: return o.available and int(o.minor) == 0):
+		var behind: bool = float(v.target_quality) + sim.release_bonus() <= sim.market.quality + 0.3
+		if int(v.minor) > 0 and (gain < 0.02 or behind) and sim.version_options().any(func(o: Dictionary) -> bool: return o.available and int(o.minor) == 0):
 			continue
 		if hours <= limit or pick.is_empty():
 			pick = v
@@ -467,10 +468,12 @@ func _shipped_key() -> String:
 	return "%s %d" % [sim.training.display_name, sim.training.reached]
 
 
+## Wäre der neueste Checkpoint besser als das, was draußen ist? Einen gefundenen Makel rechnet auch release_model() ab.
 func _better() -> bool:
 	if _shipped == _shipped_key():
 		return false
-	return sim.training.best_quality() + sim.release_bonus() > sim.market.quality + 0.3
+	var known := sim.training.flaw if sim.training.evaluated else 0.0
+	return sim.training.best_quality() - known + sim.release_bonus() > sim.market.quality + 0.3
 
 
 func _think_release(_st: Dictionary) -> void:
