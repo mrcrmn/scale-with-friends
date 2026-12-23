@@ -95,6 +95,16 @@ func switch_position() -> Vector3:
 	return to_global(Vector3(width * 0.5 + 0.35, 1.25, -0.03))
 
 
+## Ganz unten: Man sieht nur noch durch die Fenster hinaus (MirrorRoom).
+func is_shut() -> bool:
+	return _amount >= 1.0
+
+
+## Fenster des geschlossenen Tors, in Koordinaten der Garage.
+func panes() -> AABB:
+	return transform * AABB(Vector3(-width * 0.5, _section_height * GLAZED, -0.1), Vector3(width, _section_height, 0.2))
+
+
 ## Ein Standort, der (noch) nicht gemietet ist, bleibt abgeschlossen.
 func locked() -> bool:
 	return Game.sim != null and Game.sim.sites.has_site(site) and not Game.sim.sites.is_rented(site)

@@ -161,6 +161,13 @@ const VIEWS := {
 const SIGHT := 26.0                          ## bis hier zeigen die Fenster das echte Zimmer (m)
 
 
+## Was der Spiegel im Bad sieht: das Zimmer und die Öffnung seiner Tür (für MirrorRoom).
+static func bath_view() -> Array[AABB]:
+	var hole: Array = OPENINGS[&"bath"]
+	return [_box(ROOMS[&"bath"], FLOOR, CEILING),
+			_box(Rect2(WALLS[hole[0]][1] - THIN * 0.5, hole[1], THIN, hole[2] - hole[1]), FLOOR, hole[3])]
+
+
 ## Wandstücke mit den Öffnungen: Mitte und Größe je Quader (Türen und Bögen bleiben frei).
 static func wall_boxes() -> Array[AABB]:
 	var out: Array[AABB] = []

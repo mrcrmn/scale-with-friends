@@ -95,6 +95,7 @@ func _process(_delta: float) -> void:
 		if mode == ReflectChoice.Mode.RAYTRACED:
 			tex = rays.paint(s, eye, px, _sky())
 		else:
+			planar.room = s.room
 			planar.paint(s.plane(), s.size, eye, px, _sky())
 			tex = planar.get_texture()
 		s.show_view(tex, ReflectChoice.strength(list[i].distance, s.reach))

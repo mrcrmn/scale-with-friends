@@ -13,6 +13,7 @@ var size := Vector2.ONE          ## Breite und Höhe (m)
 var reach := 9.0                 ## bis zu dieser Entfernung spiegelt sie
 var material: ShaderMaterial     ## bekommt view_tex und view_strength
 var also: Array[ShaderMaterial] = []      ## weitere Materialien auf derselben Fläche
+var room: MirrorRoom             ## Raum davor, begrenzt die Sicht der zweiten Kamera; null im Freien
 var shown := false
 var edge := 0                    ## lange Kante des letzten Bilds (ReflectChoice.pixels)
 var _behind_wall := false

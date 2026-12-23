@@ -193,8 +193,15 @@ func _build_rooms() -> void:
 	var mirror := MirrorSurface.pane(HousePlan.BATH_MIRROR_SIZE)      # über dem Waschtisch
 	mirror.transform = Transform3D(Basis(Vector3.UP, PI), HousePlan.BATH_MIRROR)
 	_inside.add_child(mirror)
+	var boxes := HousePlan.bath_view()
+	mirror.room = MirrorRoom.new(global_transform * boxes[0]).hole(global_transform * boxes[1], _bath_shut)
 	_probe = RoomLight.add(_inside, Vector3(HousePlan.INNER.size.x + 0.1, HousePlan.CEILING - HousePlan.FLOOR + 0.1, HousePlan.INNER.size.y + 0.1),
 			Vector3(0, (HousePlan.CEILING + HousePlan.FLOOR) * 0.5, 0), AMBIENT.y)
+
+
+func _bath_shut() -> bool:
+	var bit := House42.door_bit(&"bath")
+	return bit < doors.size() and doors[bit].is_shut()
 
 
 func _build_lamp(room: StringName, i: int) -> void:

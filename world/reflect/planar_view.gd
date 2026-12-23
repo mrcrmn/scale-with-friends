@@ -13,8 +13,10 @@ const FOLLOW: Array[StringName] = [&"sky", &"background_energy_multiplier", &"am
 var camera := Camera3D.new()
 var env: Environment
 var _from: Environment
-var sight := FAR
 var suns: Array[MirrorSun] = []
+var lamps := MirrorLamps.new()
+var room: MirrorRoom           ## Raum der gerade gemalten Fläche, null im Freien
+static var whole := false       ## alles mitzeichnen, ohne MirrorRoom und MirrorLamps (nur zum Vergleich, ReflectLab)
 
 
 func _init() -> void:
@@ -26,12 +28,13 @@ func _init() -> void:
 	gui_disable_input = true
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	camera.cull_mask &= ~(BlobModel.LAYER_HANDS | MirrorSun.LAYER_REAL)
+	camera.cull_mask = camera.cull_mask & ~(BlobModel.LAYER_HANDS | MirrorSun.LAYER_REAL) | MirrorLamps.CASTER
 	add_child(camera)
 
 
 func _ready() -> void:
 	camera.make_current()
+	add_child(lamps)
 	if Args.reflect_lab != "":
 		RenderingServer.viewport_set_measure_render_time(get_viewport_rid(), true)
 
@@ -53,12 +56,17 @@ func paint(plane: Transform3D, extent: Vector2, eye: Vector3, pixels: Vector2i, 
 		s.follow()
 	camera.global_transform = MirrorView.camera(plane, eye)
 	var f := MirrorView.frustum(plane, extent, eye, 0.002)
-	camera.set_frustum(f[0], f[1], f[2], f[2] + sight)
+	camera.set_frustum(f[0], f[1], f[2], f[2] + (room.sight(plane, extent, eye, FAR) if room and not whole else FAR))
+	if whole:
+		lamps.rest()
+	else:
+		lamps.follow(plane, room, camera)
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
 
 
 func rest() -> void:
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
+	lamps.rest()
 	for s in suns:
 		s.visible = false
 
