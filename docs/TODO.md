@@ -94,7 +94,7 @@ Garagenspiegel und Planschbecken spiegeln wirklich (`world/reflect/`), einstellb
 - [ ] Entscheiden, ob Windows auf Vulkan umsteigt. Nur dann ist Raytracing ohne Startargument wählbar. Stand (RTX 3080, neben anderer Last gemessen): Rundreise durch sieben Orte und Fahrt unter beiden Treibern ohne Fehler und mit gleichem Bild; Fahrt mit beiden 75 fps (Grenze des Monitors), Rundreise ohne Grenze je Ort 8 bis 18 ms, D3D12 draußen meist etwas schneller. Ungeprüft: AMD, Intel, Mehrspieler und lange Runden unter Vulkan
 - [ ] Im Raytracing-Becken sitzen die Wolken leicht versetzt zur zweiten Kamera; Ursache offen
 - [ ] Raytracing zeigt keine Kabel, 3D-Schrift und Fahrbahnmarkierungen und kennt eigene Shader nur über `ray_materials.gd`
-- [ ] Pfützen und nasse Straßen. Vorschlag: `soak()` in `wet.gdshaderinc` rechnet die Pfützenmaske `pool` schon aus. Dazu eine waagerechte `MirrorSurface` auf Höhe der Straße vor der Kamera, die mitwandert und nur bei `weather_ground.y > 0` läuft. Bild und Lage gehen als globale Shader-Werte an Straße und Boden und ersetzen dort in der Pfütze den Himmelsglanz, gewichtet mit `pool` und Fresnel, UV wie in `MirrorView.uv`, verschoben um die Regenringe. Pfützen, die mehr als ein paar Zentimeter über oder unter dieser Ebene liegen (Gefälle), blenden auf den Himmelsglanz zurück. Für die zweite Kamera heißt das: die Welt draußen ein zweites Mal zeichnen, also mit kurzer Sichtweite anfangen und messen
+- [ ] Pfützen und nasse Straßen spiegeln (`world/reflect/puddle_*.gd`), im Playtest ansehen. Kosten auf der RTX 3080 in 1080p: 1,5 bis 1,6 ms je Bild bei Nässe, trocken nichts. Auf Brücken bleibt es beim Himmelsglanz. Bilder und Messung: `tools/puddle_review.gd`
 
 ## Leistung und Ladezeit
 
