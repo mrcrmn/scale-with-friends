@@ -14,7 +14,7 @@ layout(push_constant, std430) uniform Push {
 	vec3 span; uint packed_mesh;
 	vec4 uv_span;
 	uint normals; uint normal_step; uint attributes; uint attribute_step;
-	int color; int uv; uint out_vertex; uint pad;
+	int color; int uv; uint out_vertex; int twin;      // twin: UV2 mitnehmen (Markierungen), sonst -1
 } p;
 
 vec3 oct(vec2 e) {
@@ -27,6 +27,14 @@ vec3 oct(vec2 e) {
 vec2 to_oct(vec3 n) {
 	n /= abs(n.x) + abs(n.y) + abs(n.z);
 	return n.z >= 0.0 ? n.xy : (1.0 - abs(n.yx)) * mix(vec2(-1.0), vec2(1.0), greaterThanEqual(n.xy, vec2(0.0)));
+}
+
+vec2 pair(uint word, vec2 span) {
+	if (p.packed_mesh == 1u) {
+		vec2 v = unpackUnorm2x16(raw[word]);
+		return span.x != 0.0 || span.y != 0.0 ? (v - 0.5) * span : v;
+	}
+	return uintBitsToFloat(uvec2(raw[word], raw[word + 1u]));
 }
 
 void main() {
@@ -59,12 +67,7 @@ void main() {
 		tint = raw[base + uint(p.color)];
 	}
 	if (p.uv >= 0) {
-		if (p.packed_mesh == 1u) {
-			uv = unpackUnorm2x16(raw[base + uint(p.uv)]);
-			uv = p.uv_span.x != 0.0 || p.uv_span.y != 0.0 ? (uv - 0.5) * p.uv_span.xy : uv;
-		} else {
-			uv = uintBitsToFloat(uvec2(raw[base + uint(p.uv)], raw[base + uint(p.uv) + 1u]));
-		}
+		uv = pair(base + uint(p.uv), p.uv_span.xy);
 	}
 	spot[i * 3u] = at.x;
 	spot[i * 3u + 1u] = at.y;
@@ -72,6 +75,6 @@ void main() {
 	uint o = (p.out_vertex + i) * 4u;
 	geo[o] = packSnorm2x16(to_oct(n));
 	geo[o + 1u] = tint;
-	geo[o + 2u] = floatBitsToUint(uv.x);
-	geo[o + 3u] = floatBitsToUint(uv.y);
+	geo[o + 2u] = p.twin >= 0 ? packHalf2x16(uv) : floatBitsToUint(uv.x);
+	geo[o + 3u] = p.twin >= 0 ? packHalf2x16(pair(base + uint(p.twin), p.uv_span.zw)) : floatBitsToUint(uv.y);
 }

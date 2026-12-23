@@ -13,6 +13,7 @@ const STATIONS := [
 	["mirror", Vector3(1.9, 0.0, -1.5), Vector3(3.45, 1.0, -1.45), 14.0, false],
 	["mirror_side", Vector3(2.0, 0.0, -2.75), Vector3(3.45, 0.95, -1.45), 17.5, true],
 	["mirror_far", Vector3(-1.8, 0.0, 0.4), Vector3(3.45, 0.95, -1.45), 21.5, false],
+	["mirror_door", Vector3(2.6, 0.0, -3.4), Vector3(3.45, 0.9, -1.45), 11.0, true],
 	["bath", Vector3(-5.95, 0.1, -0.35), Vector3(-5.89, 1.5, 0.6), 21.0, false],
 	["pool", Vector3(11.7, 0.0, 10.9), Vector3(11.6, 0.35, 9.2), 11.0, false],
 	["pool_low_sun", Vector3(9.4, 0.0, 9.6), Vector3(11.7, 0.35, 9.2), 19.6, false],
@@ -61,6 +62,10 @@ func _run() -> void:
 	if Reflections.can_trace():
 		modes[&"raytraced"] = ReflectChoice.Mode.RAYTRACED
 	host.world.hud.visible = false
+	# Wolken halten für den Vergleich an: Zwischen zwei Bildern zögen sie sonst weiter
+	var dome: SkyDome = host.world.day_night.sky.sky
+	print("REFLECT Wolken ziehen im Zenit %.2f Grad je Sekunde" % rad_to_deg(atan(dome.wind_speed * 0.01 / (dome.cumulus_size * 0.0212242) / 50.0)))
+	dome.process_method = SkyDome.MANUAL
 	for s: Array in STATIONS:
 		_stand(blob, s[1], s[2])
 		Game.speed = 0.0

@@ -356,6 +356,11 @@ func _settle(delta: float) -> void:
 		_sleep()
 
 
+## Bewegt sich auch im Bild nichts mehr? (Raytracing baut das Netz dann nicht neu)
+func lies_still() -> bool:
+	return resting and _tug == Vector3.ZERO
+
+
 func _sleep() -> void:
 	resting = true
 	_watch = randf() * WATCH_TIME

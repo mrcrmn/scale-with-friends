@@ -5,6 +5,7 @@ extends SubViewport
 ## bekommt es erst zusammen mit dem Glas im Hauptbild.
 
 const FAR := 220.0             ## so weit sieht der Spiegel; auch die Schatten der Sonne reichen im Bild nur bis hierhin
+const SMALL := 360             ## unter dieser Bildhöhe sieht man die Kontaktschatten (SSAO) im Spiegel nicht mehr
 ## Diese Werte des Himmels ändern sich im Spiel und müssen im Spiegel mitlaufen (DayNight, Wetter)
 const FOLLOW: Array[StringName] = [&"sky", &"background_energy_multiplier", &"ambient_light_color", &"ambient_light_energy",
 	&"ambient_light_sky_contribution", &"fog_light_color", &"fog_light_energy", &"fog_density", &"fog_depth_begin",
@@ -16,6 +17,7 @@ var _from: Environment
 var suns: Array[MirrorSun] = []
 var lamps := MirrorLamps.new()
 var room: MirrorRoom           ## Raum der gerade gemalten Fläche, null im Freien
+var pace := MirrorPace.new()
 static var whole := false       ## alles mitzeichnen, ohne MirrorRoom und MirrorLamps (nur zum Vergleich, ReflectLab)
 
 
@@ -49,7 +51,8 @@ func light_by(real: Array[DirectionalLight3D]) -> void:
 
 ## Bild für diese Fläche und dieses Auge im nächsten Bild malen.
 func paint(plane: Transform3D, extent: Vector2, eye: Vector3, pixels: Vector2i, sky: Environment) -> void:
-	if size != pixels:
+	var fresh := size != pixels
+	if fresh:
 		size = pixels
 	_follow(sky)
 	for s in suns:
@@ -61,7 +64,18 @@ func paint(plane: Transform3D, extent: Vector2, eye: Vector3, pixels: Vector2i, 
 		lamps.rest()
 	else:
 		lamps.follow(plane, room, camera)
-	render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		if maxi(pixels.x, pixels.y) < SMALL:
+			env.ssao_enabled = false
+	var skip := pace.skips(eye, plane.origin, _blob_spots(), get_process_delta_time()) and not whole and not fresh
+	render_target_update_mode = SubViewport.UPDATE_DISABLED if skip else SubViewport.UPDATE_ALWAYS
+
+
+func _blob_spots() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for b in get_tree().get_nodes_in_group(&"blobs"):
+		if b is Node3D:
+			out.append((b as Node3D).global_position)
+	return out
 
 
 func rest() -> void:

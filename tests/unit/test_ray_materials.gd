@@ -58,8 +58,36 @@ func test_tables_follow_their_first_entry() -> void:
 	assert_eq(RayMaterials.looks(GroundLook.new().paved).size(), N * 33)
 
 
-func test_paint_over_ground_is_left_out() -> void:
-	assert_eq(RayMaterials.looks(GroundLook.new().marks).size(), 0)
+func test_paint_on_the_road_brings_its_colours() -> void:
+	var marks := GroundLook.new().marks
+	var d := RayMaterials.looks(marks)
+	assert_eq(_kind(d), RayMaterials.Kind.MARKS)
+	var line: Vector3 = marks.get_shader_parameter("paint_color")
+	assert_almost_eq(Vector3(d[0], d[1], d[2]), line, Vector3.ONE * 0.001, "weiße Linie, schon linear")
+	var yellow: Vector3 = marks.get_shader_parameter("yellow_color")
+	assert_almost_eq(Vector3(d[8], d[9], d[10]), yellow, Vector3.ONE * 0.001)
+
+
+## Räder, Rauch und Lichthöfe bleiben durchsichtige Wirkungen und fehlen im Strahlenbild.
+func test_effects_are_left_out() -> void:
+	for file: String in ["res://vehicles/van/skid_marks.gdshader"]:
+		var m := ShaderMaterial.new()
+		m.shader = load(file)
+		assert_eq(RayMaterials.looks(m).size(), 0, file)
+
+
+func test_cable_keeps_its_colour() -> void:
+	var cable := Cable.new(Palette.LED_YELLOW)
+	var m := cable._mat
+	var d := RayMaterials.looks(m)
+	assert_eq(_kind(d), RayMaterials.Kind.PLAIN)
+	var c := Palette.natural(Palette.LED_YELLOW).srgb_to_linear()
+	assert_almost_eq(Vector3(d[0], d[1], d[2]), Vector3(c.r, c.g, c.b), Vector3.ONE * 0.001)
+	var push := RayCable.values(m, 120, 640)
+	assert_eq(push.size(), 48, "wie der Block in ray_cable.glsl")
+	assert_almost_eq(push.decode_float(16), Cable.THICK, 0.0001, "Dicke")
+	assert_eq([push.decode_s32(32), push.decode_s32(36)], [120, 640])
+	cable.free()
 
 
 ## Kommt ein neuer Shader dazu, erscheint er grau, aber nichts bricht.

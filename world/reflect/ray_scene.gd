@@ -13,6 +13,7 @@ const INSTANCES := 8000
 const SEARCH := 0.5                   ## Sekunden zwischen zwei Suchen
 const LOAD_MS := 2.5                  ## so lange lädt ein Bild höchstens Neues nach
 const TREES := 45.0                   ## Büschel und Bäume (MultiMesh) nur bis hierhin
+const WORDS := 16.0                   ## Schrift (Label3D) nur bis hierhin; was zu klein ist, fällt schon vorher weg
 
 ## Ein Knoten der Welt in der TLAS.
 class Entry:
@@ -28,6 +29,8 @@ class Entry:
 	var visible := true
 	var stamp := 0
 	var skip := 0                     ## Flächen, die wegbleiben (Bitmaske)
+	var words: Array = []             ## Schlüssel der Schrift (Label3D), sonst leer
+	var level := 0                    ## Schrift: 1 ohne, 2 mit Rand
 
 var kit: RayKit
 var pictures: RayPictures
@@ -40,6 +43,9 @@ var unpack_shader: RID
 var unpack_pipeline: RID
 var skin_shader: RID
 var skin_pipeline: RID
+var cable_shader: RID
+var cable_pipeline: RID
+var words := RayWords.new()
 var hit_range := 0                    ## gemeinsamer Eintrag aller Instanzen in der Treffertabelle
 var lights: Array[Light3D] = []
 var rooms: Array[ReflectionProbe] = []
@@ -58,6 +64,7 @@ var _vertex_end := 0
 var _index_end := 0
 var _part_end := 0
 var _look_end := 0
+var _free := {}                       ## [Speicher, Länge] → Anfänge freier Stücke
 var _search := 0
 var _wait := 0.0
 var _center := Vector3.INF
@@ -77,6 +84,8 @@ func _init(k: RayKit) -> void:
 	unpack_pipeline = kit.keep(kit.rd.compute_pipeline_create(unpack_shader))
 	skin_shader = kit.shader("ray_skin")
 	skin_pipeline = kit.keep(kit.rd.compute_pipeline_create(skin_shader))
+	cable_shader = kit.shader("ray_cable")
+	cable_pipeline = kit.keep(kit.rd.compute_pipeline_create(cable_shader))
 
 
 ## Erst wenn die Pipeline steht, hat sie Treffereinträge zu vergeben.
@@ -91,27 +100,52 @@ func close() -> void:
 		if m:
 			m.close(kit.rd)
 	for e: Entry in _entries.values():
-		if e.mesh and e.mesh.skinned:
+		if e.mesh and e.mesh.own:
 			e.mesh.close(kit.rd)
 	_meshes.clear()
 	_entries.clear()
 
 
-func take_vertices(n: int) -> int:
-	return _take(&"_vertex_end", n, VERTICES)
+## Stück eines gemeinsamen Speichers für dieses Netz; -1, wenn er voll ist.
+func take(m: RayMesh, end: StringName, n: int) -> int:
+	var size := RayScene.block(n)
+	var at := _take(end, size, VERTICES if end == &"_vertex_end" else INDICES)
+	if at >= 0:
+		m.blocks.append([end, at, size])
+	return at
 
 
-func take_indices(n: int) -> int:
-	return _take(&"_index_end", n, INDICES)
+## Kleine Stücke werden aufgerundet, damit ein frei gewordenes für das nächste ähnliche passt: Eine Anzeige,
+## die jede Sekunde anders lautet, füllte sonst nach und nach den ganzen Speicher.
+static func block(n: int) -> int:
+	var step := maxi(nearest_po2(n) >> 3, 64)
+	return ceili(float(n) / step) * step
 
 
 func _take(end: StringName, n: int, limit: int) -> int:
+	var spare: Array = _free.get([end, n], [])
+	if not spare.is_empty():
+		return spare.pop_back()
 	var at: int = get(end)
 	if at + n > limit:
 		full = true
 		return -1
 	set(end, at + n)
 	return at
+
+
+func _give_back(end: StringName, at: int, n: int) -> void:
+	if not _free.has([end, n]):
+		_free[[end, n]] = []
+	_free[[end, n]].append(at)
+
+
+## Netz freigeben, sein Platz steht dem nächsten offen.
+func _close(m: RayMesh) -> void:
+	m.close(kit.rd)
+	for b in m.blocks:
+		_give_back(b[0], b[1], b[2])
+	m.blocks.clear()
 
 
 ## Jedes Bild: Umgebung suchen, Neues laden, Bewegtes nachführen, TLAS bauen.
@@ -171,7 +205,7 @@ func _look_around(scenario: RID, center: Vector3, reach: float) -> void:
 			rooms.append(o)
 		elif o is Decal:
 			decals.append(o)
-		elif not _known.has(id) and (o is MeshInstance3D or o is MultiMeshInstance3D):
+		elif not _known.has(id) and (o is MeshInstance3D or o is MultiMeshInstance3D or o is Label3D):
 			_known[id] = _search
 			var body := _blob_of(o)
 			if body:
@@ -196,10 +230,10 @@ func _look_around(scenario: RID, center: Vector3, reach: float) -> void:
 	_sweep()
 
 
-## Anderer Spiegel: Büschel und Bäume neu auswählen. all: Speicher sind voll, ganz von vorn anfangen.
+## Anderer Spiegel: Büschel, Bäume und Schrift neu auswählen. all: Speicher sind voll, ganz von vorn anfangen.
 func _start_over(all: bool) -> void:
 	for id: int in _entries.keys():
-		if all or not is_instance_valid(_entries[id].node) or _entries[id].node is MultiMeshInstance3D:
+		if all or not is_instance_valid(_entries[id].node) or _entries[id].node is MultiMeshInstance3D or _entries[id].node is Label3D:
 			_remove(id)
 	_queue.clear()
 	for id: int in _known.keys():
@@ -217,22 +251,25 @@ func _start_over(all: bool) -> void:
 		_look_at.clear()
 		_look_of.clear()
 		pictures.clear()
+		words.clear()
+		_free.clear()
 		full = false
 
 
-## Netze freigeben, die eine Weile keiner mehr braucht; ihr Platz im Speicher zählt erst nach _start_over(true).
+## Netze freigeben, die eine Weile keiner mehr braucht.
 func _sweep() -> void:
 	for key: Array in _meshes.keys():
 		var m: RayMesh = _meshes[key]
 		if m and (m.stale or _search - m.used > 40):
-			m.close(kit.rd)
+			_close(m)
 			_meshes.erase(key)
 
 
 func _remove(id: int) -> void:
 	var e: Entry = _entries[id]
-	if e.mesh.skinned:
-		e.mesh.close(kit.rd)
+	if e.mesh.own:
+		_close(e.mesh)
+	_give_back(&"_part_end", e.first, e.at.size() * e.mesh.surfaces.size())
 	_entries.erase(id)
 	_known.erase(id)
 	_checks.erase(e)
@@ -282,11 +319,19 @@ func _load_some(center: Vector3) -> void:
 func _admit(n: GeometryInstance3D, center: Vector3) -> void:
 	var many := n as MultiMeshInstance3D
 	var single := n as MeshInstance3D
-	var mesh := many.multimesh.mesh if many and many.multimesh else (single.mesh if single else null)
+	var label := n as Label3D
+	var level := RayWords.detail(label, label.global_position.distance_to(center)) if label else 0
+	var mesh: Mesh = many.multimesh.mesh if many and many.multimesh else (single.mesh if single else null)
+	if level > 0 and label.global_position.distance_to(center) < WORDS:
+		mesh = words.mesh(label, level)
+	if label and mesh == null and label.text.strip_edges() == "":
+		_known.erase(n.get_instance_id())          # noch leer, später noch einmal nachsehen
 	if mesh == null or mesh is ImmediateMesh:
 		return
 	var e := Entry.new()
 	e.node = n
+	e.level = level
+	e.words = RayWords.key(label, level) if label else []
 	e.stamp = _search
 	e.xf = n.global_transform
 	e.lively = _blob_of(n) != null
@@ -306,13 +351,16 @@ func _admit(n: GeometryInstance3D, center: Vector3) -> void:
 		e.tints = PackedInt32Array([-1])
 	if single and single.skin and single.get_node_or_null(single.skeleton) is Skeleton3D:
 		e.mesh = RaySkin.new(single)
-		if not e.mesh.load_from(self):
-			e.mesh.close(kit.rd)
-			return
-	else:
-		e.mesh = _mesh(mesh, e.skip)
+	elif single and RayMaterials.file_of(single.get_active_material(0)) == "cable":
+		e.mesh = RayCable.new(single)
+		e.lively = true
+	if e.mesh == null:
+		e.mesh = _mesh(mesh, e.skip, single != null and RayMaterials.file_of(single.get_active_material(0)) == "marks")
 		if e.mesh == null:
 			return
+	elif not e.mesh.load_from(self):
+		_close(e.mesh)
+		return
 	e.first = _take(&"_part_end", e.at.size() * e.mesh.surfaces.size(), PARTS)
 	if e.first < 0:
 		return
@@ -332,16 +380,17 @@ func _admit(n: GeometryInstance3D, center: Vector3) -> void:
 	_changed = true
 
 
-func _mesh(mesh: Mesh, skip: int) -> RayMesh:
+func _mesh(mesh: Mesh, skip: int, marks := false) -> RayMesh:
 	var key := [mesh.get_instance_id(), skip]
 	if _meshes.has(key) and _meshes[key] and _meshes[key].stale:
-		_meshes[key].close(kit.rd)
+		_close(_meshes[key])
 		_meshes.erase(key)
 	if not _meshes.has(key):
 		var m := RayMesh.new(mesh)
 		m.skip = skip
+		m.marks = marks
 		if not m.load_from(self):
-			m.close(kit.rd)
+			_close(m)
 			m = null
 		_meshes[key] = m
 	if _meshes[key]:
@@ -381,6 +430,10 @@ func _write_parts(e: Entry) -> void:
 ## Zeile des Materials je Fläche, -1 = bleibt weg.
 func _looks_of(e: Entry, mesh: Mesh) -> PackedInt32Array:
 	var out := PackedInt32Array()
+	if e.node is Label3D:
+		for ink in RayWords.colors(e.node, e.level):
+			out.append(_look(ink, {}))
+		return out
 	var single := e.node as MeshInstance3D
 	for i in mesh.get_surface_count():
 		var mat := single.get_active_material(i) if single else (e.node.material_override if e.node.material_override else mesh.surface_get_material(i))
@@ -431,6 +484,9 @@ func _refresh_looks() -> void:
 			if e.node is MeshInstance3D and (e.node as MeshInstance3D).mesh != e.mesh.mesh:
 				_again(e.node)          # der Knoten zeigt jetzt ein anderes Netz
 				continue
+			if e.node is Label3D and RayWords.key(e.node, e.level) != e.words:
+				_again(e.node)          # anderer Text
+				continue
 			var now := _looks_of(e, e.mesh.mesh)
 			if now.size() == e.looks.size() and now != e.looks:
 				for k in now.size():
@@ -449,8 +505,7 @@ func _follow() -> void:
 		_set_visible(e, e.node.is_visible_in_tree() and e.node.layers != BlobModel.LAYER_HANDS)
 		if not e.visible:
 			continue
-		if e.mesh.skinned:
-			(e.mesh as RaySkin).rebuild(self)
+		if e.mesh.own and e.mesh.rebuild(self):
 			_moved = true
 		var xf := e.node.get_global_transform_interpolated()
 		if xf != e.xf:

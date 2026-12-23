@@ -3,8 +3,8 @@ extends Node3D
 ## Lampen mit Schatten, so wie die Spiegelkamera (PlanarView) sie sieht. Jede Kamera hat einen eigenen Vorrat
 ## an Lampenschatten. Bewegt sich ein Blob, malt der Spiegel sie also jedes Bild noch einmal, mit allem, was
 ## im Umkreis der Lampen steht: in der Garage 2500 Zeichenaufrufe, mehr als alles andere zusammen. Deshalb
-## - bekommen die Lampen im Raum des Spiegels wie die Sonne (MirrorSun) einen Zwilling, für den nur Blobs und
-##   größere Dinge Schatten werfen,
+## - bekommen die Lampen im Raum des Spiegels wie die Sonne (MirrorSun) einen Zwilling, für den nur Blobs
+##   Schatten werfen (die der Möbel sieht man im Spiegel so gut wie nicht),
 ## - und Lampen weit weg vom Glas leuchten im Spiegel gar nicht, von ihnen käme nichts Sichtbares an.
 
 const CASTER := 1 << 25          ## Ebene hinter denen der Kameras: wirft im Spiegel Lampenschatten
@@ -13,12 +13,9 @@ const SEEN := 8.0                ## so weit vom Glas zählt eine Lampe noch
 const FAR := 40.0                ## weiter hinten wird gar nicht nach Lampen gesucht
 const ALL := 0xffffffff
 const COPY: Array[StringName] = [&"light_color", &"light_energy", &"light_cull_mask", &"shadow_enabled", &"shadow_opacity"]
-static var LARGE := 0.6                ## ab dieser Länge wirft ein Ding im Spiegel Schatten (m) …
-const SHELL := 5.0               ## … und bis zu dieser: Wände und Decke halten im Raum selbst nichts ab
 
 var _twins := {}                 ## Light3D → Zwilling, null: im Spiegel aus
 var _layers := {}                ## Light3D → Ebenen vor dem Tausch
-var _known := {}                 ## Instanz-IDs, die schon geprüft sind
 var _look_at := 0
 
 
@@ -45,7 +42,6 @@ func follow(plane: Transform3D, room: MirrorRoom, view: Camera3D) -> void:
 
 func rest() -> void:
 	_look_at = 0
-	_known.clear()
 	for real: Variant in _twins.keys():
 		_release(real)
 
@@ -77,7 +73,7 @@ func _search(plane: Transform3D, room: MirrorRoom, view: Camera3D) -> void:
 			if _twins[real]:
 				add_child(_twins[real])
 	if room:
-		_mark(room.box.grow(0.3), scenario)
+		_mark(room.box.grow(0.3))
 
 
 ## Zweites Licht mit allen Werten des ersten auf der Ebene des Spiegels.
@@ -90,6 +86,8 @@ static func twin(real: Light3D) -> Light3D:
 	# Wer schon auswählt, was Schatten wirft (Zimmer in Nr. 42), behält das
 	l.shadow_caster_mask = CASTER if real.shadow_caster_mask == ALL else (real.shadow_caster_mask | CASTER)
 	l.layers = MirrorSun.LAYER
+	if l is OmniLight3D:
+		(l as OmniLight3D).omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID          # zwei Durchläufe statt sechs
 	l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	return l
 
@@ -118,30 +116,10 @@ func _release(real: Variant) -> void:
 	_layers.erase(real)
 
 
-## Ist das hier groß genug, dass sein Lampenschatten im Spiegel auffällt?
-static func casts(side: float) -> bool:
-	return side >= LARGE and side <= SHELL
-
-
-## Blobs samt allem, was sie tragen, und größere Dinge im Raum werfen auch im Spiegel Schatten. Gesetzt wird
-## nur die Maske auf dem RenderingServer: Die Ebenen der Knoten gehören anderen.
-func _mark(box: AABB, scenario: RID) -> void:
+## Gesetzt wird nur die Maske auf dem RenderingServer: Die Ebenen der Knoten gehören anderen.
+func _mark(box: AABB) -> void:
 	for blob in get_tree().get_nodes_in_group(&"blobs"):
 		if blob is Node3D and box.has_point((blob as Node3D).global_position):
 			for g: GeometryInstance3D in blob.find_children("*", "GeometryInstance3D", true, false):
-				_known[g.get_instance_id()] = true
-				_tag(g)
-	for id in RenderingServer.instances_cull_aabb(box, scenario):
-		if _known.has(id):
-			continue
-		_known[id] = true
-		var g := instance_from_id(id) as GeometryInstance3D
-		if g:
-			var at := g.global_transform * g.get_aabb()
-			if casts(at.get_longest_axis_size()) and box.has_point(at.get_center()):
-				_tag(g)
-
-
-static func _tag(g: GeometryInstance3D) -> void:
-	if g.layers != BlobModel.LAYER_HANDS and g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
-		RenderingServer.instance_set_layer_mask(g.get_instance(), g.layers | CASTER)
+				if g.layers != BlobModel.LAYER_HANDS and g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+					RenderingServer.instance_set_layer_mask(g.get_instance(), g.layers | CASTER)
