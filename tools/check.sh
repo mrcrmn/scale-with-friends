@@ -51,6 +51,17 @@ check_start() {
 	echo "ok"
 }
 
+# Passt world/bake/world.res noch zu Karte und Plänen? Ein fertiges Spiel verlässt sich darauf
+check_bake() {
+	step "Vorberechnete Welt nachrechnen"
+	"$GODOT" --headless --path . -s tools/build_world.gd -- --check >"$TMP/bake.log" 2>&1
+	local rc=$? e
+	grep "^WELT" "$TMP/bake.log"
+	e="$(errors_in "$TMP/bake.log")"
+	if [ -n "$e" ]; then echo "$e"; return 1; fi
+	return $rc
+}
+
 # $1 Name, dann die GUT-Optionen
 check_gut() {
 	local name="$1" log rc bad=0; shift
@@ -180,6 +191,7 @@ if [ $PARALLEL -eq 1 ]; then
 		OUTS+=("$out")
 	}
 	spawn start check_start
+	spawn bake check_bake
 	# Unit-Tests je Ordner in einem eigenen Prozess (GUT liest ohne -ginclude_subdirs nur den Ordner selbst)
 	while IFS= read -r d; do
 		if ls "$d"/test_*.gd >/dev/null 2>&1; then
@@ -212,6 +224,7 @@ if [ $PARALLEL -eq 1 ]; then
 	done
 else
 	check_start || FAIL=1
+	check_bake || FAIL=1
 	check_gut "alle" -gdir=res://tests/unit -ginclude_subdirs || FAIL=1
 	if [ $QUICK -eq 0 ]; then
 		check_smoke || FAIL=1

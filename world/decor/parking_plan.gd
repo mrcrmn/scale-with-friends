@@ -32,6 +32,10 @@ var _recent: Array = []
 func _init(free_spots: DecorSpots, seed_value := 404) -> void:
 	spots = free_spots
 	_rng.seed = seed_value
+	WorldBake.plan("parking", self, [&"rows", &"cars", &"notes"], _place_all, spots)
+
+
+func _place_all() -> void:
 	_keep = IndustryPlan.keep_clear(spots.town)
 	for e: Array in ValleyLayout.PAVED:
 		if e[1] == ValleyLayout.SLAB or e[1] == ValleyLayout.CONCRETE:

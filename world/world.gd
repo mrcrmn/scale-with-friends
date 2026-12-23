@@ -72,6 +72,7 @@ func _ready() -> void:
 	var from := Time.get_ticks_msec()
 	add_to_group("world")
 	SleepSpots.clear()
+	WorldBake.open()
 	# Wirtschaftssimulation für Laptop und Telefon: Der Host rechnet, Gäste spiegeln ihn
 	var save := {}
 	if multiplayer.is_server():
@@ -282,6 +283,7 @@ func _ready() -> void:
 	if Args.archery_test:
 		add_child(ArcheryCheck.new(self))
 	options.world_ready()
+	WorldBake.close()
 	print("WORLD bereit (%s), aufgebaut in %.1f s" % ["Host" if Net.is_host() else "Gast, warte auf Snapshot", (Time.get_ticks_msec() - from) / 1000.0])
 
 

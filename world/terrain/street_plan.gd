@@ -67,6 +67,10 @@ func _init(plan: TownPlan, ground_plan: GroundPlan = null, seed_value := SEED, s
 	layout = plan.layout
 	net = layout.roads
 	_rng.seed = seed_value
+	WorldBake.plan("street", self, [&"items", &"solids", &"lamps", &"posts"], _place_all.bind(signs, seed_value))
+
+
+func _place_all(signs: SignPlan, seed_value: int) -> void:
 	for s in town.signals.stands:
 		posts.append(Vector3(s.pos.x, s.pos.y, 0.7 if s.part == SignalPlan.Part.CABINET else 0.35))
 	if signs:

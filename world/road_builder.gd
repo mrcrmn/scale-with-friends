@@ -156,6 +156,17 @@ func _is_loose(ri: int, s: float) -> bool:
 
 func _build_road(ri: int) -> void:
 	var r: Dictionary = net.roads[ri]
+	var nets := WorldBake.nets("road/%s" % r.id, _road_nets.bind(ri))
+	add_child(nets[0].instance(look.paved, "Fahrbahn_%s" % r.id))
+	if not nets[1].is_empty():
+		add_child(nets[1].instance(look.paved, ("Gehweg_%s" if r.kind == RoadNetwork.TOWN else "Bankett_%s") % r.id))
+	if not nets[2].is_empty():
+		add_child(nets[2].instance(look.marks, "Linien_%s" % r.id))
+
+
+## Fahrbahn, ihre Ränder und die Markierungen darauf.
+func _road_nets(ri: int) -> Array[GroundMesh]:
+	var r: Dictionary = net.roads[ri]
 	var span := _span(ri)
 	var mouths := junctions.mouths(ri)
 	var road := GroundMesh.new()
@@ -164,9 +175,6 @@ func _build_road(ri: int) -> void:
 	for m in mouths:
 		_mouth(road, ri, m, rows)
 	_rims(rims, road, ri, mouths)
-	add_child(road.instance(look.paved, "Fahrbahn_%s" % r.id))
-	if not rims.is_empty():
-		add_child(rims.instance(look.paved, ("Gehweg_%s" if r.kind == RoadNetwork.TOWN else "Bankett_%s") % r.id))
 	var marks := GroundMesh.new()
 	_wear(marks, ri, span, true)
 	if r.surface != RoadNetwork.GRAVEL:
@@ -174,8 +182,7 @@ func _build_road(ri: int) -> void:
 	_wear(marks, ri, span, false)
 	for m in mouths:
 		_spill(marks, ri, m)
-	if not marks.is_empty():
-		add_child(marks.instance(look.marks, "Linien_%s" % r.id))
+	return [road, rims, marks]
 
 
 ## Belag der Fahrbahn wählen; rim = wie ihr Rand aussieht.

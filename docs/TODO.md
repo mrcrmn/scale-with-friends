@@ -101,9 +101,9 @@ Garagenspiegel und Planschbecken spiegeln wirklich (`world/reflect/`), einstellb
 
 Gemessen am 23.12.2026 ohne andere Last (Ryzen 9 5900X, RTX 3080, 1920×1080, D3D12, ohne Bildgrenze): Garage 83, Bar 87, Sturm 95, Turbinen 101, Flur von Nr. 42 106, Kraftwerk 108, Rechenzentrum mit 24 laufenden Reihen 110 Bilder pro Sekunde.
 
-Aufbau der Welt im fertigen Spiel, derselbe Rechner: 13 s (vorher 25 s), beim allerersten Start 19 s (vorher 32 s), weil die Grafikkarte dann noch Shader übersetzt.
+Aufbau der Welt im fertigen Spiel, derselbe Rechner: 8 s (anfangs 25 s), beim allerersten Start 15 s (anfangs 32 s), weil die Grafikkarte dann noch Shader übersetzt.
 
-- [ ] Den Rest des Aufbaus vorrechnen: Straßen (`RoadBuilder`, knapp 3 s), Stadt und Gärten (je gut 1 s), `NaturePlan` (1 s), `StreetPlan` (0,8 s) entstehen aus festen Seeds und hängen nicht am Spielstand
+- [ ] Rest des Aufbaus: Pläne und Bodennetze sind vorberechnet (`world/bake/`), übrig sind viele Posten bis 0,7 s, vor allem das Verschmelzen der Deko (Gärten, Läden, Land) und das Aufstellen der Natur. Fertige Netze mitzuliefern ginge nur zusammen mit dem Verzeichnis, welche Ecken zu welchem umfahrbaren Stück gehören (`BreakIndex`)
 - [ ] Erststart: Der Shader-Baker im Export (`shader_baker/enabled`) spart nur 0,7 von 6 s und macht das Paket 13 MB größer, weil die Materialien erst im Code entstehen. Deshalb aus. Besser wäre, den Zwischenspeicher eines Probelaufs mitzuliefern
 - [ ] Unter D3D12 belegt das Spiel 5 bis 6 GB Grafikspeicher, mit Vulkan unter 1 GB (schon vor den Neuerungen so). Auf Karten mit 4 bis 6 GB prüfen; spricht für den Umstieg auf Vulkan
 - [ ] Der Garagenspiegel kostet mit der zweiten Kamera rund 4 ms, solange er im Bild ist (F10 → Reflections)

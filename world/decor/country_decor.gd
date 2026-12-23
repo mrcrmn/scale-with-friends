@@ -94,16 +94,24 @@ func _draw_ground() -> void:
 	var by := {}
 	for p in plan.patches:
 		by.get_or_add(p.scene, []).append(p)
-	for key: String in by:
-		var first: Vector2 = by[key][0].pos
-		var origin := Vector3(first.x, plan.ground_at(first), first.y)
-		var g := GroundMesh.new()
-		for p: Dictionary in by[key]:
-			_patch(g, p, origin)
-		var mi := g.instance(paving, key)
-		mi.position = origin
+	var nets := WorldBake.nets("country/ground", func() -> Array[GroundMesh]:
+		var out: Array[GroundMesh] = []
+		for key: String in by:
+			out.append(GroundMesh.new())
+			for p: Dictionary in by[key]:
+				_patch(out[-1], p, _origin(by[key]))
+		return out)
+	for i in nets.size():
+		var mi := nets[i].instance(paving, by.keys()[i])
+		mi.position = _origin(by.values()[i])
 		mi.visibility_range_end = PATCH_SIGHT
 		add_child(mi)
+
+
+## Ursprung des Bodennetzes eines Schauplatzes: sein erster Fleck.
+func _origin(patches: Array) -> Vector3:
+	var first: Vector2 = patches[0].pos
+	return Vector3(first.x, plan.ground_at(first), first.y)
 
 
 ## Ein Fleck mit unruhigem Rand als Band rund um die Mitte, mit "hole" als Rundweg. Der Saum taucht unter die Wiese.

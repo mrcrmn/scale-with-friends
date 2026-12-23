@@ -120,6 +120,10 @@ func _init(free_spots: DecorSpots, seed_value := 77) -> void:
 	layout = town.layout
 	_rng.seed = seed_value
 	_variants = Variants.new(seed_value)
+	WorldBake.plan("industry", self, [&"items", &"texts"], _place_all, spots)
+
+
+func _place_all() -> void:
 	_keep = keep_clear(town)
 	for zone in ZONES:
 		if not layout.flat(zone).is_empty():

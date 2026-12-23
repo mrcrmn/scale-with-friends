@@ -101,6 +101,10 @@ var _rng := RandomNumberGenerator.new()
 func _init(free_spots: DecorSpots) -> void:
 	spots = free_spots
 	town = free_spots.town
+	WorldBake.plan("gardens", self, [&"gardens", &"_circles", &"_covers"], _place_all, spots)
+
+
+func _place_all() -> void:
 	_blocked = blocked_areas()
 	var houses := town.of_kind(&"house")
 	var types := assign(houses)

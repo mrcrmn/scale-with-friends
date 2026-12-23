@@ -111,6 +111,36 @@ func cover(p: Vector2, half: Vector2, u := Vector2.RIGHT) -> void:
 		nature.cover(p, half, u)
 
 
+## Für WorldBake: Wie viel ist belegt, was kam seither dazu, und dasselbe wieder eintragen. Alle drei Listen
+## wachsen nur hinten.
+func count_places() -> Array:
+	var sizes := func(cells: Dictionary) -> Dictionary:
+		var out := {}
+		for c: Vector2i in cells:
+			out[c] = cells[c].size()
+		return out
+	return [sizes.call(_taken), sizes.call(nature._covers) if nature else {}, _low.size()]
+
+
+func places_since(before: Array) -> Array:
+	var added := func(cells: Dictionary, sizes: Dictionary) -> Dictionary:
+		var out := {}
+		for c: Vector2i in cells:
+			var from: int = sizes.get(c, 0)
+			if cells[c].size() > from:
+				out[c] = cells[c].slice(from)
+		return out
+	return [added.call(_taken, before[0]), added.call(nature._covers, before[1]) if nature else {}, _low.slice(before[2])]
+
+
+func add_places(places: Array) -> void:
+	for c: Vector2i in places[0]:
+		(_taken.get_or_add(c, []) as Array).append_array(places[0][c])
+	for c: Vector2i in places[1]:
+		(nature._covers.get_or_add(c, []) as Array).append_array(places[1][c])
+	_low.append_array(places[2])
+
+
 ## Prüft und belegt in einem Schritt.
 func take(p: Vector2, radius: float, road_gap := 0.6, lot_gap := 0.5) -> bool:
 	if not is_free(p, radius, road_gap, lot_gap):

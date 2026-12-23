@@ -162,6 +162,11 @@ func _init(free_spots: DecorSpots, seed_value := 41, only: Array[StringName] = [
 	spots = free_spots
 	layout = free_spots.layout
 	_rng.seed = seed_value
+	WorldBake.plan("country", self, [&"scenes", &"items", &"movers", &"herds", &"texts", &"solids", &"patches", &"trees", &"lights", &"cameras", &"country"],
+			_place_all.bind(only), spots)
+
+
+func _place_all(only: Array[StringName]) -> void:
 	for r: Dictionary in layout.roads.roads:
 		if r.kind == RoadNetwork.COUNTRY:
 			country += float(r.length)
@@ -997,6 +1002,18 @@ class Track:
 		for i in points.size():
 			reach.append(length)
 			length += Vector2(points[i].x, points[i].z).distance_to(on_curve(way, i / STEPS + (1 if i % STEPS == STEPS - 1 else 0), float((i + 1) % STEPS) / STEPS))
+
+	## Alles als einfache Felder, und zurück (WorldBake).
+	func fields() -> Array:
+		return [points, reach, legs, length]
+
+	static func of(from: Array) -> Track:
+		var t := Track.new(null, PackedVector2Array())
+		t.points = from[0]
+		t.reach = from[1]
+		t.legs = from[2]
+		t.length = from[3]
+		return t
 
 	## Punkt auf der Kurve zwischen Wegpunkt i und dem nächsten.
 	static func on_curve(way: PackedVector2Array, i: int, t: float) -> Vector2:

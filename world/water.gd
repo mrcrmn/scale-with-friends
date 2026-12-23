@@ -12,6 +12,7 @@ const RIM := 0.05              ## ab diesem Gewicht (ValleyLayout.water_weight) 
 const SHADER := preload("res://world/water.gdshader")
 
 var layout: ValleyLayout
+var _surface := []               ## siehe surface()
 
 
 func _init(valley: ValleyLayout) -> void:
@@ -21,9 +22,12 @@ func _init(valley: ValleyLayout) -> void:
 
 func _ready() -> void:
 	position.y = ValleyLayout.WATER_LEVEL
+	WorldBake.plan("water", self, [&"_surface"], func() -> void: _surface = surface(layout))
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface)
 	var mi := MeshInstance3D.new()
 	mi.name = "Oberflaeche"
-	mi.mesh = build_mesh(layout)
+	mi.mesh = mesh
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.material_override = make_material()
 	add_child(mi)
@@ -78,7 +82,8 @@ static func wet_cells(valley: ValleyLayout) -> Dictionary:
 	return wet
 
 
-static func build_mesh(valley: ValleyLayout) -> ArrayMesh:
+## Ecken und Dreiecke der Oberfläche (Mesh.ARRAY_*).
+static func surface(valley: ValleyLayout) -> Array:
 	var r := bounds()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -94,7 +99,7 @@ static func build_mesh(valley: ValleyLayout) -> ArrayMesh:
 				st.set_color(Color(full, 1, 1))
 				st.add_vertex(Vector3(p.x, low * (1.0 - full), p.y))
 			st.add_index(index[q])
-	return st.commit()
+	return st.commit_to_arrays()
 
 
 ## Wie voll das Wasser hier steht: 1 im See und überall, wo das Ufer über den Spiegel steigt,

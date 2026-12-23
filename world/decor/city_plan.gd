@@ -64,6 +64,10 @@ func _init(free_spots: DecorSpots, seed_value := SEED) -> void:
 	layout = spots.layout
 	net = layout.roads
 	_rng.seed = seed_value
+	WorldBake.plan("city", self, [&"groups", &"items", &"blocks", &"people", &"flocks", &"_keep", &"_lanes", &"_solid_rects"], _place_all, spots)
+
+
+func _place_all() -> void:
 	_read_map()
 	_bus_stops()
 	_cloud_plaza()

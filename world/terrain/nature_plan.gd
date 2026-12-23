@@ -48,6 +48,10 @@ func _init(valley: ValleyLayout, plan: TownPlan, seed_value := 5) -> void:
 	_forest.frequency = 1.0 / 140.0
 	_forest.fractal_octaves = 2
 	_index_lots()
+	WorldBake.plan("nature", self, [&"items"], _grow.bind(seed_value))
+
+
+func _grow(seed_value: int) -> void:
 	_scatter()
 	# Eigene Zufallsreihe: Bäume und Steine stehen unabhängig davon immer gleich
 	_rng.seed = seed_value + 101
@@ -56,8 +60,8 @@ func _init(valley: ValleyLayout, plan: TownPlan, seed_value := 5) -> void:
 	_dress(seed_value)
 	# Erst jetzt aussortieren: Früher fiele der Würfel für alles Folgende anders
 	items = items.filter(func(it: Dictionary) -> bool: return not at_wall(Vector2(it.pos.x, it.pos.z)) and not _at_signs(it))
-	if RenewablesPlan.fits(plan):
-		var green := RenewablesPlan.new(plan)
+	if RenewablesPlan.fits(town):
+		var green := RenewablesPlan.new(town)
 		items = items.filter(func(it: Dictionary) -> bool: return not green.blocks(Vector2(it.pos.x, it.pos.z)))
 
 

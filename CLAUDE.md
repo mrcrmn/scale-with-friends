@@ -16,7 +16,7 @@ Spiel starten (Menü mit Host/Beitreten):
 $GODOT --path .
 ```
 
-Alle Prüfungen (Import, headless Start ohne Fehler, GUT-Tests, Netzwerk-Smoke-Test, Ablauf-Test, dazu Whiteboard, Bar, Pitch & Guess, Schlafen, Billard, Bogenplatz und Kraftwerk mit Host und Gast). `--parallel` startet dieselben Prüfungen gleichzeitig (gut eine Minute), `--quick` lässt Netzwerk und Ablauf weg:
+Alle Prüfungen (Import, headless Start ohne Fehler, vorberechnete Welt nachrechnen, GUT-Tests, Netzwerk-Smoke-Test, Ablauf-Test, dazu Whiteboard, Bar, Pitch & Guess, Schlafen, Billard, Bogenplatz und Kraftwerk mit Host und Gast). `--parallel` startet dieselben Prüfungen gleichzeitig (gut eine Minute), `--quick` lässt Netzwerk und Ablauf weg:
 
 ```bash
 tools/check.sh --parallel
@@ -49,6 +49,12 @@ Balancing prüfen (Bot spielt mehrere Seeds und Spielweisen, gut 30 s): Stand vo
 
 ```bash
 $GODOT --headless --path . -s tools/balance_check.gd -- --save vorher.json
+```
+
+Vorberechnete Welt: Straßennetze, Natur, Straßenmöbel und die Plätze der Deko liegen fertig in `world/bake/`. Nach Änderungen an Karte, Straßen, Natur oder Deko-Plänen neu erzeugen und einchecken (nach `tools/build_terrain.gd`). `tools/check.sh` rechnet nach und nennt, was veraltet ist; bis dahin rechnet die Welt aus den Quellen selbst und startet nur langsamer:
+
+```bash
+$GODOT --headless --path . -s tools/build_world.gd
 ```
 
 Weitere Prüfwerkzeuge (Wetter, Paketbote, Anhänger, Turbinen) stehen mit Aufruf in `docs/ARCHITEKTUR.md`, Abschnitt „Prüfwerkzeuge“.

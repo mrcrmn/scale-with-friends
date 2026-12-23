@@ -14,7 +14,8 @@ const MARK_LIFT := 0.005
 var plan: GroundPlan
 var look: GroundLook
 var probe: GroundProbe
-var _tiles := {}                 ## Vector2i → GroundMesh
+var _tiles := {}                 ## Vector2i → GroundMesh, solange gebaut wird
+var _fields := {}                ## Vector2i → GroundMesh.fields()
 
 
 func _init(ground: GroundPlan, materials: GroundLook, height_probe: GroundProbe) -> void:
@@ -25,6 +26,14 @@ func _init(ground: GroundPlan, materials: GroundLook, height_probe: GroundProbe)
 
 
 func _ready() -> void:
+	WorldBake.plan("yards", self, [&"_fields"], _build)
+	for key: Vector2i in _fields:
+		add_child(GroundMesh.of(_fields[key]).instance(look.paved, "Boden_%d_%d" % [key.x, key.y]))
+	_fields.clear()
+	add_child(_yard_marks())
+
+
+func _build() -> void:
 	for sk in plan.skirts:
 		_skirt(sk)
 	for tr in plan.trails:
@@ -33,8 +42,8 @@ func _ready() -> void:
 		_way(w)
 	for key: Vector2i in _tiles:
 		if not _tiles[key].is_empty():
-			add_child(_tiles[key].instance(look.paved, "Boden_%d_%d" % [key.x, key.y]))
-	add_child(_yard_marks())
+			_fields[key] = (_tiles[key] as GroundMesh).fields()
+	_tiles.clear()
 
 
 func _yard_marks() -> MeshInstance3D:

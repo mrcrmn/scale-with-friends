@@ -128,6 +128,23 @@ func is_empty() -> bool:
 	return indices.is_empty()
 
 
+## Alle Ecken und Dreiecke als einfache Felder, und zurück (WorldBake).
+func fields() -> Array:
+	return [verts, normals, tangents, colors, uvs, uvs2, indices]
+
+
+static func of(from: Array) -> GroundMesh:
+	var g := GroundMesh.new()
+	g.verts = from[0]
+	g.normals = from[1]
+	g.tangents = from[2]
+	g.colors = from[3]
+	g.uvs = from[4]
+	g.uvs2 = from[5]
+	g.indices = from[6]
+	return g
+
+
 func instance(mat: Material, label: String) -> MeshInstance3D:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
