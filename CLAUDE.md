@@ -16,13 +16,13 @@ Spiel starten (Menü mit Host/Beitreten):
 $GODOT --path .
 ```
 
-Alle Prüfungen (Import, headless Start ohne Fehler, GUT-Tests, Netzwerk-Smoke-Test, Ablauf-Test, dazu Whiteboard, Bar, Pitch & Guess und Schlafen mit Host und Gast). `--parallel` startet dieselben Prüfungen gleichzeitig (gut eine Minute), `--quick` lässt Netzwerk und Ablauf weg:
+Alle Prüfungen (Import, headless Start ohne Fehler, GUT-Tests, Netzwerk-Smoke-Test, Ablauf-Test, dazu Whiteboard, Bar, Pitch & Guess, Schlafen und Billard mit Host und Gast). `--parallel` startet dieselben Prüfungen gleichzeitig (gut eine Minute), `--quick` lässt Netzwerk und Ablauf weg:
 
 ```bash
 tools/check.sh --parallel
 ```
 
-Jede Prüfung mit Host und Gast braucht einen eigenen Port, gezählt ab `CHECK_PORT`: 0 Smoke, 1 Ablauf, 2 Whiteboard, 3 Bar, 4 Pitch & Guess, 5 Schlafen.
+Jede Prüfung mit Host und Gast braucht einen eigenen Port, gezählt ab `CHECK_PORT`: 0 Smoke, 1 Ablauf, 2 Whiteboard, 3 Bar, 4 Pitch & Guess, 5 Schlafen, 6 Billard.
 Nur die Unit-Tests (GUT, headless):
 
 ```bash
@@ -97,6 +97,7 @@ Weitere Prüfwerkzeuge (Wetter, Paketbote, Anhänger, Turbinen) stehen mit Aufru
 - `--sleep sofa|cot|bed[,still]`: legt sich beim Start hin (mit `--dummy` auch der Test-Blob), z. B. `--time 21 --sleep cot`; `still` lässt die Nacht nicht beginnen, `--carcam` zeigt es von außen
 - `--drunk <0–3>`: Bier in der Hand und diese Rauschstufe, nach 2 s ein Schluck (mit `--dummy` macht der Test-Blob mit)
 - `--bar [beer|darts|aim|pool]`: in der Bar „The Stand-up“ beginnen; `beer` bestellt, bei `darts` wirft ein Bot, bei `aim` zielt er nur, `pool` steht am Platz des Billardtischs
+- `--pool [play|top|bots]`: am Billardtisch in der Bar beginnen; `play` spielt sofort gegen einen Stammgast, `top` dasselbe von oben, `bots` lässt zwei Stammgäste gegeneinander spielen. `--pooltest` ist die kurze Prüfung mit Host und Gast
 - `--pitch [guess|draw|hall]`: Pitch & Guess mit einem Bot am Whiteboard der Garage; bei `guess` malt er zuerst, bei `draw` man selbst, `hall` spielt in der Halle
 - `--jump`: Van steht am Anlauf der Sprungrampe „Park & Fly“, eigener Blob am Steuer (Host/offline); mit `--drive 1` fährt er selbst an, springt und bremst hinter der Landung
 
@@ -108,6 +109,7 @@ Gespräche: E vor einer Figur beginnt eins und blättert weiter, 1–6 antwortet
 Schlafen: ab 20 Uhr E am Sofa, an den Feldbetten links neben dem Tor oder an den Betten in Nr. 42. Im Bett: Maus umsehen, V Außenkamera, E aufstehen.
 Funde: E am Schaufelständer neben der Einfahrt nimmt eine Schaufel, damit LMB halten am roten Kreuz, danach E an der Kiste. Am alten Rack in der Wüste dasselbe mit dem Akkuschrauber.
 Dart in der Bar: E an der Scheibe mitmachen, starten und Revanche, X aussteigen; LMB halten holt aus, loslassen wirft, RMB hält den Atem an (etwa 2 s).
+Billard: E am Tisch mitspielen, noch einmal E anstoßen (allein gegen einen Stammgast), X aussteigen. Beim Stoß: Maus dreht den Queue, LMB halten lädt, loslassen stößt, RMB schaut von oben, Shift zielt feiner, E bricht ab oder tritt zurück. Wer nicht dran ist, trinkt mit LMB.
 Pitch & Guess: X am Whiteboard mitmachen, starten und Revanche, zweimal X steigt aus; raten mit 1–6 oder Mausrad und LMB.
 Stromkabel: E auf den Stecker neben dem Rack nimmt ihn (freie Hände nötig), E an einer Steckdosenleiste steckt ihn ein, E auf den eingesteckten Stecker zieht ihn heraus, F lässt ihn fallen.
 Im Van (Sitz 0 fährt): W/S Gas, Bremse und Rückwärts, A/D lenken, Leertaste Handbremse, H hupen, V Außenkamera, E aussteigen.
@@ -155,6 +157,7 @@ Minigames (E am Rack mit Server in den Händen bzw. GPU in der Hand): Maus ausri
 - Casino: `core/sim/slot_logic.gd` Walzen und Auszahlung (Erwartungswert genau 0,99, bei Änderungen an Walzen oder Tabelle prüft das `test_slot_logic.gd`), `core/sim/slot_floor.gd` Einsatz und Gewinn auf dem Host (nur Bargeld, kein Kredit), `world/slot_machine.gd` Bedienung, `world/casino_play.gd` Verbindung zur Simulation.
 - Tresen und Rausch: `core/sim/bar_tab.gd` Karte und Rechnung (Getränke in `data/items/*.tres`, `items/drink_data.gd`), `world/fun/bar_counter.gd` Bedienung, `world/fun/fun_sync.gd` Bestellung beim Host. `actors/blob/tipsy.gd` rechnet Pegel, Stufen, Torkeln und Lenkfehler (ohne Nodes, jeder für seinen Blob; Mitspieler bekommen nur Stufe und Schluck), `ui/tipsy_overlay.gd` das Bild unter dem HUD. Modelle: `drinks.glb` aus `tools/blender/build_drinks.py`.
 - Bar „The Stand-up“ (`world/bar.gd`) und Dart: Plätze als Konstanten (`Bar.POOL`, `Bar.BOARD`, `Bar.DARTS`, `Bar.SLATE`), Einrichtung hängt an `bar.inside()`, Modell aus `tools/blender/build_bar.py`. Dart-Regeln ohne Nodes in `minigames/darts/`, Netz `world/fun/darts_sync.gd`: Der Werfer schickt den Zielpunkt samt Schwanken, der Host prüft und zählt.
+- Billard: Rechnung und Regeln ohne Nodes in `minigames/pool/` (Kugeln mit festem Zeitschritt in `pool_table.gd`), Tisch, Bedienung und Stammgäste in `world/fun/pool_*.gd`, Netz `pool_sync.gd` (`world.pool`). Übertragen werden Winkel und Stärke, jeder rechnet den Stoß selbst, der Host schickt am Ende die gültigen Positionen. Den Tisch stellt `world.pool.place()` auf `Bar.POOL`.
 - Park & Fly Open (Van-Weitsprung): Regeln ohne Nodes in `minigames/jump/`: `jump_meter.gd` Phasen, Weite, Überschläge und verlorene Mitfahrer, `jump_board.gd` Rekorde und Prüfung der Meldung, `jump_arrows.gd` Schub der Pfeile, `flap_text.gd` Fallblatt-Zeile. `world/fun/jump_course.gd` baut Tafel, Pfeile, Lichtschranke und Schilder auf; jeder Rechner misst für die Anzeige, gemeldet wird vom Rechner, der den Van fährt, gewertet auf dem Host (`fun_sync.gd`). Weite im HUD: `ui/jump_readout.gd`. Die Schneise `TownPlan.JUMP` muss frei bleiben, `street_plan.gd` und `landmarks.gd` prüfen das. Modelle: `jump.glb` aus `tools/blender/build_jump.py`.
 - Pitch & Guess: Regeln in `minigames/pitch/pitch_round.gd`, Begriffe in `data/pitch/words.tres`, `world/fun/pitch_table.gd` führt die Partie auf dem Host. Jeder bekommt nur `PitchRound.view(peer)`: Der Begriff steht vor der Auflösung nur beim Zeichner. Was alle sehen sollen, gehört in `view()`, nie direkt in einen RPC. Das alte Bild kommt danach zurück und steht immer im Spielstand.
 - Führung am Anfang: `core/goal_steps.gd` die Schritte, `core/goal_guide.gd` und `world/goal_tracker.gd` Ziel und Wegmarke in der Welt, `core/apps/laptop_guide.gd` welcher Knopf im Laptop dran ist, `ui/garagos/spotlight.gd` der Rahmen darum, `core/starter_keys.gd` die Tastenhinweise. Ein offenes Überbrückungsangebot schiebt den Schritt `bridge` davor.

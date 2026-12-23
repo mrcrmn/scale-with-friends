@@ -31,6 +31,7 @@ Ergänzt den Abschnitt „Architektur“ in `CLAUDE.md` um alles, was mit der be
 | `--whiteboard [draw\|full\|wipe\|clear\|tray\|hold\|hall]` | am Whiteboard beginnen, ein Bot malt oder wischt |
 | `--boardtest` | Host und Gast malen und wischen gleichzeitig und vergleichen (Teil von `tools/check.sh`) |
 | `--bartest` | Host und Gast in der Bar: Tresen, Dart, Beitritt, Bestmarken nach dem Laden (Teil von `tools/check.sh`) |
+| `--pooltest` | Billard zu zweit: Beitritt mitten im Stoß, gleiche Endpositionen, Revanche, Aussteigen (Teil von `tools/check.sh`) |
 | `--pitchtest` | Pitch & Guess zu zweit: Beitritt mitten im Zug, der Begriff bleibt geheim, das alte Bild kommt zurück (Teil von `tools/check.sh`). `--pitch` mit `--screenshot` lässt auch den eigenen Blob von selbst spielen |
 | `--sleeptest` | Host und Gast schlafen zwei Nächte: besetztes Sofa, Aufstehen mitten in der Nacht, Stromausfall (Teil von `tools/check.sh`) |
 | `--talk <a>:<Tasten>,find,<b>:<Tasten>` | mehrere Gespräche nacheinander, `find` sammelt ein, was gesucht wird, z. B. `--talk cats:eee1e,find,cats:eee`. Jeder Satz erscheint als `TALK …`, auch headless und als Gast. Bewohner sind nur zu ihren Zeiten draußen (`Stories.TABLE`, „acts“); mit `--save` wird am Ende gespeichert |
@@ -179,6 +180,7 @@ Belegte Ebenen für Netze und Lichter, damit sich niemand in die Quere kommt:
 
 - **Bar „The Stand-up“** (`world/bar.gd`): Modell aus `bar_house.py`, `bar_room.py` und `bar_darts.py` → `bar.glb`. `BarCounter` nimmt die Kästen für Theke und Barkeeper; der Host bedient am nächsten Tresen in Reichweite (`BarCounter.serving`). Drittes Whiteboard: `Bar.BOARD`.
 - **Dart** (`minigames/darts/`): `dart_board.gd` Felder, `dart_match.gd` 301 auf `MatchState`, `dart_aim.gd` Schwanken und Atem, `dart_lane.gd` Bahn und Flug, `dart_records.gd` Bestmarken. In der Welt `darts_corner.gd` Bild, `dart_hand.gd` Wurfhand, `dart_item.gd` Pfeil in der Hand (kein Gegenstand im Inventar), `dart_bot.gd` Bot, HUD `ui/dart_readout.gd`. Der Host prüft Zug, Abstand und Takt; Tafel und Scheibe zeigen den Stand erst, wenn der Pfeil angekommen ist. Die Ringe stehen in `dart_board.gd` und `bar_darts.py`, ein Test vergleicht sie.
+- **Billard** (`minigames/pool/`): `pool_table.gd` Kugeln, Banden und Taschen, `pool_rules.gd` Wertung, `pool_bot.gd` Gegner, `pool_match.gd` Partie auf `MatchState`. In der Welt (`world/fun/`) `pool_view.gd` Tisch (Ursprung am Boden in der Mitte, lange Seite entlang X), `pool_player.gd` Kamera und Eingabe, `pool_arms.gd` Hände am Queue, `pool_regular.gd` Figuren der Stammgäste, Anzeige `ui/pool_panel.gd`. Modell aus `build_pool.py` → `pool.glb`, Klänge aus `tools/build_pool_sfx.py`.
 - **Pitch & Guess** (`minigames/pitch/`, `world/fun/`): je Thema mindestens acht Begriffe mit höchstens 20 Zeichen (`PitchDeck`), Skizzen des Bots in `pitch_sketches.gd`. Läuft an jedem Board aus `BoardSync.boards`; `Whiteboard.artist` sagt, wer gerade malen darf, `PitchTable.original()` liefert dem Spielstand das alte Bild. `pitch_fest.gd` Klang und Konfetti, `pitch_ghost.gd` macht den Zeichner vor dem Board durchscheinend, Karte `ui/pitch_card.gd`.
 ## Oberflächen
 

@@ -18,7 +18,7 @@ Alle offenen Punkte, Stand 23.12.2026. Der gemeinsame Stand liegt in `agents/ges
 | Strom: Zahlen aller Etappen nachstellen | nach dem Playtest | unten |
 | Strom, Etappe 6: an die Stadt verkaufen | in Arbeit | Branch `agents/verkauf` |
 | Bar mit Dart, Pitch & Guess | fertig, im Playtest ansehen | `docs/plaene/MINISPIELE.md` |
-| Billard | in Arbeit | Branch `agents/billard` |
+| Billard | fertig, im Playtest ansehen | `docs/plaene/MINISPIELE.md` |
 | Grafik-Looks | verworfen, Classic bleibt | unten |
 | Bogenplatz „Moving Targets“ | in Arbeit | Branch `agents/bogen` |
 | Kleinere Restpunkte | offen | unten |

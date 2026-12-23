@@ -165,8 +165,8 @@ Kennzeichnung: **[G]** im Code oder in den Docs gelesen, **[R]** von mir gerechn
 **4 – Pitch & Guess** ✅
 - Neu: `world/fun/pitch_table.gd`, Wortliste als Daten. Geändert: eine Zeile in `board_sync.gd`. Start: `--pitch`.
 
-**5 – Billard**
-- Neu: `world/fun/pool_view.gd`, Tisch, Queue und Kugeln in `bar.glb`. Start: `--bar pool`.
+**5 – Billard** ✅
+- Neu: `world/fun/pool_view.gd`, Tisch, Queue und Kugeln in eigener `pool.glb`. Start: `--pool`.
 
 **6 – Bogenplatz**
 - Neu: `world/archery_range.gd`, `tools/blender/build_archery.py` → `archery.glb`, `data/grips/bow.tres`, `test_archery_place.gd`. Start: `--archery`.
