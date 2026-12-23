@@ -48,14 +48,17 @@ Absprache, die sonst nirgends steht: Spieltexte sind englisch, eine deutsche Üb
 
 ## Im Playtest ansehen
 
-- [ ] Rechenzentrum: Stimmt die Bauzeit (48 Spielstunden)? Findet man das Gebäude? Ist die Halle mit 24 laufenden Reihen flüssig?
+- [ ] Rechenzentrum: Stimmt die Bauzeit (48 Spielstunden)? Findet man das Gebäude?
 - [ ] Umfahren: Mindesttempo, Tempoverlust und Bruchstücke je Art (Werte in `data/breakage/`)
 - [ ] Hilft Schlafen, Suchen und Reden wirklich gegen den Leerlauf beim ersten Training?
+
+- [ ] Mit Menschen spielen, bisher nur Bots und Skripte: Kraftwerk zu dritt und viert, Bogenplatz und Dart mit mehr als zwei, Billard mit Maus und im Doppel, Gespräche mit der Tastatur, Karosserieschäden und Reparatur zu zweit
 
 Mit Ton anhören (bisher nur gerechnet):
 
 - [ ] Wetterklänge anhören (Regen, Dachtrommeln, Wind, vier Donner): Pegel, Schleifen und Mischung
 - [ ] Stimmen der Figuren anhören und abmischen (`world/talk/talk_voice.gd`)
+- [ ] Billard, Dart, Bogen, Kraftwerk, Turbinen und Schlafen anhören
 
 ## Strom
 
@@ -65,6 +68,7 @@ Plan in `docs/plaene/STROM.md`. Das Wichtigste daraus: Jedes gebaute oder restau
 - [ ] Batterien auch am Rechenzentrum
 - [ ] Werte des Netzes nach dem ersten Playtest mit eigenen Kraftwerken nachstellen (`data/grid/valley.tres`)
 - [ ] Ampeln fallen im dunklen Viertel noch nicht aus
+- [ ] Preise von Valley Atomic mit Stromverkauf prüfen: Ohne Verkauf hat sich das Werk im Bot-Lauf erst nach rund 50 Spieltagen bezahlt gemacht
 
 ## Paketbote mit Postvan
 
@@ -92,6 +96,14 @@ Garagenspiegel und Planschbecken spiegeln wirklich (`world/reflect/`), einstellb
 - [ ] Im Raytracing-Becken sitzen die Wolken leicht versetzt zur zweiten Kamera; Ursache offen
 - [ ] Raytracing zeigt keine Kabel, 3D-Schrift und Fahrbahnmarkierungen und kennt eigene Shader nur über `ray_materials.gd`
 - [ ] Pfützen und nasse Straßen. Vorschlag: `soak()` in `wet.gdshaderinc` rechnet die Pfützenmaske `pool` schon aus. Dazu eine waagerechte `MirrorSurface` auf Höhe der Straße vor der Kamera, die mitwandert und nur bei `weather_ground.y > 0` läuft. Bild und Lage gehen als globale Shader-Werte an Straße und Boden und ersetzen dort in der Pfütze den Himmelsglanz, gewichtet mit `pool` und Fresnel, UV wie in `MirrorView.uv`, verschoben um die Regenringe. Pfützen, die mehr als ein paar Zentimeter über oder unter dieser Ebene liegen (Gefälle), blenden auf den Himmelsglanz zurück. Für die zweite Kamera heißt das: die Welt draußen ein zweites Mal zeichnen, also mit kurzer Sichtweite anfangen und messen
+
+## Leistung und Ladezeit
+
+Gemessen am 23.12.2026 ohne andere Last (Ryzen 9 5900X, RTX 3080, 1920×1080, D3D12, ohne Bildgrenze): Garage 83, Bar 87, Sturm 95, Turbinen 101, Flur von Nr. 42 106, Kraftwerk 108, Rechenzentrum mit 24 laufenden Reihen 110 Bilder pro Sekunde.
+
+- [ ] Die Welt braucht rund 20 s zum Aufbauen, auch beim Beitritt eines Gasts. Größte Posten: Deko (`Decor`, etwa 10 s, davon viel in `MergedMesh` und `CityBake`), Straßen (`RoadBuilder`, 3 s), Höhenabfragen (`ValleyLayout.height()`, 115.000 Aufrufe, 2 s). Alles entsteht aus festen Seeds und ließe sich beim Bauen des Spiels vorrechnen
+- [ ] Unter D3D12 belegt das Spiel 5 bis 6 GB Grafikspeicher, mit Vulkan unter 1 GB (schon vor den Neuerungen so). Auf Karten mit 4 bis 6 GB prüfen; spricht für den Umstieg auf Vulkan
+- [ ] Der Garagenspiegel kostet mit der zweiten Kamera rund 4 ms, solange er im Bild ist (F10 → Reflections)
 
 ## Grafik-Looks: verworfen, Classic bleibt
 

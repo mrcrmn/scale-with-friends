@@ -8,7 +8,7 @@ Ergänzt den Abschnitt „Architektur“ in `CLAUDE.md` um alles, was mit der be
 - **Plätze draußen** vergibt `DecorSpots`, nie feste Weltkoordinaten. Neben Brücken, Tunneln und steilen Böschungen steht nichts.
 - **Farben und Material:** Alles läuft durch `Palette.mat()`. Matte Deko teilt sich `Kit.material("tint")` mit Farben an den Ecken; Struktur wie Putz oder Holz bekommen nur Gebäudeteile (`Kit.facade()`).
 - **Wenige Zeichenaufrufe:** Stehendes wird je Gruppe verschmolzen (`city_bake.gd`, `shops_batch.gd`, `hall_group.gd`, `merged_mesh.gd`, `outdoor_mesh.gd`). Diese Bausteine ähneln sich und sollen später zu einem werden.
-- **Netze verschmelzen:** Was draußen steht und umfahren werden kann, geht über `BreakMark.append()` und `BreakMark.seal()`, sonst weiß niemand mehr, welche Ecken zu welchem Stück gehören.
+- **Netze verschmelzen:** Was draußen steht und umfahren werden kann, geht über `BreakMark.append()` und `BreakMark.seal()`, sonst weiß niemand mehr, welche Ecken zu welchem Stück gehören. Vorlagen liest es über `MeshSource`: Ein `ArrayMesh` direkt an `SurfaceTool.append_from()` zu geben, holt die Ecken jedes Mal von der Grafikkarte zurück.
 - **Nie zwei Farben in derselben Ebene:** Deckungsgleiche Flächen flimmern. `FaceOverlap.find()` (`tests/support/face_overlap.gd`) sucht sie; geprüft werden `power.glb` (`test_power_models.gd`), Rückseiten, Mauern, Hof und Casino-Fassade (`test_decor_overlap.gd`).
 - **Modelle** entstehen aus `tools/blender/build_*.py`. Nach Änderungen Skript laufen lassen und die `.glb` einchecken.
 
