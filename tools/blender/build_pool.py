@@ -14,6 +14,7 @@ import math
 import os
 import sys
 
+import bpy
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -38,7 +39,7 @@ TUCH = 0.78                           # Höhe des Tuchs
 TOP = TUCH + 0.054                    # Oberkante der Bande
 OUT = (1.19, 0.69)                    # halbe Außenmaße
 BACK = 0.052                          # so tief ist das Gummi der Bande
-RINNE = (-0.4, 0.16, 0.545, 0.612)    # Kugelrinne: x von, x bis, Boden, Mitte in z
+RINNE = (-0.4, 0.665, 0.545, 0.612)   # Kugelrinne: x von, x bis, Boden, Mitte in z; Platz für 15 Kugeln
 
 POCKETS = [(sx * CORNER[0], sz * CORNER[1], CORNER_HOLE) for sx in (-1, 1) for sz in (-1, 1)] + [(0.0, sz * SIDE[1], SIDE_HOLE) for sz in (-1, 1)]
 
@@ -168,8 +169,8 @@ def cabinet(p):
         with p.on(side, at) as q:
             n = 3 if w > 1.5 else 1
             for k in range(n):
-                if side == "+z" and k < 2:
-                    continue                                                            # dort sitzt die Kugelrinne
+                if side == "+z":
+                    continue                                                            # dort sitzen Kugelrinne und Münzeinwurf
                 x = (k - (n - 1) / 2) * w / n
                 panel = lib.rounded(rect(x, TUCH - 0.205, w / n - 0.1, 0.15), 0.02, 4)
                 q.plate(panel, "pool_dark", -0.004, 0.006)
@@ -271,8 +272,8 @@ def cue():
     p.build(40)
 
 
-def ball(name, body, axis_cap=None, caps=(), stripe=None):
-    """Kugel mit runden Flecken oder einem Streifen: So sieht man sie rollen."""
+def ball(name, body, axis_cap=None, caps=(), stripe=None, number=None):
+    """Kugel mit runden Flecken oder einem Streifen: So sieht man sie rollen. Die Zahl steht auf beiden Polen."""
     p = Model(name)
     edges = sorted({0.0, math.pi} | {c for c, _m in caps} | {math.pi - c for c, _m in caps} | ({stripe[0], math.pi - stripe[0]} if stripe else set()))
     for a, b in zip(edges, edges[1:]):
@@ -302,9 +303,44 @@ def ball(name, body, axis_cap=None, caps=(), stripe=None):
     if axis_cap:                                                                        # Punkte rundum für die Weiße
         for d in (Y, Z, (0, -1, 0), (0, 0, -1)):
             dot(p, Vector(d), axis_cap[0], axis_cap[1])
+    if number:
+        for s in (-1, 1):
+            digits(p, str(number), s)
     lib.bmesh.ops.remove_doubles(p.bm, verts=p.bm.verts, dist=1e-6)
     lib.bmesh.ops.recalc_face_normals(p.bm, faces=p.bm.faces)
     p.build(70)
+
+
+def digits(p, text, side):
+    """Zahl auf dem Pol ±X, um die Kugel gebogen. 6 und 9 bekommen einen Strich darunter."""
+    curve = bpy.data.curves.new("zahl", "FONT")
+    curve.body = text
+    curve.offset = 0.018                                                                # etwas fetter
+    ob = bpy.data.objects.new("zahl", curve)
+    bpy.context.scene.collection.objects.link(ob)
+    mesh = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bm = lib.bmesh.new()
+    bm.from_mesh(mesh)
+    bpy.data.objects.remove(ob)
+    bpy.data.curves.remove(curve)
+    bpy.data.meshes.remove(mesh)
+    if text in "69":
+        x0, x1 = min(v.co.x for v in bm.verts), max(v.co.x for v in bm.verts)
+        bm.faces.new([bm.verts.new(c) for c in ((x0, -0.2, 0), (x1, -0.2, 0), (x1, -0.09, 0), (x0, -0.09, 0))])
+    lib.bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    lib.bmesh.ops.triangulate(bm, faces=bm.faces)
+    for _k in range(3):                                                                 # kurze Kanten, damit nichts in die Kugel sinkt
+        long = [e for e in bm.edges if e.calc_length() > 0.22]
+        if long:
+            lib.bmesh.ops.subdivide_edges(bm, edges=long, cuts=1)
+            lib.bmesh.ops.triangulate(bm, faces=bm.faces)
+    xs, ys = [v.co.x for v in bm.verts], [v.co.y for v in bm.verts]
+    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    scale = min(0.62 / (max(ys) - min(ys)), 0.62 / (max(xs) - min(xs)))                 # rad, passt in den hellen Fleck
+    for v in bm.verts:
+        u, w = (v.co.x - cx) * scale, (v.co.y - cy) * scale
+        v.co = Vector((side, w, -side * u)).normalized() * (R + 0.0003)
+    p.merge(bm, "pool_black")
 
 
 def dot(p, d, half, mat):
@@ -367,6 +403,13 @@ for i in (1, 2, 3):
 for i in (4, 5, 6):
     ball("pool_kugel_%d" % i, "pool_ivory", None, (), (0.98, "pool_blue"))
 ball("pool_kugel_7", "pool_black", None, ((0.42, "pool_ivory"),))
+# 8-Ball und 9-Ball: Volle 1–7, die 8, Halbe 9–15 in denselben Farben. Farben wie in PoolPanel.COLORS
+BUNT = ("pool_yellow", "pool_blue", "pool_red", "pool_purple", "pool_orange", "pool_green", "pool_maroon")
+for i in range(1, 16):
+    if i <= 8:
+        ball("pool_bunt_%d" % i, "pool_black" if i == 8 else BUNT[i - 1], None, ((0.52, "pool_ivory"),), None, i)
+    else:
+        ball("pool_bunt_%d" % i, "pool_ivory", None, (), (0.86, BUNT[i - 9]), i)
 lamp()
 chain()
 tech.shelve(0.4)
@@ -378,3 +421,4 @@ if "--preview" in sys.argv:
     lib.closeups(stage, folder, {"tisch": ["pool_tisch"]}, (-0.45, 0.7, 0.8))
     lib.closeups(stage, folder, {"tisch_seite": ["pool_tisch"]}, (0.25, 0.12, 1.0))
     lib.closeups(stage, folder, {"queue": ["pool_queue"], "lampe": ["pool_lampe"], "kette": ["pool_kette"], "kugeln": ["pool_kugel_%d" % i for i in (0, 1, 4, 7)]}, (-0.7, 0.1, 0.6))
+    lib.closeups(stage, folder, {"bunt_%d" % i: ["pool_bunt_%d" % i] for i in (2, 6, 8, 12)}, (-1.0, 0.25, 0.5))

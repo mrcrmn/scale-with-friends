@@ -9,6 +9,9 @@ const CLOTH := 0.78                       ## Höhe des Tuchs
 const RAIL := 0.834                       ## Oberkante der Bande
 const OUT := Vector2(1.19, 0.69)          ## halbe Außenmaße
 const TRAY := Vector3(-0.365, 0.58, 0.612)     ## erste Kugel in der Rinne, die anderen daneben
+const TRAY_GAP := PoolTable.R * 2.02      ## Abstand der Kugeln darin
+const TRAY_SLOTS := 15                    ## so viele passen hinein
+const NAMES := {PoolTable.SHORT: "quick pool", PoolTable.EIGHT: "8-ball", PoolTable.NINE: "9-ball"}
 const RING := 0.6                         ## so weit vor der Bande gehen die Spieler
 const BESIDE := 0.5                       ## … und so weit links neben dem Queue
 const LAMP_Y := 1.7                       ## Unterkante der Schirme
@@ -34,6 +37,7 @@ var _seen := PackedVector2Array()         ## wo jede Kugel zuletzt zu sehen war
 var _slide := PackedVector2Array()        ## Rest der Korrektur, läuft gegen null
 var _fall := PackedFloat32Array()         ## s, seit die Kugel in die Tasche ging; < 0 = liegt auf dem Tisch
 var _tray: Array[int] = []
+var _dealt := &""                         ## Spielart, deren Kugeln gerade daliegen
 var _lift := [0.0, 0.0]
 var _angle := 0.0                         ## geglättete Zielrichtung
 var _pull := 0.0
@@ -63,26 +67,46 @@ func _ready() -> void:
 	shape.position.y = RAIL * 0.5
 	body.add_child(shape)
 	add_child(body)
-	for i in PoolTable.COUNT:
-		var b := ModelShelf.take(FILE, "pool_kugel_%d" % i)
-		b.basis = Basis.from_euler(Vector3(i * 1.7, i * 2.3, i * 0.9))
-		add_child(b)
-		balls.append(b)
+	_deal()
 	for side in PoolRules.SIDES:
 		var c := ModelShelf.take(FILE, &"pool_queue")
 		add_child(c)
 		cues.append(c)
 		c.transform = resting(side)
 	_build_lamp()
-	_fall.resize(PoolTable.COUNT)
-	_slide.resize(PoolTable.COUNT)
-	_seen = sync.game.table.pos.duplicate()
-	for i in PoolTable.COUNT:
-		_fall[i] = 100.0 if sync.game.table.down[i] == 1 else -1.0
 	arms = PoolArms.new(self)
 	add_child(arms)
 	player = PoolPlayer.new(self)
 	add_child(player)
+
+
+## Modell einer Kugel: Die Weiße ist überall gleich, 8-Ball und 9-Ball spielt man mit den bunten.
+static func ball_model(kind: StringName, ball: int) -> StringName:
+	return StringName(("pool_kugel_%d" if ball == PoolTable.WHITE or kind == PoolTable.SHORT else "pool_bunt_%d") % ball)
+
+
+## Kugeln der Spielart hinlegen, die gerade auf dem Tisch ist.
+func _deal() -> void:
+	var table := sync.game.table
+	var swapped := _dealt != &""
+	_dealt = table.game
+	for b in balls:
+		b.queue_free()
+	balls.clear()
+	_tray.clear()
+	for i in table.count:
+		var b := ModelShelf.take(FILE, ball_model(table.game, i))
+		b.basis = Basis.from_euler(Vector3(i * 1.7, i * 2.3, i * 0.9))
+		add_child(b)
+		balls.append(b)
+	_seen = table.pos.duplicate()
+	_slide.resize(table.count)
+	_slide.fill(Vector2.ZERO)
+	_fall.resize(table.count)
+	for i in table.count:
+		_fall[i] = 100.0 if table.down[i] == 1 else -1.0
+	if swapped:
+		Sfx.play("pool_drop", to_global(on_cloth(PoolTable.RACK)), -4.0)
 
 
 ## Drei Schirme an Ketten. Das Licht sitzt etwas höher als die Birnen, so wird das Tuch gleichmäßiger hell.
@@ -206,7 +230,7 @@ static func rise_for(table: PoolTable, angle: float) -> float:
 	var rail := maxf(minf(tx, ty), 0.0)
 	var rise := maxf(0.11, 0.04 / maxf(rail, 0.05))
 	rise = maxf(rise, lerpf(0.27, 0.11, smoothstep(BRIDGE - 0.03, BRIDGE + 0.12, rail)))
-	for i in range(1, PoolTable.COUNT):
+	for i in range(1, table.count):
 		if table.down[i] == 1:
 			continue
 		var d := table.pos[i] - ball
@@ -225,7 +249,9 @@ func _process(delta: float) -> void:
 
 func _show_balls(delta: float) -> void:
 	var table := sync.game.table
-	for i in PoolTable.COUNT:
+	if table.game != _dealt:
+		_deal()
+	for i in table.count:
 		_slide[i] *= exp(-delta / EASE_S * 3.0)
 		var node := balls[i]
 		if table.down[i] == 1:
@@ -263,12 +289,13 @@ func _show_fallen(i: int, delta: float) -> void:
 		return
 	if i not in _tray:
 		_tray.append(i)
-	var slot := TRAY + Vector3(_tray.find(i) * PoolTable.R * 2.02, 0.0, 0.0)
+	var slot := _tray.find(i)
 	var roll := clampf((_fall[i] - DROP_S - 0.12) / 0.46, 0.0, 1.0)     # so lange poltert pool_drop.wav
+	var way := (TRAY_SLOTS - 1 - slot) * TRAY_GAP                          # vom rechten Ende der Rinne her
 	node.visible = roll > 0.0
-	node.position = slot + Vector3((1.0 - roll) * (0.5 - _tray.find(i) * 0.07), 0.0, 0.0)
+	node.position = TRAY + Vector3(slot * TRAY_GAP + (1.0 - roll) * way, 0.0, 0.0)
 	if roll > 0.0 and roll < 1.0:
-		node.rotate_z(delta * 0.6 / PoolTable.R * 0.7)
+		node.rotate_z(delta * way / 0.46 / PoolTable.R)
 
 
 static func _nearest_pocket(p: Vector2) -> Vector2:
@@ -281,9 +308,9 @@ static func _nearest_pocket(p: Vector2) -> Vector2:
 
 ## Kugeln liegen gleich woanders (Stand vom Host, neuer Aufbau): sichtbar dorthin rutschen lassen.
 func settle_to(table: PoolTable) -> void:
-	if _seen.size() != PoolTable.COUNT:
-		return
-	for i in PoolTable.COUNT:
+	if table.game != _dealt:
+		return                             # andere Spielart: _show_balls legt die Kugeln neu hin
+	for i in table.count:
 		if table.down[i] == 0 and _fall[i] < 0.0:
 			var off := _seen[i] - table.shown(i)
 			_slide[i] = off if off.length() < 0.35 else Vector2.ZERO
@@ -431,13 +458,20 @@ func interaction_prompt(blob: Node) -> String:
 	if blob.get("carried") or player.is_on():
 		return ""
 	var game := sync.game
+	var what := tr(NAMES[game.table.game])
+	var other := tr(" · F: Switch to %s") % tr(NAMES[game.next_game()]) if sync.may_choose(sync.me()) else ""
 	if not game.match_state.has(sync.me()):
-		return "" if game.playing() or game.humans().size() >= game.match_state.max_players else tr("E: Play pool")
+		if game.playing() or game.humans().size() >= game.match_state.max_players:
+			return ""
+		return tr("E: Play %s") % what + other
 	if game.playing():
 		return tr("E: Back to the table · X: Give up")
+	var line := tr("E: Break %s · X: Leave")
 	if game.over():
-		return tr("E: Rematch · X: Leave")
-	return tr("E: Break against a regular · X: Leave") if game.humans().size() == 1 else tr("E: Break · X: Leave")
+		line = tr("E: Rematch in %s · X: Leave")
+	elif game.humans().size() == 1:
+		line = tr("E: Break %s against a regular · X: Leave")
+	return line % what + other
 
 
 func interact(blob: Node) -> void:
@@ -452,6 +486,14 @@ func interact(blob: Node) -> void:
 		player.enter(blob)
 	else:
 		sync.start()
+
+
+## F am Tisch: nächste Spielart. false = hier gibt es gerade nichts zu wechseln.
+func swap(blob: Node) -> bool:
+	if not (blob is Blob and (blob as Blob).local) or player.is_on() or not sync.may_choose(sync.me()):
+		return false
+	sync.choose(sync.game.next_game())
+	return true
 
 
 func inspect(blob: Node) -> void:

@@ -5,8 +5,9 @@ extends GutTest
 
 func test_modell_ist_vollstaendig_und_passt_zur_rechnung() -> void:
 	var parts: Array[StringName] = [&"pool_tisch", &"pool_queue", &"pool_lampe", &"pool_kette"]
-	for i in PoolTable.COUNT:
-		parts.append(StringName("pool_kugel_%d" % i))
+	for kind in PoolTable.GAMES:
+		for i: int in PoolTable.BALLS[kind]:
+			parts.append(PoolView.ball_model(kind, i))
 	for id in parts:
 		assert_true(ModelShelf.has(PoolView.FILE, id), "Modell %s" % id)
 	var table: MeshInstance3D = autofree(ModelShelf.take(PoolView.FILE, &"pool_tisch"))
@@ -23,8 +24,18 @@ func test_modell_ist_vollstaendig_und_passt_zur_rechnung() -> void:
 
 
 func test_kugeln_in_der_rinne_passen() -> void:
-	var last := PoolView.TRAY.x + (PoolTable.COUNT - 2) * PoolTable.R * 2.02 + PoolTable.R
-	assert_lt(last, 0.17, "sieben Kugeln passen in die Rinne")
+	var last := PoolView.TRAY.x + (PoolView.TRAY_SLOTS - 1) * PoolView.TRAY_GAP + PoolTable.R
+	assert_lt(last, 0.67, "bis zum Holz am rechten Ende")
+	for kind in PoolTable.GAMES:
+		assert_lte(int(PoolTable.BALLS[kind]) - 1, PoolView.TRAY_SLOTS, "alle Kugeln passen in die Rinne")
+
+
+func test_jede_kugel_sieht_in_der_anzeige_anders_aus() -> void:
+	for kind: StringName in [PoolTable.EIGHT, PoolTable.NINE]:
+		var seen := {}
+		for i in range(1, int(PoolTable.BALLS[kind])):
+			seen[PoolPanel.look(kind, i)] = true
+		assert_eq(seen.size(), int(PoolTable.BALLS[kind]) - 1, kind)
 
 
 func test_laufweg_passt_in_den_platz_der_bar() -> void:

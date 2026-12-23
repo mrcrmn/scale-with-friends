@@ -4,6 +4,7 @@ extends RefCounted
 ## Zeitschritt. Gleicher Stand und gleicher Stoß ergeben überall denselben Endstand, deshalb gehen nur
 ## Winkel und Stärke übers Netz. In jedem Schritt wird der früheste Zusammenstoß gesucht und genau
 ## dort gerechnet: Schnelle Kugeln springen nie durch etwas hindurch und stecken nie ineinander.
+## Der Tisch kennt seine Spielart (GAMES), denn davon hängen Zahl und Aufbau der Kugeln ab.
 ## Koordinaten: x entlang der langen Seite, y quer dazu, Mitte des Tuchs = (0, 0), Meter.
 
 enum Hit { BALL, RAIL, POCKET }
@@ -11,9 +12,20 @@ enum Hit { BALL, RAIL, POCKET }
 const DT := 1.0 / 120.0
 const R := 0.035                          ## Radius einer Kugel
 const HALF := Vector2(1.0, 0.5)           ## halbe Spielfläche bis zur Nase der Bande
-const COUNT := 8                          ## 0 = Weiße, 1–3 und 4–6 die Farben, 7 = Schwarze
 const WHITE := 0
-const BLACK := 7
+
+const SHORT := &"short"                   ## Kneipenspiel: 1–3 und 4–6 die Farben, 7 = Schwarze
+const EIGHT := &"eight"                   ## 8-Ball: 1–7 Volle, 8 = Schwarze, 9–15 Halbe
+const NINE := &"nine"                     ## 9-Ball: 1–9, die kleinste ist immer zuerst dran
+const GAMES: Array[StringName] = [SHORT, EIGHT, NINE]
+const BALLS := {SHORT: 8, EIGHT: 16, NINE: 10}     ## Zahl der Kugeln samt der Weißen
+const LAST := {SHORT: 7, EIGHT: 8, NINE: 9}        ## die Kugel, die über die Partie entscheidet
+## Aufbau Reihe für Reihe von der Spitze aus. 8-Ball: Schwarz in der Mitte, hinten außen eine Volle
+## und eine Halbe. 9-Ball: die 1 vorn, die 9 in der Mitte.
+const ROWS := {
+	EIGHT: [[1], [9, 2], [3, 8, 10], [11, 4, 12, 5], [6, 13, 7, 14, 15]],
+	NINE: [[1], [2, 3], [4, 9, 5], [6, 7], [8]],
+}
 
 const CORNER_CUT := 0.105                 ## so weit vor der Ecke endet die Bande
 const SIDE_CUT := 0.07                    ## halbe Öffnung der Mitteltasche
@@ -24,12 +36,16 @@ const SIDE_POCKET := Vector2(0.0, 0.535)
 const SIDE_CATCH := 0.06
 
 const START := Vector2(-0.5, 0.0)         ## Startpunkt der Weißen
-const RACK := Vector2(0.5, 0.0)           ## Mitte der aufgebauten Kugeln
+const RACK := Vector2(0.5, 0.0)           ## Fußpunkt: Mitte der Blume, Spitze von Dreieck und Raute
 const RACK_GAP := 0.0004
+## Dreieck und Raute liegen nicht ganz press, jede Kugel bis zu so weit daneben (m). Ganz press gäbe der
+## Anstoß seinen Schwung nur an die äußeren Kugeln weiter, die übrigen blieben liegen.
+const RACK_LOOSE := 0.001
 
 const SPEED_MIN := 0.25                   ## m/s bei leisestem …
 const SPEED_MAX := 5.6                    ## … und stärkstem Stoß
 const SPEED_CURVE := 1.5
+const BREAK := 1.35                       ## Anstoß auf Dreieck und Raute: so viel mehr Tempo
 const SLIDE := 0.22 * 9.81                ## Bremsen und Andrehen, solange die Kugel gleitet (m/s²)
 const ROLL := 0.17                        ## Rollreibung (m/s²) …
 const DRAG := 0.32                        ## … und was das alte Tuch bei Tempo zusätzlich schluckt (1/s)
@@ -41,6 +57,9 @@ const STILL := 0.004                      ## langsamer gilt als liegend (m/s)
 const MAX_HITS := 96                      ## Zusammenstöße je Schritt, danach steht der Rest des Schritts
 const MAX_SECONDS := 25.0                 ## spätestens dann ist jeder Stoß vorbei
 
+var game := SHORT                         ## Spielart, eine aus GAMES
+var count := 0                            ## Kugeln samt der Weißen
+var solids := -1                          ## 8-Ball: Seite mit den Vollen, −1 = noch offen
 var pos := PackedVector2Array()
 var vel := PackedVector2Array()
 var spin := PackedVector2Array()          ## Tempo, das die Kugel nach ihrer Drehung hätte; rollt sie, gleich vel
@@ -101,19 +120,41 @@ static func catch_radius(pocket: int) -> float:
 	return CORNER_CATCH if pocket < 4 else SIDE_CATCH
 
 
-## Weiße am Startpunkt, die anderen als Blume: Schwarz in der Mitte, die Farben abwechselnd darum.
-func rack() -> void:
-	pos.resize(COUNT)
-	vel.resize(COUNT)
-	spin.resize(COUNT)
-	down.resize(COUNT)
+## Neu aufbauen: Weiße am Startpunkt, die anderen je nach Spielart als Blume, Dreieck oder Raute.
+func rack(kind := game) -> void:
+	_size_for(kind)
+	solids = -1
 	down.fill(0)
 	pos[WHITE] = START
-	pos[BLACK] = RACK
-	for i in 6:
-		var ball := 1 + i / 2 + (3 if i % 2 == 1 else 0)
-		pos[ball] = RACK + Vector2.from_angle(PI + i * TAU / 6.0) * (R * 2.0 + RACK_GAP)
+	var pitch := R * 2.0 + RACK_GAP
+	if game == SHORT:                     # Schwarz in der Mitte, die Farben abwechselnd darum
+		pos[last()] = RACK
+		for i in 6:
+			var ball := 1 + i / 2 + (3 if i % 2 == 1 else 0)
+			pos[ball] = RACK + Vector2.from_angle(PI + i * TAU / 6.0) * pitch
+	else:
+		pitch += RACK_LOOSE * 2.0
+		var rows: Array = ROWS[game]
+		for r in rows.size():
+			var row: Array = rows[r]
+			for k in row.size():
+				var ball: int = row[k]
+				pos[ball] = RACK + Vector2(r * sqrt(0.75), k - (row.size() - 1) * 0.5) * pitch + Vector2.from_angle(ball * 2.4) * RACK_LOOSE
 	stop()
+
+
+func _size_for(kind: StringName) -> void:
+	game = kind if BALLS.has(kind) else SHORT
+	count = BALLS[game]
+	pos.resize(count)
+	vel.resize(count)
+	spin.resize(count)
+	down.resize(count)
+
+
+## Die Kugel, die über die Partie entscheidet: Schwarz oder die 9.
+func last() -> int:
+	return LAST[game]
 
 
 ## Alles liegt still, der letzte Stoß ist vergessen.
@@ -142,10 +183,25 @@ func place_white() -> void:
 	pos[WHITE] = START
 
 
+## Gefallene Kugel zurück auf den Fußpunkt; ist dort besetzt, dahinter Richtung Fußbande.
+func respot(ball: int) -> void:
+	down[ball] = 0
+	vel[ball] = Vector2.ZERO
+	spin[ball] = Vector2.ZERO
+	var reach := HALF.x - R - RACK.x
+	for way: float in [1.0, -1.0]:
+		for i in int(reach / 0.005):
+			var p := RACK + Vector2(way * 0.005 * i, 0.0)
+			if is_free(p, ball):
+				pos[ball] = p
+				return
+	pos[ball] = RACK
+
+
 func is_free(p: Vector2, except := -1) -> bool:
 	if absf(p.x) > HALF.x - R or absf(p.y) > HALF.y - R:
 		return false
-	for i in COUNT:
+	for i in count:
 		if i != except and down[i] == 0 and pos[i].distance_to(p) < R * 2.0 + RACK_GAP:
 			return false
 	return true
@@ -158,13 +214,14 @@ static func speed_of(power: float) -> float:
 	return lerpf(SPEED_MIN, SPEED_MAX, pow(clampf(power, 0.0, 1.0), SPEED_CURVE))
 
 
-func strike(angle: float, power: float) -> void:
+## Die Weiße losschicken. opening: der erste Stoß der Partie.
+func strike(angle: float, power: float, opening := false) -> void:
 	stop()
-	vel[WHITE] = Vector2.from_angle(angle) * speed_of(power)
+	vel[WHITE] = Vector2.from_angle(angle) * speed_of(power) * (BREAK if opening and game != SHORT else 1.0)
 
 
 func at_rest() -> bool:
-	for i in COUNT:
+	for i in count:
 		if vel[i] != Vector2.ZERO or spin[i] != Vector2.ZERO:
 			return false
 	return true
@@ -200,7 +257,7 @@ func shown(i: int) -> Vector2:
 ## Bewegungsenergie samt Drehung (je kg). Nimmt nur ab.
 func energy() -> float:
 	var e := 0.0
-	for i in COUNT:
+	for i in count:
 		e += 0.5 * vel[i].length_squared() + 0.2 * spin[i].length_squared()
 	return e
 
@@ -212,7 +269,7 @@ func step() -> void:
 	for n in MAX_HITS:
 		var hit := _next(left)
 		var t: float = hit[0]
-		for i in COUNT:
+		for i in count:
 			if vel[i] != Vector2.ZERO:
 				pos[i] += vel[i] * t
 		if hit[1] < 0:
@@ -232,13 +289,16 @@ func _next(most: float) -> Array:
 	var a := -1
 	var b := -1
 	var n := Vector2.ZERO
-	for i in COUNT:
+	var all: Array = range(count)
+	var moving: Array = all.filter(func(i: int) -> bool: return vel[i] != Vector2.ZERO)
+	for i in count:
 		if down[i] == 1:
 			continue
 		var p := pos[i]
 		var v := vel[i]
-		for j in range(i + 1, COUNT):
-			if down[j] == 1:
+		# Zwei liegende Kugeln treffen sich nie: Eine liegende muss nur die rollenden ansehen
+		for j: int in (moving if v == Vector2.ZERO else all):
+			if j <= i or down[j] == 1:
 				continue
 			var w := vel[j] - v
 			if w == Vector2.ZERO:
@@ -346,7 +406,7 @@ func _drop(i: int) -> void:
 
 ## Tuch: Wer gleitet, wird gebremst und angedreht, bis er rollt; wer rollt, wird langsam müde.
 func _rub() -> void:
-	for i in COUNT:
+	for i in count:
 		if down[i] == 1 or vel[i] == Vector2.ZERO and spin[i] == Vector2.ZERO:
 			continue
 		var slip := vel[i] - spin[i]
@@ -377,7 +437,7 @@ func trace(angle: float) -> Dictionary:
 	var p := pos[WHITE]
 	var best := INF
 	var ball := -1
-	for i in range(1, COUNT):
+	for i in range(1, count):
 		if down[i] == 1:
 			continue
 		var d := pos[i] - p
@@ -405,7 +465,7 @@ static func _to_rail(p: Vector2, dir: Vector2) -> float:
 
 ## Liegt zwischen a und b (Wege einer Kugelmitte) keine andere Kugel?
 func clear_between(a: Vector2, b: Vector2, except: Array) -> bool:
-	for i in COUNT:
+	for i in count:
 		if down[i] == 1 or i in except:
 			continue
 		if Geometry2D.get_closest_point_to_segment(pos[i], a, b).distance_to(pos[i]) < R * 2.0:
@@ -417,15 +477,21 @@ func clear_between(a: Vector2, b: Vector2, except: Array) -> bool:
 
 ## Liegender Stand. Rollende Kugeln überträgt niemand, dafür gibt es den Stoß.
 func to_dict() -> Dictionary:
-	return {"pos": pos.duplicate(), "down": down.duplicate()}
+	return {"game": game, "solids": solids, "pos": pos.duplicate(), "down": down.duplicate()}
 
 
 ## false, wenn der Stand nicht zu einem Tisch passt.
 func apply_dict(d: Dictionary) -> bool:
+	var kind: Variant = d.get("game", SHORT)
 	var p: Variant = d.get("pos")
 	var gone: Variant = d.get("down")
-	if not (p is PackedVector2Array and gone is PackedByteArray) or (p as PackedVector2Array).size() != COUNT or (gone as PackedByteArray).size() != COUNT:
+	if not (kind is StringName or kind is String) or not BALLS.has(StringName(kind)):
 		return false
+	var many: int = BALLS[StringName(kind)]
+	if not (p is PackedVector2Array and gone is PackedByteArray) or (p as PackedVector2Array).size() != many or (gone as PackedByteArray).size() != many:
+		return false
+	_size_for(StringName(kind))
+	solids = clampi(int(d.get("solids", -1)), -1, 1)
 	pos = (p as PackedVector2Array).duplicate()
 	down = (gone as PackedByteArray).duplicate()
 	stop()
@@ -440,10 +506,10 @@ func copy() -> PoolTable:
 
 ## Größte Abweichung zu einem anderen Stand (m); INF, wenn andere Kugeln gefallen sind.
 func distance_to(other: Dictionary) -> float:
-	if other.get("down") != down:
+	if other.get("game", SHORT) != game or other.get("down") != down:
 		return INF
 	var worst := 0.0
-	for i in COUNT:
+	for i in count:
 		if down[i] == 0:
 			worst = maxf(worst, pos[i].distance_to((other.pos as PackedVector2Array)[i]))
 	return worst

@@ -52,7 +52,7 @@ Absprache, die sonst nirgends steht: Spieltexte sind englisch, eine deutsche Üb
 - [ ] Umfahren: Mindesttempo, Tempoverlust und Bruchstücke je Art (Werte in `data/breakage/`)
 - [ ] Hilft Schlafen, Suchen und Reden wirklich gegen den Leerlauf beim ersten Training?
 
-- [ ] Mit Menschen spielen, bisher nur Bots und Skripte: Kraftwerk zu dritt und viert, Bogenplatz und Dart mit mehr als zwei, Billard mit Maus und im Doppel, Gespräche mit der Tastatur, Karosserieschäden und Reparatur zu zweit
+- [ ] Mit Menschen spielen, bisher nur Bots und Skripte: Kraftwerk zu dritt und viert, Bogenplatz und Dart mit mehr als zwei, Billard mit Maus und im Doppel (auch 8-Ball und 9-Ball), Gespräche mit der Tastatur, Karosserieschäden und Reparatur zu zweit
 
 Mit Ton anhören (bisher nur gerechnet):
 
@@ -119,4 +119,4 @@ Testbuilds:
 
 Sonstiges:
 
-- [ ] Trackpad auf einem echten Mac ausprobieren: Rollweg (`WheelScroll.GESTURE`) und Spreizen auf der Karte, bisher nur mit erzeugten Eingaben geprüft
+- [ ] Trackpad auf einem echten Mac ausprobieren: Rollweg (`WheelScroll.GESTURE` und `glide()`, im Dezember 2026 auf die Hälfte gedämpft) und Spreizen auf der Karte, bisher nur mit erzeugten Eingaben geprüft

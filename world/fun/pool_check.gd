@@ -24,6 +24,7 @@ func _init(w: Node) -> void:
 
 
 ## --pool: davorstellen; play und top spielen sofort gegen einen Stammgast, bots lässt zwei spielen.
+## Hinter einem Doppelpunkt steht die Spielart, z. B. play:nine.
 static func show(w: Node, what: String) -> void:
 	var view: PoolView = w.pool.view
 	var blob: Blob = w.local_blob
@@ -31,10 +32,15 @@ static func show(w: Node, what: String) -> void:
 		return
 	if Args.spawn.x == INF:
 		stand_at(view, blob, Vector2(0.2, 1.75))
+	var kind := StringName(what.get_slice(":", 1)) if ":" in what else &""
+	what = what.get_slice(":", 0)
+	if kind != &"" and w.pool.decides():
+		if not w.pool.game.choose(kind):
+			push_warning("--pool: unbekannte Spielart „%s“" % kind)
 	if what == "bots":
 		if w.pool.decides():
 			w.pool.game.start_bots()
-	elif what != "table":
+	elif what != "table" and what != "":
 		w.pool.join()
 		w.get_tree().create_timer(0.4).timeout.connect(w.pool.start)
 		if what == "top":
@@ -142,7 +148,7 @@ func _host() -> void:
 	var way := goal.normalized()
 	for i in PoolRules.left(_game().table, _game().side_of(me)):
 		_game().table.down[i] = 1
-	_game().table.pos[PoolTable.BLACK] = goal - way * 0.25
+	_game().table.pos[_game().table.last()] = goal - way * 0.25
 	_game().table.pos[PoolTable.WHITE] = goal - way * 0.55
 	_game().changed.emit()
 	_pool().shoot(way.angle(), 0.35)
@@ -157,7 +163,26 @@ func _host() -> void:
 	if _game().current() == opener:
 		_finish(false, "bei der Revanche stößt der andere an")
 		return
-	print("POOLTEST Host gewinnt, Revanche läuft (Partie %d)" % _game().game_no)
+	if _game().table.game != PoolTable.EIGHT:
+		_finish(false, "der Gast hatte 8-Ball gewählt: %s" % _game().table.game)
+		return
+	print("POOLTEST Host gewinnt, Revanche im 8-Ball läuft (Partie %d)" % _game().game_no)
+	_report = {}
+	if not await _play():
+		return
+	if not await _until(func() -> bool: return _report.has("table")):
+		return
+	off = _game().table.distance_to(_report.table)
+	print("POOLTEST 8-Ball: %d Stöße, größte Abweichung vor der Korrektur %.3f mm, danach %.3f mm" % [_game().shot, float(_report.drift) * 1000.0, off * 1000.0])
+	if off > 0.0 or float(_report.drift) > SAME or int(_report.table.solids) != _game().table.solids:
+		_finish(false, "8-Ball: Tische liegen nicht gleich")
+		return
+	# Auch hier kann die Acht schon gefallen sein: Dann steigt der Gast aus der nächsten Partie aus
+	if _game().over():
+		print("POOLTEST 8-Ball: schon nach %d Stößen vorbei (%s), nächste Partie" % [_game().shot, _game().verdict.kind])
+		_pool().start()
+		if not await _until(func() -> bool: return _game().playing()):
+			return
 	_tell(3)
 	if not await _until(func() -> bool: return Net.players.size() == 1):
 		return
@@ -234,10 +259,20 @@ func _guest() -> void:
 	if not await _until(func() -> bool: return _game().over()):
 		return
 	await _wait(0.2)
+	# Der Gast wählt 8-Ball und will Revanche; Unsinn und ein Wechsel mitten in der Partie ändern nichts
+	_pool()._req_choose.rpc_id(1, &"snooker")
+	_pool().choose(PoolTable.EIGHT)
+	if not await _until(func() -> bool: return _game().table.game == PoolTable.EIGHT and _pool().view.balls.size() == 16):
+		return
 	_pool().start()
+	if not await _until(func() -> bool: return _game().playing()):
+		return
+	_pool().choose(PoolTable.NINE)
+	if not await _play():
+		return
 	if not await _reach(3):
 		return
-	_finish(true, "Gast: beigetreten, gespielt, Revanche")
+	_finish(true, "Gast: beigetreten, gespielt, Revanche im 8-Ball")
 
 
 ## Beide stoßen abwechselnd nach SHOTS. Der Gast merkt sich, wie weit sein Endstand vom Host abweicht.

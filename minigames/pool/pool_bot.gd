@@ -9,6 +9,7 @@ const BLIND := 5                          ## davon ohne klaren Weg, wenn sich ke
 const WORST_CUT := 1.22                   ## rad; dünner trifft er keine Kugel an
 const SPREAD := 0.06                     ## rad daneben bei Können 0
 const POWERS: Array[float] = [0.42, 0.62]
+const BREAKS: Array[float] = [0.0, 0.012, -0.02]     ## Anstoß auf Dreieck und Raute: so weit neben die Mitte (rad)
 
 var skill := 0.6                          ## 0 trifft kaum, 1 trifft immer, was er plant
 var angle := 0.0
@@ -17,6 +18,7 @@ var done := false
 
 var _table: PoolTable
 var _side := 0
+var _opening := false
 var _targets: Array[int] = []
 var _plans: Array[Array] = []             ## [Winkel, Stärke, Vorauswahl]
 var _next := 0
@@ -25,9 +27,10 @@ var _best := -INF
 var _rng := RandomNumberGenerator.new()
 
 
-func _init(table: PoolTable, side: int, how_good := 0.6, start_seed := -1) -> void:
+func _init(table: PoolTable, side: int, how_good := 0.6, start_seed := -1, opening := false) -> void:
 	_table = table.copy()
 	_side = side
+	_opening = opening
 	skill = clampf(how_good, 0.0, 1.0)
 	if start_seed < 0:
 		_rng.randomize()
@@ -42,6 +45,11 @@ func _init(table: PoolTable, side: int, how_good := 0.6, start_seed := -1) -> vo
 ## Alle Wege, bei denen nichts dazwischenliegt; die leichtesten zuerst. Ohne solchen Weg auf gut Glück.
 func _collect() -> void:
 	var white := _table.pos[PoolTable.WHITE]
+	if _opening and _table.game != PoolTable.SHORT:
+		# Ein volles Dreieck geht nur mit Wucht auf
+		for off in BREAKS:
+			_plans.append([(PoolTable.RACK - white).angle() + off, 0.96 - absf(off) * 4.0, 0.0])
+		return
 	for ball in _targets:
 		var at := _table.pos[ball]
 		var pockets := PoolTable.pockets()
@@ -83,7 +91,7 @@ func think(steps: int) -> bool:
 			break
 		if _sim == null:
 			_sim = _table.copy()
-			_sim.strike(_plans[_next][0], _plans[_next][1])
+			_sim.strike(_plans[_next][0], _plans[_next][1], _opening)
 		var part := mini(steps, 40)
 		steps -= part
 		if _sim.settle(part):
@@ -98,12 +106,15 @@ func think(steps: int) -> bool:
 
 
 func _worth(after: PoolTable) -> float:
-	var r := PoolRules.judge(after, _side, _targets)
+	var r := PoolRules.judge(after, _side, _targets, _opening)
 	if r.winner >= 0:
 		return 100.0 if r.winner == _side else -100.0
 	var worth := -40.0 if r.foul else 0.0
+	var free := _table.game == PoolTable.NINE or PoolRules.is_open(_table)
 	for ball: int in r.fallen:
-		var side := PoolRules.side_of(ball)
+		if ball == PoolTable.WHITE:
+			continue
+		var side := _side if free else PoolRules.side_of(_table, ball)
 		worth += 30.0 if side == _side else (-12.0 if side >= 0 else 0.0)
 	return worth
 

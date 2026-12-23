@@ -83,12 +83,15 @@ Kennzeichnung: **[G]** im Code oder in den Docs gelesen, **[R]** von mir gerechn
 - Testbar ohne Nodes: `minigames/darts/dart_board.gd` (Punkt → Feld, Überwerfen, Rundenende).
 
 **Billard** (2 Spieler oder 2 gegen 2, abwechselnd)
-- Regel: drei eigene Kugeln, dann die schwarze. Nach einem Foul kommt die weiße auf den Startpunkt.
+- Drei Spielarten, gewählt am Tisch vor dem Anstoß (F). Nach einem Foul kommt die weiße immer auf den Startpunkt, Taschen sagt niemand an, und dass nach dem Treffer eine Bande berührt werden muss, prüft auch niemand.
+  - Quick Pool: drei eigene Kugeln, dann die schwarze.
+  - 8-Ball: 15 Kugeln, nach dem Anstoß entscheidet die erste sauber versenkte über Volle und Halbe, danach die 8. Fällt die 8 schon beim Anstoß, kommt sie zurück.
+  - 9-Ball: Die kleinste Kugel muss zuerst getroffen werden, fallen darf jede; wer die 9 sauber versenkt, gewinnt, auch beim Anstoß. Mit Foul kommt sie zurück.
 - Steuerung: Maus dreht den Queue, LMB halten lädt die Stärke, RMB schaut von oben.
 - **Entscheidung: eigene 2D-Rechnung mit festem Zeitschritt, nicht Jolt.** Gründe:
   - Jolt liefert nicht garantiert auf jedem Rechner dasselbe, kleine schnelle Kugeln können tunneln, und alle Kugeln müssten dauernd übertragen werden.
   - Mit eigener Rechnung reichen Winkel und Stärke. Alle spielen den Stoß lokal in Echtzeit ab, der Host schickt am Ende die gültigen Positionen und gleicht so Rundungsfehler aus.
-  - Acht Kugeln in Echtzeit kosten kaum Leistung [R]. Runway Golf kann die Rechnung später mitnutzen.
+  - Acht bis 16 Kugeln in Echtzeit kosten kaum Leistung (Anstoß im 8-Ball: höchstens 0,4 ms je Schritt). Runway Golf kann die Rechnung später mitnutzen.
 - Testbar: `minigames/pool/pool_table.gd` (gleicher Stoß → gleicher Endstand, Energie nimmt nur ab, keine Überlappung, Taschen).
 
 **Bogenschießen** (1–4 Spieler, reihum, je 3 Pfeile)

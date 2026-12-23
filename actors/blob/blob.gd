@@ -716,7 +716,8 @@ func _update_cutting(delta: float) -> void:
 			w.open_crate(crate)
 
 
-## F: Getragenes absetzen, sonst das gewählte Werkzeug vor sich fallen lassen.
+## F: Getragenes absetzen, am Billardtisch die Spielart wechseln, sonst das gewählte Werkzeug vor sich
+## fallen lassen.
 func drop() -> void:
 	if archer and archer.put_down():
 		return
@@ -726,6 +727,8 @@ func drop() -> void:
 	if carried:
 		let_go()
 		Sfx.play("drop", global_position, -8.0, 0.8)
+		return
+	if focus and focus.has_method("swap") and focus.swap(self):
 		return
 	var it := inventory.selected_item()
 	if it == null:

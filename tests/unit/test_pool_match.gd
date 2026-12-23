@@ -176,3 +176,76 @@ func test_partien_werden_gezaehlt_nicht_durchgaenge() -> void:
 	var guest := PoolMatch.new()
 	assert_true(guest.apply_dict(m.to_dict()))
 	assert_eq(guest.game_no, m.game_no)
+
+
+func test_spielart_waehlen() -> void:
+	var m := PoolMatch.new()
+	assert_false(m.choose(&"snooker"))
+	assert_false(m.choose(7))
+	for i in PoolTable.GAMES.size():
+		var want := m.next_game()
+		assert_true(m.choose(want))
+		assert_eq(m.table.game, want)
+	assert_eq(m.table.game, PoolTable.SHORT, "einmal herum")
+	m.choose(PoolTable.NINE)
+	m.join(1)
+	m.join(7)
+	m.start()
+	assert_eq(m.table.count, 10, "der Anstoß behält die Spielart")
+	assert_false(m.choose(PoolTable.EIGHT), "nicht mitten in der Partie")
+	m.leave(7)
+	assert_true(m.over())
+	assert_true(m.choose(PoolTable.EIGHT), "vor der Revanche wieder")
+	assert_eq(m.table.count, 16)
+
+
+func _pot(m: PoolMatch, ball: int) -> void:
+	var goal := PoolTable.pockets()[3]
+	var way := goal.normalized()
+	m.table.pos[ball] = goal - way * 0.3
+	m.table.pos[0] = goal - way * 0.6
+	assert_true(m.shoot(m.current(), m.shot + 1, way.angle(), 0.3))
+	_roll(m)
+
+
+func test_acht_ball_teilt_die_kugeln_zu() -> void:
+	var m := PoolMatch.new()
+	m.choose(PoolTable.EIGHT)
+	m.join(1)
+	m.join(7)
+	m.start()
+	for i in m.table.count:                   # nur noch ein paar, alle aus dem Weg
+		m.table.down[i] = int(i > 0 and i not in [2, 8, 10, 11])
+	m.table.pos[2] = Vector2(-0.8, -0.3)
+	m.table.pos[8] = Vector2(-0.8, 0.3)
+	m.table.pos[11] = Vector2(-0.8, 0.0)
+	m.shot = 1                                # der Anstoß ist vorbei
+	_pot(m, 10)
+	assert_eq(m.verdict.kind, PoolRules.GOOD)
+	assert_eq(m.table.solids, 1, "Spieler 1 hat die Halben, der andere die Vollen")
+	assert_eq(m.current(), 1)
+	var guest := PoolMatch.new()
+	assert_true(guest.apply_dict(m.to_dict()))
+	assert_eq([guest.table.game, guest.table.solids], [PoolTable.EIGHT, 1])
+	_pot(m, 11)
+	assert_false(m.over())
+	_pot(m, 8)
+	assert_true(m.over())
+	assert_eq(m.match_state.winners, [1] as Array[int])
+	m.start()
+	assert_eq(m.table.solids, -1, "neue Partie, offener Tisch")
+
+
+func test_neun_ball_holt_die_neun_zurueck() -> void:
+	var m := PoolMatch.new()
+	m.choose(PoolTable.NINE)
+	m.join(1)
+	m.join(7)
+	m.start()
+	m.table.pos[1] = Vector2(-0.8, -0.3)
+	_pot(m, 9)
+	assert_eq(m.verdict.kind, PoolRules.WRONG)
+	assert_true(m.playing())
+	assert_eq(m.table.down[9], 0, "liegt wieder da")
+	assert_true(m.table.is_free(m.table.pos[9], 9))
+	assert_eq(m.current(), 7)

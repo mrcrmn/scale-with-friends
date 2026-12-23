@@ -90,6 +90,19 @@ func start() -> void:
 		_req_start.rpc_id(1)
 
 
+## Andere Spielart auf den Tisch legen.
+func choose(kind: StringName) -> void:
+	if decides():
+		_do_choose(me(), kind)
+	else:
+		_req_choose.rpc_id(1, kind)
+
+
+## Darf dieser Spieler die Spielart wechseln? Wartet schon jemand auf den Anstoß, entscheiden die Mitspieler.
+func may_choose(who: int) -> bool:
+	return not game.playing() and (game.match_state.has(who) or game.humans().is_empty())
+
+
 ## Stoß des eigenen Spielers. Beim Gast rollt es sofort, der Host bestätigt oder schickt den alten Stand.
 func shoot(angle: float, power: float) -> bool:
 	var n := game.shot + 1
@@ -130,6 +143,12 @@ func _req_start() -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
+func _req_choose(kind: StringName) -> void:
+	if Net.is_host():
+		_do_choose(multiplayer.get_remote_sender_id(), kind)
+
+
+@rpc("any_peer", "call_remote", "reliable")
 func _req_shot(number: int, angle: float, power: float) -> void:
 	if not Net.is_host():
 		return
@@ -165,6 +184,11 @@ func _do_join(who: int) -> void:
 func _do_start(who: int) -> void:
 	if near(who) and game.match_state.has(who):
 		game.start()
+
+
+func _do_choose(who: int, kind: StringName) -> void:
+	if near(who) and may_choose(who):
+		game.choose(kind)
 
 
 # --- Host verteilt ------------------------------------------------------------------------------
@@ -271,7 +295,7 @@ func _play_bots(delta: float) -> void:
 		_bot = null
 		return
 	if _bot == null:
-		_bot = PoolBot.new(game.table, game.side_of(who), BOT_SKILL)
+		_bot = PoolBot.new(game.table, game.side_of(who), BOT_SKILL, -1, game.shot == 0)
 		_bot_t = 0.0
 		_bot_ready = -1.0
 		_bot_from = _bot.angle + randf_range(0.25, 0.7) * (1.0 if randf() < 0.5 else -1.0)

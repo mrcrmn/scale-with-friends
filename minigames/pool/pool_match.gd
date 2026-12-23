@@ -82,6 +82,22 @@ func leave(peer: int) -> void:
 	changed.emit()
 
 
+## Spielart wählen: geht vor der Partie und danach, die Kugeln liegen dann gleich neu.
+func choose(kind: Variant) -> bool:
+	if playing() or not (kind is StringName or kind is String) or not PoolTable.BALLS.has(StringName(kind)):
+		return false
+	table.rack(StringName(kind))
+	rolling = false
+	end = {}
+	changed.emit()
+	return true
+
+
+## Die Spielart nach der jetzigen.
+func next_game() -> StringName:
+	return PoolTable.GAMES[(PoolTable.GAMES.find(table.game) + 1) % PoolTable.GAMES.size()]
+
+
 func _reset() -> void:
 	match_state.reset()
 	table.rack()
@@ -209,7 +225,7 @@ func play(number: int, angle: float, power: float) -> void:
 	_targets = PoolRules.targets(table, side_of(current()))
 	rolling = true
 	verdict = {}
-	table.strike(_angle, _power)
+	table.strike(_angle, _power, number == 1)
 
 
 ## Kugeln weiterrollen lassen. Nur der Host (decides) wertet den Stoß und lässt die Uhr laufen.
@@ -233,7 +249,7 @@ func _judge() -> void:
 	var by := current()
 	var side := side_of(by)
 	rolling = false
-	verdict = PoolRules.judge(table, side, _targets)
+	verdict = PoolRules.judge(table, side, _targets, shot == 1)
 	verdict.by = by
 	verdict.side = side
 	pause = PAUSE
@@ -241,6 +257,10 @@ func _judge() -> void:
 	var heard := table.hits.duplicate()
 	if verdict.foul or table.down[PoolTable.WHITE] == 1:
 		table.place_white()
+	for ball: int in verdict.back:
+		table.respot(ball)
+	if verdict.solids >= 0:
+		table.solids = verdict.solids
 	table.stop()
 	table.hits = heard
 	if verdict.winner >= 0:

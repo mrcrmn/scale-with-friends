@@ -445,7 +445,7 @@ func _show_guide() -> void:
 	var hit := table.trace(a)
 	var ok: bool = hit.ball < 0 or hit.ball in targets
 	_lines.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in targets:
+	for i in targets if not PoolRules.is_open(table) else ([] as Array[int]):     # offen: fast jede ist erlaubt
 		_ring(table.pos[i], PoolTable.R + 0.012, 0.005, MARK)
 	var dir := Vector2.from_angle(a)
 	_dashes(white + dir * (PoolTable.R + 0.01), hit.at - dir * PoolTable.R, LINE)
