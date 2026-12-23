@@ -5,12 +5,14 @@ extends ScrollContainer
 ## Hier zählt eine feste Strecke, und ein einzelnes Ereignis bringt nie mehr als eine Raste.
 ## Trackpads unter Windows und Werkzeuge für weiches Rollen (z. B. Mos) schicken je Raste viele kleine
 ## Ereignisse; deren Bruchteile werden aufgehoben, damit nichts verloren geht. Auf dem Mac kommen Trackpads
-## als Geste (InputEventPanGesture): Dort folgt der Inhalt den Fingern, auch beim Auslaufen.
+## als Geste (InputEventPanGesture): Der Inhalt folgt den Fingern gedämpft, und schnelle Wische rollen weich
+## begrenzt, denn die Beschleunigung und das Auslaufen des Macs stecken schon in den Ereignissen.
 ## Waagerecht geht dasselbe, sobald horizontal_scroll_mode es erlaubt (auch Umschalt und Mausrad).
 
 const NOTCH := 40.0        ## Strecke je Raste in Layout-Pixeln (etwa zwei Textzeilen)
-## Strecke je Einheit einer Geste: Der Mac meldet 0,03 je Punkt Fingerweg, damit folgt der Inhalt etwa 1 : 1
-const GESTURE := 36.0
+## Strecke je Einheit einer Geste: Der Mac meldet 0,03 je Punkt Fingerweg, der Inhalt läuft also etwa halb so
+## weit wie in anderen Programmen. 36 wäre 1 : 1, das war auf dem Laptop im Spiel viel zu schnell.
+const GESTURE := 18.0
 
 var _rest := Vector2.ZERO
 
@@ -20,11 +22,18 @@ static func way(factor: float) -> float:
 	return NOTCH * clampf(factor, 0.0, 1.0)
 
 
+## Strecke für eine Geste: Langsam geführt folgt sie den Fingern, je schneller, desto stärker gebremst.
+## Ein einzelnes Ereignis bleibt immer unter einer Raste.
+static func glide(delta: Vector2) -> Vector2:
+	var move := delta * GESTURE
+	return move / (1.0 + move.length() / NOTCH)
+
+
 ## Strecke, um die ein Ereignis rollt (x nach rechts, y nach unten); ZERO = kein Rollen.
 static func move_of(event: InputEvent) -> Vector2:
 	var pan := event as InputEventPanGesture
 	if pan:
-		return pan.delta * GESTURE
+		return glide(pan.delta)
 	var mb := event as InputEventMouseButton
 	if mb == null or not mb.pressed or mb.ctrl_pressed:
 		return Vector2.ZERO

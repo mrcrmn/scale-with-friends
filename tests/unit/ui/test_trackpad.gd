@@ -70,7 +70,7 @@ func test_laptop_rollt_mit_geste_und_feinem_mausrad() -> void:
 	for i in 10:
 		laptop._input(_pan(mid, Vector2(0.02, 0.2)))
 	var by_hand := scroll.scroll_vertical
-	assert_almost_eq(float(by_hand), WheelScroll.GESTURE * 2.0, 1.0, "Trackpad auf dem Mac")
+	assert_almost_eq(float(by_hand), WheelScroll.glide(Vector2(0.02, 0.2)).y * 10.0, 1.0, "Trackpad auf dem Mac")
 	for i in 40:
 		laptop._input(_wheel(mid, MOUSE_BUTTON_WHEEL_DOWN, 0.05))
 	assert_almost_eq(float(scroll.scroll_vertical), by_hand + WheelScroll.NOTCH * 2.0, 2.0, "Trackpad unter Windows")

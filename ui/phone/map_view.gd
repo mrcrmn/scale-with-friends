@@ -10,6 +10,7 @@ extends Control
 const ZOOMS := [1.0, 2.5, 6.0]   ## sichtbarer Anteil der Karte = 1 / Zoom
 const REFRESH := 0.1
 const PINCH := 1.35              ## so weit spreizen für eine Zoomstufe
+const FOLLOW := 36.0             ## Pixel je Einheit einer Wischgeste: Die Karte klebt an den Fingern (Mac)
 const PLAYER := &"player"
 const ME := &"me"
 const GOAL := &"goal"
@@ -61,7 +62,8 @@ func _update() -> void:
 func _gui_input(event: InputEvent) -> void:
 	var pinch := event as InputEventMagnifyGesture
 	var drag := event as InputEventMouseMotion
-	var by := WheelScroll.move_of(event)
+	var slide := event as InputEventPanGesture
+	var by := slide.delta * FOLLOW if slide else WheelScroll.move_of(event)
 	if pinch:
 		_spread *= pinch.factor
 		if _spread > PINCH or _spread < 1.0 / PINCH:
