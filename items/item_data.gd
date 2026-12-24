@@ -16,6 +16,8 @@ enum Category { TOOL, PART, LARGE }
 @export var price := 0
 ## Name des UI-Icons aus assets/ui/icons (ohne Endung), leer = Farbfeld als Ersatz
 @export var icon := ""
+## Großes, das ein Mitfahrer im Van auf dem Schoß halten kann
+@export var lap := false
 ## So liegt er in der Hand; leer = nach Art oder Form (siehe GripData.of)
 @export var grip: GripData
 

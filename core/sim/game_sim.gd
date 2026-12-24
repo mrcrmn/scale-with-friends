@@ -64,6 +64,7 @@ var funding := Funding.new()
 var clients := EnterpriseBook.new()
 ## Eigene Kraftwerke und Speicher (Strom, ab Etappe 3)
 var sources := SourceRoster.new()
+var gigs := GigBoard.new()          ## Minijobs: Touren, Tagesgrenzen, Lohn je Spieler
 var power_market := PowerMarket.new()   ## Überschuss an die Stadt verkaufen (Anbindung: PowerSales)
 ## Firmenname, Modellfamilie, Logo-Farben (Etappe 7)
 var brand := Brand.new()
@@ -1412,7 +1413,7 @@ func to_dict() -> Dictionary:
 		"slots": slots.to_dict(), "coin": coin.to_dict(), "bench": bench.to_dict(),
 		"floor_racks": floor_racks.to_dict(),
 		"sources": sources.to_dict(), "valley": valley.to_dict(), "power_market": power_market.to_dict(),
-		"training_hours": training_hours.to_dict(),
+		"training_hours": training_hours.to_dict(), "gigs": gigs.to_dict(),
 	}
 
 
@@ -1442,6 +1443,7 @@ func load_dict(d: Dictionary) -> void:
 	brand.load_dict(d.get("brand", {}))
 	valley.load_dict(d.get("valley", {}))
 	power_market.load_dict(d.get("power_market", {}))
+	gigs.load_dict(d.get("gigs", {}))
 	setup = (d.get("setup", {}) as Dictionary).duplicate()
 	var t: Dictionary = d.get("training", {})
 	training = TrainingRun.from_dict(t) if not t.is_empty() else null

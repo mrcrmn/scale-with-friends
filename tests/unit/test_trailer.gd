@@ -123,7 +123,7 @@ func test_rescue_needs_room_for_the_trailer_too() -> void:
 	assert_false(b.trailer.fits_behind(spot), "der Van passt, der Anhänger nicht")
 	var net := ValleyLayout.new().roads
 	b.van.place(Transform3D(Basis(Vector3.BACK, PI), Vector3(net.roads[0].line[0].x + 6.0, 3.0, net.roads[0].line[0].y)))
-	var at := b.van.rescue_spot(net, [] as Array[RID])
+	var at := b.van.rescue_spot(net, b.van.global_transform, [] as Array[RID])
 	b.van.place(at)
 	await b.hold(0.1)                                      # rückt im nächsten Physikschritt nach
 	assert_lt(b.trailer.global_position.distance_to(at * (Trailer.BALL - Trailer.HITCH)), 0.6, "steht gleich wieder dahinter")

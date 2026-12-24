@@ -24,6 +24,7 @@ const LOOKING := [
 	[&"pad_look", "Controller look speed", ""],
 	[&"rumble", "Controller vibration", ""],
 ]
+const TRIGGERS := [[&"triggers", "Adaptive triggers", ""]]             ## nur, wo es das Modul gibt
 const REFLECTIONS: Array[String] = ["Off", "Simple", "Raytraced"]      ## Reihenfolge wie ReflectChoice.Mode
 const FULL := {&"particles": 1.0, &"shake": 1.0, &"flash": 1.0, &"lightning": 1.0, &"sway": 1.0}
 const WIDTH := 860.0
@@ -171,7 +172,7 @@ func _build() -> void:
 			_row(tr("Display"), _window()), _row(tr("Reflections"), _reflections()), UiKit.rule(), _caps(tr("Effects"))]
 			+ _slider_rows(EFFECTS) + [_row("", _presets())]),
 		_page(_slider_rows(VOLUMES)),
-		_page([_caps(tr("Looking around"))] + _slider_rows(LOOKING) + [_row(tr("Up and down"), _invert()), UiKit.rule(), keys])]
+		_page([_caps(tr("Looking around"))] + _slider_rows(LOOKING + (TRIGGERS if TriggerFeel.offered() else [])) + [_row(tr("Up and down"), _invert()), UiKit.rule(), keys])]
 	var pages := Control.new()
 	pages.custom_minimum_size.y = PAGE_H
 	for p in _pages:

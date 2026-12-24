@@ -4,6 +4,8 @@ extends Node3D
 ## zuschauend), Maus dreht den Queue, LMB halten lädt die Stärke, loslassen stößt, RMB schaut von oben,
 ## E tritt vom Tisch zurück. Solange läuft der Blob von selbst an den Platz hinter dem Queue. Was man
 ## getrunken hat, führt die Hand (Tipsy.aim_sway).
+## Am DualSense mit adaptiven Triggern gibt der Weg von R2 die Stärke vor: Er wird immer schwerer, und schlagartig
+## losgelassen stößt er (TriggerPull). Andere Pads laden wie die Maus über die Zeit.
 
 enum Look {WATCH, AIM, TOP}
 
@@ -14,6 +16,7 @@ const PAD_TURN := 1.3                     ## rad/s bei vollem Stick
 const PAD_FINE := 0.16                    ## … mit dem linken Stick: ein Hauch
 const LOAD_S := 1.35                      ## bis zur vollen Stärke, danach wieder zurück
 const LEAST := 0.04
+const HEAVY := 0.9                        ## Widerstand von R2 am Anschlag
 const SWAY := 0.0062                      ## rad, die eine nüchterne Hand schwankt
 const SWAY_POWER := 0.035                 ## Anteil der Stärke
 const AIM_FOV := 58.0
@@ -29,6 +32,7 @@ var view: PoolView
 var blob: Blob                            ## null = nicht am Tisch
 var angle := 0.0                          ## gewünschte Richtung ohne Zittern
 var loading := -1.0                       ## s, seit LMB gehalten wird; < 0 = lädt nicht
+var pull := TriggerPull.new()             ## Stärke aus dem Weg von R2
 var top := false
 var panel: PoolPanel
 
@@ -99,6 +103,7 @@ func enter(b: Blob) -> void:
 	_over_t = 0.0
 	_since = INF
 	loading = -1.0
+	pull.cancel()
 	top = false
 	if _cam == null:
 		_cam = Camera3D.new()
@@ -123,6 +128,7 @@ func leave() -> void:
 	var b := blob
 	blob = null
 	loading = -1.0
+	pull.cancel()
 	view.sync.aims.erase(view.sync.me())
 	_lines.clear_surfaces()
 	_show_lamp(true)
@@ -192,12 +198,13 @@ func _input(ev: InputEvent) -> void:
 	if ev is InputEventMouseMotion:
 		turn(-PadLook.mouse((ev as InputEventMouseMotion).relative).x)
 	elif ev.is_action_pressed("interact") or ev.is_action_pressed("pause"):
-		if loading >= 0.0:
+		if charging():
 			loading = -1.0                # Laden abbrechen, ohne zu stoßen
+			pull.cancel()
 		else:
 			leave()
 	elif ev.is_action_pressed("use"):
-		press()
+		press(PadMap.pressed(ev, "use"))
 	elif ev.is_action_released("use"):
 		release()
 	elif ev.is_action_pressed("aim"):
@@ -219,13 +226,14 @@ func _unhandled_input(ev: InputEvent) -> void:
 ## Queue drehen; dx wie bei der Kamera (links positiv).
 func turn(dx: float) -> void:
 	if my_turn():
-		angle = wrapf(angle - dx * (TURN_FINE if loading >= 0.0 or Input.is_action_pressed("sprint") else TURN), -PI, PI)
+		angle = wrapf(angle - dx * (TURN_FINE if charging() or Input.is_action_pressed("sprint") else TURN), -PI, PI)
 
 
 ## LMB: Stärke laden. Wer nicht dran ist, nimmt stattdessen einen Schluck.
-func press() -> void:
+func press(on_pad := false) -> void:
 	if my_turn():
-		loading = 0.0
+		if not (on_pad and by_pull()):
+			loading = 0.0
 	elif blob.held_item() and blob.held_item().data is DrinkData:
 		blob.use()
 
@@ -235,9 +243,34 @@ func release() -> void:
 		return
 	var power := power_now()
 	loading = -1.0
-	if my_turn() and power > LEAST:
-		if view.sync.shoot(angle_now(), power):
-			_since = 0.0
+	_shoot(power)
+
+
+func _shoot(power: float) -> bool:
+	if not my_turn() or power <= LEAST or not view.sync.shoot(angle_now(), power):
+		return false
+	_since = 0.0
+	return true
+
+
+## Bestimmt der Weg von R2 die Stärke?
+func by_pull() -> bool:
+	return InputDevice.grabbed() and TriggerFeel.works("use")
+
+
+## Holt man gerade aus?
+func charging() -> bool:
+	return loading >= 0.0 or pull.power > 0.0
+
+
+## R2 am DualSense: Widerstand spüren lassen, Weg auswerten. true = gerade gestoßen
+func _pull_trigger(delta: float) -> bool:
+	if loading >= 0.0 or not by_pull():
+		pull.cancel()
+		return false
+	TriggerFeel.want("use", TriggerModes.effect(&"slope", HEAVY, TriggerPull.START))
+	var power := pull.step(InputDevice.shared().trigger(PadMap.trigger_of("use") as JoyAxis), delta)
+	return power >= 0.0 and _shoot(_by_hand(power))
 
 
 func look_down(on: bool) -> void:
@@ -246,11 +279,13 @@ func look_down(on: bool) -> void:
 		_top_up = Vector3(0, 0, -1.0 if _at_table().z >= 0.0 else 1.0)
 
 
-## Stärke, mit der es jetzt losginge: läuft hoch und wieder zurück.
+## Stärke, mit der es jetzt losginge: läuft hoch und wieder zurück, mit R2 am DualSense folgt sie dem Finger.
 func power_now() -> float:
-	if loading < 0.0:
-		return 0.0
-	return clampf(pingpong(loading / LOAD_S, 1.0) * (1.0 + _hand().y * SWAY_POWER), 0.0, 1.0)
+	return _by_hand(pull.power if loading < 0.0 else pingpong(loading / LOAD_S, 1.0))
+
+
+func _by_hand(power: float) -> float:
+	return clampf(power * (1.0 + _hand().y * SWAY_POWER), 0.0, 1.0)
 
 
 ## Richtung samt Zittern der Hand.
@@ -294,9 +329,11 @@ func _process(delta: float) -> void:
 			turn(-way / TURN * delta)
 		if loading >= 0.0:
 			loading += delta
-		view.sync.aim(angle_now(), power_now())
+		if not _pull_trigger(delta):
+			view.sync.aim(angle_now(), power_now())
 	else:
 		loading = -1.0
+		pull.cancel()
 	_show_guide()
 	_move_camera(delta)
 	_show_body()

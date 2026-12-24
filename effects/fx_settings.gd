@@ -18,6 +18,7 @@ const DEFAULTS := {
 	&"ui": 1.0,          ## Oberfläche und Fanfaren
 	&"music": 1.0,       ## Hintergrundmusik
 	&"rumble": 0.7,      ## Vibration des Gamepads (0 = aus)
+	&"triggers": 1.0,    ## Adaptive Trigger des DualSense (0 = aus)
 	&"pad_look": 0.5,    ## Tempo beim Umsehen mit dem Stick, 0.5 = normal
 	&"mouse_look": 0.5,  ## dasselbe für die Maus
 	&"invert_y": 0.0,    ## 1 = senkrecht umgekehrt umsehen (Maus und Stick)

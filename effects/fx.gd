@@ -312,10 +312,10 @@ static func door_end(pos: Vector3, width: float, closed: bool) -> void:
 
 
 ## Dampf über einem überhitzten oder kaputten Gerät.
-static func steam(pos: Vector3, colors := SMOKE, count := 12) -> void:
+static func steam(pos: Vector3, colors := SMOKE, count := 12, size := 1.0) -> void:
 	if _on():
-		stage.burst(FxParticles.Form.PUFF, count, pos, {"colors": colors, "box": Vector3(0.22, 0.05, 0.25), "speed": Vector2(0.4, 1.0),
-			"spread": 0.25, "gravity": -0.5, "life": Vector2(1.1, 2.0), "size": Vector2(0.12, 0.26), "over": 0.8})
+		stage.burst(FxParticles.Form.PUFF, count, pos, {"colors": colors, "box": Vector3(0.22, 0.05, 0.25) * minf(size, 1.0), "speed": Vector2(0.4, 1.0) * sqrt(size),
+			"spread": 0.25, "gravity": -0.5 * size, "life": Vector2(1.1, 2.0), "size": Vector2(0.12, 0.26) * size, "over": 0.8})
 
 
 # ---------------------------------------------------------------------------

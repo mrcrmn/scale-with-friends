@@ -217,6 +217,16 @@ func write() -> Dictionary:
 			return _good(PhoneFeed.FAVORS, _t(_str("title")), _t("Done. Now tell %s.") % _t(_str("name")))
 		&"favor_done":
 			return _good(PhoneFeed.FAVORS, _t("Favor done: %s") % _t(_str("title")), _reward(), false)
+		&"gig_tip":
+			feed.message(_str("boss"), _t("Trattoria RackLord"), t,
+				_t("Ciao! Raidolfo here. My scooter is broken since March, and you have a van the size of my kitchen. While your computer thinks, you drive: %d pizzas, %s a door, tips are yours. The boxes are by the counter.") % [int(e.get("pieces", 0)), _money("pay")])
+			return _info(PhoneFeed.GIGS, _t("%s needs a driver") % _t(_str("boss")), _t("Earn a little on the side while it trains."), true, _str("boss"))
+		&"gig_done":
+			return _good(PhoneFeed.GIGS, _t("Tour done: %s") % _money("cash"),
+				_t("%s of that were tips. Tours left today: %d.") % [_money("tip"), int(e.get("left", 0))])
+		&"gig_over":
+			return _info(PhoneFeed.GIGS, _t("Tour ended: %s") % _t(_str("title")),
+				_t("The customers have cooked pasta by now.") if _flag("late") else _t("Raidolfo eats the rest himself. No hard feelings."), false)
 		&"hired":
 			return _good(PhoneFeed.TEAM, _t("%s joined the team") % _str("name"), _t("Research gets faster."), false)
 		&"seed_offer":

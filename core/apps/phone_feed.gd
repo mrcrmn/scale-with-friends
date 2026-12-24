@@ -24,6 +24,7 @@ const SITES := &"sites"
 const CLIENTS := &"clients"
 const POWER := &"power"
 const FAVORS := &"favors"
+const GIGS := &"gigs"
 
 const INFO := &"info"
 const GOOD := &"good"

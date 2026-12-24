@@ -167,6 +167,7 @@ static func collect(w: Node) -> Array[Dictionary]:
 	if w.get("turbines"):
 		out.append_array((w.get("turbines") as TurbineSync).map_marks())
 	out.append_array(FavorViews.marks(w))
+	out.append_array(GigViews.marks(w))
 	if pl and not Game.waypoint.is_empty():
 		var stop := pl.get_place(StringName(Game.waypoint.place))
 		if not stop.is_empty():

@@ -134,6 +134,7 @@ var steer_input: float:                 # Lenkrad, −1 links bis 1 rechts
 	set(value): steering.input = value
 var cargo := CargoLoad.new()            # was hinten drin liegt
 var damage: VanDamage                   # Beulen, Kratzer, lose Teile; Treffer melden mit damage.hit()
+var pedals := PedalFeel.new()          # was der Fahrer in L2 und R2 spürt
 var feel := VanFeel.new()               # was man im Van spürt (Kamera, Figur, Klappern)
 var _marks := SkidMarks.new()
 var _figure := DashFigure.new()
@@ -147,6 +148,7 @@ var _grounded_count := 0
 var trouble := VanRescue.new()       ## hängt er fest?
 var towing: Trailer                  ## Anhänger am Haken
 var _tick := 0
+var _abs := false                       # das ABS regelt so, dass man es im Pedal spürt
 var _pressure := 0.0                    # Bremsdruck 0..1
 var _rear := 0.0                        # Anteil der Kraft, der gerade nach hinten geht
 var _drift := 0.0                       # 1 bei gezogener Handbremse, klingt danach ab
@@ -257,6 +259,7 @@ func _physics_process(dt: float) -> void:
 	_push(up, com, _roll_tires(dt))
 	_assist(dt, up)
 	_slam_hood(dt)
+	_feel_pedals(dt)
 	trouble.step(dt, linear_velocity.length(), up.y, _grounded_count, throttle, brake)
 	_update_visuals(dt)
 	_update_feel(dt)
@@ -538,6 +541,7 @@ func _distribute_torque(total: float) -> void:
 	# Berganfahrhilfe: Räder drehen beim Anfahren nicht gegen den eingelegten Gang
 	var hold := tune.hill_hold and throttle > 0.01 and absf(speed) < 2.0 and not burnout
 	var park := _park_torque()
+	_abs = false
 	for w in wheels:
 		w.drive_t = total * w.share
 		var bt := 0.0
@@ -547,6 +551,7 @@ func _distribute_torque(total: float) -> void:
 				bt = tune.brake_front * 2.5 if w.front else 0.0
 			elif tune.abs_enabled and w.grounded and absf(w.v_long) > 3.0 and w.slip_ratio < -0.15:
 				bt *= 0.25
+				_abs = _abs or PedalFeel.felt(brake, w.grip)
 		if handbrake > 0.0 and not w.front:
 			bt += tune.handbrake_torque * handbrake
 			w.drive_t = 0.0      # Handbremse kuppelt hinten aus
@@ -595,6 +600,17 @@ func _step_wheel(w: Wheel, h: float) -> void:
 		w.omega -= signf(w.omega) * dw
 	w.fx += fx
 	w.fy += fy
+
+
+## Adaptive Trigger und Schaltruck für den, der hier am Steuer sitzt. Rückwärts tauschen Gas und Bremse.
+func _feel_pedals(dt: float) -> void:
+	if not _driver_controls() or not InputDevice.on_pad():
+		return
+	var bump := pedals.step(dt, gear, throttle, gearbox.limited or is_burnout(), _abs)
+	if not bump.is_empty():
+		Rumble.play(bump[0], bump[1], bump[2])
+	TriggerFeel.want("car_throttle", pedals.gas if gear > 0 else pedals.brake)
+	TriggerFeel.want("car_brake", pedals.brake if gear > 0 else pedals.gas)
 
 
 ## Fahrgefühl, Reifenspuren und Figur: auf jedem Rechner aus der Bewegung, die man dort sieht.
@@ -685,8 +701,8 @@ func reset_upright() -> void:
 	reset_physics_interpolation()
 
 
-## Nächster freier Platz auf einer Straße; Ladung und Van selbst zählen nicht als Hindernis.
-func rescue_spot(net: RoadNetwork, cargo: Array[RID]) -> Transform3D:
+## Freier Platz auf der Straße, die from am nächsten liegt; Ladung und Van selbst zählen nicht als Hindernis.
+func rescue_spot(net: RoadNetwork, from: Transform3D, cargo: Array[RID]) -> Transform3D:
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(2.2, 1.6, 5.2)
 	var q := PhysicsShapeQueryParameters3D.new()
@@ -697,7 +713,7 @@ func rescue_spot(net: RoadNetwork, cargo: Array[RID]) -> Transform3D:
 		own.append(towing.get_rid())
 	q.exclude = own
 	var space := get_world_3d().direct_space_state
-	return VanRescue.spot(net, global_transform, func(xf: Transform3D) -> bool:
+	return VanRescue.spot(net, from, func(xf: Transform3D) -> bool:
 		q.transform = xf * Transform3D(Basis(), Vector3(0, 1.25, 0))
 		return space.intersect_shape(q, 1).is_empty() and (towing == null or towing.fits_behind(xf)))
 
@@ -745,6 +761,8 @@ func seat_transform(i: int, interpolated := false) -> Transform3D:
 
 ## Fahrersitz bevorzugt, außer man steht auf der Beifahrerseite und der Platz ist frei.
 func preferred_seat(blob: Node3D) -> int:
+	if blob is Blob and (blob as Blob).carried:          # mit etwas auf dem Schoß kann man nicht fahren
+		return 1 if (blob as Blob).carried.data.lap and seats.is_free(1) else -1
 	var lp := global_transform.affine_inverse() * blob.global_position
 	return seats.pick(1 if lp.x > 0.3 and seats.is_free(1) else 0)
 
@@ -760,11 +778,13 @@ func interaction_prompt(blob: Blob) -> String:
 		Flap.HOOD:
 			var hood := tr("E: Close hood") if panels[Flap.HOOD] else tr("E: Open hood")
 			return "%s   %s" % [hood, tr("X: Put back together") if exploded else tr("X: Exploded view")]
-	if blob.carried:
+	if blob.carried and not blob.carried.data.lap:
 		return ""
 	var s := preferred_seat(blob)
 	if s < 0:
-		return tr("Car is full")
+		return tr("The passenger seat is taken") if blob.carried else tr("Car is full")
+	if blob.carried:
+		return tr("E: Get in (%s on your lap)") % tr(blob.carried.data.display_name)
 	return tr("E: Drive") if s == 0 else tr("E: Get in (passenger)")
 
 

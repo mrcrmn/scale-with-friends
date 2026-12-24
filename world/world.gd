@@ -18,6 +18,7 @@ var racks: Array[Rack] = []
 var street: Street
 var shop: Shop
 var stores: StoreSync              ## begehbare Läden: Regale, Kassen, Warensicherung
+var gigs: GigSync                  ## Minijobs: Pizza ausliefern für die Trattoria
 var casino: Casino
 var power_station: PowerStation    ## altes Atomkraftwerk hinter dem Umspannwerk
 var bar: Bar                       ## „The Stand-up“ an der Birch Road
@@ -126,6 +127,8 @@ func _ready() -> void:
 	_build_bar()                       # vor den Whiteboards: Eins hängt dort
 	stores = StoreSync.new(self)
 	add_child(stores)
+	gigs = GigSync.new(self)
+	add_child(gigs)
 	boards = BoardSync.new(self)
 	add_child(boards)
 	fun = FunSync.new(self)
@@ -311,6 +314,8 @@ func _ready() -> void:
 		add_child(CurlingCheck.new(self))
 	if Args.stack_test:
 		add_child(StackCheck.new(self))
+	if Args.pizza_test:
+		add_child(GigCheck.new(self))
 	if Args.boat_test:
 		add_child(BoatCheck.new(self))
 	options.world_ready()

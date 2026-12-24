@@ -284,6 +284,17 @@ func _begin(peer: int, key: String, has: Array) -> void:
 	_show(peer, key, hours)
 
 
+## Host: Diese Figur sagt von sich aus einen Satz zu diesem Spieler. false: Einer von beiden redet gerade.
+func tell(peer: int, key: String, text: String) -> bool:
+	var s := speaker(key)
+	var data := DialogData.of(s.dialog) if not s.is_empty() else null
+	if data == null or talks.has(key) or key_of(peer) != "" or not where(key).is_finite():
+		return false
+	_live[key] = {"talk": Conversation.single(data, s.who, text), "idle": 0.0, "bag": [], "favor": &""}
+	_show(peer, key, world.day_night.clock.hours)
+	return true
+
+
 func _stage() -> int:
 	var site := Game.sim.sites.get_site(Neighbors.SITE)
 	return (site.footprint as Footprint).stage if site.has("footprint") else 0

@@ -249,7 +249,10 @@ func _help(mid: float) -> void:
 			draw_style_box(UiKit.box(hot, 8, 0, UiKit.INK, 0, 0), Rect2(r.position + Vector2(4, 4), Vector2(maxf((w - 8.0) * power, 14.0), 14.0)))
 		for k in [0.25, 0.5, 0.75]:
 			draw_line(Vector2(r.position.x + w * k, r.position.y + 5.0), Vector2(r.position.x + w * k, r.end.y - 5.0), Color(UiKit.INK, 0.35), 2.0)
-		_pill(tr("Mouse: aim · Hold LMB: power · RMB: from above · Shift: finer · E: step back"), Vector2(mid, y), 15, UiKit.PAPER, 0.95)
+		var text := tr("Mouse: aim · Hold LMB: power · RMB: from above · Shift: finer · E: step back")
+		if p.by_pull():
+			text = tr("Mouse: aim · Squeeze LMB: power, let go fast: shoot · RMB: from above · E: step back")
+		_pill(text, Vector2(mid, y), 15, UiKit.PAPER, 0.95)
 	else:
 		_pill(tr("RMB: from above · E: step back"), Vector2(mid, y), 15, UiKit.PAPER, 0.9)
 

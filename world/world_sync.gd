@@ -183,7 +183,7 @@ func _send_props(full: bool) -> void:
 	var k: Van = world.van
 	for p: Prop in world.all_props():
 		var uid := p.uid()
-		if owner_of(uid) != me() or _in_boat(uid):
+		if owner_of(uid) != me() or _in_boat(uid) or p.on_lap():
 			continue
 		var moved := p.global_position.distance_squared_to(_last_sent.get(uid, Vector3.INF)) > 0.000004
 		if not full and not moved and p.sleeping:
@@ -216,6 +216,9 @@ func _follow_props(delta: float) -> void:
 			continue
 		var t: Dictionary = _targets[uid]
 		t.age += delta
+		if p.on_lap():
+			t.merge({"pos": p.global_position, "rot": p.global_basis.get_rotation_quaternion(), "vel": Vector3.ZERO, "rides": false}, true)
+			continue
 		if t.rides:
 			var shown: Transform3D = t.shown
 			var near := k if shown.origin.distance_to(t.at) < 3.0 else 1.0
@@ -804,20 +807,21 @@ func _seats_state(list: PackedInt32Array) -> void:
 
 
 ## Van auf die nächste Straße setzen: wer drin sitzt, oder jeder, solange niemand fährt.
-func request_van_rescue() -> void:
+## to_me: auf die Straße, die dem Blob am nächsten liegt, statt der beim Van (Knopf im Pausenmenü).
+func request_van_rescue(to_me := false) -> void:
 	if _decides():
-		_host_van_rescue(me())
+		_host_van_rescue(me(), to_me)
 	else:
-		_req_van_rescue.rpc_id(1)
+		_req_van_rescue.rpc_id(1, to_me)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _req_van_rescue() -> void:
+func _req_van_rescue(to_me: bool) -> void:
 	if Net.is_host():
-		_host_van_rescue(multiplayer.get_remote_sender_id())
+		_host_van_rescue(multiplayer.get_remote_sender_id(), to_me)
 
 
-func _host_van_rescue(peer: int) -> void:
+func _host_van_rescue(peer: int, to_me: bool) -> void:
 	var k: Van = world.van
 	if k.scripted or not (k.seats.driver() == 0 or k.seats.seat_of(peer) >= 0):
 		return
@@ -825,7 +829,11 @@ func _host_van_rescue(peer: int) -> void:
 	for p: Prop in world.all_props():
 		if k.in_cargo(p.global_position):
 			cargo.append(p.get_rid())
-	var xf := k.rescue_spot(world.valley.roads, cargo)
+	var from := k.global_transform
+	var b: Blob = world.blobs.get(peer)
+	if to_me and b:
+		from.origin = b.global_position
+	var xf := k.rescue_spot(world.valley.roads, from, cargo)
 	if online():
 		_van_placed.rpc(xf)
 	_van_placed(xf)

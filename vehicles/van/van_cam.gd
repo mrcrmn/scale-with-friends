@@ -14,7 +14,6 @@ const PITCH := -0.3                ## Außenkamera schaut etwas von oben
 const HEAD_LIMIT := Vector3(0.07, 0.05, 0.09)
 const RUMBLE_MOVE := 0.0028        ## m bei vollem Rütteln
 const RUMBLE_TILT := 0.0026        ## rad
-const RECENTER := 2.2              ## s ohne Maus, dann schaut die Außenkamera wieder nach vorn
 const JUMP := 9.0                  ## m: weiter springt nur ein versetzter Van
 
 static var _calm := -1

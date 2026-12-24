@@ -48,6 +48,16 @@ static func effect(mode: StringName, strength: float, point: float) -> Dictionar
 	return _with(Kind.OFF, [])
 
 
+## Derselbe Effekt schwächer: how 0–1 aus den Einstellungen, 0 = aus. Wege und Tempo bleiben.
+static func scaled(e: Dictionary, how: float) -> Dictionary:
+	if how <= 0.0:
+		return effect(&"off", 0.0, 0.0)
+	var values: PackedFloat32Array = e.values.duplicate()
+	for i: int in {Kind.RESIST: [1], Kind.WEAPON: [2], Kind.VIBRATE: [1], Kind.SLOPE: [2, 3], Kind.ZONES: range(values.size())}.get(e.kind, []):
+		values[i] *= how
+	return {"kind": e.kind, "values": values}
+
+
 static func _with(kind: Kind, values: Array) -> Dictionary:
 	return {"kind": kind, "values": PackedFloat32Array(values)}
 

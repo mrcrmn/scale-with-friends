@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="GigData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/gig_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pizza"
+title = "Slice as a Service"
+pitch = "Three pizzas, three doors. Hot and tidy pays the best tips."
+boss = "Raidolfo"
+place = &"racklord"
+icon = "pizza"
+pay = 90
+tip = 60
+pieces = 3
+tours_per_day = 4
+opens = 10.0
+closes = 2.0
+gives_up_h = 10.0
+goods = PackedStringArray("Quattro Cache", "Prosciutto e Fungible", "Diavola 500", "Margherita LTS", "Tonno Stack Trace", "Hawaii (deprecated)", "Salami Slicing", "Funghi on Demand", "Marinara v2", "Capricciosa Beta", "Bianca, Null Sauce")
+lines = {
+&"calzone": PackedStringArray("I ordered a pizza. This is a calzone with commitment issues.", "Interesting. The cheese is on the lid.", "Did you deliver it upside down, or did the house flip?"),
+&"cold": PackedStringArray("Ah, gazpacho. In a box.", "It is cold. But so is my kitchen, so we match.", "I will put it on the server for a minute. You people do that, right?", "Was there traffic, or did you walk it here from Naples?"),
+&"good": PackedStringArray("Smells great. Thank you!", "Dinner has been deployed. Nice.", "That was quick. Here is something for you.", "Finally. The smoke alarm was about to cook for me."),
+&"messy": PackedStringArray("The topping has migrated. To the left.", "It looks like modern art. I will eat it anyway.", "All the cheese in one corner. Somebody likes corners.", "Did it come with a seat belt?"),
+&"missing": PackedStringArray("Hello? You seem to be missing something round.", "I hear a doorbell, but I smell no pizza.", "Come back with my pizza. It is in the name."),
+&"perfect": PackedStringArray("Still steaming! You are the good kind of latency.", "Perfect! Every olive where it belongs.", "Hot, flat, round. Five stars.", "That is the best thing that came through this door all year.")
+}
+homes = {
+&"band": "Put it on the amp. It keeps things warm. Everything, really.",
+&"boat": "Permission to come aboard! The pizza, not you.",
+&"cats": "Quick, close the door! Eleven of them already smelled the tuna.",
+&"grumbler": "You rang. I noticed. Everybody noticed. Thank you.",
+&"hedge": "We saw you coming. Since the corner. Edna wrote it down.",
+&"inventor": "Do not ring, I said! Oh. Pizza. Ring any time.",
+&"ivy": "Mind the ivy. It likes salami.",
+&"kids": "One pizza for seven? Bold. Children, form a queue!",
+&"miner": "Can I pay in coins? They were worth a pizza this morning.",
+&"moving": "Plates are in a box. Which box is a different question.",
+&"nightshift": "Is it evening? Then this is breakfast. Thank you.",
+&"renovator": "Careful, the step is done by Friday.",
+&"signals": "Did anybody follow you? Did the pizza?",
+&"smoker": "Fourteen hours on the smoker, and we order pizza. Tell nobody.",
+&"startup": "Put it on the runway. We have eleven minutes of it left.",
+&"surfer": "Duuude. It is round, like a wave that made up its mind.",
+&"xmas": "Ho ho hold on, I will find some change in the stocking."
+}

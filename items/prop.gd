@@ -21,6 +21,7 @@ var _tag: Node3D                 ## Etikett „nicht bezahlt“
 var _inertia := 1.0
 var cut_progress := 0.0          ## Kisten: 0..1 aufgeschnitten
 var _sound_cooldown := 0.0
+var _lap := 0                    ## Physik-Takt, in dem er zuletzt auf einem Schoß lag, 0 = gar nicht
 var _speed_before := 0.0         ## Tempo vor dem Physikschritt: beim Aufprall ist es schon weg
 
 
@@ -45,6 +46,8 @@ func _ready() -> void:
 	ItemVisual.show_fill(visual, item)
 	add_child(visual)
 	show_unpaid()
+	if data.id == PizzaStack.ID:
+		add_child(PizzaStack.new(self))
 	var pm := PhysicsMaterial.new()
 	pm.friction = 0.85
 	pm.bounce = 0.12
@@ -93,6 +96,37 @@ func release(carrier_id: int) -> void:
 func set_hold(carrier_id: int, pos: Vector3, vel: Vector3, yaw: float, power := 1.0) -> void:
 	if holds.has(carrier_id):
 		holds[carrier_id] = {"pos": pos, "vel": vel, "yaw": yaw, "power": power}
+
+
+# --- Auf dem Schoß eines Mitfahrers ---------------------------------------------------------------
+# Jeder Rechner setzt ihn selbst an den Sitz (Blob._physics_seated), übertragen wird dabei nichts.
+
+func ride_lap(xf: Transform3D) -> void:
+	if _lap == 0:
+		freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+		freeze = true
+		collision_layer = 0
+		collision_mask = 0
+	_lap = Engine.get_physics_frames()
+	global_transform = xf
+
+
+func on_lap() -> bool:
+	return _lap > 0 and Engine.get_physics_frames() - _lap <= 3
+
+
+func leave_lap(xf: Transform3D, vel := Vector3.ZERO) -> void:
+	_lap = 0
+	collision_layer = LAYER
+	collision_mask = MASK
+	freeze = false
+	var w := get_tree().get_first_node_in_group(&"world")
+	if w:
+		w.sync.apply_authority(self)
+	global_transform = xf
+	linear_velocity = vel
+	angular_velocity = Vector3.ZERO
+	reset_physics_interpolation()
 
 
 ## Mittelpunkt aller Haltepunkte (für Koop-Tragen).
@@ -151,6 +185,10 @@ func interaction_prompt(blob: Node) -> String:
 
 func _physics_process(delta: float) -> void:
 	_sound_cooldown = maxf(_sound_cooldown - delta, 0.0)
+	if _lap > 0:
+		if on_lap():
+			return
+		leave_lap(global_transform)
 	_speed_before = linear_velocity.length()
 	if holds.is_empty():
 		return

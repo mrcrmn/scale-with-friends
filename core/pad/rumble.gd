@@ -25,6 +25,12 @@ static func thump() -> void:
 	play(0.4, 0.55, 0.12)
 
 
+## Akkuschrauber: Das Pad surrt so lange, und der Trigger rattert unter dem Finger mit.
+static func drill(seconds: float) -> void:
+	play(0.55, 0.2, seconds)
+	TriggerFeel.want("use", TriggerModes.effect(&"vibrate", 0.8, 0.1), seconds)
+
+
 ## Aufprall: amount wie beim Kamerawackeln, 0 bis 1
 static func hit(amount: float) -> void:
 	if amount >= 0.12:

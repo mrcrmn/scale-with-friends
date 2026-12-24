@@ -189,7 +189,7 @@ static func button_name(button: int, brand: StringName) -> String:
 static func label_of(action: String, brand: StringName) -> String:
 	if PARTS.has(action):
 		return PARTS[action][0]
-	var axis := _trigger_of(action)
+	var axis := trigger_of(action)
 	if axis >= 0:
 		return TRIGGER_NAMES[brand][axis]
 	var b := _button_of(action, brand)
@@ -202,7 +202,7 @@ static func icon_of(action: String, brand: StringName) -> String:
 		return ""
 	if PARTS.has(action):
 		return ICON % PARTS[action][1]
-	var axis := _trigger_of(action)
+	var axis := trigger_of(action)
 	var short: String = TRIGGER_ICONS[axis] if axis >= 0 else ICONS.get(_button_of(action, brand), "")
 	return ICON % short if short != "" else ""
 
@@ -237,7 +237,8 @@ static func icon_at(sign_text: String) -> String:
 	return list[i] if i >= 0 and i < list.size() else ""
 
 
-static func _trigger_of(action: String) -> int:
+## Schultertaste, an der eine Eingabe hängt; -1 = keine
+static func trigger_of(action: String) -> int:
 	if MENU_TRIGGERS.has(action):
 		return MENU_TRIGGERS[action]
 	for code in inputs_of(action):

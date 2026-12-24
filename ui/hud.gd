@@ -16,7 +16,7 @@ var minigame: MinigameOverlay
 ## Icon des Wegmarkers je Ziel (GoalGuide)
 const WAYPOINT_ICONS := {
 	&"laptop": "laptop", &"rack": "server", &"server": "server", &"gpu": "gpu",
-	&"server_crate": "package", &"gpu_crate": "package", &"cutter": "cutter", &"parcel": "package", &"pickup": "car", &"rack_spot": "drill", &"shovels": "shovel", &"breaker": "breaker-tripped", &"door": "overheat",
+	&"server_crate": "package", &"gpu_crate": "package", &"cutter": "cutter", &"parcel": "package", &"pickup": "car", &"rack_spot": "drill", &"shovels": "shovel", &"breaker": "breaker-tripped", &"door": "overheat", &"pizza": "pizza",
 }
 
 var _canvas: Control
@@ -69,7 +69,7 @@ func _process(delta: float) -> void:
 	_goal_age += delta
 	var g := _goals()
 	if g:
-		var key := "%s|%s" % [g.step.get("step", 0), g.goal.get("target", &"")]
+		var key := "%s|%s|%s" % [g.step.get("step", 0), g.goal.get("target", &""), g.goal.get("head", "")]
 		if key != _goal_key:
 			_goal_key = key
 			_goal_age = 0.0
@@ -258,7 +258,9 @@ func _draw_status(c: Control, font: Font, size: Vector2) -> void:
 	var ratio := blob.carry.load_ratio()
 	var col := Palette.LED_GREEN if ratio < 0.5 else (Palette.LED_YELLOW if ratio < 0.85 else Palette.LED_RED)
 	var who := tr("solo") if blob.carry.carriers <= 1 else tr("%d carrying") % blob.carry.carriers
-	var txt := "%s · %s kg · %s" % [tr(blob.carried.data.display_name), _kg(blob.carry.weight_kg), who]
+	var boxes := PizzaStack.boxes(blob.carried)
+	var what := tr(blob.carried.data.display_name) if boxes == 1 else tr("%d pizzas") % boxes
+	var txt := "%s · %s kg · %s" % [what, _kg(blob.carry.weight_kg * boxes), who]
 	if blob.carried.is_unpaid():
 		txt += " · " + tr("not paid yet")
 	var at := Vector2(size.x * 0.5, size.y - SLOT - 92)
@@ -350,12 +352,12 @@ func _draw_goal(c: Control, size: Vector2) -> float:
 	var body := UiKit.font(&"body")
 	var w := clampf(size.x * 0.27, 300.0, 400.0)
 	var inner := w - 36.0
-	var head := Fmt.t("Urgent") if urgent else (Fmt.t("Goal reached") if done
+	var head: String = goal.head if goal.has("head") else Fmt.t("Urgent") if urgent else (Fmt.t("Goal reached") if done
 		else Fmt.t("Next step · %d of %d") % [int(g.step.step), int(g.step.total)])
 	var title_h := bold.get_multiline_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, inner, 21).y
 	var hint_h := body.get_multiline_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, inner, 15).y if hint != "" else 0.0
 	var h := 18.0 + 18.0 + 6.0 + title_h + (6.0 + hint_h if hint != "" else 0.0) + 16.0
-	var progress := -1.0 if urgent else float(g.step.get("progress", -1.0))
+	var progress := -1.0 if urgent else float(goal.get("progress", g.step.get("progress", -1.0)))
 	if progress >= 0.0:
 		h += 18.0
 	# Neuer Schritt: Karte rutscht kurz von links herein
@@ -368,7 +370,7 @@ func _draw_goal(c: Control, size: Vector2) -> float:
 	c.draw_style_box(UiKit.box(stripe, 4, 0, UiKit.INK, 0, 0), Rect2(r.position + Vector2(8, 10), Vector2(6, h - 20)))
 	var x := r.position.x + 24.0
 	var y := r.position.y + 18.0
-	var icon := UiKit.icon_tex("status-alarm" if urgent else "goal", 18)
+	var icon := UiKit.icon_tex("status-alarm" if urgent else String(goal.target) if goal.has("head") else "goal", 18)
 	if icon:
 		c.draw_texture_rect(icon, Rect2(Vector2(x, y - 1.0), Vector2(18, 18)), false)
 	c.draw_string(bold, Vector2(x + 24.0, y + 13.0), head.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, inner - 24.0, 12,
@@ -382,7 +384,7 @@ func _draw_goal(c: Control, size: Vector2) -> float:
 		var track := Rect2(Vector2(x, r.end.y - 24.0), Vector2(inner - 6.0, 10.0))
 		c.draw_style_box(UiKit.box(UiKit.CREAM, 5, 2, UiKit.INK, 0, 0), track)
 		var fill := Rect2(track.position, Vector2(maxf(track.size.x * clampf(progress, 0.0, 1.0), 10.0), track.size.y))
-		c.draw_style_box(UiKit.box(UiKit.LILAC, 5, 2, UiKit.INK, 0, 0), fill)
+		c.draw_style_box(UiKit.box(UiKit.CORAL if goal.has("head") else UiKit.LILAC, 5, 2, UiKit.INK, 0, 0), fill)
 	return r.end.y
 
 

@@ -140,6 +140,8 @@ func blob_ready(xf: Transform3D) -> void:
 		_after(0.5, func() -> void: world.add_child(FindDemo.new(world, Args.finds)))
 	if Args.store != "":
 		_after(0.6, _in_the_store)
+	if Args.pizza != "":
+		_after(0.8, func() -> void: GigCheck.show(world, Args.pizza))
 	if Args.bar != "":
 		_after(0.6, _in_the_bar)
 	if Args.sleep != "":

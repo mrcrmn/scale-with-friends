@@ -204,6 +204,7 @@ func _on_event(what: String) -> void:
 			Sfx.play("squeak" if what == "slip" else "fail", null, -6.0)
 		"screw":
 			Sfx.play("drill", null, -6.0, 1.0 + 0.1 * randf())
+			Rumble.drill((logic as ServerSlideLogic).driving)
 		"rotate":
 			Sfx.play("click", null, -2.0)
 			Rumble.tick()

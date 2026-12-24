@@ -47,6 +47,8 @@ Ergänzt den Abschnitt „Architektur“ in `CLAUDE.md` um alles, was mit der be
 | `--reactor <Stand>` | `sale`, `ruin`, `building` am Aushang neben dem Tor, `idle`, `running`, `fault` am Pult, `sync` kurz vor den drei Schaltern, `valve` am Ventil mit einem Bot am Pult; Rechenzentrum gemietet und 20 Mio. € in der Kasse |
 | `--reactortest` | Netzwerktest zum Hochfahren (läuft in `tools/check.sh` mit, gut eine Minute), mit `--offline` nur der Teil des Hosts |
 | `--boat <art>[:drive\|dock\|jump]` | Boot vorführen, siehe `CLAUDE.md`. Außenbilder mit `--carcam`, Bootsverkehr mit `--boat watch:<id>,<Abstand>,<Höhe>,<Grad>` (0 = von vorn), feste Kamera mit `--boat look:x,y,z,zx,zy,zz` |
+| `--pizza <lage>` | Pizza-Job vorführen, siehe `CLAUDE.md` |
+| `--pizzatest` | Host und Gast auf einer Tour: aus der Ferne bestellen geht nicht, auf dem Schoß mitfahren, Vollbremsung kostet Belag, klingeln ohne Pizza bringt nichts, abgeben, verlorener Stapel wird neu gebacken, ablegen kostet nichts, abbrechen (Teil von `tools/check.sh`) |
 | `--boattest` | Host und Gast im Boot: zusammen fahren, Steuer übergeben, gefälschte Meldungen, Ladung, Ruhen, Spielstand, der Fahrer verlässt das Spiel (Teil von `tools/check.sh`) |
 | `--datacenter 1` | drinnen ansehen: `--spawn -448,12.2,-517,0` (Gasse) |
 
@@ -100,6 +102,14 @@ Belegte Ebenen für Netze und Lichter, damit sich niemand in die Quere kommt:
 - **Anhänger** (`vehicles/trailer/trailer.gd`): Knickwinkel als eigene Drehung, Räder federn. Gerechnet wird nur beim Fahrer, alle anderen folgen dem gesendeten Winkel.
 - **Verkehrsautos** (`vehicles/cars/`): 14 Typen in `data/cars/*.tres`, Lacke in `data/paints/*.tres`. Das Aussehen folgt allein aus Typ und Seed (`car_looks.gd`), Schmutz, Beulen und Muster malt `car_paint.gdshader`. Modelle aus `build_cars.py`, `cars_special.py` und `cars_delivery.py` (Postvan) (einzeln mit `--only wagon,tow`), Bausteine in `car_kit.py`, `car_parts.py`, `car_extras.py`. Zubehör steht in `extras` in derselben Reihenfolge wie die `c.extra()`-Aufrufe in Blender. Tagesplan, Höchstzahl, Abstand und Arbeitshalt sind Werte in der `.tres`. Das Netzformat fasst 16 Typen.
 - **Verkehr** (`vehicles/traffic/`): `lane_graph.gd` baut Spuren nur aus `RoadNetwork`, `traffic_sim.gd` fährt, `traffic_spawner.gd` verteilt (ohne Szene). `traffic.gd` rechnet beim Host und schickt 15 Byte je Auto fünfmal je Sekunde; `traffic_visual.gd` zeichnet. Einen Wagen mit Ziel schickt `traffic_spawner.send()` los (Weg aus `errand_route.gd`); so kommt der Postvan, siehe „Lieferung“ in `CLAUDE.md`.
+
+## Minijobs
+
+- **Stand** (`core/sim/gig_board.gd`): höchstens eine Tour auf einmal, für die ganze Gruppe. Der Tag eines Jobs reicht bis zum Ladenschluss nach Mitternacht. Alles steht in `Game.sim.gigs` und kommt mit dem Stand der Simulation zu Gästen und in den Spielstand.
+- **Pizza** (`core/sim/pizza_run.gd`): Jede Bestellung ist an der Theke, unterwegs oder abgegeben. Unterwegs liegen alle in einem Gegenstand, dessen `uid` in den Bestellungen steht; die nächste Adresse liegt oben. Trinkgeld = Wärme mal Belag, der Grundlohn ist sicher. Adressen liegen beieinander und zählen von der Trattoria weg, am liebsten dort, wo jemand wach ist.
+- **Belag** (`world/gigs/pizza_stack.gd`): Der Rechner, der den Van rechnet, nimmt die waagerechte Beschleunigung, geglättet über `SMOOTH`, auf dem Schoß zählt die Hälfte. Stürze misst der Besitzer des Stapels, im Laderaum gegenüber dem Van. Ablegen aus den Händen liegt unter der Schwelle `PizzaRun.DROP`.
+- **Haustür** (`door_bell.gd`, `gig_sync.gd`): Klingeln prüft der Host, danach kommt bei allen dieselbe Person heraus (`TownLife.call_to_door`). Ausgezahlt wird erst, wenn sie draußen steht und der Stapel nah genug ist. Sind alle im Garten oder reden schon, steht der Satz als Meldung oben.
+- **Nichts geht verloren:** Ist der Stapel weg oder weiter als `GONE` von der Theke, backt Raidolfo neu. Kartons ohne Tour räumt der Host weg. Nach `gives_up_h` Spielstunden endet die Tour von selbst, ohne Strafe.
 
 ## Boote
 
@@ -255,7 +265,8 @@ Alles in `core/pad/`. Die Spiellogik kennt nur Eingaben (`use`, `interact` …),
 - **Umlegen:** `core/key_binds.gd` hält die eigenen Tasten, `PadMap.remapped` und die InputMap folgen daraus. In Menüs gelten fest `PadMap.MENU` und `MENU_ACTIONS`. Für die Aufnahme einer Taste bekommt `PadRig.catch` jedes Ereignis zuerst.
 - **Texteingabe:** `pad_keyboard.gd` (Anzeige) und `pad_keys.gd` (ohne Nodes) öffnen sich, wenn man mit dem Pad ein `LineEdit` anklickt.
 - **Hinweise:** `key_text.gd` ersetzt Tasten in fertigen Sätzen, Ausnahmen stehen in `SENTENCES`. `pad_font.gd` baut beim ersten Gebrauch aus den SVG-Dateien eine Schrift mit farbigen Glyphen, deshalb stehen die Icons in jedem Label und in `draw_string`. Jedes Icon gibt es darin zweimal, das zweite Mal mit hellem Rand für dunklen Grund (`ON_DARK`). `ui/kit/key_cap.gd` zeichnet einzelne Tasten.
-- **Trigger:** `trigger_modes.gd` beschreibt sieben Modi (ohne Nodes), `trigger_feel.gd` schickt sie an das Modul `addons/dualsense_triggers/` (nur macOS). Bisher nutzt sie nur die Demo „Trigger lab“ (Hauptmenü oder `--trigger-lab`); sie bekommt die Knöpfe roh, solange ruht `PadRig` (`PadRig.raw`).
+- **Trigger:** `trigger_modes.gd` beschreibt sieben Modi (ohne Nodes), `trigger_feel.gd` schickt sie an das Modul `addons/dualsense_triggers/` (nur macOS). Im Spiel nutzen sie der Van (`pedal_feel.gd`: Kante vor dem Kickdown, härter werdende Bremse, Rattern am Begrenzer und beim ABS) und der Akkuschrauber (`Rumble.drill()`), jeweils über `TriggerFeel.want()`. Die Demo „Trigger lab“ (Hauptmenü oder `--trigger-lab`) bekommt die Knöpfe roh, solange ruht `PadRig` (`PadRig.raw`). Das ABS spürt man erst ab `ABS_PEDAL` und nur auf Böden mit weniger Grip als `SLIPPERY`; an der Bremswirkung ändert das nichts. Billard: `trigger_pull.gd` macht aus dem Weg von R2 die Stärke und löst aus, wenn die Taste schneller als `SNAP` zurückkommt; das gilt nur, solange `TriggerFeel.works()` wahr ist.
+- **Außenkamera:** `orbit_look.gd` schwenkt um Van und Boot (ruhiger als zu Fuß, Regler „pad_look“ gilt mit), hält den Blick und führt ihn nach `RECENTER` Sekunden Fahrt weich nach `HOME` zurück; im Stand und auf dem Beifahrersitz bleibt er stehen. Im Sitz federt der Stick weiter zur Mitte.
 - **Ansicht im Van:** `van_outside` in `fx_settings.gd` merkt sich, ob man zuletzt von außen geschaut hat; `Blob._look_behind()` unterscheidet R3 antippen und halten.
 - **Vibration:** `rumble.gd` (`tick`, `thump`, `hit`), Stärke in den Einstellungen (`rumble` in `fx_settings.gd`), `Fx` löst sie beim Kamerawackeln mit aus.
 - **Ansehen ohne Gerät:** `--pad ps` oder `--pad xbox`.

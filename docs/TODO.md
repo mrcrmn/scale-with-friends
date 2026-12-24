@@ -23,6 +23,8 @@ Alle offenen Punkte, Stand 23.12.2026. Alles Fertige ist auf `main`.
 | Bogenplatz „Moving Targets“ | fertig, im Playtest ansehen | `docs/plaene/MINISPIELE.md` |
 | Bürostuhl-Curling „Rolling Release“, Pfannkuchenturm „Full Stack“ | fertig, im Playtest ansehen | `docs/plaene/MINISPIELE.md` |
 | Fahrbare Boote, drei Anlegestellen, Bootsverkehr | fertig, im Playtest ansehen | `docs/ARCHITEKTUR.md` |
+| Minijob „Slice as a Service“ (Pizza ausliefern) | fertig, im Playtest ansehen | `docs/plaene/MINIJOBS.md` |
+| Minijobs Robotaxis und Angeln | Plan, noch nicht begonnen | `docs/plaene/MINIJOBS.md` |
 | Kleinere Restpunkte | offen | unten |
 
 Vorgeschlagene Reihenfolge: erst mit Menschen spielen. Neue Funktionen erst nach den Rückmeldungen aus diesem Playtest.
@@ -126,5 +128,6 @@ Sonstiges:
 - [ ] Trackpad auf einem echten Mac ausprobieren: Rollweg (`WheelScroll.GESTURE` und `glide()`, im Dezember 2026 auf die Hälfte gedämpft) und Spreizen auf der Karte, bisher nur mit erzeugten Eingaben geprüft
 - [ ] Läden: von Hand spielen (Regal, Kasse, laden, fahren, ausladen, auch zu zweit) und fühlen, ob 15 % (`StoreShelf.SHARE`) die Fahrt durch bis zu vier Läden wert sind
 - [ ] Einkaufswagen, in den mehrere Kartons passen; heute läuft man für jeden Karton einzeln zur Kasse
-- [ ] Adaptive Trigger: Marco fühlt in der Demo (Hauptmenü, „Trigger lab“) sieben Modi und wählt, welche ins Spiel kommen. Danach Schalter unter „Controls“, Modul in den Mac-Export aufnehmen, für Windows eigener Weg (Datenpakete)
+- [x] Adaptive Trigger im Van (Kickdown, ABS, Begrenzer), am Akkuschrauber und beim Billardstoß, Regler unter „Controls“, Modul im Mac-Build
+- [ ] Adaptive Trigger: Stärken in `pedal_feel.gd`, `Rumble.drill()` und `pool_player.gd` sowie `TriggerPull.SNAP` mit echtem DualSense abstimmen; weitere Stellen aus Marcos Demos (Bogen, Ventilräder); für Windows eigener Weg (Datenpakete)
 - [ ] Controller mit einem echten DualSense ausprobieren (Kabel und Bluetooth): neue Belegung nach GTA 6 (△ benutzen, L3 Hupe, R3 halten nach hinten, Touchpad Karte), Tempo beim Umsehen, Vibration, Auswahl mit dem Steuerkreuz, umgelegte Tasten, Touchpad nach dem Wiederanstecken und ob Steam Input Eingaben doppelt schickt, bisher nur mit erzeugten Eingaben geprüft

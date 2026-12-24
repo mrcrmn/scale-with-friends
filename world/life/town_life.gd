@@ -15,6 +15,9 @@ const FLAT: Array[StringName] = [&"ivy", &"ivy_window", &"roof_patch", &"roof_ta
 const MEET := 42.0               ## bis hier sieht man Bewohner
 const CLOSE := 16.0
 const CROWD := 5                 ## so viele gleichzeitig
+const AT_DOOR := 0.62            ## m vor der Haustür: Dort steht, wer herausgeklingelt wurde
+const TO_DOOR := 0.6             ## s vom Klingeln, bis die Tür aufgeht
+const STEP_OUT := 0.8            ## s über die Schwelle
 const COOL := Vector2(17.0, 13.5)        ## Außentemperatur: ab hier rauchen die ersten, alle Schornsteine
 const GARAGE_HOME := Vector3(-8.2, 0.0, -0.6)    ## Mitte von Nr. 42 (tools/blender/build_garage.py: HC, HD0, HD1)
 ## Fenster von Nr. 42: [Drehung, Abstand von der Mitte, Geschoss, x, y, Breite, Höhe]
@@ -32,6 +35,8 @@ var plan: TownPlan
 var stories: StoryPlan
 var stage := 0
 var clocks := TalkClock.new()            ## wer angesprochen wird, bleibt stehen
+## Herausgeklingelte: Schlüssel → {"t": s seit dem Klingeln, "stay": so lange bleibt er, "back": s auf dem Rückweg}
+var called := {}
 var _people: Array[Dictionary] = []      ## {"house", "errands", "person", "look", "index", "upset", "door", "at", "node"}
 var _doors := {}                         ## Haus → Node3D der offenen Tür
 var _stages: Array[Dictionary] = []      ## {"node", "stage"}
@@ -306,6 +311,7 @@ func _move_in(lot: Dictionary, facade: FacadePlan, xf: Transform3D) -> void:
 func _process(delta: float) -> void:
 	var hours := _set_clock()
 	clocks.step(hours)
+	_step_called(delta)
 	_tick -= delta
 	var look_around := _tick <= 0.0
 	if look_around:
@@ -329,7 +335,7 @@ func _process(delta: float) -> void:
 			if _doors.has(p.id):
 				open[p.id] = 0.0
 			continue
-		var pose := (p.errands as Errands).pose(p.person, clocks.at(p.key, hours))
+		var pose := _pose(p, hours)
 		if not pose.out:
 			_send_home(p)
 			continue
@@ -358,7 +364,9 @@ func _choose(hours: float) -> void:
 	var list: Array[Dictionary] = []
 	for p in _people:
 		p.far = (p.house as Transform3D).origin.distance_to(eye)
-		if p.far < MEET and (p.errands as Errands).pose(p.person, clocks.at(p.key, hours)).out:
+		if p.far < MEET and _pose(p, hours).out:
+			if called.has(p.key):
+				p.far = 0.0              # geht vor und wird in jedem Bild bewegt
 			list.append(p)
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.far < b.far)
 	list.resize(mini(list.size(), CROWD))
@@ -366,6 +374,50 @@ func _choose(hours: float) -> void:
 		if not list.any(func(q: Dictionary) -> bool: return is_same(p, q)):
 			_send_home(p)
 	_near = list
+
+
+func _pose(p: Dictionary, hours: float) -> Dictionary:
+	if called.has(p.key):
+		return door_pose(p.door, called[p.key])
+	return (p.errands as Errands).pose(p.person, clocks.at(p.key, hours))
+
+
+# --- An der Haustür ---------------------------------------------------------------------------
+
+## Wer aufmacht, wenn es an diesem Haus klingelt: der Erste, der drinnen ist („“ = alle im Garten).
+func who_answers(id: String) -> String:
+	var hours := _day_night.clock.hours if _day_night else 12.0
+	for p in _people:
+		if p.id == id and not called.has(p.key) and not (p.errands as Errands).pose(p.person, clocks.at(p.key, hours)).out:
+			return p.key
+	return ""
+
+
+## Es hat geklingelt: Diese Person kommt an die Tür und bleibt stay Sekunden, im Gespräch auch länger.
+func call_to_door(key: String, stay: float) -> void:
+	called[key] = {"t": 0.0, "stay": stay, "back": 0.0}
+
+
+func _step_called(delta: float) -> void:
+	for key: String in called.keys():
+		var c: Dictionary = called[key]
+		if c.t < TO_DOOR and c.t + delta >= TO_DOOR:
+			_tick = 0.0                      # gleich zeichnen, nicht erst bei der nächsten Runde
+		c.t += delta
+		if c.t > TO_DOOR + STEP_OUT + c.stay and not clocks.busy(key):
+			c.back += delta
+		if c.back > STEP_OUT:
+			called.erase(key)
+
+
+## Haltung dazu, wie Errands.pose(). door: Lage der Haustür im Haus
+static func door_pose(door: Transform3D, c: Dictionary) -> Dictionary:
+	if c.t < TO_DOOR:
+		return {"out": false}
+	var back := clampf(c.back / STEP_OUT, 0.0, 1.0)
+	var way := clampf((c.t - TO_DOOR) / STEP_OUT, 0.0, 1.0) * (1.0 - back)
+	return {"out": true, "at": door * Vector3(0, 0.1, lerpf(-0.55, AT_DOOR, way)), "yaw": door.basis.get_euler().y + PI * smoothstep(0.0, 0.35, back),
+		"act": &"stand", "walk": 1.0 if way < 0.98 else 0.0, "door": 1.0 - smoothstep(0.7, 1.0, back)}
 
 
 ## Wo jemand gerade ist (INF: drinnen), auch wenn er hier nicht gezeichnet wird. Schlüssel wie TalkSync.
@@ -381,7 +433,7 @@ func front_of(key: String) -> Vector3:
 func _standing(key: String) -> Transform3D:
 	for p in _people:
 		if p.key == key:
-			var pose := (p.errands as Errands).pose(p.person, clocks.at(key, _day_night.clock.hours if _day_night else 12.0))
+			var pose := _pose(p, _day_night.clock.hours if _day_night else 12.0)
 			if pose.out:
 				return (p.house as Transform3D) * Transform3D(Basis(Vector3.UP, pose.yaw), pose.at)
 	return Transform3D(Basis(), Vector3.INF)

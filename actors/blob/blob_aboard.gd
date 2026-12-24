@@ -15,7 +15,7 @@ var outside := false
 var cam := BoatCam.new()
 
 var _view := Vector2.ZERO
-var _idle := 0.0
+var _orbit := OrbitLook.new()
 var _fov := Blob.FOV
 var _rear := false
 var _rear_key := HoldPress.new(HoldPress.TAP_S)
@@ -146,7 +146,7 @@ func _pedal() -> void:
 func input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and InputDevice.grabbed():
 		var rel := PadLook.mouse((event as InputEventMouseMotion).relative)
-		_idle = 0.0
+		_orbit.touch()
 		yaw = yaw - rel.x
 		yaw = wrapf(yaw, -PI, PI) if outside else clampf(yaw, -LOOK, LOOK)
 		blob.look_pitch = clampf(blob.look_pitch - rel.y, -1.2, 0.9)
@@ -162,6 +162,9 @@ func switch_view() -> void:
 	outside = not outside
 	if not outside:
 		yaw = clampf(wrapf(yaw, -PI, PI), -LOOK, LOOK)
+		if InputDevice.on_pad():
+			yaw = OrbitLook.HOME.x
+			blob.look_pitch = OrbitLook.HOME.y
 	cam.snap()
 	FxSettings.shared().put(&"van_outside", 1.0 if outside else 0.0)
 	FxSettings.shared().write()
@@ -188,11 +191,14 @@ func camera(dt: float) -> bool:
 	blob.viewmodel.visible = false
 	var stick := Vector2.ZERO
 	if blob.input_enabled and not blob.phone_open:
-		stick = PadLook.shape(InputDevice.shared().right_stick(), 1.3) * Vector2(1.0, PadLook.flip())
-	_view = _view.lerp(stick * Vector2(-2.6 if outside else -LOOK, -0.6), 1.0 - exp(-9.0 * dt))
-	_idle += dt
-	if outside and _idle > BoatCam.RECENTER and absf(boat.speed) > 2.0 and seat == 0:
-		yaw = lerp_angle(yaw, 0.0, 1.0 - exp(-2.0 * dt))
+		stick = InputDevice.shared().right_stick()
+	if outside and not _rear:
+		var look := _orbit.step(Vector2(yaw, blob.look_pitch), stick, dt, FxSettings.amount(&"pad_look"), seat == 0 and absf(boat.speed) > 2.0)
+		yaw = look.x
+		blob.look_pitch = look.y
+		stick = Vector2.ZERO
+	stick = PadLook.shape(stick, 1.3) * Vector2(1.0, PadLook.flip())
+	_view = _view.lerp(stick * Vector2(-LOOK, -0.6), 1.0 - exp(-9.0 * dt))
 	var turn := PI if _rear else yaw + _view.x
 	var pitch := _view.y if _rear else blob.look_pitch + _view.y
 	if outside:

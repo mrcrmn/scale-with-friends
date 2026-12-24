@@ -53,6 +53,8 @@ const SENTENCES := {
 	"Mouse: line it up · Hold LMB: lower": "{stick_l}/{stick_r}: line it up · Hold {use}: lower",
 	"Mouse: aim · Hold LMB: power · RMB: from above · Shift: finer · E: step back":
 		"{stick_r}: aim · {stick_l}: finer · Hold {use}: power · {aim}: from above · {interact}: step back",
+	"Mouse: aim · Squeeze LMB: power, let go fast: shoot · RMB: from above · E: step back":
+		"{stick_r}: aim · {stick_l}: finer · Squeeze {use}: power, let go fast: shoot · {aim}: from above · {interact}: step back",
 	"Mouse: direction · A D: sideways · Hold LMB: power · RMB: rings · E: step back":
 		"{stick_r}: direction · {stick_l}: sideways · Hold {use}: power · {aim}: rings · {interact}: step back",
 	"LMB: let go · Mouse: look around · RMB: from above · E: step back": "{use}: let go · {stick_r}: look around · {aim}: from above · {interact}: step back",

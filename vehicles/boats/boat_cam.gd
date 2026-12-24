@@ -8,7 +8,6 @@ const HEAD_LIMIT := Vector3(0.08, 0.09, 0.11)
 const LEVEL := 0.72                ## so viel Rollen und Stampfen gleicht der Kopf aus
 const SWAY := 0.055                ## m Kopfweg je g
 const JUMP := 9.0
-const RECENTER := 2.4
 const FOV := 9.0                   ## Grad mehr bei voller Fahrt
 
 var _head := Jiggle.new(110.0, 13.0)

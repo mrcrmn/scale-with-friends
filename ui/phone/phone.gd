@@ -22,6 +22,7 @@ const APPS := [
 	[&"news", "app-news", "News", UiKit.CORAL_BG, PhoneFeed.NEWS],
 	[&"map", "app-map", "Map", UiKit.MINT_BG, &""],
 	[&"favors", "app-favors", "Favors", UiKit.BUTTER_BG, PhoneFeed.FAVORS],
+	[&"gigs", "app-gigs", "Gigs", UiKit.CORAL_BG, PhoneFeed.GIGS],
 ]
 
 var screen := &"home"
@@ -164,6 +165,8 @@ func _refresh(force: bool) -> void:
 			_build_news(data)
 		&"favors":
 			_build_favors(data)
+		&"gigs":
+			_build_gigs(data)
 		&"thread":
 			_build_thread(data)
 		&"weather":
@@ -191,6 +194,8 @@ func _data(snap: Dictionary) -> Dictionary:
 				"legend": [] if map_big else MapView.legend(MapView.collect(world))}
 		&"favors":
 			return FavorViews.phone(world)
+		&"gigs":
+			return GigViews.phone(Game.sim)
 		&"news":
 			return {"market": AppViews.market(snap),
 				"items": Game.feed.view(st, PhoneFeed.NEWS).slice(0, MAX_NOTES) if Game.feed else []}
@@ -207,7 +212,7 @@ func _data(snap: Dictionary) -> Dictionary:
 		unread[&"messages"] = Game.feed.unread_messages()
 	var notes: Array = Game.feed.view(st).slice(0, MAX_NOTES) if Game.feed else []
 	return {"home": AppViews.home(snap), "next": GoalSteps.next(snap), "unread": unread, "notes": notes,
-		"near_text": MapView.nearest_place(MapView.collect(world)), "favors_text": FavorViews.tile(world),
+		"near_text": MapView.nearest_place(MapView.collect(world)), "favors_text": FavorViews.tile(world), "gigs_text": GigViews.tile(Game.sim),
 		"share_text": AppViews.market(snap).share_text, "weather": ForecastView.now(Game.sim)}
 
 
@@ -244,7 +249,7 @@ func _build_home(d: Dictionary) -> void:
 		&"bank": h.cash_text, &"deliveries": Fmt.t("%d open") % int(h.orders),
 		&"status": h.temp_text, &"messages": "%s %s" % [h.round_short, h.seed_text],
 		&"news": Fmt.t("Share %s") % d.share_text,
-		&"map": d.near_text, &"favors": d.favors_text,
+		&"map": d.near_text, &"favors": d.favors_text, &"gigs": d.gigs_text,
 	}
 	var levels := {&"bank": h.bank_level, &"status": h.temp_level}
 	var grid := OsUi.grid(2, 12)
@@ -421,6 +426,41 @@ func _build_favors(d: Dictionary) -> void:
 		_show([UiKit.caps(Fmt.t("Done"))])
 	for f: Dictionary in d.done:
 		_show([UiKit.hbox(8, [UiKit.icon("check", 18), UiKit.line(f.title, 14, UiKit.INK, &"body")])])
+
+
+## Minijobs: laufende Tour mit Wärme und Belag, darunter was es gibt und wer wie viel beigetragen hat
+func _build_gigs(d: Dictionary) -> void:
+	_head(&"gigs")
+	var tour: Dictionary = d.run
+	if not tour.is_empty():
+		_show([UiKit.caps(Fmt.t("On the road: %s") % tour.title)])
+		for o: Dictionary in tour.orders:
+			var c := UiKit.card(UiKit.MINT_BG if o.tone == &"good" else UiKit.PAPER, 16)
+			c.add_child(UiKit.vbox(6, [
+				UiKit.hbox(8, [UiKit.icon("check" if o.tone == &"good" else "pizza", 22), _wrapped(o.title, 15)]),
+				UiKit.para(o.body, 13, UiKit.INK),
+				_gauge(Fmt.t("Heat"), o.heat, UiKit.CORAL) if o.heat >= 0.0 else null,
+				_gauge(Fmt.t("Topping"), o.neat, UiKit.BUTTER) if o.neat >= 0.0 else null]))
+			_show([OsUi.clickable(c, open.bind(&"map"))])
+		_show([UiKit.button(Fmt.t("Cancel this tour"), &"secondary", "", 40, func() -> void: world.gigs.quit())])
+	for j: Dictionary in d.jobs:
+		var c := UiKit.card(UiKit.PAPER, 16)
+		c.add_child(UiKit.vbox(8, [
+			UiKit.hbox(8, [UiKit.icon(j.icon, 26), _wrapped(j.title, 17)]),
+			UiKit.para(j.pitch, 14, UiKit.INK),
+			UiKit.para(j.boss_text, 13), UiKit.para(j.pay_text, 13), UiKit.para(j.left_text, 13, UiKit.INK, &"bold"),
+			UiKit.button(Fmt.t("Show me the way"), &"primary", "", 40, func() -> void: Game.set_waypoint(j.title, j.place)) if j.open else null]))
+		_show([c])
+	if not d.earners.is_empty():
+		_show([UiKit.caps(Fmt.t("Earned on the side: %s") % d.total_text)])
+	for e: Array in d.earners:
+		_show([UiKit.spread([UiKit.label(e[0], 14, UiKit.INK, &"body")], [UiKit.mono(e[1], 14, UiKit.INK)])])
+
+
+static func _gauge(title: String, share: float, color: Color) -> Control:
+	var name_tag := UiKit.label(title, 13, UiKit.SOFT)
+	name_tag.custom_minimum_size.x = 62
+	return UiKit.hbox(8, [name_tag, UiKit.expand(UiKit.bar(share, color, 12))])
 
 
 func _find_me() -> void:

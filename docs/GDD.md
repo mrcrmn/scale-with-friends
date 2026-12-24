@@ -192,7 +192,7 @@ Gespielt wird in der First-Person-Perspektive, und fast jede Handlung braucht da
 
 - Standard ist First-Person mit sichtbaren Blob-Ärmchen, die Werkzeuge und Kisten halten.
 - Wird der eigene Blob zum Ragdoll (angefahren, Stromschlag, Stolpern), wechselt die Kamera für einige Sekunden in Third-Person, damit man den Sturz sieht.
-- Im Fahrzeug: First-Person-Cockpit, optional Außenkamera. Die gewählte Ansicht bleibt gemerkt, auch nach einem Neustart.
+- Im Fahrzeug: First-Person-Cockpit, optional Außenkamera, die man frei schwenkt und die erst nach einer Weile Fahrt wieder nach vorn gleitet. Die gewählte Ansicht bleibt gemerkt, auch nach einem Neustart.
 - Einbau-Minigames zoomen in eine feste Nahansicht des Bauteils.
 - Customizing und Emotes zeigen den eigenen Blob in Third-Person oder im Spiegel der Garage.
 
@@ -280,6 +280,7 @@ Hardware wird nie automatisch platziert: Sie wird bestellt, geliefert oder abgeh
 - Man geht durch die automatische Schiebetür hinein, nimmt die Ware aus dem Regal und bezahlt an der Kasse, einer für alle. Wer Unbezahltes hinausträgt, löst die Schranke aus, und die Ware steht wieder im Regal. Der Laptop nennt je Ware den Laden und die Ersparnis und stellt auf Wunsch das Navi.
 - Wer mehrere Dinge in einer Fahrt holt, gewinnt am meisten; wer für jedes Teil einzeln fährt, verliert Zeit. Es gibt nur, was im Regal liegt. Großhandel, Enterprise-Karten und KI-Racks bringt weiter die Spedition.
 - Karten, Server und Kühlgeräte kommen an den Standort, an dem man bestellt, oder an einen anderen eigenen. Karten und Server nur dorthin, wo einzelne Racks stehen.
+- Nebenbei Geld verdienen: Solange das erste Modell trainiert, ist wenig zu tun und die Kasse leer. Die Trattoria RackLord sucht dann Fahrer („Slice as a Service“): drei Pizzen, drei Haustüren, 90 € je Tür und bis zu 60 € Trinkgeld, viermal am Tag. Heiß und ordentlich bringt mehr; harte Bremsungen verschieben den Belag, auf dem Schoß eines Mitfahrers liegt er ruhiger. Der Lohn geht in die Firmenkasse und zählt nicht als Umsatz. Weitere Jobs sind geplant.
 - Händler sind fiktive Parodie-Marken, keine echten Hersteller (z. B. „Verdia“ für GPUs, „RackLord“ für Gehäuse, „Frostbyte“ für Kühlung).
 - Jedes Produkt hat Preis, Lieferzeit, Verfügbarkeit und Leistungsdaten (Compute, Stromaufnahme, Wärme, Ausfallrate).
 - Neue GPU-Generationen sind knapp: Zuteilungen, Wartelisten und Gebrauchtmarkt mit höherem Ausfallrisiko.

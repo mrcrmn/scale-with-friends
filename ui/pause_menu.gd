@@ -1,7 +1,7 @@
 class_name PauseMenu
 extends CardOverlay
 ## Pausenmenü (Esc im Spiel). Allein hält es die Zeit an; sind Mitspieler da, läuft das Spiel weiter.
-## Knöpfe: weiter, Freunde einladen, Van zurück auf die Straße, Tasten, Einstellungen, verlassen.
+## Knöpfe: weiter, Freunde einladen, Van zurück auf die Straße bzw. herholen, Tasten, Einstellungen, verlassen.
 
 const WIDTH := 440
 
@@ -52,8 +52,9 @@ func _menu() -> Array:
 	if Net.via_steam:
 		list.append(UiKit.button(tr("Invite friends"), &"secondary", "invite", 48, _then(func() -> void: world.open_friends())))
 	if can_rescue():
-		list.append(UiKit.button(tr("Put the van back on the road"), &"secondary", "car", 48,
-			_then(func() -> void: world.sync.request_van_rescue())))
+		var inside := in_van()
+		list.append(UiKit.button(tr("Put the van back on the road") if inside else tr("Bring the van to me"), &"secondary", "car", 48,
+			_then(func() -> void: world.sync.request_van_rescue(not inside))))
 	list.append(UiKit.hbox(10, [
 		UiKit.expand(UiKit.button(tr("Controls"), &"secondary", "controls", 48, _show_keys.bind(true))),
 		UiKit.expand(UiKit.button(tr("Settings"), &"secondary", "settings", 48, _settings))]))
@@ -67,10 +68,15 @@ func _menu() -> Array:
 	return list
 
 
-## Zurück auf die Straße darf, wer im Van sitzt, sonst jeder, solange niemand fährt.
+## Zurück auf die Straße darf, wer im Van sitzt, sonst holt ihn jeder her, solange niemand fährt.
 func can_rescue() -> bool:
 	var k: Van = world.get("van")
-	return k != null and not k.scripted and (k.seats.driver() == 0 or is_instance_valid(blob) and blob.vehicle == k)
+	return k != null and not k.scripted and (k.seats.driver() == 0 or in_van())
+
+
+func in_van() -> bool:
+	var k: Van = world.get("van")
+	return k != null and is_instance_valid(blob) and blob.vehicle == k
 
 
 ## Schließen und danach etwas tun (das Menü hält sonst Zeit und Eingabe an).

@@ -9,7 +9,7 @@ const FLAGS := {
 	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test", "--pitchtest": "pitch_test", "--navi": "navi", "--pause": "pause", "--jump": "jump",
 	"--bartest": "bar_test", "--storetest": "store_test", "--trigger-lab": "trigger_lab",
 	"--sleeptest": "sleep_test", "--pooltest": "pool_test", "--reactortest": "reactor_test", "--archerytest": "archery_test",
-	"--curlingtest": "curling_test", "--stacktest": "stack_test", "--boattest": "boat_test",
+	"--curlingtest": "curling_test", "--stacktest": "stack_test", "--boattest": "boat_test", "--pizzatest": "pizza_test",
 }
 ## Option mit einem Wert → Variable (deren Typ bestimmt die Umwandlung)
 const VALUES := {
@@ -51,6 +51,8 @@ var pitch_test := false      ## --pitchtest: Partie mit Host und Gast, der mitte
 var bar := ""                ## --bar [beer|darts|aim|pool]: in der Bar beginnen; beer bestellt, bei darts wirft ein Bot, bei aim zielt er nur
 var bar_test := false        ## --bartest: Host und Gast bestellen und spielen Dart, vergleichen, laden neu (check.sh)
 var store := ""              ## --store <laden>[:shelf|carry|till|gate|street]: in diesem Laden beginnen (shop, racklord, bliss, frostbyte); carry hält unbezahlte Ware, gate trägt sie zur Tür
+var pizza := ""              ## --pizza [counter|door|van|lap]: Pizza-Job, vor der Ausgabe, mit dem Stapel vor der ersten Haustür oder damit im Van
+var pizza_test := false      ## --pizzatest: Host und Gast fahren eine Tour (check.sh)
 var store_test := false      ## --storetest: Host und Gast kaufen ein, stellen zurück und versuchen zu klauen (check.sh)
 var pool := ""               ## --pool [play|top|bots][:short|eight|nine]: am Billardtisch in der Bar beginnen; play spielt sofort gegen einen Stammgast, dahinter die Spielart
 var pool_test := false       ## --pooltest: Host und Gast spielen Billard und vergleichen die Endpositionen (check.sh)
@@ -169,6 +171,9 @@ func parse(a: PackedStringArray) -> void:
 				"--store":
 					takes = v != "" and not v.begins_with("--")
 					store = v if takes else "shop"
+				"--pizza":
+					takes = v != "" and not v.begins_with("--")
+					pizza = v if takes else "counter"
 				"--pool":
 					takes = v != "" and not v.begins_with("--")
 					pool = v if takes else "table"

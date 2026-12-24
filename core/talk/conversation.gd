@@ -28,6 +28,9 @@ var _i := 0
 func _init(dialog: DialogData, ctx: Dictionary, book: FavorBook) -> void:
 	data = dialog
 	who = int(ctx.get("who", 0))
+	if ctx.has("line"):
+		beats.append(say(ctx.line))
+		return
 	var news := book.message_for(data.id)
 	var favor := book.asked_by(data.id, who) if ctx.get("asks", true) else null
 	if news:
@@ -36,6 +39,11 @@ func _init(dialog: DialogData, ctx: Dictionary, book: FavorBook) -> void:
 		_favor(favor, book.state(favor.id), ctx)
 	else:
 		_small_talk(ctx, favor)
+
+
+## Ein einzelner Satz, den jemand von sich aus sagt (z. B. an der Haustür).
+static func single(dialog: DialogData, person: int, text: String) -> Conversation:
+	return Conversation.new(dialog, {"who": person, "line": text}, null)
 
 
 # --- Ablauf ---------------------------------------------------------------------------------------

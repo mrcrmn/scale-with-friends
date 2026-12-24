@@ -224,6 +224,10 @@ func _let_go() -> void:
 # --- Jedes Bild -----------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	if raw:
+		TriggerFeel.forget()     # die Demo schickt selbst
+	else:
+		TriggerFeel.flush(_dev.pad and _dev.brand == PadMap.PLAYSTATION and InputDevice.grabbed(), Time.get_ticks_msec())
 	var free := _dev.pad and not InputDevice.grabbed()
 	if free != _free:
 		_set_free(free)
@@ -596,7 +600,13 @@ func _switched() -> void:
 	KeyText.refresh(get_tree())
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		TriggerFeel.forget()
+
+
 func _plugged(device: int, on: bool) -> void:
+	TriggerFeel.forget()
 	if on:
 		_toast(tr("Controller connected"))
 	elif _dev.unplug(device):

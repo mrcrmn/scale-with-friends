@@ -47,6 +47,11 @@ func refresh() -> void:
 	_last_title = String(step.get("main", step.get("title", "")))
 	goal = GoalGuide.plan(step, facts(snap))
 	point = _resolve(goal.get("target", GoalGuide.NONE))
+	# Mit den Pizzen unterwegs geht die nächste Haustür vor, außer es brennt gerade
+	var tour: Dictionary = world.gigs.goal() if world.get("gigs") else {}
+	if not tour.is_empty() and not bool(goal.get("urgent", false)):
+		goal = tour
+		point = tour.point
 	var me: Blob = world.local_blob
 	if point != Vector3.INF and me and is_instance_valid(me):
 		GoalGuide.add_travel(goal, me.global_position.distance_to(point), me.vehicle != null)

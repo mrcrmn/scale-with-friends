@@ -25,6 +25,7 @@ const GAS_EYE := 0.16          ## … und etwas höhere Augen (m)
 const LAYER := 2
 const MASK := 1 | 2 | 4 | 8
 const TP_DISTANCE := 3.2       ## Abstand der Third-Person-Kamera beim Ragdoll
+const DRILL_S := 0.42          ## s: so lang ist ein Stück Akkuschrauber, dann schließt das nächste an
 const TP_BLEND := 0.25         ## s für den Wechsel zwischen den Kameras
 
 var peer_id := 1
@@ -38,6 +39,7 @@ var inventory := Inventory.new()
 var _scroll := ScrollStepper.new()
 var carry: CarryModel
 var gas := GasBoost.new()       ## Lachgas: Größe, Tempo und Kraft
+var _drill := -1.0             ## s bis zum nächsten Stück, -1 = der Akkuschrauber steht
 var _gas_item: ItemInstance    ## Flasche, aus der er gerade inhaliert
 var _gas_phase := GasBoost.Phase.OFF
 var tipsy := Tipsy.new()       ## Rausch: Schlingern, träge Lenkung, schwankendes Bild
@@ -92,6 +94,7 @@ var remote_load: Prop          ## große Last, die ein Mitspieler trägt
 
 # Fahrzeug
 const SEAT_LOOK := 1.9         ## so weit (rad) kann man sich im Sitz umschauen
+const LAP := Transform3D(Basis(), Vector3(0, 0.30, -0.46))   ## Karton auf dem Schoß, vom Sitz aus
 const BAIL_SPEED := 4.0         ## m/s (≈ 14 km/h): wer schneller aussteigt, purzelt als Ragdoll
 var vehicle: Van
 var seat := -1
@@ -104,9 +107,9 @@ var rescue_key := HoldPress.new(1.1)    ## R: Van aufrichten oder zurück auf di
 var rescue_hint := ""                   ## Hinweis dazu fürs HUD
 var nav_zoom := NavZoom.new()  ## Tab im Van: Kamera direkt vor dem Navi (nur eigener Blob)
 var pad_turn := PadLook.new()  ## rechter Stick zu Fuß und im Bett
-var _pad_view := Vector2.ZERO  ## rechter Stick im Sitz: umschauen, losgelassen wieder nach vorn
+var _pad_view := Vector2.ZERO  ## rechter Stick im Sitz und beim Blick zurück: umschauen, losgelassen wieder nach vorn
 var _seat_fov := FOV           ## Blickfeld im Sitz, wächst mit dem Tempo
-var _view_idle := 0.0          ## s seit der letzten Mausbewegung im Sitz
+var _orbit := OrbitLook.new()  ## Außenkamera: schwenken, stehen bleiben, später zurück
 ## Bot-Steuerung (--autotest): Laufwunsch in Weltkoordinaten statt Eingaben
 var bot := false
 var bot_wish := Vector3.ZERO
@@ -321,6 +324,7 @@ func _physics_process(delta: float) -> void:
 	if is_ragdoll():
 		_physics_ragdoll(delta)
 		return
+	_hold_drill(delta)
 	var wish := Vector3.ZERO
 	_sprinting = false
 	_jump_held = false
@@ -792,11 +796,31 @@ func use() -> void:
 	if it and it.data is ToolData:
 		match (it.data as ToolData).tool_kind:
 			&"screwdriver":
-				Sfx.play("drill", global_position, -10.0, randf_range(0.95, 1.05))
+				_spin_drill()
 			&"cutter":
 				Sfx.play("cut", global_position, -10.0)
 			_:
 				Sfx.play("click", global_position, -8.0)
+
+
+## Der Akkuschrauber dreht, solange man drückt: Klang Stück an Stück, das Pad surrt mit.
+func _spin_drill() -> void:
+	_drill = DRILL_S
+	Sfx.play("drill", global_position, -10.0, randf_range(0.98, 1.02))
+	Rumble.drill(DRILL_S + 0.05)
+
+
+func _hold_drill(delta: float) -> void:
+	if _drill < 0.0:
+		return
+	_drill -= delta
+	if _drill > 0.0:
+		return
+	_drill = -1.0
+	var it := inventory.selected_item()
+	if input_enabled and carried == null and Input.is_action_pressed("use") and it and it.data is ToolData \
+			and (it.data as ToolData).tool_kind == &"screwdriver":
+		_spin_drill()
 
 
 ## Lachgasflasche in der Hand: Maske aufsetzen und einatmen. Der Zug zählt, wenn er voll ist.
@@ -1056,7 +1080,7 @@ func set_vehicle(k: Van, s: int) -> void:
 		if k and k.nav:
 			k.nav.zoom = nav_zoom
 	if k:
-		if carried:
+		if carried and not (s > 0 and carried.data.lap):
 			let_go()
 		if plug:
 			plug.release()
@@ -1095,6 +1119,8 @@ func set_vehicle(k: Van, s: int) -> void:
 		var feet := old.exit_point(old_seat)
 		global_transform = Transform3D(Basis(Vector3.UP, yaw), feet)
 		var car_vel := old.linear_velocity
+		if carried:
+			carried.leave_lap(Transform3D(Basis(Vector3.UP, yaw), hold_point()), car_vel)
 		_was_on_floor = false
 		_fall_speed = 0.0
 		if car_vel.length() > BAIL_SPEED:
@@ -1124,6 +1150,9 @@ func _bail_out(car_vel: Vector3, away: Vector3) -> void:
 func _physics_seated() -> void:
 	var xf := vehicle.seat_transform(seat)
 	global_transform = xf
+	var held := carried if carried else remote_load
+	if is_instance_valid(held) and held.data.lap and seat > 0:
+		held.ride_lap(xf * LAP)
 	if local:
 		look_yaw = vehicle.global_rotation.y + _seat_yaw
 		if nav_zoom.open:
@@ -1148,7 +1177,7 @@ func _seated_input(event: InputEvent) -> void:
 		_toggle_nav()
 	elif event is InputEventMouseMotion and InputDevice.grabbed():
 		var rel := PadLook.mouse((event as InputEventMouseMotion).relative)
-		_view_idle = 0.0
+		_orbit.touch()
 		_seat_yaw -= rel.x
 		_seat_yaw = wrapf(_seat_yaw, -PI, PI) if _outside_cam else clampf(_seat_yaw, -SEAT_LOOK, SEAT_LOOK)
 		look_pitch = clampf(look_pitch - rel.y, -1.2, 0.9)
@@ -1182,6 +1211,9 @@ func _switch_view() -> void:
 	_outside_cam = not _outside_cam
 	if not _outside_cam:
 		_seat_yaw = clampf(wrapf(_seat_yaw, -PI, PI), -SEAT_LOOK, SEAT_LOOK)
+		if InputDevice.on_pad():   # im Sitz schaut der Stick nur kurz zur Seite, die Mitte ist vorn
+			_seat_yaw = OrbitLook.HOME.x
+			look_pitch = OrbitLook.HOME.y
 	FxSettings.shared().put(&"van_outside", 1.0 if _outside_cam else 0.0)
 	FxSettings.shared().write()
 
@@ -1236,17 +1268,20 @@ func _seated_camera(delta: float) -> void:
 	viewmodel.visible = false
 	var stick := Vector2.ZERO
 	if input_enabled and not phone_open:
-		stick = PadLook.shape(InputDevice.shared().right_stick(), 1.3) * Vector2(1.0, PadLook.flip())
-	_pad_view = _pad_view.lerp(stick * Vector2(-2.6 if outside else -SEAT_LOOK, -0.6), 1.0 - exp(-9.0 * delta))
-	# Fahrer mit Außenkamera: Wer die Maus eine Weile ruhen lässt, schaut wieder nach vorn
-	_view_idle += delta
-	if outside and seat == 0 and _view_idle > VanCam.RECENTER and vehicle.km_h() > 12.0:
-		_seat_yaw = lerp_angle(_seat_yaw, 0.0, 1.0 - exp(-2.2 * delta))
+		stick = InputDevice.shared().right_stick()
+	if outside and not _rear:
+		var view := _orbit.step(Vector2(_seat_yaw, look_pitch), stick, delta, FxSettings.amount(&"pad_look"),
+			seat == 0 and vehicle.km_h() > 12.0)
+		_seat_yaw = view.x
+		look_pitch = view.y
+		stick = Vector2.ZERO
+	stick = PadLook.shape(stick, 1.3) * Vector2(1.0, PadLook.flip())
+	_pad_view = _pad_view.lerp(stick * Vector2(-SEAT_LOOK, -0.6), 1.0 - exp(-9.0 * delta))
 	var sx := vehicle.seat_transform(seat, true)
 	var yaw := _seat_yaw + _pad_view.x
 	var pitch := look_pitch + _pad_view.y
 	if _rear:
-		yaw = PI + _pad_view.x * 0.4
+		yaw = PI + _pad_view.x * 0.5
 		pitch = _pad_view.y
 	if outside:
 		camera.global_transform = _van_cam.outside(delta, sx, vehicle.SEATS[seat].x, yaw, pitch)

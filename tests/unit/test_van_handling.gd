@@ -192,6 +192,25 @@ func test_weicher_boden_bremst_schlechter_und_rutscht_eher() -> void:
 	assert_gt(bench.van.feel.rumble, 0.5, "Schotter rüttelt")
 
 
+## Im Pedal pulsiert das ABS nur bei einer Vollbremsung auf rutschigem Boden.
+func test_abs_spuert_man_nur_auf_rutschigem_boden() -> void:
+	assert_eq(await _abs_share(Van.Surface.ASPHALT, 1.0), 0.0, "Vollbremsung auf Asphalt")
+	assert_eq(await _abs_share(Gravel.new(), 0.8), 0.0, "auf Schotter nicht ganz durchgetreten")
+	assert_gt(await _abs_share(Gravel.new(), 1.0), 0.3, "Vollbremsung auf Schotter")
+
+
+func _abs_share(surface: Variant, pedal: float) -> float:
+	bench.surface = surface
+	await bench.fresh(Vector3(0, 0.05, 1000))
+	await bench.roll_at(50.0)
+	var n := [0, 0]
+	await bench.run(8.0, func(_t: float) -> Dictionary: return {"brake": pedal}, func(_t: float) -> bool:
+		n[0] += 1
+		n[1] += int(bench.van._abs)
+		return bench.flat_speed() < 3.0)
+	return float(n[1]) / n[0]
+
+
 ## Klappen zu: Weder Handbremswende noch Kuppe wirft etwas aus dem Laderaum.
 func test_ladung_bleibt_bei_geschlossenen_klappen_drin() -> void:
 	await bench.handbrake_turn(60.0, 0.9, true)
