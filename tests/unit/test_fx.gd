@@ -223,7 +223,7 @@ func test_einstellungsfeld_im_menue() -> void:
 	add_child(panel)
 	assert_true(panel.is_open(), "im Menü geht es sofort auf")
 	for key: StringName in FxSettings.DEFAULTS:
-		assert_true(panel._sliders.has(key) or key in [&"invert_y", &"fullscreen"], "Regler für %s" % key)
+		assert_true(panel._sliders.has(key) or key in [&"invert_y", &"fullscreen", &"van_outside"], "Regler für %s" % key)
 	panel.free()
 
 

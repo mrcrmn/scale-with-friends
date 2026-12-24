@@ -37,6 +37,7 @@ const GROUPS := [
 		[&"drop", "Put it down", ["drop"], true, true, true],
 		[&"inspect", "Take a closer look", ["inspect"], true, true, false],
 		[&"phone", "Phone, map in the van", ["phone"], true, true, true],
+		[&"map", "Map", ["map"], false, true, true],
 		[&"slot_prev", "Previous item", ["slot_prev"], true, true, true],
 		[&"slot_next", "Next item", ["slot_next"], true, true, true],
 		[&"slot_1", "Item 1", ["slot_1"], true, false, true],
@@ -121,7 +122,7 @@ static func codes(action: String, device: Device) -> Array[String]:
 		return PadMap.inputs_of(action)
 	var out := Controls.defaults_of(action)
 	var r: Row = _of.get(action)
-	if r == null or (_own[device] as Dictionary).is_empty():
+	if r == null or not r.on[device] or (_own[device] as Dictionary).is_empty():
 		return out
 	var more := out.slice(1)
 	out = [main(r, device)]
@@ -328,20 +329,25 @@ static func sign_of(action: String) -> String:
 
 # --- Datei ----------------------------------------------------------------------------------
 
+## Haben sich seit dem Speichern Vorgaben geändert, kann eine Taste doppelt liegen: Dann behält der Spieler
+## seine Wünsche, und was im Weg liegt, tauscht wie beim Umlegen von Hand.
 static func read() -> void:
 	for d: Device in _own:
 		(_own[d] as Dictionary).clear()
 	var file := ConfigFile.new()
 	if file.load(path) == OK:
 		for d: Device in SECTIONS:
+			var saved: Array = []
 			for id: String in file.get_section_keys(SECTIONS[d]) if file.has_section(SECTIONS[d]) else PackedStringArray():
 				var code := str(file.get_value(SECTIONS[d], id, ""))
 				var r := row(StringName(id))
 				if r and _valid(code, d) and refuse(r, d, code) == "":
+					saved.append([r, code])
 					_put(r, d, code)
 			if _clashes(d):
-				push_warning("Tastenbelegung in %s widerspricht sich, es gelten die Vorgaben." % path)
 				(_own[d] as Dictionary).clear()
+				for s: Array in saved:
+					assign(s[0], d, s[1])
 	apply()
 
 

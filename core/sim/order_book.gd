@@ -33,8 +33,8 @@ var _due := {}   ## Bestell-ids, für die der Bote schon losgeschickt ist (nach 
 
 
 ## Legt eine Bestellung an (bezahlt wird vorher von der Simulation).
-## hours_factor verlängert die Lieferzeit (GPU-Knappheit).
-func place(offer: Dictionary, qty: int, now: float, rng: RandomNumberGenerator, hours_factor := 1.0) -> Dictionary:
+## hours_factor verlängert die Lieferzeit (GPU-Knappheit), to ist das Ziel (ShipTo, leer: das des Angebots).
+func place(offer: Dictionary, qty: int, now: float, rng: RandomNumberGenerator, hours_factor := 1.0, to := &"") -> Dictionary:
 	var hours := float(offer.get("hours", 4.0)) * maxf(hours_factor, 0.1)
 	var stock := int(offer.get("stock", -1))
 	if stock >= 0:
@@ -43,7 +43,7 @@ func place(offer: Dictionary, qty: int, now: float, rng: RandomNumberGenerator, 
 		offer.stock = maxi(0, stock - qty)
 	var o := {
 		"id": _next_id, "item_id": StringName(offer.get("id", &"")), "name": String(offer.get("name", "")),
-		"shop": String(offer.get("shop", "")), "site": StringName(offer.get("site", &"")),
+		"shop": String(offer.get("shop", "")), "site": to if to != &"" else StringName(offer.get("site", &"")),
 		"qty": qty, "total": float(offer.get("price", 0.0)) * qty, "kind": StringName(offer.get("kind", &"paket")),
 		"placed_h": now, "eta_h": now + hours, "status": UNTERWEGS,
 		"delay_h": 0.0, "delay_told": false, "damaged": false, "wrong": false,
@@ -62,6 +62,14 @@ func place(offer: Dictionary, qty: int, now: float, rng: RandomNumberGenerator, 
 		elif r < DAMAGE_CHANCE + WRONG_CHANCE:
 			o.wrong = true
 	orders.append(o)
+	return o
+
+
+## Selbst abholen: liegt mit dem nächsten Takt beim Händler bereit. Über den Tresen wird nichts
+## verwechselt, und die sicheren Bestellungen des Einstiegs bleiben für den Boten übrig.
+func place_pickup(offer: Dictionary, qty: int, now: float) -> Dictionary:
+	var o := place(offer, qty, now, null)
+	o.merge({"kind": SelfPickup.KIND, "shop": SelfPickup.SHOP, "site": &"", "total": SelfPickup.price(offer) * qty, "eta_h": now}, true)
 	return o
 
 
@@ -130,7 +138,9 @@ func send_back(id: int, now: float, offer: Dictionary) -> Dictionary:
 	o.status = RETOURE
 	var keep := safe_left
 	safe_left = 1
-	var r := place(offer, int(o.qty), now, null)
+	# Der Ersatz kommt dorthin, wo die Ware war, auch wenn der Shop sie heute woanders hinschickt
+	var site := StringName(o.get("site", &""))
+	var r := place(offer, int(o.qty), now, null, 1.0, site if site != &"" else ShipTo.GARAGE)
 	safe_left = keep
 	r.total = 0.0
 	return r

@@ -26,6 +26,7 @@ item = ExtResource("5_ac_inverter")
 shop = "Frostbyte Factory Outlet"
 hours = 8.0
 unlock = &"released"
+bulky = true
 
 [sub_resource type="Resource" id="e_ac_industrial"]
 script = ExtResource("2_entry")

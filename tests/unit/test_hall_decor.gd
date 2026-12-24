@@ -256,3 +256,24 @@ func _solid_at(p: Vector3) -> bool:
 	q.position = room.to_global(p)
 	q.collision_mask = 1
 	return not get_tree().root.world_3d.direct_space_state.intersect_point(q).is_empty()
+
+
+func test_laptop_kommt_mit_seinem_schreibtisch() -> void:
+	var laptop := Laptop.new()
+	laptop.site = Hall.SITE
+	add_child_autofree(laptop)
+	_spawn()
+	room._apply(S.VACANT)
+	assert_false(laptop.shown, "leere Halle")
+	room._apply(S.MOVED_IN)
+	assert_true(laptop.shown)
+	room._apply(S.SERIES_A)
+	assert_true(laptop.shown, "bleibt in jedem Schub")
+
+
+func test_laptop_steht_auf_dem_tisch() -> void:
+	var desk: Dictionary = HallPlan.items().filter(func(e: Dictionary) -> bool: return e.get("laptop", false))[0]
+	var at: Vector3 = desk.xf.affine_inverse() * HallPlan.LAPTOP.origin
+	assert_lt(absf(at.x), 0.5)
+	assert_lt(absf(at.z), 0.22)
+	assert_almost_eq(at.y, HallPlan.DESK_TOP - HallPlan.FLOOR, 0.001)

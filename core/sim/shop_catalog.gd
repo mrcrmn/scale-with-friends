@@ -28,6 +28,15 @@ func find(item_id: StringName, sites: SiteRoster, flags := {}) -> Dictionary:
 	return found
 
 
+## Angebot am Tresen von Blitzbyte: das ohne Standort, auch wenn der Großhandel der Halle es im Laptop
+## schon ersetzt. Leer: gibt es dort nicht.
+func at_counter(item_id: StringName, sites: SiteRoster, flags := {}) -> Dictionary:
+	for o: Dictionary in offers:
+		if o.id == item_id and SelfPickup.carries(o) and _open(o, sites, flags):
+			return o
+	return {}
+
+
 func visible(sites: SiteRoster, flags := {}) -> Array:
 	return offers.filter(func(o: Dictionary) -> bool: return _open(o, sites, flags) and is_same(find(o.id, sites, flags), o))
 

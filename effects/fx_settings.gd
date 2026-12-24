@@ -1,6 +1,7 @@
 class_name FxSettings
 extends RefCounted
-## Stärke der Effekte, Lautstärken, Umsehen und Vollbild, gespeichert in user://fx.cfg. Alles 0 bis 1.
+## Stärke der Effekte, Lautstärken, Umsehen, Vollbild und die Ansicht im Van, gespeichert in
+## user://fx.cfg. Alles 0 bis 1.
 ## Startoption --calm: kein Wackeln, keine Blitze, halb so viele Teilchen (nur für diesen Start,
 ## die gespeicherten Werte bleiben).
 
@@ -21,6 +22,7 @@ const DEFAULTS := {
 	&"mouse_look": 0.5,  ## dasselbe für die Maus
 	&"invert_y": 0.0,    ## 1 = senkrecht umgekehrt umsehen (Maus und Stick)
 	&"fullscreen": 0.0,  ## 1 = Vollbild
+	&"van_outside": 0.0, ## 1 = im Van gilt die Außenkamera (zuletzt gewählte Ansicht)
 }
 const CALM := {&"particles": 0.5, &"shake": 0.0, &"flash": 0.0, &"lightning": 0.0, &"sway": 0.12}
 

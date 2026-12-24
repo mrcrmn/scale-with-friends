@@ -20,6 +20,8 @@ enum Delivery { PAKET, ABHOLUNG }
 @export var unlock: StringName
 ## Ware für Rechenzentren: Der Shop kennzeichnet Grafikkarten damit als „Enterprise“ statt „Consumer“
 @export var enterprise := false
+## Zu groß für den Van: kommt nur per Bote, abholen geht nicht (SelfPickup)
+@export var bulky := false
 
 
 func price() -> int:
@@ -29,4 +31,4 @@ func price() -> int:
 func delivery_kind() -> StringName:
 	if item and item.kind() == TurnkeyFloor.KIND:
 		return TurnkeyFloor.KIND   # bringt die Spedition direkt auf den Stellplatz
-	return &"abholung" if delivery == Delivery.ABHOLUNG else &"paket"
+	return SelfPickup.KIND if delivery == Delivery.ABHOLUNG else &"paket"

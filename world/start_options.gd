@@ -312,10 +312,12 @@ func _train() -> void:
 	sim.rush_training(Args.train)
 
 
-## --laptop [app] und --scroll: GaragOS sofort öffnen (zum Prüfen und für Screenshots).
+## --laptop [app] und --scroll: GaragOS am nächsten Laptop sofort öffnen (zum Prüfen und für Screenshots).
 func _open_laptop() -> void:
-	var laptop: Laptop = world.garage.laptop
-	if world.local_blob == null or laptop == null:
+	if world.local_blob == null:
+		return
+	var laptop := Laptop.nearest(world.get_tree(), world.local_blob.global_position, true)
+	if laptop == null:
 		return
 	laptop.open(world.local_blob, StringName(Args.laptop) if Args.laptop != "1" else &"")
 	if Args.scroll > 0:

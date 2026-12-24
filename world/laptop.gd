@@ -1,6 +1,9 @@
 class_name Laptop
 extends Node3D
-## Laptop auf der Werkbank. Der Bildschirm zeigt GaragOS live über einen SubViewport.
+## Laptop: einer auf der Werkbank, einer am Schreibtisch der Halle, einer im Leitstand des Rechenzentrums.
+## Alle zeigen dasselbe GaragOS; nur das Lieferziel im Shop richtet sich nach dem Standort (site).
+## Am Terminal vor dem Händler (ShipTo.SHOP) gibt es nur Shop und Lieferungen.
+## Der Bildschirm zeigt GaragOS live über einen SubViewport.
 ## Mit E fährt eine eigene Kamera so dicht vor das Display, dass es das ganze Bild füllt;
 ## es gibt kein 2D-Overlay. Mausklicks werden per Strahl auf den 3D-Bildschirm umgerechnet
 ## und wie Tastatur per push_input in den SubViewport geschickt. Esc oder E fährt zurück.
@@ -18,6 +21,8 @@ const LID_ANGLE := deg_to_rad(-104.0)
 const IDLE_REDRAW_S := 0.5
 const IDLE_PACE_S := 4.0         ## so oft frischt der Inhalt auf, wenn jemand nur davorsteht
 const READ_RANGE := 3.0          ## weiter weg liest niemand mit, dann ruht er
+const SIGHT := 14.0              ## und ab hier wird auch das stehende Bild nicht mehr neu gezeichnet
+const GROUP := &"laptops"
 ## Kamerafahrt zum Bildschirm: Dauer hin/zurück
 const CAM_IN_S := 0.55
 const CAM_OUT_S := 0.4
@@ -27,6 +32,8 @@ const CAM_FOV := 30.0
 ## Rand, damit Rundung, Fensterrahmen oder die Notch im Vollbild nichts abschneiden.
 const FILL := 0.96
 
+var site := &"garage"            ## Standort, an dem er steht (vor dem Einhängen setzen)
+var shown := true                ## steht gerade da (in der Halle erst mit dem Schreibtisch)
 var viewport: SubViewport
 var os: GaragOS
 var user: Blob = null
@@ -56,8 +63,10 @@ func _ready() -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(viewport)
 	os = GaragOS.new()
+	os.site = site
 	viewport.add_child(os)
 	os.close_requested.connect(close)
+	add_to_group(GROUP)
 	add_to_group(PadRig.AREA)
 	add_to_group(PadRig.TABS)
 	_build_body()
@@ -102,14 +111,45 @@ func _process(delta: float) -> void:
 	if _redraw <= 0.0:
 		_redraw = IDLE_REDRAW_S
 		var eye := get_viewport().get_camera_3d()
-		os.pace = IDLE_PACE_S if eye and eye.global_position.distance_to(global_position) < READ_RANGE else INF
-		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+		var far := eye.global_position.distance_to(global_position) if eye else INF
+		os.pace = IDLE_PACE_S if far < READ_RANGE else INF
+		if far < SIGHT:
+			viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## Hinstellen oder wegräumen. Weggeräumt ruht er samt GaragOS und steht niemandem im Weg.
+func set_shown(on: bool) -> void:
+	if not on:
+		close()
+	shown = on
+	visible = on
+	process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+
+
+static func at_site(tree: SceneTree, id: StringName) -> Laptop:
+	for l: Laptop in tree.get_nodes_in_group(GROUP):
+		if l.site == id:
+			return l
+	return null
+
+
+## Der nächste Laptop, der gerade dasteht. shopping: Zum Einkaufen genügt auch das Terminal beim Händler.
+static func nearest(tree: SceneTree, from: Vector3, shopping := false) -> Laptop:
+	var best: Laptop = null
+	for l: Laptop in tree.get_nodes_in_group(GROUP):
+		if l.shown and (shopping or l.site != ShipTo.SHOP) and (best == null or l.global_position.distance_squared_to(from) < best.global_position.distance_squared_to(from)):
+			best = l
+	return best
+
+
+static func any_open(tree: SceneTree) -> bool:
+	return tree.get_nodes_in_group(GROUP).any(func(l: Laptop) -> bool: return l.is_open())
 
 
 func interaction_prompt(blob: Node) -> String:
 	if user or blob.get("carried"):
 		return ""
-	return Fmt.t("E: Use laptop")
+	return Fmt.t("E: Buy here and take it with you") if site == ShipTo.SHOP else Fmt.t("E: Use laptop")
 
 
 func interact(blob: Node) -> void:
@@ -145,6 +185,7 @@ func close() -> void:
 	var b := user
 	user = null
 	_docked = false
+	os.state.erase(ShipTo.STATE)   # beim nächsten Mal gilt wieder der eigene Standort
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 	# Hover-Zustände im Betriebssystem lösen, damit nichts hervorgehoben bleibt
 	var away := InputEventMouseMotion.new()

@@ -1,7 +1,7 @@
 class_name PadTargets
 extends RefCounted
-## Sammelt, was man mit dem Steuerkreuz auf dem Bildschirm auswählen kann: Knöpfe, Regler, Textfelder
-## und alles mit Handzeiger. Verdecktes und Gesperrtes fehlt; was in einem Rollbereich gerade nicht zu
+## Sammelt, was man mit dem Steuerkreuz auf dem Bildschirm auswählen kann: Knöpfe, Regler, Textfelder,
+## Karten und alles mit Handzeiger. Verdecktes und Gesperrtes fehlt; was in einem Rollbereich gerade nicht zu
 ## sehen ist, bleibt dabei (seen = false), damit das Steuerkreuz dorthin rollen kann.
 
 ## Kleiner als das zählt ein angeschnittener Rest nicht als sichtbar (Pixel)
@@ -16,7 +16,7 @@ static func clickable(c: Control) -> bool:
 		return not (c as BaseButton).disabled
 	if c is Slider:
 		return (c as Slider).editable
-	return c is LineEdit or c.mouse_default_cursor_shape == Control.CURSOR_POINTING_HAND
+	return c is LineEdit or c.mouse_default_cursor_shape == Control.CURSOR_POINTING_HAND or c.has_method(&"pan")
 
 
 ## Alle Ziele eines Viewports: [{control, rect, spot, seen, layer}], spot = Stelle für den Klick. to_screen rechnet dessen Koordinaten in

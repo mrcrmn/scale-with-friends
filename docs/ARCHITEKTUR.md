@@ -54,7 +54,7 @@ Ergänzend zu `tools/check.sh`. Bilder und Bildzeiten brauchen ein Fenster, der 
 
 | Aufruf | Zweck |
 | --- | --- |
-| `$GODOT --headless --path . -s tools/balance_check.gd -- --save vorher.json` | Balancing: Bot spielt mehrere Seeds und Spielweisen zugleich, Tabelle mit Meilensteinen, tiefstem Kassenstand und Leerlauf beim ersten Training. `--against <datei>` vergleicht, auch mit dem Ordner eines anderen Arbeitsverzeichnisses. Kurven zeigt `tools/measure_balance.gd` |
+| `$GODOT --headless --path . -s tools/balance_check.gd -- --save vorher.json` | Balancing: Bot spielt mehrere Seeds und Spielweisen zugleich, Tabelle mit Meilensteinen, tiefstem Kassenstand und Leerlauf beim ersten Training. `--against <datei>` vergleicht, auch mit dem Ordner eines anderen Arbeitsverzeichnisses. `--pickup` spielt eine Gruppe, die bis zur Halle alles selbst bei Blitzbyte abholt. Kurven zeigt `tools/measure_balance.gd` |
 | `$GODOT --headless --path . -s tools/measure_turbines.gd -- --style normal --seed 1 --hours 760` | Kampagnen-Bot ohne Turbinen, mit ihnen als Brücke und auf die faule Art (einige Minuten) |
 | `$GODOT --path . -s tools/weather_review.gd -- --offline --no-steam --no-intro --size 1280,720 --out <ordner> --shots all:13:street,storm!:22:road --sheet 3` | Wetterbilder `<lage>:<stunde>:<ort>` in einem Lauf (Orte in `tools/weather_sheet.gd`, `!` löst einen Blitz aus). `--ab clear,rain --at street:13` misst stattdessen die Bildzeit der Lagen im Wechsel; nur die Unterschiede zählen |
 | `$GODOT --path . -s tools/puddle_review.gd -- --offline --no-steam --no-intro --no-traffic --starter --size 1920,1080 --out <ordner> --shots rain:22:yard,after:14:road:off --sheet 2` | Pfützen: Bilder `<lage>:<stunde>:<ort>[:off]` in einem Lauf, `after` = Sonne nach dem Regen, Ort auch als `x/z/blick_x/blick_z[/augenhöhe]`. `--ab rain:22:road,…` misst Off und Simple im Wechsel (`PUDDLE …`) |
@@ -227,6 +227,8 @@ Alles in `core/pad/`. Die Spiellogik kennt nur Eingaben (`use`, `interact` …),
 - **Umlegen:** `core/key_binds.gd` hält die eigenen Tasten, `PadMap.remapped` und die InputMap folgen daraus. In Menüs gelten fest `PadMap.MENU` und `MENU_ACTIONS`. Für die Aufnahme einer Taste bekommt `PadRig.catch` jedes Ereignis zuerst.
 - **Texteingabe:** `pad_keyboard.gd` (Anzeige) und `pad_keys.gd` (ohne Nodes) öffnen sich, wenn man mit dem Pad ein `LineEdit` anklickt.
 - **Hinweise:** `key_text.gd` ersetzt Tasten in fertigen Sätzen, Ausnahmen stehen in `SENTENCES`. `pad_font.gd` baut beim ersten Gebrauch aus den SVG-Dateien eine Schrift mit farbigen Glyphen, deshalb stehen die Icons in jedem Label und in `draw_string`. Jedes Icon gibt es darin zweimal, das zweite Mal mit hellem Rand für dunklen Grund (`ON_DARK`). `ui/kit/key_cap.gd` zeichnet einzelne Tasten.
+- **Trigger:** `trigger_modes.gd` beschreibt sieben Modi (ohne Nodes), `trigger_feel.gd` schickt sie an das Modul `addons/dualsense_triggers/` (nur macOS). Bisher nutzt sie nur die Demo „Trigger lab“ (Hauptmenü oder `--trigger-lab`); sie bekommt die Knöpfe roh, solange ruht `PadRig` (`PadRig.raw`).
+- **Ansicht im Van:** `van_outside` in `fx_settings.gd` merkt sich, ob man zuletzt von außen geschaut hat; `Blob._look_behind()` unterscheidet R3 antippen und halten.
 - **Vibration:** `rumble.gd` (`tick`, `thump`, `hit`), Stärke in den Einstellungen (`rumble` in `fx_settings.gd`), `Fx` löst sie beim Kamerawackeln mit aus.
 - **Ansehen ohne Gerät:** `--pad ps` oder `--pad xbox`.
 

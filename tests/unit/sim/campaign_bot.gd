@@ -54,6 +54,8 @@ var counts := {}             # Ereignistyp -> Anzahl
 var progress: Array = []     # [{t, what, big}]
 ## Schlüsselfertige KI-Racks für die Halle kaufen
 var use_racks := true
+## Bis zur Halle alles selbst beim Händler abholen (tools/balance_check.gd --pickup)
+var pickup := false
 ## Nur schürfen statt trainieren (Vergleich Mining gegen Inferenz)
 var miner := false
 ## Solarfeld, Windräder und Batterien nach der Series A (tools/measure_balance.gd --green)
@@ -409,8 +411,12 @@ func _coming_count(kind: StringName) -> int:
 
 func _order(id: StringName, qty: int) -> bool:
 	var before := sim.ledger.cash
-	if qty <= 0 or not sim.order(id, qty).ok:
+	if qty <= 0:
 		return false
+	var fetched := pickup and not sim.sites.is_rented(&"hall") and bool(sim.order(id, qty, ShipTo.SHOP).ok)
+	if not fetched and not sim.order(id, qty).ok:
+		return false
+	counts[&"fetched"] = int(counts.get(&"fetched", 0)) + (1 if fetched else 0)
 	_coming[id] = int(_coming.get(id, 0)) + qty
 	var kind := String(sim.hardware.get(id, {}).get("kind", &""))
 	spent[kind] = float(spent.get(kind, 0.0)) + before - sim.ledger.cash

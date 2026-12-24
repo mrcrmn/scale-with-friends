@@ -183,7 +183,7 @@ Gespielt wird in der First-Person-Perspektive, und fast jede Handlung braucht da
 
 - Standard ist First-Person mit sichtbaren Blob-Ärmchen, die Werkzeuge und Kisten halten.
 - Wird der eigene Blob zum Ragdoll (angefahren, Stromschlag, Stolpern), wechselt die Kamera für einige Sekunden in Third-Person, damit man den Sturz sieht.
-- Im Fahrzeug: First-Person-Cockpit, optional Außenkamera.
+- Im Fahrzeug: First-Person-Cockpit, optional Außenkamera. Die gewählte Ansicht bleibt gemerkt, auch nach einem Neustart.
 - Einbau-Minigames zoomen in eine feste Nahansicht des Bauteils.
 - Customizing und Emotes zeigen den eigenen Blob in Third-Person oder im Spiegel der Garage.
 
@@ -266,7 +266,9 @@ Hardware wird nie automatisch platziert: Sie wird bestellt, geliefert oder abgeh
 
 ### Bestellen
 
-- Bestellt wird am In-Game-Laptop (Garage) oder später am Einkaufsterminal im Büro.
+- Bestellt wird am Laptop. Einer steht in der Garage, einer am Schreibtisch der gemieteten Halle, einer im Leitstand des Rechenzentrums; an jedem steuert man die ganze Firma.
+- Selbst abholen lohnt sich vor allem am Anfang: Bei Blitzbyte kostet alles 15 % weniger, steht sofort bereit und ist nie falsch, kaputt oder verspätet. Bezahlt wird im Laptop oder am Terminal vor dem Laden. Wer mehrere Dinge in einer Fahrt holt, gewinnt am meisten; wer für jedes Teil einzeln fährt, verliert Zeit. Es gibt nur, was im Regal liegt. Großhandel, Enterprise-Karten und KI-Racks bringt weiter die Spedition.
+- Karten, Server und Kühlgeräte kommen an den Standort, an dem man bestellt, oder an einen anderen eigenen. Karten und Server nur dorthin, wo einzelne Racks stehen.
 - Händler sind fiktive Parodie-Marken, keine echten Hersteller (z. B. „Verdia“ für GPUs, „RackLord“ für Gehäuse, „Frostbyte“ für Kühlung).
 - Jedes Produkt hat Preis, Lieferzeit, Verfügbarkeit und Leistungsdaten (Compute, Stromaufnahme, Wärme, Ausfallrate).
 - Neue GPU-Generationen sind knapp: Zuteilungen, Wartelisten und Gebrauchtmarkt mit höherem Ausfallrisiko.
@@ -280,7 +282,7 @@ Hardware wird nie automatisch platziert: Sie wird bestellt, geliefert oder abgeh
 | Bestellgröße | Lieferweg | Was die Spieler tun |
 | --- | --- | --- |
 | Kleinteile | Paketbote an die Haustür | Paket annehmen, ins Lager tragen |
-| Einzelne Server | Abholung beim Elektronikhändler | mit Van oder Pickup holen |
+| Einzelne Server, Karten, Werkzeug, Rack | Bote oder selbst beim Elektronikhändler holen | wählen: warten oder mit dem Van fahren und 15 % sparen |
 | Racks und Paletten | Spedition zum Logistikzentrum | mit Transporter oder Lkw abholen |
 | Trafos, Chiller, Generatoren | Schwertransport, Termin vereinbart | Gelände freimachen, Kran-Minigame beim Absetzen |
 

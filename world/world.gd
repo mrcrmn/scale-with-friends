@@ -65,7 +65,7 @@ var _next_uid := 1
 signal leave_requested(quit: bool)
 
 var lamps: PorchLights   ## Außenlampen, headless null
-var _pickups := 0
+var _pickups: Array = []   ## gerade bezahlte Abholware, bis zum Ende des Bildes
 var _setup_t := 0.0                ## bis zur nächsten Meldung an die Simulation (report_setup)
 
 
@@ -401,9 +401,9 @@ func _spawn_local_blob(xf: Transform3D) -> void:
 	add_child(GasOverlay.new(local_blob))
 	add_child(TipsyOverlay.new(local_blob))
 	# Solange GaragOS offen ist, stört das HUD nur
-	if garage and garage.laptop:
-		garage.laptop.opened.connect(func() -> void: hud.visible = false)
-		garage.laptop.closed.connect(func() -> void: hud.visible = true)
+	for l: Laptop in get_tree().get_nodes_in_group(Laptop.GROUP):
+		l.opened.connect(func() -> void: hud.visible = false)
+		l.closed.connect(func() -> void: hud.visible = true)
 	phone = PhoneOverlay.new(local_blob, self)
 	add_child(phone)
 	bench_card = BenchCard.new()
@@ -414,8 +414,8 @@ func _spawn_local_blob(xf: Transform3D) -> void:
 	pitch.show_card(bench_card.blocked)
 	# Zielführung: nächster Schritt als Karte, Wegmarker und Meldung beim Abschließen
 	goals = GoalTracker.new(self)
-	if garage and garage.laptop:
-		garage.laptop.os.world_goal = func() -> Dictionary: return goals.goal
+	for l: Laptop in get_tree().get_nodes_in_group(Laptop.GROUP):
+		l.os.world_goal = func() -> Dictionary: return goals.goal
 	add_child(goals)
 	goals.step_done.connect(func(title: String) -> void:
 		hud.toast(tr("Done: %s") % title, UiKit.MINT)
@@ -664,7 +664,6 @@ func _spawn_start_props() -> void:
 	spawn_prop(make_item(&"kiste_server"), shop.pickup_transform(0))
 	spawn_prop(make_item(&"karton_gpu"), shop.pickup_transform(1))
 	spawn_prop(make_item(&"karton_gpu"), shop.pickup_transform(2))
-	_pickups = 3
 	# Ventilator steht schon neben dem Rack (zum Einstecken an Leiste 1), bläst dorthin und nicht auf sein Kabel
 	spawn_prop(make_item(&"fan_frostbyte"), at.call(Vector3(2.9, 0.5, -1.9), 0.5))
 
@@ -772,21 +771,35 @@ func _on_sim_event(e: Dictionary) -> void:
 				_deliver(e.order)
 
 
-## Bestellung kommt in der Welt an: Kurier bringt Pakete an die Tür des Standorts (Garage oder
-## Gewerbehalle), Abholware liegt beim Händler im Gewerbegebiet.
+## Bestellung kommt in der Welt an: Kurier bringt Pakete an die Tür des Standorts (Garage, Halle oder
+## Rechenzentrum), Abholware steht beim Händler in der gelben Zone.
 func _deliver(order: Dictionary) -> void:
-	if order.get("kind", &"paket") == &"abholung":
-		# Abholware liegt einzeln im Regal, auch Kleinteile
-		var parcel := Deliveries.parcel_for(order)
-		for i in clampi(int(order.get("qty", 1)), 1, 4):
-			place_load({"id": parcel.id, "condition": parcel.condition, "orders": [int(order.get("id", -1))], "extra": {}},
-				shop.pickup_transform(_pickups))
-			_pickups += 1
+	if order.get("kind", &"paket") == SelfPickup.KIND:
+		if _pickups.is_empty():
+			_hand_out.call_deferred()
+		_pickups.append(order)
 		return
 	var place := parcel_place(StringName(order.get("site", &"")))
 	for piece in Deliveries.loads([order]):
 		place_load(piece, free_place(place, ItemDB.get_item(piece.id).size))
 	sync.fx_all(&"sound", place.origin + Vector3.UP * 1.5, ["bell", 0.0, 1.0])
+
+
+## Alles, was im selben Moment bezahlt wurde, zusammen herausstellen: Kleinteile stecken dann in einem Paket.
+func _hand_out() -> void:
+	for piece in Deliveries.loads(_pickups):
+		place_load(piece, pickup_place(ItemDB.get_item(piece.id).size))
+	_pickups.clear()
+	sync.fx_all(&"sound", shop.zone_transform().origin + Vector3.UP * 1.5, ["bell", 0.0, 1.0])
+
+
+## Der erste freie Platz in der Abholzone, nie auf Ware, Blobs oder unter dem Van.
+func pickup_place(size: Vector3) -> Transform3D:
+	for i in Shop.SLOTS:
+		var xf := shop.pickup_transform(i, size.y)
+		if is_place_free(xf, size):
+			return xf
+	return free_place(shop.zone_transform(), size)
 
 
 ## Geliefertes Stück (siehe Deliveries.loads) hinstellen. Wer es anfasst, hat die Bestellung erhalten.

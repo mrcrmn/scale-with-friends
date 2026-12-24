@@ -78,7 +78,7 @@ func refresh_keys() -> void:
 		if waits:
 			continue
 		var code := KeyBinds.main(KeyBinds.row(id[0]), id[1])
-		var cap := KeyCap.new(KeyBinds.name_of(code) if id[1] == KeyBinds.Device.KEYS else PadMap.sign_of_code(code, InputDevice.shared().brand), 13, false)
+		var cap := KeyCap.new(KeyBinds.name_of(code) if id[1] == KeyBinds.Device.KEYS else PadMap.sign_of(KeyBinds.row(id[0]).actions[0], InputDevice.shared().brand), 13, false)
 		var mid := CenterContainer.new()
 		mid.set_anchors_preset(Control.PRESET_FULL_RECT)
 		mid.mouse_filter = Control.MOUSE_FILTER_IGNORE

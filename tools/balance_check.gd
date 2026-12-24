@@ -7,6 +7,7 @@ extends SceneTree
 ##   … -- --seeds 1-8 --styles slow,normal,skilled --hours 240 --jobs 8
 ##   … -- --save vorher.json                     Ergebnis merken …
 ##   … -- --against vorher.json                  … und später den Unterschied zeigen
+##   … -- --pickup                               am Anfang alles mit dem Van abholen
 ##   … -- --against ../anderer-worktree          oder gleich gegen einen anderen Arbeitsstand spielen
 ##
 ## Zeiten in Spielstunden (24 h = 20 Minuten). Zeigt Kurven und Einzelheiten: tools/measure_balance.gd.
@@ -36,6 +37,7 @@ func _work(list: String, hours: float, path: String) -> void:
 		var s := int(job.get_slice(":", 1))
 		seed(s)
 		var bot := Report.IdleBot.new(SimConfig.from_site(SimConfig.load_site(), s), StringName(style), s)
+		bot.pickup = OS.get_cmdline_user_args().has("--pickup")
 		bot.run(hours)
 		f.store_line(JSON.stringify(Report.row_of(style, s, bot)))
 	f.store_line("fertig")
@@ -92,9 +94,14 @@ func _start(project: String, jobs: PackedStringArray, n: int, hours: float, tag:
 			part.append(jobs[k])
 		var file := _dir.path_join("%s%d.txt" % [tag, i])
 		var pid := OS.create_process(OS.get_executable_path(), ["--headless", "--path", project, "-s", here, "--",
-			"--worker", ",".join(part), "--hours", str(hours), "--out", file])
+			"--worker", ",".join(part), "--hours", str(hours), "--out", file] + _pass_on())
 		out.append({"pid": pid, "out": file, "jobs": part})
 	return out
+
+
+## Schalter, die auch die Spiel-Prozesse kennen müssen
+static func _pass_on() -> Array:
+	return ["--pickup"] if OS.get_cmdline_user_args().has("--pickup") else []
 
 
 func _collect(procs: Array, t0: int) -> Array:

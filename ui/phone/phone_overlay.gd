@@ -1,11 +1,14 @@
 class_name PhoneOverlay
 extends CanvasLayer
-## Telefon in der Hand: Tab holt es von unten rechts ins Bild, Tab oder Esc steckt es weg.
+## Telefon in der Hand: Tab holt es von unten rechts ins Bild, Tab oder Esc steckt es weg. Das Touchpad des
+## Gamepads öffnet gleich die Karte. Ist sie groß, kommt das Telefon näher heran.
 ## Solange es offen ist, geht der Blob langsam und die Maus bedient den Bildschirm.
 ## Ist es weggesteckt, erscheinen neue Meldungen als kleine Push-Karten (mit Vibration).
 
 const MARGIN := 28.0
 const SCALE := 0.86
+const NEAR := 1.12               ## Maßstab bei großer Karte
+const NEAR_S := 0.18
 const PEEK_S := 4.0
 const MAX_PEEKS := 3
 
@@ -25,6 +28,7 @@ var is_open := false
 var _holder: Control
 var _peeks: VBoxContainer
 var _tween: Tween
+var _near := 0.0                 ## 0 wie immer … 1 nah vor den Augen
 
 
 func _init(owner_blob: Blob, game_world: Node) -> void:
@@ -61,7 +65,7 @@ func _ready() -> void:
 
 func _layout() -> void:
 	var vp := get_viewport().get_visible_rect().size
-	var s := minf(SCALE, (vp.y - MARGIN * 2.0) / float(Phone.SIZE.y))
+	var s := minf(lerpf(SCALE, NEAR, smoothstep(0.0, 1.0, _near)), (vp.y - MARGIN * 2.0) / float(Phone.SIZE.y))
 	_holder.scale = Vector2.ONE * s
 	_holder.position = Vector2(vp.x - MARGIN - Phone.SIZE.x * s, vp.y - MARGIN - Phone.SIZE.y * s) \
 		- _holder.pivot_offset * (1.0 - s)
@@ -81,13 +85,6 @@ func blocked_reason() -> String:
 	return ""
 
 
-func toggle() -> void:
-	if is_open:
-		close()
-	else:
-		open()
-
-
 func open(app := &"home") -> bool:
 	if is_open:
 		return true
@@ -103,6 +100,7 @@ func open(app := &"home") -> bool:
 	blob.phone_open = true
 	blob.capture_mouse(false)
 	phone.open(app)
+	_near = 1.0 if phone.map_big else 0.0
 	_clear_peeks()
 	Sfx.play("ui_open", null, -10.0, 1.25)
 	_slide(true)
@@ -152,20 +150,29 @@ func _slide(show: bool) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("phone") and not event.is_echo():
-		if is_open or blocked_reason() != "-":
-			toggle()
-			get_viewport().set_input_as_handled()
+	var maps := event.is_action_pressed("map")
+	if (maps or event.is_action_pressed("phone")) and not event.is_echo():
+		if is_open:
+			close()
+		elif blocked_reason() != "-":
+			open(&"map" if maps else &"home")
+		else:
+			return
+		get_viewport().set_input_as_handled()
 		return
 	if is_open and event.is_action_pressed("pause"):
 		close()
 		get_viewport().set_input_as_handled()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	# Wer plötzlich etwas trägt, einsteigt oder umfällt, steckt das Telefon weg
 	if is_open and blocked_reason() != "":
 		close()
+	var goal := 1.0 if phone.map_big else 0.0
+	if is_open and _near != goal and not (_tween and _tween.is_running()):
+		_near = move_toward(_near, goal, delta / NEAR_S)
+		_layout()
 
 
 # --- Push-Karten ------------------------------------------------------------------

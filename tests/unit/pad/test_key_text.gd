@@ -12,8 +12,8 @@ func after_each() -> void:
 
 ## Lesbare Schreibweise der Erwartung → Zeichen der Icons
 static func _icons(text: String) -> String:
-	for pair: Array in [["D-pad ←", "van_rescue"], ["D-pad →", "invite"], ["D-pad ↑", "phone"], ["Options", "pause"], ["□", "interact"],
-			["◯", "drop"], ["△", "inspect"], ["✕", "jump"], ["R3", "camera"], ["R2", "use"], ["L2", "aim"], ["L1", "slot_prev"], ["R1", "slot_next"],
+	for pair: Array in [["D-pad ←", "van_rescue"], ["D-pad →", "invite"], ["D-pad ↑", "phone"], ["Options", "pause"], ["△", "interact"],
+			["◯", "drop"], ["□", "inspect"], ["✕", "jump"], ["R3", "camera"], ["L3", "sprint"], ["R2", "use"], ["L2", "aim"], ["L1", "slot_prev"], ["R1", "slot_next"],
 			["LS", "stick_l"], ["RS", "stick_r"]]:
 		text = text.replace(pair[0], PadMap.sign_of(pair[1], PS))
 	return text
@@ -26,24 +26,24 @@ func test_ohne_pad_bleibt_alles_wie_es_ist() -> void:
 
 func test_hinweise() -> void:
 	for pair: Array in [
-		["E: Exit · Tab: Map · V: Camera · H: Horn", "□: Exit · D-pad ↑: Map · R3: Camera · △: Horn"],
+		["E: Exit · Tab: Map · V: Camera · H: Horn", "△: Exit · D-pad ↑: Map · R3: Camera · L3: Horn"],
 		["Tab: Back · Wheel: Zoom", "D-pad ↑: Back · L1/R1: Zoom"],
-		["E: Carry (Server, 24 kg) · Hold LMB: Cut open", "□: Carry (Server, 24 kg) · Hold R2: Cut open"],
-		["E: Open hood   X: Exploded view", "□: Open hood   △: Exploded view"],
-		["LMB: Wipe · hold E: Wipe everything", "R2: Wipe · hold □: Wipe everything"],
+		["E: Carry (Server, 24 kg) · Hold LMB: Cut open", "△: Carry (Server, 24 kg) · Hold R2: Cut open"],
+		["E: Open hood   X: Exploded view", "△: Open hood   □: Exploded view"],
+		["LMB: Wipe · hold E: Wipe everything", "R2: Wipe · hold △: Wipe everything"],
 		["Hold R: Put the van back on the road", "Hold D-pad ←: Put the van back on the road"],
-		["Press E to carry it. Heavy things are easier with a friend.", "Press □ to carry it. Heavy things are easier with a friend."],
-		["Its plug lies next to it. Press E to take it, then press E at a power strip.", "Its plug lies next to it. Press □ to take it, then press □ at a power strip."],
+		["Press E to carry it. Heavy things are easier with a friend.", "Press △ to carry it. Heavy things are easier with a friend."],
+		["Its plug lies next to it. Press E to take it, then press E at a power strip.", "Its plug lies next to it. Press △ to take it, then press △ at a power strip."],
 		["Hold LMB on the crate.", "Hold R2 on the crate."],
 		["Press 3 for the box cutter. Hold LMB on the box.", "Press L1/R1 for the box cutter. Hold R2 on the box."],
-		["Get up with E and turn it yourself", "Get up with □ and turn it yourself"],
-		["Final score · E at the bow rack: Rematch", "Final score · □ at the bow rack: Rematch"],
+		["Get up with E and turn it yourself", "Get up with △ and turn it yourself"],
+		["Final score · E at the bow rack: Rematch", "Final score · △ at the bow rack: Rematch"],
 		["LMB in the green zone: screw 1/4", "R2 in the green zone: screw 1/4"],
 		["Q/R: turn the plug · LMB: plug in", "L1/R1: turn the plug · R2: plug in"],
 		["Esc: Back to the game · Leaving saves your progress", "◯: Back to the game · Leaving saves your progress"],
 		["Close laptop (Esc)", "Close laptop (◯)"],
 		["Tab to put the phone away", "◯ to put the phone away"],
-		["X again: Leave the game", "△ again: Leave the game"],
+		["X again: Leave the game", "□ again: Leave the game"],
 		["Practice · LMB: Draw · RMB: Zoom · F: Return the bow", "Practice · R2: Draw · L2: Zoom · ◯: Return the bow"],
 		["Press I to invite Steam friends", "Press D-pad → to invite Steam friends"],
 		["Mouse: line it up · Hold LMB: lower", "LS/RS: line it up · Hold R2: lower"],
@@ -52,7 +52,7 @@ func test_hinweise() -> void:
 
 
 func test_xbox_namen() -> void:
-	assert_eq(KeyText.translate("E: Exit · Tab: Map", PadMap.XBOX), "X: Exit · D-pad ↑: Map")
+	assert_eq(KeyText.translate("E: Exit · Tab: Map", PadMap.XBOX), "Y: Exit · D-pad ↑: Map")
 	assert_eq(KeyText.translate("Hold LMB: Dig", PadMap.XBOX), "Hold RT: Dig")
 	assert_eq(KeyText.translate("Mouse: line it up · Hold LMB: lower", PadMap.XBOX), "Left stick/Right stick: line it up · Hold RT: lower")
 
@@ -148,9 +148,9 @@ func test_labels_und_kappen_wechseln_mit() -> void:
 	assert_eq((cap.get_child(0) as Label).text, "E")
 	InputDevice.shared().force(PS)
 	KeyText.refresh(get_tree())
-	assert_eq(l.text, _icons("□: Get up"))
+	assert_eq(l.text, _icons("△: Get up"))
 	assert_true(cap.get_child(0) is TextureRect, "das Icon ohne Kästchen")
 	InputDevice.shared().force(PadMap.XBOX)
 	KeyText.refresh(get_tree())
-	assert_eq(l.text, "X: Get up")
-	assert_eq((cap.get_child(0) as Label).text, "X")
+	assert_eq(l.text, "Y: Get up")
+	assert_eq((cap.get_child(0) as Label).text, "Y")

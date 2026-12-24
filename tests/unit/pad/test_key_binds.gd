@@ -98,12 +98,13 @@ func test_tausch_zieht_weiter_bis_nichts_doppelt_liegt() -> void:
 	assert_eq(_double(KEYS), [])
 	seed(7)
 	var ids := KeyBinds.rows().keys()
+	var typed := ids.filter(func(id: StringName) -> bool: return KeyBinds.row(id).on[KEYS])
 	var pad_codes := range(0, 15).map(func(i: int) -> String: return "b%d" % i) + ["a4+", "a5+"]
 	for i in 300:
 		var r := KeyBinds.row(ids.pick_random())
 		var device: KeyBinds.Device = [KEYS, PAD].pick_random()
 		var code: String = pad_codes.pick_random() if device == PAD \
-			else KeyBinds.codes(KeyBinds.row(ids.pick_random()).actions[0], KEYS)[0]
+			else KeyBinds.codes(KeyBinds.row(typed.pick_random()).actions[0], KEYS)[0]
 		var before := KeyBinds.main(r, device)
 		var done := KeyBinds.assign(r, device, code)
 		assert_eq(KeyBinds.main(r, device), code if done.ok else before)
@@ -147,14 +148,29 @@ func test_datei() -> void:
 
 func test_kaputte_datei_schadet_nicht() -> void:
 	var f := ConfigFile.new()
-	f.set_value("keys", "jump", "k%d" % KEY_F)           # F hat schon „drop“
 	f.set_value("pad", "jump", "b%d" % JOY_BUTTON_START)
 	f.set_value("pad", "warp", "b1")
 	f.set_value("pad", "drop", "quatsch")
 	f.save(FILE)
 	KeyBinds.read()
 	assert_false(KeyBinds.any_changed(), "es gelten die Vorgaben")
-	assert_push_warning_count(1)
+
+
+## Gespeichert, als △ noch die zweite Aktion war und □ benutzte: Die Wünsche bleiben, der Rest weicht.
+func test_alte_datei_nach_neuen_vorgaben() -> void:
+	var f := ConfigFile.new()
+	f.set_value("pad", "drop", "b%d" % JOY_BUTTON_X)
+	f.set_value("pad", "interact", "b%d" % JOY_BUTTON_B)
+	f.set_value("keys", "jump", "k%d" % KEY_F)           # F hat „drop“
+	f.save(FILE)
+	KeyBinds.read()
+	assert_eq(PadMap.inputs_of("drop"), ["b%d" % JOY_BUTTON_X] as Array[String])
+	assert_eq(PadMap.inputs_of("interact"), ["b%d" % JOY_BUTTON_B] as Array[String])
+	assert_eq(PadMap.inputs_of("inspect"), ["b%d" % JOY_BUTTON_Y] as Array[String], "△ war übrig")
+	assert_eq(_physical("jump"), [KEY_F])
+	assert_eq(_physical("drop"), [KEY_SPACE])
+	assert_eq(_double(PAD), [])
+	assert_eq(_double(KEYS), [])
 
 
 func test_hinweise_nennen_die_eigenen_tasten() -> void:
@@ -174,8 +190,8 @@ func test_hinweise_nennen_die_eigenen_tasten() -> void:
 
 
 func test_mit_dem_pad_gilt_die_eigene_taste_des_pads() -> void:
-	_rebind(&"interact", PAD, "b%d" % JOY_BUTTON_Y)
-	assert_eq(KeyText.translate("E: Pick up", PadMap.XBOX), "Y: Pick up")
+	_rebind(&"interact", PAD, "b%d" % JOY_BUTTON_X)
+	assert_eq(KeyText.translate("E: Pick up", PadMap.XBOX), "X: Pick up")
 	assert_eq(KeyText.translate("Esc: cancel", PadMap.XBOX), "B: cancel")
 	_rebind(&"drop", PAD, "b%d" % JOY_BUTTON_X)
 	assert_eq(KeyText.translate("Esc: Back to the game", PadMap.XBOX), "B: Back to the game", "Menüs bleiben bei ○")

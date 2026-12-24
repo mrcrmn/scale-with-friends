@@ -52,6 +52,11 @@ func attach(van: Van) -> void:
 	_last = Vector3.INF
 
 
+## Die Außenkamera beginnt gleich an ihrem Platz, statt von ihrer letzten Lage herüberzuschwenken.
+func snap() -> void:
+	_yaw = INF
+
+
 func detach() -> void:
 	if _van and is_instance_valid(_van):
 		_van.feel.bumped.disconnect(_on_bump)

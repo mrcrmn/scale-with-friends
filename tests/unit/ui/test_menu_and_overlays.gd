@@ -65,6 +65,32 @@ func test_beitreten_klappt_auf_und_startet() -> void:
 	assert_signal_emitted_with_parameters(m, "join_pressed", ["Jo", "10.0.0.7", 1234])
 
 
+## Die Trigger-Demo steht im Menü, wo es das Modul gibt. Getipptes landet nicht im Namensfeld dahinter.
+func test_trigger_demo_oeffnet_und_schliesst() -> void:
+	var m := _menu()
+	var found := m.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == tr("Trigger lab"))
+	assert_eq(found.size(), 1 if TriggerFeel.offered() else 0)
+	m._open_triggers()
+	var lab: TriggerLab = m.get_child(-1)
+	m._name_edit.text = "Mira"
+	m._name_edit.grab_focus()
+	var was := lab.mode
+	for key: Key in [KEY_DOWN, KEY_V, KEY_ESCAPE]:
+		var e := InputEventKey.new()
+		e.keycode = key
+		e.physical_keycode = key
+		e.unicode = key if key == KEY_V else 0
+		e.pressed = true
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
+		if key == KEY_DOWN:
+			assert_eq(lab.mode, was + 1)
+	assert_eq(m._name_edit.text, "Mira")
+	await wait_process_frames(2)
+	assert_false(is_instance_valid(lab), "Esc führt zurück ins Menü")
+	assert_false(PadRig.raw)
+
+
 func test_kleiderschrank_baut_und_schliesst() -> void:
 	var w := WardrobeOverlay.new(null)
 	add_child_autofree(w)

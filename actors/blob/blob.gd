@@ -95,6 +95,8 @@ var vehicle: Van
 var seat := -1
 var _seat_yaw := 0.0           ## Blick relativ zur Fahrtrichtung
 var _outside_cam := false
+var _rear_key := HoldPress.new(HoldPress.TAP_S)   ## R3 im Van: antippen wechselt die Ansicht, halten schaut nach hinten
+var _rear := false
 var _van_cam := VanCam.new()   ## Cockpit- und Außenkamera (nur eigener Blob)
 var rescue_key := HoldPress.new(1.1)    ## R: Van aufrichten oder zurück auf die Straße
 var rescue_hint := ""                   ## Hinweis dazu fürs HUD
@@ -143,6 +145,7 @@ func _ready() -> void:
 	add_child(visual)
 	add_to_group("blobs")
 	if local:
+		PadRig.can_run = true
 		_make_camera()
 		visual.set_first_person(true)
 		inventory.changed.connect(_on_inventory_changed)
@@ -1027,6 +1030,9 @@ func set_vehicle(k: Van, s: int) -> void:
 	if old and old.local_driver == self:
 		old.local_driver = null
 	if local:
+		PadRig.can_run = k == null
+		_rear = false
+		_rear_key.cancel()
 		nav_zoom.reset()
 		ScreenFit.unlook(camera)
 		if old and old.nav:
@@ -1043,7 +1049,7 @@ func set_vehicle(k: Van, s: int) -> void:
 		if old != k:
 			_seat_yaw = 0.0
 			look_pitch = -0.08
-			_outside_cam = false
+			_outside_cam = local and (Args.car_cam or FxSettings.amount(&"van_outside") > 0.5)   # wie zuletzt gewählt
 			if local:
 				_van_cam.attach(k)
 		vehicle = k
@@ -1111,7 +1117,7 @@ func _physics_seated() -> void:
 
 
 func _seated_input(event: InputEvent) -> void:
-	if event.is_action_pressed("phone"):
+	if event.is_action_pressed("phone") or event.is_action_pressed("map"):
 		_toggle_nav()
 	elif nav_zoom.open and event is InputEventMouseMotion:
 		pass                               # der Blick bleibt auf der Karte
@@ -1122,6 +1128,7 @@ func _seated_input(event: InputEvent) -> void:
 		if nav_zoom.wheel(-1):
 			Sfx.play("ui_click", null, -14.0)
 	elif nav_zoom.open and event.is_action_pressed("camera"):
+		_rear_key.cancel()
 		_toggle_nav()
 	elif event is InputEventMouseMotion and InputDevice.grabbed():
 		var rel := PadLook.mouse((event as InputEventMouseMotion).relative)
@@ -1133,10 +1140,34 @@ func _seated_input(event: InputEvent) -> void:
 		var w := _world()
 		if w:
 			w.sync.request_seat(-1)
-	elif event.is_action_pressed("camera"):
-		_outside_cam = not _outside_cam
-		if not _outside_cam:
-			_seat_yaw = clampf(wrapf(_seat_yaw, -PI, PI), -SEAT_LOOK, SEAT_LOOK)
+	elif event.is_action_pressed("camera") and not PadMap.pressed(event, "camera"):   # das Pad: _look_behind()
+		_switch_view()
+
+
+## R3 am Pad: antippen wechselt die Ansicht, halten zeigt, was hinter dem Van ist.
+func _look_behind(delta: float) -> void:
+	if not input_enabled or phone_open or nav_zoom.open:
+		_rear = false
+		_rear_key.cancel()
+		return
+	var down := InputDevice.on_pad() and Input.is_action_pressed("camera")
+	match _rear_key.step(delta, down):
+		HoldPress.TAP:
+			_switch_view()
+		HoldPress.HELD:
+			_rear = true
+			if not _outside_cam:
+				_van_cam.snap()
+	_rear = _rear and down
+
+
+## Vom Sitz nach außen oder zurück. Die Wahl gilt auch beim nächsten Einsteigen.
+func _switch_view() -> void:
+	_outside_cam = not _outside_cam
+	if not _outside_cam:
+		_seat_yaw = clampf(wrapf(_seat_yaw, -PI, PI), -SEAT_LOOK, SEAT_LOOK)
+	FxSettings.shared().put(&"van_outside", 1.0 if _outside_cam else 0.0)
+	FxSettings.shared().write()
 
 
 ## Esc: erst die Navi-Karte zurück, sonst das Pausenmenü. Hält gerade etwas anderes die Eingabe
@@ -1183,7 +1214,8 @@ func _toggle_nav() -> void:
 func _seated_camera(delta: float) -> void:
 	_tp = 0.0
 	var near := nav_zoom.step(delta)
-	var outside := _outside_cam and not nav_zoom.active()   # ans Navi geht es immer vom Sitz aus
+	_look_behind(delta)
+	var outside := (_outside_cam or _rear) and not nav_zoom.active()   # ans Navi geht es immer vom Sitz aus
 	visual.set_first_person(not outside)
 	viewmodel.visible = false
 	var stick := Vector2.ZERO
@@ -1197,6 +1229,9 @@ func _seated_camera(delta: float) -> void:
 	var sx := vehicle.seat_transform(seat, true)
 	var yaw := _seat_yaw + _pad_view.x
 	var pitch := look_pitch + _pad_view.y
+	if _rear:
+		yaw = PI + _pad_view.x * 0.4
+		pitch = _pad_view.y
 	if outside:
 		camera.global_transform = _van_cam.outside(delta, sx, vehicle.SEATS[seat].x, yaw, pitch)
 	else:

@@ -3,7 +3,8 @@ extends RefCounted
 ## Vorgegebene Belegung des Gamepads und die Namen seiner Tasten, ohne Nodes. Controls.ensure() und
 ## Van.ensure_input_actions() tragen sie in die InputMap ein, KeyText leitet daraus die Hinweise ab.
 ## Was der Spieler umgelegt hat, steht in remapped (geschrieben von KeyBinds).
-## Die Knöpfe heißen in Godot nach dem Xbox-Pad: A = ✕, B = ○, X = □, Y = △.
+## Die Knöpfe heißen in Godot nach dem Xbox-Pad: A = ✕, B = ○, X = □, Y = △. Die Vorgaben folgen, wo es
+## geht, GTA 6: △ benutzt und steigt ein, L3 rennt und hupt, das Touchpad öffnet die Karte.
 
 const XBOX := &"xbox"
 const PLAYSTATION := &"ps"
@@ -11,9 +12,9 @@ const PLAYSTATION := &"ps"
 ## Eingabe → Knöpfe. Der erste Knopf steht in den Hinweisen (siehe button_of).
 const BUTTONS := {
 	"jump": [JOY_BUTTON_A],
-	"interact": [JOY_BUTTON_X],
+	"interact": [JOY_BUTTON_Y],
 	"drop": [JOY_BUTTON_B],
-	"inspect": [JOY_BUTTON_Y],
+	"inspect": [JOY_BUTTON_X],
 	"camera": [JOY_BUTTON_RIGHT_STICK],
 	"slot_prev": [JOY_BUTTON_LEFT_SHOULDER],
 	"slot_next": [JOY_BUTTON_RIGHT_SHOULDER],
@@ -22,7 +23,8 @@ const BUTTONS := {
 	"ragdoll": [JOY_BUTTON_DPAD_DOWN],
 	"van_rescue": [JOY_BUTTON_DPAD_LEFT],
 	"invite": [JOY_BUTTON_DPAD_RIGHT],
-	"phone": [JOY_BUTTON_DPAD_UP, JOY_BUTTON_TOUCHPAD, JOY_BUTTON_BACK],
+	"phone": [JOY_BUTTON_DPAD_UP],
+	"map": [JOY_BUTTON_TOUCHPAD, JOY_BUTTON_BACK],
 	"pause": [JOY_BUTTON_START],
 	"pad_up": [JOY_BUTTON_DPAD_UP],
 	"pad_down": [JOY_BUTTON_DPAD_DOWN],
@@ -37,7 +39,7 @@ const AXES := {
 }
 const VAN_BUTTONS := {
 	"car_handbrake": [JOY_BUTTON_A],
-	"car_horn": [JOY_BUTTON_Y],
+	"car_horn": [JOY_BUTTON_LEFT_STICK],
 	"car_reset": [JOY_BUTTON_DPAD_LEFT],
 }
 const VAN_AXES := {
@@ -51,20 +53,20 @@ const VAN_AXES := {
 const TRIGGERS := {"use": JOY_AXIS_TRIGGER_RIGHT, "aim": JOY_AXIS_TRIGGER_LEFT}
 const SPRINT := JOY_BUTTON_LEFT_STICK
 ## In Menüs liegen die Knöpfe fest, egal was im Spiel darauf liegt: PadRig führt sie aus.
-const MENU := {"menu_ok": JOY_BUTTON_A, "menu_back": JOY_BUTTON_B, "menu_use": JOY_BUTTON_X,
+const MENU := {"menu_ok": JOY_BUTTON_A, "menu_back": JOY_BUTTON_B, "menu_use": JOY_BUTTON_Y,
 	"menu_prev": JOY_BUTTON_LEFT_SHOULDER, "menu_next": JOY_BUTTON_RIGHT_SHOULDER}
 const MENU_TRIGGERS := {"zoom_out": JOY_AXIS_TRIGGER_LEFT, "zoom_in": JOY_AXIS_TRIGGER_RIGHT}
-## … und diese drei bedeuten dort immer dasselbe
-const MENU_ACTIONS := {JOY_BUTTON_X: "interact", JOY_BUTTON_BACK: "phone", JOY_BUTTON_TOUCHPAD: "phone", JOY_BUTTON_START: "pause"}
+## … und diese bedeuten dort immer dasselbe (Touchpad und Create stecken das Telefon weg)
+const MENU_ACTIONS := {JOY_BUTTON_Y: "interact", JOY_BUTTON_BACK: "phone", JOY_BUTTON_TOUCHPAD: "phone", JOY_BUTTON_START: "pause"}
 ## Ohne eigene Taste: Mit dem Pad blättert man durch die Hotbar.
 const VIA_SLOTS := ["slot_1", "slot_2", "slot_3", "slot_4", "slot_5", "slot_6"]
 
 ## Was in welcher Lage zugleich etwas tut. Ein Test prüft, dass darin keine Taste doppelt vorkommt.
 const CONTEXTS := {
 	&"foot": ["move_forward", "move_back", "move_left", "move_right", "jump", "sprint", "interact", "drop",
-		"inspect", "use", "aim", "slot_prev", "slot_next", "ragdoll", "van_rescue", "invite", "phone", "pause"],
+		"inspect", "use", "aim", "slot_prev", "slot_next", "ragdoll", "van_rescue", "invite", "phone", "map", "pause"],
 	&"van": ["car_throttle", "car_brake", "car_left", "car_right", "car_handbrake", "car_horn", "car_reset",
-		"interact", "camera", "phone", "slot_prev", "slot_next", "invite", "pause"],
+		"interact", "camera", "phone", "map", "slot_prev", "slot_next", "invite", "pause"],
 	&"talk": ["move_forward", "move_back", "move_left", "move_right", "pad_up", "pad_down", "interact", "jump", "pause"],
 	&"bed": ["interact", "jump", "camera", "pause"],
 	&"minigame": ["use", "rotate_left", "rotate_right", "jump", "drop", "pause"],
@@ -190,7 +192,7 @@ static func label_of(action: String, brand: StringName) -> String:
 	var axis := _trigger_of(action)
 	if axis >= 0:
 		return TRIGGER_NAMES[brand][axis]
-	var b := _button_of(action)
+	var b := _button_of(action, brand)
 	return button_name(b, brand) if b >= 0 else ""
 
 
@@ -201,7 +203,7 @@ static func icon_of(action: String, brand: StringName) -> String:
 	if PARTS.has(action):
 		return ICON % PARTS[action][1]
 	var axis := _trigger_of(action)
-	var short: String = TRIGGER_ICONS[axis] if axis >= 0 else ICONS.get(_button_of(action), "")
+	var short: String = TRIGGER_ICONS[axis] if axis >= 0 else ICONS.get(_button_of(action, brand), "")
 	return ICON % short if short != "" else ""
 
 
@@ -244,21 +246,15 @@ static func _trigger_of(action: String) -> int:
 	return -1
 
 
-static func _button_of(action: String) -> int:
+## Der erste Knopf, den es auf diesem Pad gibt
+static func _button_of(action: String, brand: StringName) -> int:
 	if MENU.has(action):
 		return MENU[action]
-	for code in inputs_of(action):
-		if code.begins_with("b"):
-			return int(code.substr(1))
-	return -1
-
-
-## Beschriftung einer Taste nach ihrem Schlüssel, für die Einstellungen
-static func sign_of_code(code: String, brand: StringName) -> String:
-	var n := int(code.substr(1))
-	if code.begins_with("a"):
-		return char_of(ICON % TRIGGER_ICONS[n]) if brand == PLAYSTATION else String(TRIGGER_NAMES[brand][n])
-	return sign_of_button(n, brand)
+	var buttons := Array(inputs_of(action)).filter(func(c: String) -> bool: return c.begins_with("b")).map(
+		func(c: String) -> int: return int(c.substr(1)))
+	if brand == XBOX and buttons.size() > 1:
+		buttons.erase(JOY_BUTTON_TOUCHPAD)
+	return -1 if buttons.is_empty() else buttons[0]
 
 
 ## Marke aus dem, was das Gerät über sich sagt. Unbekannte Pads bekommen die üblichen Xbox-Namen.

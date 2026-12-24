@@ -77,13 +77,14 @@ func test_marken() -> void:
 
 func test_beschriftungen() -> void:
 	var ps := PadMap.PLAYSTATION
-	assert_eq(["jump", "drop", "interact", "inspect"].map(PadMap.label_of.bind(ps)), ["✕", "◯", "□", "△"])
+	assert_eq(["jump", "drop", "interact", "inspect"].map(PadMap.label_of.bind(ps)), ["✕", "◯", "△", "□"])
 	assert_eq(["use", "aim", "slot_prev", "slot_next"].map(PadMap.label_of.bind(ps)), ["R2", "L2", "L1", "R1"])
 	assert_eq(["sprint", "camera", "pause", "phone"].map(PadMap.label_of.bind(ps)), ["L3", "R3", "Options", "D-pad ↑"])
 	assert_eq(PadMap.label_of("ragdoll", ps), "D-pad ↓")
 	assert_eq(["car_throttle", "car_brake"].map(PadMap.label_of.bind(ps)), ["R2", "L2"])
-	assert_true(["b%d" % JOY_BUTTON_TOUCHPAD, "b%d" % JOY_BUTTON_BACK].all(func(c: String) -> bool: return c in PadMap.inputs_of("phone")),
-		"Touchpad und Create öffnen das Telefon weiterhin")
+	assert_eq(PadMap.label_of("car_horn", ps), "L3", "hupen wie in GTA 6")
+	assert_eq(PadMap.label_of("map", ps), "Touchpad")
+	assert_eq(PadMap.label_of("map", PadMap.XBOX), "View", "das Xbox-Pad hat kein Touchpad")
 	assert_eq(PadMap.label_of("slot_1", ps), "")
 
 

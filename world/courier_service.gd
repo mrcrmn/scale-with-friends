@@ -165,7 +165,7 @@ func _plan(tour: Tour) -> void:
 		_give_up(tour)
 		return
 	var g: LaneGraph = world.traffic.graph
-	tour.stop = ErrandRoute.stop_near(g, Vector3(door.x, 0.0, Street.Z), door, CarLooks.car(_van))
+	tour.stop = ErrandRoute.stop_near(g, street(tour.site, door, world.valley), door, CarLooks.car(_van))
 	if tour.stop.lane < 0:
 		_give_up(tour)
 		return
@@ -175,6 +175,14 @@ func _plan(tour: Tour) -> void:
 	for s: Vector3 in world.decor_spots.low_in(tour.path.area()):
 		tour.path.soften(Vector2(s.x, s.y), s.z)
 	_next(tour, Step.CALL)
+
+
+## Punkt der Straße vor dem Haus: Garage und Halle liegen an der Main Street, das Rechenzentrum oben im Industriegebiet.
+static func street(site: StringName, door: Vector3, valley: ValleyLayout) -> Vector3:
+	if site == Datacenter.SITE:
+		var at: Vector2 = RoadRoutes.STOPS[&"datacenter"]
+		return Vector3(at.x, valley.height(at.x, at.y), at.y)
+	return Vector3(door.x, 0.0, Street.Z)
 
 
 func _watched(at: Vector3) -> bool:

@@ -100,7 +100,7 @@ static func plan(step: Dictionary, w: Dictionary) -> Dictionary:
 			"%s %s" % [_t("Training runs on its own. Meanwhile: somebody buried old graphics cards out there."), _t(tip)])
 	# Ab hier läuft alles über GaragOS: der Text des Schritts sagt schon, was zu tun ist.
 	var body := String(step.get("body", ""))
-	var g := _goal(LAPTOP, "", "Open the laptop on the workbench.")
+	var g := _goal(LAPTOP, "", "Open your laptop.")
 	if body != "":
 		g.hint = body
 	return g
@@ -156,14 +156,17 @@ static func _cutter_first(w: Dictionary, crate_goal: Dictionary) -> Dictionary:
 ## Einkaufen: nennt, was der Schritt gerade braucht.
 static func _shopping(step: Dictionary) -> String:
 	var body := String(step.get("body", ""))
-	var open := _t("Press E at the laptop on the workbench and visit the shop.")
+	var open := _t("Press E at the laptop and visit the shop.")
 	return open if body == "" else "%s %s" % [body, open]
 
 
 static func _collect(parcel: Dictionary) -> Dictionary:
 	if bool(parcel.get("pickup", false)):
-		return _goal(PICKUP, "Pick up your order", _t("%s is ready at %s. Take the van.") % [parcel.get("title", ""), parcel.get("shop", "")])
-	return _goal(PARCEL, "Collect your delivery", _t("%s is at the front door. Press E to carry it in.") % parcel.get("title", ""))
+		var n := int(parcel.get("count", 1))
+		var what: String = _t("%d items are ready at %s. Take the van.") % [n, parcel.get("shop", "")] if n > 1 \
+			else _t("%s is ready at %s. Take the van.") % [parcel.get("title", ""), parcel.get("shop", "")]
+		return _goal(PICKUP, "Pick up your order", what)
+	return _goal(PARCEL, "Collect your delivery", _t("%s is %s. Press E to carry it in.") % [parcel.get("title", ""), ShipText.door(StringName(parcel.get("site", ShipTo.GARAGE)))])
 
 
 ## Woher ein fehlendes Werkzeug kommt: schon bestellt oder noch zu besorgen

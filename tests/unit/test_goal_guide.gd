@@ -119,6 +119,8 @@ func test_angekommene_lieferung_geht_vor_dem_laptop() -> void:
 	assert_string_contains(g.hint, "Rack kit")
 	w.arrived = {"pickup": true, "title": "Rack kit", "shop": "Volt & Sons"}
 	assert_eq(GoalGuide.plan(_step(5, &"deliveries"), w).target, GoalGuide.PICKUP)
+	w.arrived.count = 4
+	assert_string_contains(GoalGuide.plan(_step(5, &"deliveries"), w).hint, "4 items")
 
 
 func test_beim_warten_gibt_es_keinen_marker() -> void:

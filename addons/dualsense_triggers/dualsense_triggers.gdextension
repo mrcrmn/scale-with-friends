@@ -1,0 +1,7 @@
+[configuration]
+entry_symbol = "dualsense_triggers_init"
+compatibility_minimum = "4.8"
+
+[libraries]
+macos.debug = "bin/libdualsense_triggers.macos.universal.dylib"
+macos.release = "bin/libdualsense_triggers.macos.universal.dylib"

@@ -19,6 +19,7 @@ const LINES := 6
 
 ## Anlagen im Hof (Rechtecke von oben, Mitten der Freikühler)
 const PARCEL_SPOT := Vector3(5.6, 0.35, 16.4)
+const LAPTOP := Vector3(-12.6, 0.82, 11.11)     ## Mitte des Pults im Leitstand, Bildschirm zu den Stühlen
 const TRAFO := Rect2(-41.0, -9.0, 17.0, 16.0)
 const CHILLERS: Array[Vector2] = [Vector2(-39.0, 15.5), Vector2(-32.5, 15.5)]
 const CHILLER := Vector3(5.0, 3.0, 7.6)
@@ -92,7 +93,7 @@ const SOLIDS := {
 		[Vector3(-21.2, 4.3, 9.61), Vector3(6.0, 0.9, 1.7)]],
 	"Screen": [[Vector3(0.0, 0.1, -13.15), Vector3(6.4, 0.2, 1.5)], [Vector3(1.9, 0.75, -12.9), Vector3(0.7, 1.1, 0.5)]],
 	"Control": [[Vector3(-12.68, 0.025, 12.04), Vector3(10.55, 0.05, 3.9)], [Vector3(-12.68, 1.24, 10.1), Vector3(10.55, 2.48, 0.16)],
-		[Vector3(-12.6, 0.5, 11.2), Vector3(6.6, 0.9, 1.3)], [Vector3(-16.2, 0.3, 13.35), Vector3(2.1, 0.6, 0.8)],
+		[Vector3(-12.6, 0.435, 11.2), Vector3(6.6, 0.77, 1.3)], [Vector3(-16.2, 0.3, 13.35), Vector3(2.1, 0.6, 0.8)],
 		[Vector3(-8.6, 0.6, 13.65), Vector3(2.0, 1.2, 0.64)], [Vector3(-14.0, 0.55, 12.25), Vector3(0.55, 1.1, 0.55)],
 		[Vector3(-11.1, 0.55, 12.4), Vector3(0.55, 1.1, 0.55)], [Vector3(-17.35, 0.4, 11.0), Vector3(0.5, 0.8, 0.5)],
 		[Vector3(-7.85, 0.3, 10.6), Vector3(0.4, 0.6, 0.4)]],

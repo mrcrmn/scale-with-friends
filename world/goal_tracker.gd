@@ -86,9 +86,11 @@ func facts(snap: Dictionary) -> Dictionary:
 		w.rack_servers = servers
 		w.gpus_installed = gpus
 		w.free_gpu_slots = free
+	# Was beim Händler noch niemand angefasst hat, soll erst in den Van, nicht dort ausgepackt werden
+	var shop: Shop = world.shop if GoalSteps.arrived(snap).any(func(a: Dictionary) -> bool: return a.pickup) else null
 	for p: Prop in _loose_props():
 		var key := _loose_key(p)
-		if key != &"":
+		if key != &"" and not (shop and shop.in_zone(p.global_position)):
 			w.loose[key] += 1
 	var cords: RackCords = world.get("cords")
 	if cords:
@@ -144,7 +146,10 @@ func _resolve(target: StringName) -> Vector3:
 		return Vector3.INF
 	match target:
 		GoalGuide.LAPTOP:
-			return g.laptop.global_position + Vector3.UP * 0.3 if g.laptop else Vector3.INF
+			var me: Blob = world.local_blob
+			var laptop := Laptop.nearest(get_tree(), (me if me and is_instance_valid(me) else g as Node3D).global_position,
+				step.get("app", &"") == &"shop")
+			return laptop.global_position + Vector3.UP * 0.3 if laptop else Vector3.INF
 		GoalGuide.RACK, GoalGuide.RACK_SPOT:
 			return _above(g.rack)
 		GoalGuide.BREAKER:

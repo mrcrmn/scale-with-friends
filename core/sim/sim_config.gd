@@ -102,6 +102,8 @@ static func _add_catalog(entries: Array[CatalogEntry], site_id: StringName, cata
 			o.unlock = e.unlock
 		if e.enterprise:
 			o.enterprise = true
+		if e.bulky:
+			o.bulky = true
 		catalog.append(o)
 		var spec := hardware_spec(e.item)
 		if not spec.is_empty():

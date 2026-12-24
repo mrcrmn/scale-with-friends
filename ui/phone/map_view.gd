@@ -3,7 +3,8 @@ extends Control
 ## Karte im Telefon: das gebackene Kartenbild von Valley County mit Orten, Mitspielern, Van,
 ## dem nächsten Ziel und angekommenen Lieferungen. Folgt dem eigenen Blob, drei Zoomstufen
 ## (Mausrad, zwei Finger spreizen oder Knöpfe). Mit zwei Fingern oder gedrückter Maus lässt sie sich
-## verschieben, danach bleibt sie dort stehen. Zeichnet sich selbst und holt die Lage mehrmals pro Sekunde.
+## verschieben, danach bleibt sie dort stehen; ein Klick darauf meldet tapped (groß und wieder klein).
+## Zeichnet sich selbst und holt die Lage mehrmals pro Sekunde.
 ##
 ## Markierung: {kind, pos (Vector2, Welt x/z), label, icon, color, dir (Blickrichtung, nur eigener Blob)}
 
@@ -11,6 +12,7 @@ const ZOOMS := [1.0, 2.5, 6.0]   ## sichtbarer Anteil der Karte = 1 / Zoom
 const REFRESH := 0.1
 const PINCH := 1.35              ## so weit spreizen für eine Zoomstufe
 const FOLLOW := 36.0             ## Pixel je Einheit einer Wischgeste: Die Karte klebt an den Fingern (Mac)
+const STILL := 6.0               ## Pixel: weiter gezogen ist es kein Klick mehr
 const PLAYER := &"player"
 const ME := &"me"
 const GOAL := &"goal"
@@ -20,6 +22,7 @@ const FAVOR := &"favor"
 
 signal zoom_changed(i: int)
 signal moved(to: Vector2)        ## von Hand verschoben: neue Mitte in der Welt (x, z)
+signal tapped                    ## angeklickt, ohne zu ziehen
 
 var world: Node
 var zoom_i := 1
@@ -27,6 +30,7 @@ var marks: Array[Dictionary] = []
 var look := Vector2.INF          ## von Hand gewählte Mitte (Welt x/z), INF = folgt dem eigenen Blob
 var _steps := ScrollStepper.new()
 var _spread := 1.0               ## angefangenes Spreizen
+var _dragged := INF              ## Weg seit dem Drücken, INF = nicht gedrückt
 var _tex: Texture2D
 var _t := 0.0
 var _center := Vector2.ZERO
@@ -72,7 +76,13 @@ func _gui_input(event: InputEvent) -> void:
 	elif drag:
 		if drag.button_mask & MOUSE_BUTTON_MASK_LEFT == 0:
 			return
+		_dragged += drag.relative.length()
 		pan(-drag.relative)
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var down := (event as InputEventMouseButton).pressed
+		if not down and _dragged < STILL:
+			tapped.emit()
+		_dragged = 0.0 if down else INF
 	elif event is InputEventMouseButton and by.x == 0.0:
 		# Am Mausrad zählt eine ganze Raste, sonst spränge ein Trackpad unter Windows durch alle Stufen
 		var mb := event as InputEventMouseButton
@@ -109,18 +119,18 @@ func set_zoom(i: int) -> void:
 
 # --- Rechnen (statisch, getestet) ------------------------------------------------------------
 
-## Sichtbarer Kartenausschnitt in Bildkoordinaten 0..1, um center_uv, am Kartenrand gestoppt.
-static func view_rect(center_uv: Vector2, zoom: float) -> Rect2:
-	var span := 1.0 / maxf(zoom, 1.0)
-	var pos := center_uv - Vector2.ONE * span * 0.5
-	pos = pos.clamp(Vector2.ZERO, Vector2.ONE * (1.0 - span))
-	return Rect2(pos, Vector2.ONE * span)
+## Sichtbarer Kartenausschnitt in Bildkoordinaten 0..1, um center_uv, am Kartenrand gestoppt. px ist die
+## Größe des Fensters: Der Zoom gilt für seine kurze Seite, auf der langen ist mehr zu sehen.
+static func view_rect(center_uv: Vector2, zoom: float, px := Vector2.ONE) -> Rect2:
+	var form := px / minf(px.x, px.y) if minf(px.x, px.y) > 0.0 else Vector2.ONE
+	var span := form * minf(1.0 / maxf(zoom, 1.0), 1.0 / maxf(form.x, form.y))
+	return Rect2((center_uv - span * 0.5).clamp(Vector2.ZERO, Vector2.ONE - span), span)
 
 
 ## Neue Mitte in Bildkoordinaten, wenn man den Ausschnitt um by Pixel verschiebt; am Rand ist Schluss.
 static func panned(center_uv: Vector2, by: Vector2, zoom: float, px: Vector2) -> Vector2:
-	var view := view_rect(center_uv, zoom)
-	return view_rect(view.get_center() + by / px * view.size, zoom).get_center()
+	var view := view_rect(center_uv, zoom, px)
+	return view_rect(view.get_center() + by / px * view.size, zoom, px).get_center()
 
 
 ## Weltpunkt (x, z) → Pixel im Kartenfenster der Größe px.
@@ -246,7 +256,7 @@ static func _xz(v: Vector3) -> Vector2:
 func _draw() -> void:
 	var px := size
 	draw_rect(Rect2(Vector2.ZERO, px), UiKit.CREAM)
-	var view := view_rect(MapPainter.to_uv(_center), ZOOMS[zoom_i])
+	var view := view_rect(MapPainter.to_uv(_center), ZOOMS[zoom_i], px)
 	if _tex:
 		var ts := _tex.get_size()
 		draw_texture_rect_region(_tex, Rect2(Vector2.ZERO, px), Rect2(view.position * ts, view.size * ts))

@@ -15,6 +15,16 @@ func test_ausschnitt_folgt_und_stoppt_am_rand() -> void:
 	assert_eq(v, Rect2(0, 0, 1, 1))
 
 
+## Große Karte im Telefon: höher als breit, aber nichts verzerrt.
+func test_hohes_fenster_zeigt_mehr_statt_zu_verzerren() -> void:
+	var px := Vector2(350, 610)
+	for zoom: float in MapView.ZOOMS:
+		var v := MapView.view_rect(Vector2(0.9, 0.5), zoom, px)
+		assert_almost_eq(v.size.x / px.x, v.size.y / px.y, 0.0001, "Zoom %s" % zoom)
+		assert_true(Rect2(0, 0, 1, 1).grow(0.0001).encloses(v))
+	assert_almost_eq(MapView.view_rect(Vector2(0.5, 0.5), 2.5, px).size.x, 0.4, 0.001, "quer wie die kleine")
+
+
 func test_weltpunkt_auf_dem_bildschirm() -> void:
 	var view := MapView.view_rect(MapPainter.to_uv(Vector2(100, -50)), 4.0)
 	var px := Vector2(350, 350)

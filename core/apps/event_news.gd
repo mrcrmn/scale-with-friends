@@ -114,6 +114,8 @@ func write() -> Dictionary:
 			return _warn(PhoneFeed.BANK, _t("Account overdrawn"), _t("You are running on credit now. Interest applies."))
 		&"order_placed":
 			var o: Dictionary = e.get("order", {})
+			if o.get("kind", &"paket") == SelfPickup.KIND:
+				return {}   # liegt im selben Moment bereit und meldet sich dann
 			var free := float(o.get("total", 1.0)) <= 0.0
 			return _info(PhoneFeed.DELIVERIES, _t("Replacement on its way") if free else _t("Order placed"), _order_title(o), false)
 		&"order_delayed":
@@ -125,10 +127,10 @@ func write() -> Dictionary:
 			var o: Dictionary = e.get("order", {})
 			if o.get("kind", &"paket") == TurnkeyFloor.KIND:
 				return {}   # meldet sich, sobald das Rack auf seinem Platz steht
-			if o.get("kind", &"paket") == &"abholung":
+			if o.get("kind", &"paket") == SelfPickup.KIND:
 				return _good(PhoneFeed.DELIVERIES, _t("Ready for pickup"),
-					_t("%s is waiting at %s. Take the car.") % [_order_title(o), o.get("shop", "")])
-			return _good(PhoneFeed.DELIVERIES, _t("Package at the door"), _t("%s just arrived.") % _order_title(o))
+					_t("%s is waiting at %s. Bring the van.") % [_order_title(o), o.get("shop", "")])
+			return _good(PhoneFeed.DELIVERIES, _t("Package at the door"), _t("%s is %s.") % [_order_title(o), ShipText.door(StringName(o.get("site", ShipTo.GARAGE)))])
 		&"training_started":
 			var tname := _str("name")
 			return _info(PhoneFeed.COMPUTE, _t("Training started: %s") % tname if tname != "" else _t("Training started"),

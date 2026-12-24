@@ -29,12 +29,15 @@ const WALK_REST_S := 0.12
 
 ## Aufnahme einer neuen Taste: bekommt jedes Ereignis außer Mausbewegungen, sonst niemand
 static var catch := Callable()
+## Ein Fenster nimmt die Knöpfe des Pads selbst (TriggerLab): Solange ruhen Auswahl und Übersetzung
+static var raw := false
 
 var at := Vector2(800, 450)          ## Stelle der unsichtbaren Maus in Layout-Pixeln
 var keyboard := PadKeyboard.new()
 var _dev := InputDevice.shared()
 var _latch := {JOY_AXIS_TRIGGER_LEFT: PadLatch.new(), JOY_AXIS_TRIGGER_RIGHT: PadLatch.new()}
 var _down := {}                      ## Eingaben, die eine Schultertaste gerade hält
+static var can_run := true     ## im Van nicht: L3 hupt dort, und nach dem Aussteigen soll niemand losrennen
 var _sprint := false
 var _slack := 0.0
 var _free := false                   ## Auswahl gerade aktiv?
@@ -48,6 +51,7 @@ var _sel: Control                    ## ausgewählt
 var _sel_in := {}                    ## und sein Viewport: {view, to_screen}
 var _sel_layer := 0
 var _over: Control                   ## liegt über der Auswahl, stört aber nicht
+var _on_map := false                 ## die Auswahl ist eine Karte
 var _last := {}                      ## Ebene → WeakRef: dort stand die Auswahl zuletzt
 var _layer := CanvasLayer.new()
 var _frame := PadFrame.new()
@@ -90,12 +94,12 @@ func _input(event: InputEvent) -> void:
 		return
 	var button := event as InputEventJoypadButton
 	var axis := event as InputEventJoypadMotion
-	if button == null and axis == null:
+	if raw or button == null and axis == null:
 		return
 	if InputDevice.grabbed():
 		if axis:
 			_trigger(axis)
-		elif button.pressed and "b%d" % button.button_index in PadMap.inputs_of("sprint"):
+		elif button.pressed and can_run and "b%d" % button.button_index in PadMap.inputs_of("sprint"):
 			_run(not _sprint)
 		return
 	if axis:
@@ -114,7 +118,7 @@ func _trigger(axis: InputEventJoypadMotion) -> void:
 		return
 	for action in PadMap.on_trigger(axis.axis):
 		if action == "sprint":
-			if latch.down:
+			if latch.down and can_run:
 				_run(not _sprint)
 			continue
 		if latch.down:
@@ -226,12 +230,13 @@ func _process(delta: float) -> void:
 	if not free:
 		if _sprint:
 			_slack = _slack + delta if _dev.left_stick().length() < WALK_REST else 0.0
-			if _slack > WALK_REST_S:
+			if _slack > WALK_REST_S or not can_run:
 				_run(false)
 		return
 	if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and Args.screenshot_path == "":
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
-	if catch.is_valid():
+	_layer.visible = not raw
+	if raw or catch.is_valid():
 		_cross = Vector2i.ZERO
 		return
 	var way := _cross if _cross != Vector2i.ZERO else PadRepeat.of_stick(_dev.left_stick())
@@ -305,6 +310,7 @@ func _choose(t: Dictionary) -> void:
 	_sel = t.control
 	_sel_in = {"view": t.view, "to_screen": t.to_screen}
 	_sel_layer = t.layer
+	_on_map = _sel.has_method(&"pan")
 	_last[_sel_layer] = weakref(_sel)
 	_frame.show_at(t.rect)
 	_move(t.spot)
@@ -358,6 +364,11 @@ func _choose_again() -> void:
 				return
 		_first_target()
 		return
+	if _on_map:              # Karte neu gebaut oder kleiner geworden: Der Stick soll weiter sie bewegen
+		for t: Dictionary in list:
+			if (t.control as Control).has_method(&"pan"):
+				_choose(t)
+				return
 	var best: Dictionary = list[0]
 	for t: Dictionary in list:
 		if _away(t.rect) < _away(best.rect):

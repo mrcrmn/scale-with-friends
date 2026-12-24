@@ -14,7 +14,7 @@ class Ear extends Node:
 	func _unhandled_input(e: InputEvent) -> void:
 		if e is InputEventJoypadButton:
 			raw += 1
-		for a: String in ["use", "aim", "sprint", "jump", "interact", "drop", "pause", "phone", "ragdoll", "pad_up"]:
+		for a: String in ["use", "aim", "sprint", "jump", "interact", "drop", "pause", "phone", "ragdoll", "pad_up", "inspect", "map"]:
 			if e.is_action_pressed(a):
 				pressed[a] = pressed.get(a, 0) + 1
 			elif e.is_action_released(a):
@@ -102,7 +102,7 @@ func test_trigger_drueckt_genau_einmal() -> void:
 
 
 func test_knoepfe_kommen_als_eingaben_an() -> void:
-	for pair: Array in [[JOY_BUTTON_A, "jump"], [JOY_BUTTON_X, "interact"], [JOY_BUTTON_B, "drop"], [JOY_BUTTON_DPAD_UP, "phone"],
+	for pair: Array in [[JOY_BUTTON_A, "jump"], [JOY_BUTTON_Y, "interact"], [JOY_BUTTON_X, "inspect"], [JOY_BUTTON_B, "drop"], [JOY_BUTTON_DPAD_UP, "phone"], [JOY_BUTTON_TOUCHPAD, "map"],
 			[JOY_BUTTON_START, "pause"], [JOY_BUTTON_DPAD_DOWN, "ragdoll"]]:
 		await _tap(pair[0])
 		assert_eq(ear.pressed.get(pair[1], 0), 1, pair[1])
@@ -115,6 +115,20 @@ func test_stick_laeuft_mit_weg() -> void:
 	assert_between(v.y, -0.7, -0.3, "halber Stick, halbes Tempo")
 	_axis(JOY_AXIS_LEFT_Y, -1.0)
 	assert_almost_eq(Input.get_vector("move_left", "move_right", "move_forward", "move_back").y, -1.0, 0.01)
+
+
+func test_l3_rennt_im_van_nicht() -> void:
+	PadRig.can_run = false
+	_axis(JOY_AXIS_LEFT_Y, -1.0)
+	await _tap(JOY_BUTTON_LEFT_STICK)
+	assert_false(Input.is_action_pressed("sprint"), "dort hupt L3")
+	PadRig.can_run = true
+	await _tap(JOY_BUTTON_LEFT_STICK)
+	assert_true(Input.is_action_pressed("sprint"))
+	PadRig.can_run = false
+	await wait_process_frames(2)
+	assert_false(Input.is_action_pressed("sprint"), "beim Einsteigen hört es auf")
+	PadRig.can_run = true
 
 
 func test_rennen_rastet_ein_bis_der_stick_loslaesst() -> void:
@@ -305,6 +319,33 @@ func test_rechter_stick_rollt_die_seite_auch_von_der_leiste_aus() -> void:
 	assert_gt(lists[1].scroll_vertical, 40, "die Seite rollt")
 
 
+## Karte über einer langen Liste: Steht die Auswahl auf der Karte, bewegt der Stick sie, in jede Richtung.
+func test_rechter_stick_bewegt_die_ausgewaehlte_karte_statt_der_seite() -> void:
+	var map := MapView.new()
+	map.custom_minimum_size = Vector2(300, 300)
+	map.look = Vector2.ZERO
+	var rows: Array = [map]
+	rows.append_array(range(30).map(func(k: int) -> Control: return UiKit.button(str(k), &"paper")))
+	var page := UiKit.scroll(UiKit.vbox(6, rows))
+	page.position = Vector2(40, 40)
+	page.size = Vector2(340, 500)
+	add_child_autofree(page)
+	await _in_menu()
+	assert_true(rig.select(map), "die Karte ist auswählbar")
+	_axis(JOY_AXIS_RIGHT_Y, 1.0)
+	_axis(JOY_AXIS_RIGHT_X, 0.8)
+	await wait_seconds(0.2)
+	_axis(JOY_AXIS_RIGHT_Y, 0.0)
+	_axis(JOY_AXIS_RIGHT_X, 0.0)
+	assert_eq(page.scroll_vertical, 0, "die Seite bleibt stehen")
+	assert_gt(map.look.y, 20.0, "nach Süden")
+	assert_gt(map.look.x, 20.0, "nach Osten")
+	var taps := [0]
+	map.tapped.connect(func() -> void: taps[0] += 1)
+	await _tap(JOY_BUTTON_A)
+	assert_eq(taps[0], 1, "✕ macht sie groß")
+
+
 func test_menueknoepfe_bleiben_auch_wenn_im_spiel_etwas_anderes_darauf_liegt() -> void:
 	KeyBinds.assign(KeyBinds.row(&"interact"), KeyBinds.Device.PAD, "b%d" % JOY_BUTTON_A)
 	var box := CanvasLayer.new()
@@ -317,11 +358,11 @@ func test_menueknoepfe_bleiben_auch_wenn_im_spiel_etwas_anderes_darauf_liegt() -
 	await _tap(JOY_BUTTON_A)
 	assert_eq(clicks[0], 1)
 	assert_eq(ear.pressed.get("interact", 0), 0, "✕ klickt nur")
-	await _tap(JOY_BUTTON_X)
-	assert_eq(ear.pressed.get("interact", 0), 1, "□ benutzt weiter")
-	KeyBinds.assign(KeyBinds.row(&"interact"), KeyBinds.Device.PAD, "b%d" % JOY_BUTTON_Y)
 	await _tap(JOY_BUTTON_Y)
-	assert_eq(ear.pressed.get("interact", 0), 1, "△ hat im Menü nichts zu tun")
+	assert_eq(ear.pressed.get("interact", 0), 1, "△ benutzt weiter")
+	KeyBinds.assign(KeyBinds.row(&"interact"), KeyBinds.Device.PAD, "b%d" % JOY_BUTTON_X)
+	await _tap(JOY_BUTTON_X)
+	assert_eq(ear.pressed.get("interact", 0), 1, "□ hat im Menü nichts zu tun")
 
 
 func _knob(on: Node, at: Vector2) -> Button:
@@ -396,8 +437,8 @@ func test_taste_aufnehmen() -> void:
 	await _tap(JOY_BUTTON_Y)
 	assert_false(t.listening())
 	assert_eq(PadMap.inputs_of("jump"), ["b%d" % JOY_BUTTON_Y] as Array[String])
-	assert_eq(PadMap.inputs_of("inspect"), ["b%d" % JOY_BUTTON_A] as Array[String], "getauscht")
-	assert_string_contains(t.last, "Take a closer look")
+	assert_eq(PadMap.inputs_of("interact"), ["b%d" % JOY_BUTTON_A] as Array[String], "getauscht")
+	assert_string_contains(t.last, "Use, pick up")
 	# Tastatur: Leertaste → J; Esc bricht ab und schließt das Fenster nicht
 	t._listen(KeyBinds.row(&"jump"), KeyBinds.Device.KEYS)
 	await _key(KEY_ESCAPE)
@@ -473,6 +514,31 @@ func test_textfeld_oeffnet_die_tastatur() -> void:
 	assert_false(rig.keyboard.is_open())
 	assert_false(e.has_focus(), "nirgends hängen bleiben")
 	assert_eq(ear.pressed.get("pause", 0), 0, "○ schließt nur die Tastatur")
+
+
+## Die Trigger-Demo bekommt die Knöpfe roh; danach steht die Auswahl wieder auf ihrem Knopf im Hauptmenü.
+func test_trigger_demo_nimmt_die_knoepfe_selbst() -> void:
+	InputDevice.grab(false)
+	var menu: Control = preload("res://ui/main_menu.gd").new()
+	add_child_autofree(menu)
+	_button(JOY_BUTTON_DPAD_DOWN)
+	_button(JOY_BUTTON_DPAD_DOWN, false)
+	await wait_seconds(PadRig.SETTLE_S + 0.3)
+	var before := rig.selected()
+	assert_not_null(before, "im Menü ist ein Knopf ausgewählt")
+	menu._open_triggers()
+	var lab: TriggerLab = menu.get_child(-1)
+	await wait_process_frames(2)
+	assert_false(rig._layer.visible, "kein Rahmen über der Demo")
+	var mode := lab.mode
+	await _tap(JOY_BUTTON_DPAD_DOWN)
+	assert_eq(lab.mode, mode + 1)
+	assert_eq(rig.selected(), before, "das Menü dahinter rührt sich nicht")
+	await _tap(JOY_BUTTON_START)
+	await wait_process_frames(2)
+	assert_false(is_instance_valid(lab))
+	assert_true(rig._layer.visible)
+	assert_eq(rig.selected(), before)
 
 
 func test_verdeckte_knoepfe_sind_kein_ziel() -> void:

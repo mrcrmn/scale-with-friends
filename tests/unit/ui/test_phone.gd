@@ -27,6 +27,30 @@ func test_alle_bildschirme_bauen() -> void:
 		assert_gt(p._body.get_child_count(), 0, "Bildschirm %s hat Inhalt" % id)
 
 
+## Große Karte: Darunter steht nichts mehr, das rollen könnte. Zurück führt erst zur Liste, dann nach Hause.
+func test_karte_gross_und_klein() -> void:
+	InputDevice.shared().pad = false
+	var p := _phone()
+	p.open(&"map")
+	assert_false(p.map_big, "mit der Maus wie bisher")
+	p._size_map(true)
+	await wait_process_frames(3)
+	var bar := p._scroll.get_v_scroll_bar()
+	assert_lte(bar.max_value, bar.page + 1.0, "die Seite rollt nicht")
+	var view: MapView = p.find_children("*", "MapView", true, false)[0]
+	assert_eq(view.size.y, Phone.MAP_BIG.y)
+	p.back()
+	assert_eq([p.screen, p.map_big], [&"map", false])
+	p.back()
+	assert_eq(p.screen, &"home")
+	InputDevice.shared().pad = true
+	p.open(&"map")
+	assert_true(p.map_big, "mit dem Pad gleich groß")
+	p._find_me()
+	assert_true(p.map_big)
+	InputDevice.shared().pad = false
+
+
 func test_verlauf_oeffnen_und_zurueck() -> void:
 	var threads: Array = Game.feed.thread_list(Game.snapshot().stats)
 	if threads.is_empty():

@@ -28,6 +28,7 @@ var racks: Array[Rack] = []
 var turnkey := TurnkeyRow.new()     ## Stellplätze für fertige Racks entlang der Gasse
 var door: GarageDoor
 var breaker: BreakerBox
+var laptop: Laptop                  ## auf dem Schreibtisch, erscheint mit ihm (HallDecor)
 ## Steckdosenleisten wie in der Garage: {"pos" (lokal), "circuit", "site", "led", "on"}
 var strips: Array[Dictionary] = []
 var _lights: Array[OmniLight3D] = []
@@ -54,6 +55,11 @@ func _ready() -> void:
 		add_child(r)
 		racks.append(r)
 	add_child(turnkey)
+	laptop = Laptop.new()
+	laptop.site = SITE
+	laptop.transform = HallPlan.LAPTOP
+	add_child(laptop)
+	laptop.set_shown(false)
 	_set_rented(_is_rented(), true)
 
 

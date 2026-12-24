@@ -101,7 +101,6 @@ func capture() -> Dictionary:
 		"rack_built": world.garage.rack.built,
 		"doors": world.sync.doors_dict(),
 		"next_uid": world._next_uid,
-		"pickups": world._pickups,
 		"deliveries": world.deliveries.pending.duplicate(),
 		"courier": world.courier.to_save(),
 		"inventories": inv,
@@ -148,7 +147,6 @@ static func _lifted(xf: Transform3D, w: Dictionary) -> Transform3D:
 ## Gegenstände, Van, Tor und Lieferungen (Host, bevor jemand beitritt).
 func apply_world(w: Dictionary) -> void:
 	world._next_uid = maxi(int(w.get("next_uid", 1)), world._next_uid)
-	world._pickups = int(w.get("pickups", 0))
 	world.boards.apply_state(w.get("boards"))   # vor den Gegenständen: Nur ausgegebene Stifte zählen
 	# Spielstände vor Etappe 3: Ware in der alten Halle bzw. beim alten Händler zieht mit um
 	var version := int(w.get("layout", 1))

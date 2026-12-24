@@ -74,3 +74,13 @@ func test_lage_zaehlt_die_losen_teile() -> void:
 	assert_eq(int(f.loose.server_crate), 1)
 	assert_true(f.tripped)
 	assert_eq(f.hall_free, 0)
+
+
+## Bezahlte Ware beim Händler heißt „abholen“, nicht „auspacken“; angefasst zählt sie wieder als Kiste.
+func test_abholware_wird_erst_geholt() -> void:
+	world.shop = add_child_autofree(Shop.new())
+	_prop(&"kiste_server", world.shop.pickup_transform(0).origin)
+	var snap := {"orders": [{"status": OrderBook.ANGEKOMMEN, "kind": SelfPickup.KIND, "qty": 1, "name": "R2", "shop": SelfPickup.SHOP}]}
+	assert_eq(tracker.facts(snap).loose.server_crate, 0)
+	snap.orders[0].status = OrderBook.ERHALTEN
+	assert_eq(tracker.facts(snap).loose.server_crate, 1)

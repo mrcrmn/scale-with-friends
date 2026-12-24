@@ -97,6 +97,7 @@ func _apply(s: int) -> void:
 		# Abgeschaltete Körper verlassen die Physik, sonst stieße man an unsichtbare Möbel
 		g.node.process_mode = Node.PROCESS_MODE_INHERIT if g.node.visible else Node.PROCESS_MODE_DISABLED
 	_show_board(s)
+	_show_laptop(s)
 	_set_glows(s)
 	if _stats:
 		_stats.visible = s >= HallPlan.Stage.TEAM
@@ -117,6 +118,14 @@ func _show_board(s: int) -> void:
 			_waiting = true
 			continue
 		b.set_shown(on)
+
+
+## Der Laptop ist ein eigener Knoten (Hall.laptop), weil GaragOS darauf läuft. Er steht da, sobald sein Tisch steht.
+func _show_laptop(s: int) -> void:
+	var laptop := Laptop.at_site(get_tree(), Hall.SITE)
+	if laptop:
+		laptop.set_shown(range(_plan.size()).any(func(i: int) -> bool:
+			return _placed.has(i) and _plan[i].get("laptop", false) and s >= _plan[i].from and s <= _plan[i].until))
 
 
 ## Kollisionsboxen (als [Lage, Maße]) der Möbel dieses Schubs, in denen gerade eine Kiste liegt.

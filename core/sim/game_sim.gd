@@ -682,11 +682,14 @@ func _shop_flags() -> Dictionary:
 	return flags
 
 
-func order(item_id: StringName, qty := 1) -> Dictionary:
+## to: gewünschter Standort; ob die Ware dorthin darf, entscheidet ShipTo.
+func order(item_id: StringName, qty := 1, to := &"") -> Dictionary:
 	var offer := find_offer(item_id)
 	if offer.is_empty():
 		return _fail("Not for sale")
 	qty = maxi(qty, 1)
+	if to == ShipTo.SHOP or StringName(offer.get("kind", &"")) == SelfPickup.KIND:
+		return _buy_at_counter(item_id, qty)
 	var turnkey := StringName(offer.get("kind", &"")) == TurnkeyFloor.KIND
 	if turnkey and free_floor(StringName(offer.get("site", TurnkeyFloor.HALL))) < qty:
 		return _fail("No free floor spot. Trade in an old rack first")
@@ -694,7 +697,27 @@ func order(item_id: StringName, qty := 1) -> Dictionary:
 	if not ledger.spend(total, &"einkauf", "%d× %s" % [qty, offer.name], time_h):
 		return _fail("Not enough money")
 	# Die Schwerlast-Spedition kommt pünktlich und verwechselt nichts
-	var o := orders.place(offer, qty, time_h, null if turnkey else rng, 1.0 if turnkey else events.factor(&"delivery"))
+	var o := orders.place(offer, qty, time_h, null if turnkey else rng, 1.0 if turnkey else events.factor(&"delivery"),
+		ShipTo.target(offer, StringName((hardware.get(item_id, {}) as Dictionary).get("kind", &"")), sites.rented(), to))
+	_emit({"type": &"order_placed", "order": o})
+	return {"ok": true, "order": o}
+
+
+## Angebot am Tresen von Blitzbyte (leer: gibt es dort nicht)
+func counter_offer(item_id: StringName) -> Dictionary:
+	return shop.at_counter(item_id, sites, _shop_flags())
+
+
+## Selbst abholen: billiger und sofort da, aber nur, was im Regal liegt.
+func _buy_at_counter(item_id: StringName, qty: int) -> Dictionary:
+	var offer := counter_offer(item_id)
+	if offer.is_empty():
+		return _fail("Blitzbyte doesn't carry this")
+	if not SelfPickup.in_stock(offer, qty):
+		return _fail("Sold out at Blitzbyte. Back tomorrow")
+	if not ledger.spend(SelfPickup.price(offer) * qty, &"einkauf", "%d× %s" % [qty, offer.name], time_h):
+		return _fail("Not enough money")
+	var o := orders.place_pickup(offer, qty, time_h)
 	_emit({"type": &"order_placed", "order": o})
 	return {"ok": true, "order": o}
 

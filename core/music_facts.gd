@@ -112,7 +112,7 @@ static func in_crisis(sim: GameSim) -> bool:
 func _quiet(world: Node) -> float:
 	if world.hud and is_instance_valid(world.hud.minigame):
 		return QUIET_MINIGAME
-	if world.garage and world.garage.laptop and world.garage.laptop.is_open():
+	if world.is_inside_tree() and Laptop.any_open(world.get_tree()):
 		return QUIET_LAPTOP
 	if world.phone and world.phone.is_open:
 		return QUIET_PHONE

@@ -16,7 +16,8 @@ func _ready() -> void:
 	KeyBinds.read()              # was der Spieler umgelegt hat
 	if Args.window_size.x <= 0 and Args.window_pos == Vector2i(-1, -1):
 		FxSettings.shared().apply_window()
-	PadRig.start(get_tree())
+	if not Args.trigger_lab:   # die Demo bekommt die Knöpfe des Pads roh
+		PadRig.start(get_tree())
 	Net.session_started.connect(_on_session_started)
 	Net.session_failed.connect(_on_session_failed)
 	Net.steam.join_requested.connect(_on_steam_join)
@@ -24,7 +25,11 @@ func _ready() -> void:
 		PitchCheck.guard(get_tree())
 	if Args.screenshot_path != "":
 		_shot_timer = Args.shot_at if Args.shot_at > 0.0 else (6.0 if Args.autotest == false else 14.0)
-	if Args.wants_direct_start():
+	if Args.trigger_lab:
+		var lab := TriggerLab.new()
+		lab.closed.connect(get_tree().quit)
+		add_child(lab)
+	elif Args.wants_direct_start():
 		var who := Args.player_name
 		if who == "":
 			who = "Hosti" if Args.host or Args.offline else "Gasti"

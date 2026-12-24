@@ -48,7 +48,12 @@ var apps: Array = [
 	[&"brand", "graphics", "Brand", "Name, logo colors, model family", UiKit.CORAL_BG, BrandApp, &""],
 ]
 
+## Am Terminal vor dem Händler (site = ShipTo.SHOP) gibt es nur diese Apps
+const KIOSK_APPS: Array[StringName] = [&"shop", &"deliveries"]
+
 var app := &"home"
+## Standort des Laptops: dorthin schickt der Shop, solange man nichts anderes wählt
+var site := &"garage"
 ## Zustand der Apps über Neuaufbauten hinweg (Filter, Warenkorb, Auswahl, …)
 var state := {}
 ## Solange > 0 wird nicht neu aufgebaut (z. B. beim Ziehen eines Reglers)
@@ -84,6 +89,9 @@ func _ready() -> void:
 	custom_minimum_size = Vector2(SIZE)
 	size = Vector2(SIZE)
 	clip_contents = true
+	if site == ShipTo.SHOP:
+		apps = apps.filter(func(a: Array) -> bool: return a[ID] in KIOSK_APPS)
+		app = &"shop"
 	_build_frame()
 	Game.command_done.connect(func(_r: Dictionary) -> void: _dirty = true)
 	Game.notified.connect(func(_items: Array) -> void: _dirty = true)
@@ -109,8 +117,9 @@ func typing() -> bool:
 	return get_viewport() != null and get_viewport().gui_get_focus_owner() is LineEdit
 
 
-## Wechselt die App (mit Klang, Scroll nach oben).
+## Wechselt die App (mit Klang, Scroll nach oben). Was es hier nicht gibt, öffnet die erste.
 func open(id: StringName) -> void:
+	id = info(id)[ID]
 	if id != app:
 		Sfx.play("ui_tab", null, -10.0)
 	app = id
@@ -345,8 +354,11 @@ func _update_guide(snap: Dictionary) -> void:
 	var kinds := {}
 	for c: Dictionary in snap.get("catalog", []):
 		kinds[c.id] = StringName((c.get("spec", {}) as Dictionary).get("kind", &""))
-	var g := LaptopGuide.plan(GoalSteps.next(snap), {"app": app, "cart": get_state("cart", {}), "kinds": kinds,
-		"goal": world_goal.call() if world_goal.is_valid() else {}})
+	var step := GoalSteps.next(snap)
+	if site == ShipTo.SHOP and not step.get("app", &"") in KIOSK_APPS:
+		step = {}   # dafür braucht es den eigenen Laptop
+	var g := LaptopGuide.plan(step, {"app": app, "cart": get_state("cart", {}), "kinds": kinds,
+		"goal": world_goal.call() if world_goal.is_valid() else {}, "pickup": get_state(ShipTo.STATE, site) == ShipTo.SHOP})
 	var found: Array[Control] = []
 	for key: StringName in g.get("marks", []):
 		if _marks.has(key):

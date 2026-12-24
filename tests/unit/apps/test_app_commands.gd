@@ -62,6 +62,9 @@ func test_befehle_ueberleben_das_netz() -> void:
 	var c := AppCommands.order(&"gpu_verdia", 2)
 	var back: Variant = bytes_to_var(var_to_bytes(c))
 	assert_eq(AppCommands.sanitize(back), c)
+	c = AppCommands.order(&"gpu_verdia", 2, &"hall")
+	assert_eq(AppCommands.sanitize(bytes_to_var(var_to_bytes(c))), c, "mit Lieferziel")
+	assert_eq(AppCommands.sanitize({"cmd": "order", "item": "gpu_verdia", "to": 7}), AppCommands.order(&"gpu_verdia"), "Unsinn fällt weg")
 
 
 func test_forschungsziel() -> void:

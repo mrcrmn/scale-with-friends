@@ -69,7 +69,7 @@ static func _row(os: Control, r: Dictionary, selected: bool) -> Control:
 		UiKit.icon_tile(_icon(r), UiKit.TONES[tone][0], 44),
 		UiKit.expand(UiKit.vbox(4, [
 			UiKit.hbox(8, [UiKit.line(r.title, 16), UiKit.mono("#%d" % int(r.id), 13, UiKit.SOFT)]),
-			UiKit.hbox(8, [UiKit.tag(r.status_text, tone), UiKit.line(r.shop, 13, UiKit.SOFT, &"body")]),
+			UiKit.hbox(8, [UiKit.tag(r.status_text, tone), UiKit.line(r.shop if r.to_text == "" else "%s → %s" % [r.shop, r.to_text], 13, UiKit.SOFT, &"body")]),
 			UiKit.bar(float(r.progress), UiKit.SKY, 10) if r.status == OrderBook.UNTERWEGS else null])),
 		_action(os, r)]))
 	return OsUi.clickable(c, func() -> void: os.set_state("del_sel", int(r.id)), selected)
@@ -89,12 +89,13 @@ static func _action(os: Control, r: Dictionary) -> Control:
 static func _detail(os: Control, r: Dictionary, waypoint: Dictionary) -> Control:
 	var s := OsUi.section(_icon(r), Fmt.t("Order #%d") % int(r.id), null, [
 		UiKit.label(r.title, 18, UiKit.INK, &"bold"),
-		OsUi.grid(2, 10, [OsUi.figure(Fmt.t("Total"), r.total_text, 18), OsUi.figure(Fmt.t("Ordered"), r.placed_text, 18)])])
+		OsUi.grid(2, 10, [OsUi.figure(Fmt.t("Total"), r.total_text, 18), OsUi.figure(Fmt.t("Ordered"), r.placed_text, 18)]),
+		UiKit.hbox(8, [UiKit.label(Fmt.t("Deliver to"), 14, UiKit.SOFT), UiKit.tag(r.to_text, &"info", "package")]) if r.to_text != "" else null])
 	# Zeitleiste: bestellt → unterwegs → angekommen → erhalten
 	var steps := [
 		["check", Fmt.t("Ordered"), true],
 		["car" if r.pickup else "package", Fmt.t("Being prepared") if r.pickup else Fmt.t("On the way"), true],
-		["delivery-arrived", Fmt.t("Ready at %s") % r.shop if r.pickup else Fmt.t("At the front door"),
+		["delivery-arrived", Fmt.t("Ready at %s") % r.shop if r.pickup else r.door_text,
 			r.status != OrderBook.UNTERWEGS],
 		["status-ok", Fmt.t("Received"), r.status == OrderBook.ERHALTEN or r.status == OrderBook.RETOURE],
 	]
@@ -107,7 +108,7 @@ static func _detail(os: Control, r: Dictionary, waypoint: Dictionary) -> Control
 	OsUi.add(s, UiKit.para(r.status_text, 14))
 	if r.status == OrderBook.ANGEKOMMEN:
 		var hint := Fmt.t("Drive the van to %s and grab it from the counter.") % r.shop if r.pickup \
-			else Fmt.t("It's waiting at the front door. Carry it in.")
+			else Fmt.t("It's %s. Carry it in.") % r.at_text
 		OsUi.add(s, UiKit.callout("status-info", "", hint, &"info"))
 		if r.pickup and String(waypoint.get("place", "")) == String(r.shop):
 			OsUi.add(s, UiKit.tag(Fmt.t("Waypoint active"), &"ok", "waypoint"))

@@ -55,7 +55,7 @@ func _ready() -> void:
 	var roads: RoadNetwork = world.valley.roads
 	graph = LaneGraph.new(roads, RoadBuilder.LIFT, world.town.junctions, world.town.signals)
 	# Wo Spieler ein- und ausfahren, staut sich niemand
-	for at: Vector3 in [Vector3(0.0, 0.0, Street.Z), TownPlan.SHOP, TownPlan.HALL]:
+	for at: Vector3 in [Vector3(0.0, 0.0, Street.Z), TownPlan.SHOP, TownPlan.HALL, CourierService.street(Datacenter.SITE, Vector3.ZERO, world.valley)]:
 		graph.keep_clear(at, 7.0, 26.0)
 	sim = TrafficSim.new(graph, 7 if Args.screenshot_path != "" else int(randi()))
 	spawner = TrafficSpawner.new(sim, Args.traffic)

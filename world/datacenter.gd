@@ -26,6 +26,7 @@ var racks: Array[Rack] = []       ## hier stehen keine einzelnen Racks
 var turnkey := TurnkeyRow.new()
 var door: GarageDoor
 var breaker: BreakerBox
+var laptop: Laptop                ## auf dem Pult im Leitstand, sobald das Haus steht
 var strips: Array[Dictionary] = []
 var life: DatacenterLife
 var signs: DatacenterSigns
@@ -70,6 +71,11 @@ func _ready() -> void:
 	breaker.position = BREAKER
 	_inside.add_child(breaker)
 	_inside.add_child(turnkey)
+	laptop = Laptop.new()
+	laptop.site = SITE
+	laptop.position = DatacenterPlan.LAPTOP
+	_inside.add_child(laptop)
+	laptop.set_shown(false)
 	_line = _build_line()
 	life = DatacenterLife.new(self, _inside)
 	add_child(life)
@@ -245,6 +251,7 @@ func _apply(p: float, live: bool) -> void:
 	_put(_line, stands("Trafo"))
 	_put(door, stands("Openings"))
 	_put(breaker, is_open_for_business())
+	laptop.set_shown(is_open_for_business())
 	if live and _near():
 		for part in fresh:
 			_drop_in(part)

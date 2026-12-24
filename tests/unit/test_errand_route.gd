@@ -9,6 +9,7 @@ const GARAGE_DOOR := Vector3(1.2, 0, 5.6)
 const HALL_DOOR := Vector3(-340.8, 0, 9.2)
 
 static var _graph: LaneGraph
+static var _valley: ValleyLayout
 var _van := -1
 
 
@@ -18,14 +19,16 @@ func before_all() -> void:
 			_van = i
 	if _graph == null:
 		var valley := ValleyLayout.new()
+		_valley = valley
 		var town := TownPlan.new(valley)
 		_graph = LaneGraph.new(valley.roads, 0.05, town.junctions, town.signals)
-		for at: Vector3 in [GARAGE_STREET, TownPlan.SHOP, TownPlan.HALL]:
+		for at: Vector3 in [GARAGE_STREET, TownPlan.SHOP, TownPlan.HALL, CourierService.street(Datacenter.SITE, Vector3.ZERO, _valley)]:
 			_graph.keep_clear(at, 7.0, 26.0)
 
 
 func after_all() -> void:
 	_graph = null
+	_valley = null
 
 
 func _stop(door := GARAGE_DOOR) -> ErrandRoute.Stop:
@@ -175,3 +178,16 @@ func test_verschwindet_erst_nach_dem_auftrag_und_nur_ungesehen() -> void:
 	assert_false(c in sim.cars, "irgendwann ist er weg")
 	assert_true(TrafficSpawner.unseen(last[0], spawner.viewers), "als niemand hinsah")
 	gut.p("verschwindet %.0f m weit weg" % last[0].distance_to(Vector3(0, 1.5, 6)))
+
+
+## Das Rechenzentrum liegt nicht an der Main Street: Der Postvan muss oben an der Einfahrt halten.
+func test_haelt_vor_dem_rechenzentrum() -> void:
+	var door := DatacenterPlan.ORIGIN + DatacenterPlan.PARCEL_SPOT
+	var stop := ErrandRoute.stop_near(_graph, CourierService.street(Datacenter.SITE, door, _valley), door, CarLooks.car(_van))
+	assert_gte(stop.lane, 0, "es gibt einen Halt")
+	assert_lt(_graph.lanes[stop.lane].at(stop.s).distance_to(door), 60.0, "nicht am anderen Ende des Tals")
+	for z in _graph.lanes[stop.lane].clear:
+		var data := CarLooks.car(_van)
+		assert_true(stop.s - data.tail() >= z.y or stop.s + data.nose() <= z.x, "nicht in der Einfahrt")
+	assert_gt(ErrandRoute.trips(_graph, stop, CarLooks.car(_van)).size(), 4, "genug Plätze zum Auftauchen")
+	assert_eq(CourierService.street(Hall.SITE, HALL_DOOR, _valley), Vector3(HALL_DOOR.x, 0, Street.Z))

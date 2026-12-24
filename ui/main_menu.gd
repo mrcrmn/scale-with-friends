@@ -120,12 +120,15 @@ func _build_left() -> void:
 	_join_panel = _build_join_panel()
 	var settings := UiKit.button(tr("Settings"), &"night", "settings", 48, func() -> void: add_child(SettingsPanel.new()))
 	var quit := UiKit.button(tr("Quit"), &"night", "quit", 48, func() -> void: get_tree().quit())
-	for b: Button in [cont, solo, host, join, settings, quit]:
+	var triggers: Button = null
+	if TriggerFeel.offered():
+		triggers = UiKit.button(tr("Trigger lab"), &"night", "controls", 48, _open_triggers)
+	for b: Button in [cont, solo, host, join, triggers, settings, quit]:
 		if b:
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_status_box = UiKit.vbox(0)
 	_nav = UiKit.vbox(12, [cont, _continue_panel, solo, host, join, _join_panel, UiKit.vspace(4),
-		UiKit.hbox(12, [UiKit.expand(settings), UiKit.expand(quit)]), _status_box])
+		UiKit.hbox(12, [UiKit.expand(settings), UiKit.expand(triggers) if triggers else null, UiKit.expand(quit)]), _status_box])
 
 	var head := UiKit.logo_head(92, 64, -16, 20)
 	var tagline := UiKit.para(tr("Build an AI start-up in your garage. Together. Badly."), 18, UiKit.MUTE)
@@ -158,6 +161,14 @@ func _toggle(p: Control) -> void:
 	if p.visible:
 		p.modulate.a = 0.0
 		create_tween().tween_property(p, "modulate:a", 1.0, 0.18)
+
+
+## Demo der adaptiven Trigger über dem Menü. Sie schließt sich selbst, danach steht die Auswahl wieder hier.
+func _open_triggers() -> void:
+	var lab := TriggerLab.new()
+	lab.from_menu = true
+	lab.closed.connect(lab.queue_free)
+	add_child(lab)
 
 
 func _toggle_join() -> void:

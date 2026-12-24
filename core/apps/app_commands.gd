@@ -41,8 +41,8 @@ const ALL: Array[StringName] = [ORDER, RETURN_ORDER, START_TRAINING, RELEASE_MOD
 const MAX_QTY := 10
 
 
-static func order(item_id: StringName, qty := 1) -> Dictionary:
-	return {"cmd": ORDER, "item": item_id, "qty": qty}
+static func order(item_id: StringName, qty := 1, to := &"") -> Dictionary:
+	return {"cmd": ORDER, "item": item_id, "qty": qty, "to": to}
 
 
 ## Handgriff an einem Komplett-Rack in der Halle (TurnkeyFloor.ACTIONS)
@@ -181,7 +181,8 @@ static func sanitize(raw: Variant) -> Dictionary:
 			var qty: Variant = d.get("qty", 1)
 			if not _is_id(item) or not _is_num(qty):
 				return {}
-			return order(StringName(item), clampi(int(qty), 1, MAX_QTY))
+			var to: Variant = d.get("to", &"")
+			return order(StringName(item), clampi(int(qty), 1, MAX_QTY), StringName(to) if _is_id(to) else &"")
 		RETURN_ORDER:
 			return return_order(int(d.order)) if _is_num(d.get("order")) else {}
 		START_TRAINING:
@@ -283,7 +284,7 @@ static func apply(sim: GameSim, raw: Variant) -> Dictionary:
 		return {"ok": false, "reason": "Unknown command"}
 	match c.cmd:
 		ORDER:
-			return sim.order(c.item, c.qty)
+			return sim.order(c.item, c.qty, c.to)
 		RETURN_ORDER:
 			return sim.return_order(c.order)
 		START_TRAINING:

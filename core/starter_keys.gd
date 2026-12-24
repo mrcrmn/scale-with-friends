@@ -23,7 +23,7 @@ const FOOT := [
 const VAN := [
 	[&"drive", ["W", "S"], "Accelerate, brake and reverse", ["car_throttle", "car_brake"], 1.5, "driver"],
 	[&"steer", ["A", "D"], "Steer", ["car_left", "car_right"], 1.0, "driver"],
-	[&"map", ["Tab"], "Look at the map", ["phone"], 0.0, ""],
+	[&"map", ["Tab"], "Look at the map", ["phone", "map"], 0.0, ""],
 	[&"exit", ["E"], "Get out", ["interact"], 0.0, ""],
 	[&"camera", ["V"], "Outside camera", ["camera"], 0.0, ""],
 ]

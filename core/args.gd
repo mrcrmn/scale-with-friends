@@ -7,7 +7,7 @@ const FLAGS := {
 	"--autotest": "autotest", "--tools": "tools", "--dummy": "dummy", "--flop": "flop", "--kit": "kit",
 	"--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
 	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test", "--pitchtest": "pitch_test", "--navi": "navi", "--pause": "pause", "--jump": "jump",
-	"--bartest": "bar_test",
+	"--bartest": "bar_test", "--trigger-lab": "trigger_lab",
 	"--sleeptest": "sleep_test", "--pooltest": "pool_test", "--reactortest": "reactor_test", "--archerytest": "archery_test",
 }
 ## Option mit einem Wert → Variable (deren Typ bestimmt die Umwandlung)
@@ -52,6 +52,7 @@ var bar_test := false        ## --bartest: Host und Gast bestellen und spielen D
 var pool := ""               ## --pool [play|top|bots][:short|eight|nine]: am Billardtisch in der Bar beginnen; play spielt sofort gegen einen Stammgast, dahinter die Spielart
 var pool_test := false       ## --pooltest: Host und Gast spielen Billard und vergleichen die Endpositionen (check.sh)
 var reactor_test := false    ## --reactortest: Host und Gast fahren als Bots den Reaktor hoch, Gast geht, Notabschaltung (tools/check.sh)
+var trigger_lab := false     ## --trigger-lab: die adaptiven Trigger des DualSense zum Fühlen, ohne Spielwelt (TriggerLab)
 var pad := ""                ## --pad ps|xbox: Hinweise für dieses Gamepad zeigen, auch wenn keins angesteckt ist
 var plain := false           ## --plain: ohne Oberflächenstruktur und Decals (Vergleich, Leistung messen)
 var dummy := false           ## Test-Blob vor die Kamera stellen (Aussehen prüfen)
@@ -83,7 +84,7 @@ var car_cam := false       ## --carcam: im Van die Außenkamera statt Cockpit
 var talk := ""             ## --talk <dialog>[/<Person>][:<Tasten>]: vor diese Figur stellen und ansprechen, z. B. cats:ee1 (TalkDemo)
 var favor := &""           ## --favor <id>|all: Gefallen gleich angenommen, die Sachen dafür in der Tasche (Host/offline)
 var minigame := &""        ## --minigame server|gpu|<id einer Karte>: Minigame sofort öffnen (zum Ausprobieren)
-var laptop := ""           ## --laptop [app]: GaragOS auf der Werkbank sofort öffnen (ohne app: "1")
+var laptop := ""           ## --laptop [app]: GaragOS am nächsten Laptop sofort öffnen (ohne app: "1")
 var phone := ""            ## --phone [app]: Telefon sofort zücken (ohne app: Startseite)
 var weather := ""          ## --weather <id>: Wetterlage oder Tagesablauf (data/weather/) festhalten, „cycle“ zeigt alle nacheinander (Host/offline)
 var wind := -1.0           ## --wind <stärke>: Wind in Laub und Gras festhalten (0 windstill, 1 normal, 2.5 Sturm), nur auf diesem Rechner

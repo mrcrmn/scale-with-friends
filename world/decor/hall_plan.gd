@@ -11,6 +11,8 @@ const TEAM_STAFF := 2            ## so viele Angestellte …
 const TEAM_CLIENTS := 3          ## … oder so viele je unterschriebene Firmenverträge bringen Schub 2
 const FLOOR := 0.012             ## Oberkante des Hallenbodens
 const DESK_TOP := 0.762
+## Der echte Laptop auf dem Schreibtisch mit dem Merkmal „laptop“, Bildschirm zum Stuhl
+const LAPTOP := Transform3D(Basis(), Vector3(-4.21, DESK_TOP, -0.15))
 const COUNTER := 0.914
 
 ## Gesperrte Bodenflächen (x, z, Breite, Tiefe). Hier steht nie Deko.
@@ -91,16 +93,18 @@ static func _vacant(out: Array[Dictionary]) -> void:
 static func _office(out: Array[Dictionary]) -> void:
 	var seats := [
 		[-5.61, -0.04, 180.0, Stage.MOVED_IN, &"KitFounder", &"Monitor", 1, TEAL, 14.0],
-		[-4.19, -0.04, 180.0, Stage.MOVED_IN, &"KitIntern", &"Laptop", 6, OCHRE, -22.0],
+		[-4.19, -0.04, 180.0, Stage.MOVED_IN, &"KitIntern", &"", 6, OCHRE, -48.0],   # hier steht der echte Laptop (LAPTOP)
 		[-5.61, -0.76, 0.0, Stage.TEAM, &"KitNight", &"Monitor", 0, NAVY, 30.0],
 		[-4.19, -0.76, 0.0, Stage.TEAM, &"KitSales", &"Monitor", 3, BRICK, -9.0],
 	]
 	for s: Array in seats:
 		var place := Transform3D(Basis(Vector3.UP, deg_to_rad(s[2])), Vector3(s[0], 0, s[1]))
-		_add(out, &"Desk", Vector3(s[0], FLOOR, s[1]), s[2], s[3], Stage.SERIES_A, {"tint": s[7], "solid": Vector3(1.4, 0.75, 0.7)})
+		_add(out, &"Desk", Vector3(s[0], FLOOR, s[1]), s[2], s[3], Stage.SERIES_A, {"tint": s[7], "solid": Vector3(1.4, 0.75, 0.7), "laptop": s[5] == &""})
 		_add(out, s[4], Vector3(s[0], DESK_TOP, s[1]), s[2], s[3], Stage.SERIES_A, {"small": true})
-		_add(out, s[5], place * Vector3(0.04 if s[5] == &"Monitor" else 0.02, DESK_TOP, 0.17 if s[5] == &"Monitor" else 0.13), s[2], s[3], Stage.SERIES_A, {"small": true, "screen": s[6]})
-		_add(out, &"OfficeChair", place * Vector3(0.05, FLOOR, -0.72), s[2] + 180.0 + s[8], s[3], Stage.SERIES_A, {"tint": s[7], "solid": Vector3(0.5, 0.9, 0.5)})
+		if s[5] != &"":
+			_add(out, s[5], place * Vector3(0.04 if s[5] == &"Monitor" else 0.02, DESK_TOP, 0.17 if s[5] == &"Monitor" else 0.13), s[2], s[3], Stage.SERIES_A, {"small": true, "screen": s[6]})
+		# Der Stuhl vor dem Laptop ist zur Seite gerollt, damit man herankommt
+		_add(out, &"OfficeChair", place * Vector3(0.05 if s[5] != &"" else -0.5, FLOOR, -0.72), s[2] + 180.0 + s[8], s[3], Stage.SERIES_A, {"tint": s[7], "solid": Vector3(0.5, 0.9, 0.5)})
 	for x: float in [-5.61, -4.19]:
 		_add(out, &"DeskScreen", Vector3(x, DESK_TOP, -0.4), 0, Stage.TEAM, Stage.SERIES_A)
 	_add(out, &"Planter", Vector3(-2.88, FLOOR, -0.75), -90, Stage.TEAM, Stage.SERIES_A, {"tint": SAND, "solid": Vector3(1.8, 0.8, 0.34)})

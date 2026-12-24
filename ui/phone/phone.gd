@@ -5,6 +5,8 @@ extends Control
 
 const PowerSale := preload("res://ui/garagos/apps/power_sale.gd")
 const SIZE := Vector2i(390, 844)
+const MAP_SMALL := Vector2(350, 350)
+const MAP_BIG := Vector2(350, 610)      ## gerade so hoch, dass die Seite nicht rollt
 const REFRESH_S := 1.0
 const MAX_TX := 8
 const MAX_NOTES := 6
@@ -26,6 +28,7 @@ var screen := &"home"
 var world: Node          ## für die Karte (setzt PhoneOverlay)
 var map_zoom := 1
 var map_look := Vector2.INF   ## von Hand verschobene Karte, INF = folgt dem eigenen Blob
+var map_big := false          ## Karte füllt den Bildschirm, ohne die Liste darunter: Dann rollt nichts außer ihr
 var thread := ""
 
 var _body: VBoxContainer
@@ -64,6 +67,7 @@ func open(id: StringName, contact := "") -> void:
 	screen = id
 	thread = contact
 	map_look = Vector2.INF
+	map_big = id == &"map" and InputDevice.on_pad()   # der Stick soll sofort die Karte bewegen
 	var a := _app(id)
 	if not a.is_empty() and Game.feed and a[FEED] != &"":
 		Game.feed.mark_app_read(a[FEED])
@@ -72,8 +76,18 @@ func open(id: StringName, contact := "") -> void:
 	_refresh(true)
 
 
+## Von der großen Karte zur Liste darunter, sonst eine Seite zurück.
 func back() -> void:
-	open(&"messages" if screen == &"thread" else &"home")
+	if screen == &"map" and map_big:
+		_size_map(false)
+	else:
+		open(&"messages" if screen == &"thread" else &"home")
+
+
+func _size_map(big: bool) -> void:
+	map_big = big
+	Sfx.play("ui_tab", null, -12.0)
+	_refresh(true)
 
 
 ## Zeile der App-Tabelle (leer: keine App, z. B. Startseite oder Verlauf)
@@ -173,7 +187,8 @@ func _data(snap: Dictionary) -> Dictionary:
 		&"weather":
 			return ForecastView.build(Game.sim)
 		&"map":
-			return {"zoom": map_zoom, "moved": map_look != Vector2.INF, "legend": MapView.legend(MapView.collect(world))}
+			return {"zoom": map_zoom, "moved": map_look != Vector2.INF, "big": map_big,
+				"legend": [] if map_big else MapView.legend(MapView.collect(world))}
 		&"favors":
 			return FavorViews.phone(world)
 		&"news":
@@ -408,19 +423,26 @@ func _build_favors(d: Dictionary) -> void:
 		_show([UiKit.hbox(8, [UiKit.icon("check", 18), UiKit.line(f.title, 14, UiKit.INK, &"body")])])
 
 
-## Karte: Ausschnitt um den eigenen Blob, darunter Ziele und Orte mit Luftlinie.
+func _find_me() -> void:
+	map_look = Vector2.INF
+	_refresh(true)
+
+
+## Karte: Ausschnitt um den eigenen Blob, darunter Ziele und Orte mit Luftlinie. Ein Klick darauf
+## macht sie so groß wie den Bildschirm und wieder klein.
 func _build_map(d: Dictionary) -> void:
 	_head(&"map")
 	var view := MapView.new()
 	view.world = world
 	view.zoom_i = int(d.zoom)
 	view.look = map_look
-	view.custom_minimum_size = Vector2(350, 350)
+	view.custom_minimum_size = MAP_BIG if d.big else MAP_SMALL
+	view.tapped.connect(func() -> void: _size_map(not map_big))
 	view.zoom_changed.connect(func(i: int) -> void: map_zoom = i)
 	view.moved.connect(func(to: Vector2) -> void:
 		_dirty = _dirty or map_look == Vector2.INF   # der Knopf zurück zu mir erscheint
 		map_look = to)
-	var side: Control = UiKit.button(Fmt.t("Back to me"), &"secondary", "", 36, open.bind(&"map")) if d.moved \
+	var side: Control = UiKit.button(Fmt.t("Back to me"), &"secondary", "", 36, _find_me) if d.moved \
 		else KeyText.follow(UiKit.label("", 13, UiKit.SOFT), Fmt.t("Drag to move, scroll to zoom"))
 	side.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	var frame := UiKit.framed(UiKit.box(UiKit.PAPER, 18, 2, UiKit.INK, 0, 0), view)
