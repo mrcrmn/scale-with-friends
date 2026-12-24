@@ -12,9 +12,9 @@ const NEAR := 7.0
 const FAR := 180.0
 ## Lautstärke und Tiefpass: außen offen, in der Kabine gedämpft
 const OUTSIDE_DB := 0.0
-const INSIDE_DB := -1.5
+const INSIDE_DB := -0.7
 const CUTOFF_OUTSIDE := 14000.0
-const CUTOFF_INSIDE := 1500.0
+const CUTOFF_INSIDE := 900.0
 ## Innenraum (Van-Koordinaten): Ist die Kamera hier, hört man von innen
 const CABIN := AABB(Vector3(-0.98, 0.4, -1.75), Vector3(1.96, 1.75, 4.05))
 ## Einzelgeräusche: Lautstärke gegenüber dem Motor (dB)
@@ -80,7 +80,7 @@ static func _bus_filter() -> AudioEffectLowPassFilter:
 		AudioServer.set_bus_name(i, BUS)
 		var f := AudioEffectLowPassFilter.new()
 		f.cutoff_hz = CUTOFF_OUTSIDE
-		f.db = AudioEffectFilter.FILTER_6DB
+		f.db = AudioEffectFilter.FILTER_12DB
 		AudioServer.add_bus_effect(i, f)
 	return AudioServer.get_bus_effect(i, 0) as AudioEffectLowPassFilter
 

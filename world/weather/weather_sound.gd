@@ -1,7 +1,7 @@
 class_name WeatherSound
 extends Node
 ## Klang des Wetters: Regen im Freien, Trommeln auf Dach und Blech, Wind und Donner aus
-## assets/audio/weather/ (tools/build_weather_sound.py). Alles, was von draußen kommt, läuft über einen
+## assets/audio/weather/ (Wind: tools/build_weather_sound.py, sonst cut_sfx.py). Alles von draußen läuft über einen
 ## eigenen Bus mit Tiefpass: In Räumen und im Van klingt es gedämpft.
 
 const DIR := "res://assets/audio/weather/"

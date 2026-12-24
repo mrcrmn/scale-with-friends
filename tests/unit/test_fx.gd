@@ -154,7 +154,7 @@ func test_alle_verwendeten_klangnamen_existieren() -> void:
 					names[q.get_string(1)] = path
 	for type: StringName in Milestones.EVENTS:
 		names[Milestones.EVENTS[type].sound] = "milestones.gd"
-	for sound: String in ["step_hard", "step_grass", "step_sand", "latch", "gpu_in", "skid", "gravel", "hum"]:
+	for sound: String in ["step_hard", "step_grass", "step_sand", "latch", "gpu_in", "skid", "gravel", "hum", "car"]:
 		names[sound] = "fx.gd"
 	names.erase("")
 	assert_gt(names.size(), 40)
@@ -163,8 +163,17 @@ func test_alle_verwendeten_klangnamen_existieren() -> void:
 
 
 func test_schleifen_laufen_endlos() -> void:
-	for sound: String in ["hum", "skid", "gravel"]:
+	for sound: String in ["hum", "skid", "gravel", "car"]:
 		assert_eq((Sfx.streams[sound] as AudioStreamWAV).loop_mode, AudioStreamWAV.LOOP_FORWARD, sound)
+
+
+func test_echte_aufnahmen_gehen_vor_und_sind_eingemessen() -> void:
+	for sound: String in Sfx.MEASURED:
+		assert_true(Sfx.streams.get(sound) is AudioStreamOggVorbis, sound)
+		assert_eq(float(Sfx._gain[sound]), Sfx.GAIN_WAV, sound)
+	# Schritte hört man ständig: genug Varianten, damit sich keiner als Muster einprägt
+	for sound: String in ["step_hard", "step_grass", "step_sand"]:
+		assert_gt((Sfx._variants[sound] as Array).size(), 4, sound)
 
 
 func test_busse_sind_getrennt_und_am_ende_sitzt_ein_limiter() -> void:

@@ -163,7 +163,7 @@ func update(g: LaneGraph, ahead: float, delta: float, eye: Vector3, look_dir: Ve
 	if _door and _door_at != float(_door_open):
 		_slide_door(move_toward(_door_at, float(_door_open), delta / DOOR_TIME))
 		if _door_at == 0.0:
-			Sfx.play("flap", _door_place(), -6.0, 1.25)
+			Sfx.play("car_door", _door_place(), -5.0)
 	if not close.visible or (d > UNSEEN and (position - eye).dot(look_dir) < 0.0):
 		_yaw = INF
 		_last_v = car.v
@@ -264,7 +264,7 @@ func serve(open: bool, out: bool, now := false) -> void:
 	if now:
 		_slide_door(float(open))
 	else:
-		Sfx.play("door_roll", _door_place(), -9.0, 1.7)
+		Sfx.play("van_slide", _door_place(), -5.0)
 
 
 func _door_place() -> Vector3:

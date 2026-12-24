@@ -190,4 +190,4 @@ func test_schleifen_haben_ganze_arbeitsspiele_ohne_naht() -> void:
 			peak = maxi(peak, absi(s.data.decode_s16(i)))
 		assert_lt(peak, 30000, "%s übersteuert nicht" % layer[0])
 		total += s.data.size()
-	assert_lt(total, 2_000_000, "unter 2 MB")
+	assert_lt(total, 5_000_000, "unter 5 MB")

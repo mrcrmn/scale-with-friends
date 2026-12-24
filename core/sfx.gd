@@ -18,13 +18,15 @@ const JITTER := 0.06          ## zufällige Tonhöhe, damit nichts wie eine Masc
 ## Pegel der Aufnahmen an die gerechneten Klänge angleichen (Rest: GAIN_OGG bzw. GAIN_WAV).
 const GAIN_OGG := -6.0
 const GAIN_WAV := -3.0
-const FILE_GAIN := {"ui_hover": -12.0, "ui_click": -8.0, "ui_toggle": -10.0, "ui_cash": -8.0, "success": -4.0, "breaker": -2.0, "thud": -3.0, "hum": 0.0,
-	# tools/cut_pool_sfx.py stellt die Lautheit schon wie bei den gerechneten ein
-	"pool_click": GAIN_WAV, "pool_crack": GAIN_WAV, "pool_cue": GAIN_WAV, "pool_rail": GAIN_WAV, "pool_drop": GAIN_WAV,
-	"pool_chalk": GAIN_WAV}
+const FILE_GAIN := {"ui_hover": -12.0, "ui_click": -8.0, "ui_toggle": -10.0, "ui_cash": -8.0, "success": -4.0, "breaker": -2.0, "thud": -3.0, "hum": 0.0}
+## Aufnahmen aus tools/cut_sfx.py und cut_pool_sfx.py: Lautheit schon wie bei den gerechneten Klängen.
+const MEASURED: Array[String] = ["step_hard", "step_grass", "step_sand", "drill", "cut", "crate_open", "set_light", "set_heavy",
+	"flop", "car_door", "car_open", "van_slide", "honk", "door_roll", "door_stop", "crash", "bump", "break_glass", "break_wood",
+	"break_metal", "break_plastic", "break_stone", "break_leaves", "splash", "slosh", "gull",
+	"pool_click", "pool_crack", "pool_cue", "pool_rail", "pool_drop", "pool_chalk"]
 ## Klänge mit fester Tonhöhe: ohne Zufall, sonst klingen Tonleitern und Fanfaren verstimmt.
 const TONAL: Array[String] = ["bell", "success", "fanfare", "fanfare_big", "fanfare_huge", "sparkle", "coin",
-	"screw", "rack_part", "cash_big", "alarm", "power_up", "spin_up", "honk", "glass", "boat_horn",
+	"screw", "rack_part", "cash_big", "alarm", "power_up", "spin_up", "honk", "glass", "boat_horn", "drill",
 	"fish_bite", "fish_calm", "catch_common", "catch_uncommon", "catch_rare", "catch_epic", "catch_legendary",
 	"taxi_plea", "taxi_joy", "taxi_no"]
 
@@ -43,12 +45,6 @@ var _mute := DisplayServer.get_name() == "headless"
 func _ready() -> void:
 	_rng.seed = 7
 	_make_buses()
-	# Vorbeifahrendes Auto (Verkehr): Reifen und leiser Motor, als Schleife ohne Naht
-	var tyres := [0.0]
-	streams["car"] = _seamless(_make(1.0 + LOOP_FADE, func(t: float) -> float:
-		tyres[0] += (_noise() - tyres[0]) * 0.12
-		var motor := sin(TAU * 62.0 * t) * 0.3 + sin(TAU * 124.0 * t + 0.6) * 0.16 + sin(TAU * 186.0 * t) * 0.07
-		return tyres[0] * 1.1 + motor * (0.9 + 0.1 * sin(TAU * 9.0 * t))))
 	_make_gas()
 	_make_casino()
 	_make_darts()
@@ -230,12 +226,12 @@ func _load_files() -> void:
 		if list.is_empty():
 			continue
 		streams[sound] = list[0]
-		_gain[sound] = FILE_GAIN.get(sound, GAIN_OGG if ext == "ogg" else GAIN_WAV)
+		_gain[sound] = FILE_GAIN.get(sound, GAIN_OGG if ext == "ogg" and not MEASURED.has(sound) else GAIN_WAV)
 		if list.size() > 1:
 			_variants[sound] = list
 
 
-## Klang einer Schleife für einen eigenen Spieler (hum, skid, gravel); headless null.
+## Klang einer Schleife für einen eigenen Spieler (hum, skid, gravel, car); headless null.
 func loop(sound: String) -> AudioStream:
 	return null if _mute else streams.get(sound)
 

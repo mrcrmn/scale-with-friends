@@ -612,39 +612,6 @@ def bump(rng, v):
     return drive(x, 1.4)
 
 
-def loop_noise(rng, n, response):
-    """Rauschen, das nahtlos in sich übergeht."""
-    f = np.fft.rfftfreq(n, 1.0 / RATE)
-    return rms(np.fft.irfft((rng.standard_normal(len(f)) + 1j * rng.standard_normal(len(f))) * response(f), n))
-
-
-def skid(rng, v):
-    """Reifen quietschen, nahtlose Schleife: enge, zitternde Rauschbänder."""
-    n = int(0.95 * RATE)
-    t = np.arange(n) / RATE
-    x = 0.25 * loop_noise(rng, n, lambda f: 1.0 / (1.0 + ((f - 900.0) / 700.0) ** 2))
-    for f0, w, g in ((870.0, 13.0, 1.0), (1310.0, 17.0, 0.7), (1745.0, 26.0, 0.45), (2620.0, 40.0, 0.22)):
-        y = loop_noise(rng, n, lambda f: np.exp(-0.5 * ((f - f0) / w) ** 2))
-        wob = 1.0 + 0.25 * np.sin(TAU * round(9.0 * n / RATE) * t * RATE / n + f0)
-        x += g * y * wob
-    return x
-
-
-def gravel(rng, v):
-    """Reifen auf Kies und Gras, nahtlose Schleife."""
-    n = int(0.95 * RATE)
-    x = np.zeros(n)
-    src = band(noise(rng, RATE), 700.0, 5500.0)
-    for _ in range(210):
-        size = int(rng.uniform(0.003, 0.013) * RATE)
-        s = rng.integers(0, len(src) - size)
-        u = np.arange(size) / size
-        g = rng.uniform(0.1, 1.0) ** 2
-        idx = (rng.integers(0, n) + np.arange(size)) % n
-        x[idx] += g * src[s:s + size] * np.exp(-u * 4.0) * np.clip(u * 10.0, 0.0, 1.0)
-    return rms(x) + 0.7 * loop_noise(rng, n, lambda f: (f / (f + 60.0)) / (1.0 + (f / 330.0) ** 2))
-
-
 def door_roll(rng, v):
     """Rolltor: Lamellen rattern über die Rolle, der Motor brummt."""
     t = clock(1.55)
@@ -759,8 +726,6 @@ SOUNDS = {
     "power_up": (power_up, 1, -14.0, False),
     "crash": (crash, 2, -11.5, False),
     "bump": (bump, 2, -14.0, False),
-    "skid": (skid, 1, -17.0, True),
-    "gravel": (gravel, 1, -18.0, True),
     "door_roll": (door_roll, 1, -16.0, False),
     "door_stop": (door_stop, 1, -13.0, False),
     "flap": (flap, 2, -14.0, False),

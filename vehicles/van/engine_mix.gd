@@ -5,26 +5,26 @@ extends RefCounted
 ## Fahrer und Mitspieler gehen denselben Weg: Gangwechsel, Zwischengas und Begrenzer liest update()
 ## nur aus dem Verlauf der Drehzahl, denn mehr kommt übers Netz nicht an.
 ##
-## Die Schleifen (tools/build_engine_sound.py) haben alle CYCLE_FRAMES Werte je Arbeitsspiel. Sie
+## Die Schleifen sind echte Aufnahmen (tools/cut_engine_sound.py) und haben alle CYCLE_FRAMES Werte je Arbeitsspiel. Sie
 ## laufen mit derselben Rate und bleiben deshalb beim Überblenden genau im Takt.
 
 enum Kind { IDLE, LOAD, COAST }
 enum Phase { OFF, CRANK, RUN, DYING }
 
-const CYCLE_FRAMES := 2048
+const CYCLE_FRAMES := 3072
 const RATE := 44100.0
 ## Datei, Drehzahl der Aufnahme, Art. Reihenfolge = Reihenfolge der Lautstärken in gains().
 const LAYERS := [
 	["idle", 850.0, Kind.IDLE],
-	["load_1500", 1500.0, Kind.LOAD], ["load_2400", 2400.0, Kind.LOAD],
-	["load_3500", 3500.0, Kind.LOAD], ["load_4900", 4900.0, Kind.LOAD],
-	["coast_1500", 1500.0, Kind.COAST], ["coast_2400", 2400.0, Kind.COAST],
-	["coast_3500", 3500.0, Kind.COAST], ["coast_4900", 4900.0, Kind.COAST],
+	["load_1300", 1300.0, Kind.LOAD], ["load_1900", 1900.0, Kind.LOAD], ["load_2700", 2700.0, Kind.LOAD],
+	["load_3700", 3700.0, Kind.LOAD], ["load_4900", 4900.0, Kind.LOAD], ["load_6200", 6200.0, Kind.LOAD],
+	["coast_1300", 1300.0, Kind.COAST], ["coast_1900", 1900.0, Kind.COAST], ["coast_2700", 2700.0, Kind.COAST],
+	["coast_3700", 3700.0, Kind.COAST], ["coast_4900", 4900.0, Kind.COAST], ["coast_6200", 6200.0, Kind.COAST],
 ]
-const STEPS: Array[float] = [850.0, 1500.0, 2400.0, 3500.0, 4900.0]
+const STEPS: Array[float] = [850.0, 1300.0, 1900.0, 2700.0, 3700.0, 4900.0, 6200.0]
 
-const CRANK_TIME := 0.5          ## Anlasser, dann springt der Motor an
-const CRANK_SHORT := 0.22        ## wer sofort Gas gibt, wartet nicht so lange
+const CRANK_TIME := 0.72         ## Anlasser, dann springt der Motor an
+const CRANK_SHORT := 0.3         ## wer sofort Gas gibt, wartet nicht so lange
 const DIE_TIME := 0.42
 const WINDOW := 0.05             ## s, über die die Steigung der Drehzahl gemessen wird
 const TRAIL := 0.2               ## s, in denen ein Gangwechsel zu erkennen sein muss

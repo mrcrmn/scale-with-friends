@@ -912,10 +912,12 @@ func set_panel(panel: int, open: bool, instant := false) -> void:
 	if not changed:
 		return
 	var at := global_transform * (model.rest(PANEL_PARTS[panel]).origin)
-	if open:
-		Sfx.play("squeak", at, -10.0, 1.2 if panel == Flap.TRUNK else 1.4)
-	else:
-		tw.tween_callback(func() -> void: Sfx.play("flap", at, 0.0))
+	if slide:
+		Sfx.play("van_slide", at, -2.0)
+	elif open:
+		Sfx.play("car_open", at, 0.0)
+	if not open:
+		tw.tween_callback(func() -> void: Sfx.play("car_door", at, 0.0, 0.92 if panel == Flap.TRUNK else 1.0))
 
 
 func _panel_step(t: float, panel: int) -> void:
@@ -944,7 +946,8 @@ func _swing_doors() -> void:
 		tw.tween_interval(0.25)
 		tw.tween_method(_door_step.bind(i), 1.0, 0.0, 0.28).set_ease(Tween.EASE_IN)
 		var at := global_transform * model.rest(DOOR_PARTS[i]).origin
-		tw.tween_callback(func() -> void: Sfx.play("flap", at, -3.0, 1.12))
+		Sfx.play("car_open", at, -3.0)
+		tw.tween_callback(func() -> void: Sfx.play("car_door", at, -2.0, 1.06))
 		_door_tweens[i] = tw
 	_last_seats = seats.seats.duplicate()
 
