@@ -30,6 +30,8 @@ const SURFACES := {
 	"bar_plaster": &"plaster", "bar_ceiling": &"plaster", "bar_stone": &"concrete", "bar_tin": &"metal",
 	"bar_roof": &"tiles",
 	"pool_patch": &"fabric",
+	"boat_teak": &"wood", "boat_teak_dark": &"wood", "boat_mahogany": &"wood", "boat_sail": &"fabric", "boat_sail_b": &"fabric",
+	"boat_vinyl": &"fabric", "boat_vinyl_b": &"fabric", "boat_alu": &"metal",
 }
 
 static var _mats := {}
@@ -464,6 +466,42 @@ static func material(blender_name: String) -> StandardMaterial3D:
 		"pool_inside": m = Palette.mat(Color("ffe9bd"), 0.9)
 		"pool_bulb": m = Palette.mat(Color("ffd98a"), 2.2)
 		# (Ende Billard)
+		# --- Boote und Stege. boat_hull, boat_stripe, boat_cowl, boat_sail_b je Boot über ModelLib.paint(teil, {name: material}) tauschen
+		"boat_hull": m = Palette.mat(Color("ef6b4c"))
+		"boat_stripe": m = Palette.mat(Color("f7f1e3"))
+		"boat_anti": m = Palette.mat(Color("394666"))
+		"boat_liner": m = Palette.mat(Color("e6e2d9"))
+		"boat_deck": m = Palette.mat(Color("bbbebd"))
+		"boat_grip": m = Palette.mat(Color("8f969e"))
+		"boat_alu": m = Palette.mat(Color("bec3c8"))
+		"boat_teak": m = Palette.mat(Color("b28054"))
+		"boat_teak_dark": m = Palette.mat(Color("784f34"))
+		"boat_rubber": m = Palette.mat(Color("444753"))
+		"boat_cowl": m = Palette.mat(Color("303952"))
+		"boat_vinyl": m = Palette.mat(Color("ede0c7"))
+		"boat_vinyl_b": m = Palette.mat(Color("4a7d8f"))
+		"boat_sail": m = Palette.mat(Color("f5f0e3"))
+		"boat_sail_b": m = Palette.mat(Color("ed8063"))
+		"boat_screen": m = Palette.mat(Color("161c29"))
+		"boat_dial": m = Palette.mat(Color("f2eee3"))
+		"boat_needle": m = Palette.mat(Color("e64733"))
+		"boat_port": m = Palette.mat(Color("ff4033"), 0.35).duplicate()      # leuchtet erst bei Nacht (BoatLights)
+		"boat_starboard": m = Palette.mat(Color("33e673"), 0.35).duplicate()      # leuchtet erst bei Nacht (BoatLights)
+		"boat_lamp": m = Palette.mat(Color("fff1cc"), 0.35).duplicate()      # leuchtet erst bei Nacht (BoatLights)
+		"boat_glass": m = Palette.mat(Palette.GLASS)
+		"boat_buoy": m = Palette.mat(Color("f1732e"))
+		"boat_fender": m = Palette.mat(Color("406b9e"))
+		"boat_foam": m = Palette.mat(Color("edede6"))
+		"boat_unicorn": m = Palette.mat(Color("f9f4f6"))
+		"boat_horn": m = Palette.mat(Color("f2c24c"))
+		"boat_mane_a": m = Palette.mat(Color("f182a3"))
+		"boat_mane_b": m = Palette.mat(Color("8f7ad6"))
+		"boat_mane_c": m = Palette.mat(Color("5cbdc9"))
+		"boat_float": m = Palette.mat(Color("5c6370"))
+		"boat_brass": m = Palette.mat(Color("cf9e4c"))
+		"boat_mahogany": m = Palette.mat(Color("853c24"))
+		"boat_algae": m = Palette.mat(Color("546e42"))
+		# (Ende Boote und Stege)
 		# --- KI-Racks. ai_led, ai_glow_… und ai_stain_… sind eigene Materialien: je Schrank über ModelLib.paint(teil, {name: material}) tauschen
 		"ai_led": m = Palette.mat(Color("1fd873"), 0.8).duplicate()
 		"ai_glow_hive": m = Palette.mat(Color("ffb01f"), 0.7).duplicate()

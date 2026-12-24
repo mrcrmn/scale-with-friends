@@ -137,6 +137,7 @@ func _index_lots() -> void:
 		rects.append(TownPlan.footprint(l))
 	rects.append_array(TownPlan.RESERVED)
 	rects.append_array(TownPlan.OPEN)
+	rects.append_array(HarborPlan.LAND)
 	for p in TownPlan.PLOTS:
 		rects.append(TownPlan.plot_rect(p))
 	# Hafenbecken mit Kaimauer

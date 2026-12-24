@@ -26,6 +26,11 @@ func _init(plan: TownPlan, wild: NaturePlan = null, street_plan: StreetPlan = nu
 	layout = plan.layout
 	for t in Landmarks.taken(town):
 		claim(Vector2(t.x, t.y), t.z)
+	for land in HarborPlan.LAND:              # Anlegestellen
+		cover(land.get_center(), land.size * 0.5)
+		for x in range(0, int(land.size.x) + 1, 3):
+			for z in range(0, int(land.size.y) + 1, 3):
+				claim(land.position + Vector2(x, z), 2.0)
 	ways = street.ground.ways if street else WayPlan.new(plan)
 	if nature:
 		for it in nature.items:

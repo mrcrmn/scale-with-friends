@@ -130,7 +130,11 @@ Umgesetzt:
   mit Kaimauer und Pollern aus `Scenery._quay`. `water_weight` fasst See, Fluss und Becken zusammen.
 - `world/water.gd` legt ein Netz aus 8-m-Zellen nur über das Wasser (das installierte Terrain3D 1.1
   bringt kein Wasser-Mesh mit). Der Shader `water.gdshader` färbt nach Tiefe, malt Schaum am Ufer und bewegt
-  Wellen und Glanz.
+  Wellen und Glanz. Rund um die Kamera hebt er die Fläche wirklich: Die Höhe rechnet `world/boats/waves.gdshaderinc`,
+  dieselbe Funktion wie `waves.gd` für Boote und Schwimmer. Vier Anteile je Ort (See, Fluss, Hafen, Ufer) dämpfen sie.
+- Anlegestellen (`world/boats/harbor_plan.gd`): „Moor's Law Marina“ (x 634, z 592 bis 662, mit dem Van bis an die Kaimauer),
+  „Peer-to-Pier“ am Westufer des Sees (334, 376) und „Upstream Landing“ am Fluss (12, 326). Deko und Natur halten
+  `HarborPlan.LAND` frei. Tonnen, Ankerplätze und die Strecken des Bootsverkehrs stehen in `fleet_plan.gd`.
 - Ferne: Tiefennebel der Umgebung ab 180 m mit Luftperspektive (nimmt die Himmelsfarbe an, auch
   in der Dämmerung). Der Sonnenschatten hat vier Kaskaden bis 220 m.
 
@@ -143,7 +147,7 @@ Umgesetzt:
 Umgesetzt:
 
 - `world/terrain/places.gd` sammelt die benannten Orte (Garage, die vier Läden, Unit 7, Bean There,
-  Mesa Diner) und Gebiete (Residential, Business Park, Industrial Park, Harbor, Desert, Lake).
+  Mesa Diner, dazu die drei Anlegestellen) und Gebiete (Residential, Business Park, Industrial Park, Harbor, Desert, Lake).
 - Kartenbild `assets/map/valley_map.png` (1024², 2 m je Pixel) aus `world/terrain/map_painter.gd`:
   ruhige Flächenfarben mit Schummerung, Wasser, Bäume als Tupfer, Straßen und Gebäude. Es wird
   gebacken, weil eine Million Höhenabfragen den Spielstart um 15 s verlängern würden:

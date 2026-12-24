@@ -49,6 +49,7 @@ var finds: FindSync                ## Schatzsuche: Grabstellen, Wüsten-Rack, Sc
 var archery: ArcherySync            ## „Moving Targets“ am See: Bogenplatz
 var curling: CurlingSync            ## „Rolling Release“: Curling mit Bürostühlen im Gewerbegebiet
 var stack: StackSync                ## „Full Stack“: Pfannkuchenturm am Mesa Diner
+var boats: BoatSync                ## fahrbare Boote, ihre Ladung und der Bootsverkehr
 var cords: RackCords               ## Stromkabel der Racks
 var turbines: TurbineSync          ## Gasturbinen auf Anhängern, Verleih und Tankanlage
 var deliveries := Deliveries.new()
@@ -247,6 +248,9 @@ func _ready() -> void:
 	add_child(curling)
 	stack = StackSync.new(self)
 	add_child(stack)
+	boats = BoatSync.new(self)
+	add_child(boats)
+	add_child(Harbor.new(self))
 	options = StartOptions.new(self)
 	add_child(options)
 	traffic = Traffic.new(self)
@@ -307,6 +311,8 @@ func _ready() -> void:
 		add_child(CurlingCheck.new(self))
 	if Args.stack_test:
 		add_child(StackCheck.new(self))
+	if Args.boat_test:
+		add_child(BoatCheck.new(self))
 	options.world_ready()
 	WorldBake.close()
 	print("WORLD bereit (%s), aufgebaut in %.1f s" % ["Host" if Net.is_host() else "Gast, warte auf Snapshot", (Time.get_ticks_msec() - from) / 1000.0])
@@ -463,6 +469,8 @@ func spawn_blob(id: int, is_local: bool, xf: Transform3D) -> Blob:
 	blobs[id] = b
 	if van:
 		_seat_blob(b)
+	if boats:
+		boats.seat_blob(b)
 	return b
 
 
@@ -510,6 +518,7 @@ func _on_player_left(id: int) -> void:
 		turbines.host_player_left(id)
 		darts.host_player_left(id)
 		reactor.host_player_left(id)
+		boats.host_player_left(id)
 	_remove_blob(id)
 
 

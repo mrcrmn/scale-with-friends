@@ -16,13 +16,13 @@ Spiel starten (Menü mit Host/Beitreten):
 $GODOT --path .
 ```
 
-Alle Prüfungen (Import, headless Start ohne Fehler, vorberechnete Welt nachrechnen, GUT-Tests, Netzwerk-Smoke-Test, Ablauf-Test, dazu Whiteboard, Bar, Pitch & Guess, Schlafen, Billard, Bogenplatz, Kraftwerk, Laden, Curling und Pfannkuchenturm mit Host und Gast). `--parallel` startet dieselben Prüfungen gleichzeitig (gut drei Minuten; höchstens ein Godot-Prozess je 2 GB Speicher, sonst reißen zufällige Tests ihre Zeitgrenze, ändern mit `CHECK_SLOTS`), `--quick` lässt Netzwerk und Ablauf weg:
+Alle Prüfungen (Import, headless Start ohne Fehler, vorberechnete Welt nachrechnen, GUT-Tests, Netzwerk-Smoke-Test, Ablauf-Test, dazu Whiteboard, Bar, Pitch & Guess, Schlafen, Billard, Bogenplatz, Kraftwerk, Laden, Curling, Pfannkuchenturm und Boote mit Host und Gast). `--parallel` startet dieselben Prüfungen gleichzeitig (gut drei Minuten; die Prüfungen lassen 7 GB Speicher frei, sonst reißen zufällige Tests ihre Zeitgrenze, ändern mit `CHECK_GB`), `--quick` lässt Netzwerk und Ablauf weg:
 
 ```bash
 tools/check.sh --parallel
 ```
 
-Jede Prüfung mit Host und Gast braucht einen eigenen Port, gezählt ab `CHECK_PORT`: 0 Smoke, 1 Ablauf, 2 Whiteboard, 3 Bar, 4 Pitch & Guess, 5 Schlafen, 6 Billard, 7 Bogenplatz, 8 Kraftwerk, 9 Laden, 10 Curling, 11 Pfannkuchenturm.
+Jede Prüfung mit Host und Gast braucht einen eigenen Port, gezählt ab `CHECK_PORT`: 0 Smoke, 1 Ablauf, 2 Whiteboard, 3 Bar, 4 Pitch & Guess, 5 Schlafen, 6 Billard, 7 Bogenplatz, 8 Kraftwerk, 9 Laden, 10 Curling, 11 Pfannkuchenturm, 12 Boote.
 Nur die Unit-Tests (GUT, headless):
 
 ```bash
@@ -117,6 +117,7 @@ Weitere Prüfwerkzeuge (Wetter, Paketbote, Anhänger, Turbinen) stehen mit Aufru
 - `--archery [play|draw|zoom|bot|watch]`: mit Bogen am Schießstand „Moving Targets“ beginnen; `draw` und `zoom` halten den Bogen gespannt, `bot` schießt eine ganze Partie (Ausgabe `ARCHERY`), `watch` sieht mit `--dummy` dem Test-Blob zu. `--archerytest` ist die kurze Prüfung mit Host und Gast
 - `--curling [play|coop|bots|watch|place][:aim|:push]`: Bürostuhl-Curling „Rolling Release“: gegen Stammgäste, im Koop, Stammgäste unter sich (`watch` vom Rand), `place` steht nur davor; `:aim` hält das Zielen fest, `:push` schiebt von selbst. `--curlingtest` ist die kurze Prüfung mit Host und Gast
 - `--stack [play|versus|bots|watch|place|tower][:<0–1>|:top]`: Pfannkuchenturm „Full Stack“ allein, als Duell, mit Stammgästen (`watch` von der Seite), `place` davor, `tower` mit fertigem Turm; mit Können spielt der eigene Blob von selbst, z. B. `--stack play:0.9`, mit `:top` von oben gesehen. `--stacktest` ist die kurze Prüfung mit Host und Gast
+- `--boat dinghy|workboat|pedalo[:drive|dock|jump]`: am Steuer dieses Boots beginnen (Host/offline), `dinghy2`, `dinghy3` und `pedalo2` sind die nächsten derselben Art; `drive` fährt eine Runde um den See, `dock` steht daneben auf dem Steg, `jump` springt mit Vollgas über hohe Wellen, `--carcam` zeigt es von außen. `--boat watch:<id>[,Abstand,Höhe,Grad]` begleitet ein Boot des Bootsverkehrs (ids in `FleetPlan.BOATS`, z. B. `watch:tour`), `--boat look:x,y,z,zx,zy,zz` stellt eine feste Kamera auf. `--boattest` ist die kurze Prüfung mit Host und Gast
 
 ## Steuerung
 
@@ -135,6 +136,7 @@ Pfannkuchenturm: E am Pult macht mit und startet, F wechselt die Spielart, X ste
 Stromkabel: E auf den Stecker neben dem Rack nimmt ihn (freie Hände nötig), E an einer Steckdosenleiste steckt ihn ein, E auf den eingesteckten Stecker zieht ihn heraus, F lässt ihn fallen.
 Im Van (Sitz 0 fährt): W/S Gas, Bremse und Rückwärts, A/D lenken, Leertaste Handbremse, H hupen, V Außenkamera, E aussteigen.
 Im Van holt Tab die Navi-Karte groß heran, R tippen richtet ihn auf, R halten stellt ihn zurück auf die Straße (auch zu Fuß neben dem Van). Esc öffnet das Pausenmenü, F10 die Einstellungen (Reiter Grafik, Ton, Steuerung). Unter „Controls“ lässt sich jede Taste für Tastatur, Maus und Controller umlegen; hier stehen die Vorgaben.
+Boote (Moor's Law Marina im Hafen, Peer-to-Pier am See, Upstream Landing am Fluss): E steigt ein und aus, auch aus dem Wasser; Platz 0 steuert. W/S Gas und rückwärts, A/D Ruder (wirkt vor allem mit Schub), H hupen, V Außenkamera, R tippen richtet ein gekentertes Boot auf, R halten macht ein festgefahrenes flott. Im Tretboot treten zwei: W auch auf Platz 2. Schwimmen: WASD, Shift schneller, Leertaste zieht am Steg, an Leitern und an flachen Ufern heraus.
 E am Werkzeugwagen (neben dem Garagentor und an der Tankstelle) repariert den Van, wenn er in der Nähe steht.
 Gasturbinen: E an der Deichsel kuppelt an und ab (Van mit der Kugel davor). E nimmt Stecker oder Zapfpistole und steckt sie am gelben Kasten bzw. am Tankstutzen an, F lässt los, E an der Schalttafel startet und stoppt.
 Solarfeld und Windpark: E am Unterstand nimmt den Fensterwischer, damit LMB halten und an den Paneelen entlanglaufen. E halten am Schrank vor einem gepachteten Windrad löst die Rotorbremse.
@@ -150,6 +152,7 @@ Es zählt das zuletzt benutzte Gerät, alle Hinweise wechseln sofort mit. Die vo
 
 - Zu Fuß: linker Stick laufen, rechter umsehen, ✕ springen, △ benutzen (E), ○ ablegen (F), □ die X-Taste, R2 Werkzeug (LMB), L2 zielen (RMB), L1/R1 Hotbar, L3 rennen (rastet ein), Options Pause, Touchpad (Xbox: View) Karte im Telefon, Steuerkreuz: oben Telefon, unten umplumpsen, rechts Freunde einladen, links halten stellt den Van zurück.
 - Im Van: R2 Gas, L2 Bremse und Rückwärts, linker Stick lenken, ✕ Handbremse, L3 Hupe, R3 antippen Außenkamera, R3 halten Blick nach hinten, Touchpad oder Steuerkreuz oben Navi (L1/R1 zoomen), links tippen richtet ihn auf, halten stellt ihn auf die Straße, △ aussteigen.
+- Im Boot wie im Van: R2 Gas, L2 rückwärts, linker Stick Ruder, L3 Hupe, R3 Außenkamera, Steuerkreuz links aufrichten und flottmachen, △ aussteigen.
 - Menüs, Laptop, Telefon: Ein Knopf ist immer ausgewählt (gelber Rahmen). Steuerkreuz oder linker Stick wählt den nächsten und verstellt Regler, ✕ drückt ihn, ○ zurück, rechter Stick rollt die Seite und verschiebt die Karte, L2/R2 zoomt sie (im Telefon öffnet sie sich groß, ○ zeigt sie klein mit der Liste), L1/R1 wechselt Reiter und die App im Laptop. ✕ auf einem Textfeld öffnet die Bildschirmtastatur. Diese Knöpfe liegen fest, auch wenn im Spiel etwas umgelegt ist.
 - Gespräche: Steuerkreuz wählt die Antwort, △ oder ✕ gibt sie. Pitch & Guess: L1/R1 markiert, R2 rät oder malt, □ macht mit und steigt aus.
 - Minigames am Rack: beide Sticks ausrichten, R2 oder ✕ schieben und einrasten, L1/R1 Stecker drehen, ○ abbrechen. Dart und Bogen: R2 halten und loslassen, L2 Atem bzw. Zoom. Billard: rechter Stick grob, linker fein, R2 halten und loslassen, L2 von oben, △ zurück, ○ Spielart.
@@ -226,6 +229,9 @@ Es zählt das zuletzt benutzte Gerät, alle Hinweise wechseln sofort mit. Die vo
 - Verlorene Gegenstände: `world/prop_rescue.gd` (`PropRescue`) holt zurück, was durchs Gelände gerutscht ist (die Karte ist eine Fläche ohne Dicke). Jeder Rechner prüft nur, was er selbst simuliert. Whiteboard-Stifte unter `BoardSync.LOST_Y` überlässt es `board_sync.gd`, das sie auf die Ablage legt. Neue Gegenstände trotzdem immer über `world.free_place` hinstellen, nie ineinander.
 - Navi im Van: `world/terrain/nav_route.gd` Weg über das Straßennetz, `ui/nav_view.gd` Kartenbild, `vehicles/van/dash_nav.gd` Gerät am Armaturenbrett, `nav_zoom.gd` Kamerafahrt. Zurückstellen: `vehicles/van/van_rescue.gd`, Taste halten: `core/hold_press.gd`.
 - Pausenmenü `ui/pause_menu.gd`, Tastenliste `core/key_help.gd`. Lampen an Häusern werfen über `world/porch_lights.gd` nachts je ein kleines Licht ohne Schatten, das mit der Entfernung ausblendet.
+- Boote (`vehicles/boats/`, `world/boats/`): `hull_model.gd` (Auftrieb an Rumpfpunkten, Gleiten, Widerstand, Kiel), `boat_drive.gd` (Hebel, Schraube, Ruder), `boat_load.gd`, `boat_trouble.gd` (gekentert, festgefahren) und `boat_bot.gd` rechnen ohne Nodes, `boat.gd` ist der Körper. Fahrwerte in `data/boats/*.tres`, messen mit `tools/boat_bench.gd`, Grenzen in `test_boat_handling.gd`; `tools/boat_world_check.gd` fährt in der fertigen Welt gegen Kai, Steg und Strand und klettert aus dem Wasser. Netz, Sitze, Ladung und Spielstand: `boat_sync.gd` (`world.boats`): Wer steuert, rechnet, sonst der Host; leere Boote ruhen. Ruhige Ladung zurrt der Host fest (`stowed`), was ins Wasser fällt, treibt (`water_float.gd`) und landet an der Fundkiste der Marina.
+- Wellen: `world/boats/waves.gd` und `waves.gdshaderinc` rechnen dieselbe Höhe aus Ort, Spieluhr und Wind (`test_waves.gd` vergleicht); wer schwimmt, fragt `Waves.height()` und `WakeField.here()` (Kielwasser der anderen). Strömung im Fluss: `stream.gd`. Schwimmen und Mitfahren der Blobs: `actors/blob/blob_swim.gd`, `blob_aboard.gd`.
+- Anlegestellen: `harbor_plan.gd` hält alle Plätze ohne Nodes (Stege, Schilder, Liegeplätze, Leitern, freie Flächen `LAND`), `harbor.gd` zeichnet. Bootsverkehr: `fleet_plan.gd` Boote, Leute, Strecken und Zeiten, `fleet_pilot.gd` fährt und weicht aus (ohne Nodes), `boat_traffic.gd` rechnet beim Host und schickt vier Zahlen je Boot zweimal je Sekunde, `craft_view.gd` zeichnet. Neue Strecke eintragen, dann prüft `test_fleet_plan.gd` Tiefe, Abstände und zwanzig Minuten Verkehr. Modelle aus `build_boats.py`, `build_boat_fleet.py` und `build_docks.py` (Bausteine `boat_parts.py`) nach `assets/models/boats/`, Klänge aus `tools/build_boat_sound.py`.
 - Fahrphysik des Vans stammt aus `../road-trip/scripts/vehicle/car.gd` (Raycast-Räder, Pacejka-Reifen).
 
 ## Regeln

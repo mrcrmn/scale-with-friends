@@ -22,6 +22,7 @@ Alle offenen Punkte, Stand 23.12.2026. Alles Fertige ist auf `main`.
 | Grafik-Looks | verworfen, Classic bleibt | unten |
 | Bogenplatz „Moving Targets“ | fertig, im Playtest ansehen | `docs/plaene/MINISPIELE.md` |
 | Bürostuhl-Curling „Rolling Release“, Pfannkuchenturm „Full Stack“ | fertig, im Playtest ansehen | `docs/plaene/MINISPIELE.md` |
+| Fahrbare Boote, drei Anlegestellen, Bootsverkehr | fertig, im Playtest ansehen | `docs/ARCHITEKTUR.md` |
 | Kleinere Restpunkte | offen | unten |
 
 Vorgeschlagene Reihenfolge: erst mit Menschen spielen. Neue Funktionen erst nach den Rückmeldungen aus diesem Playtest.
@@ -52,6 +53,8 @@ Absprache, die sonst nirgends steht: Spieltexte sind englisch, eine deutsche Üb
 - [ ] Rechenzentrum: Stimmt die Bauzeit (48 Spielstunden)? Findet man das Gebäude?
 - [ ] Umfahren: Mindesttempo, Tempoverlust und Bruchstücke je Art (Werte in `data/breakage/`)
 - [ ] Hilft Schlafen, Suchen und Reden wirklich gegen den Leerlauf beim ersten Training?
+- [ ] Boote: Fahrgefühl der drei Arten von Hand (Werte in `data/boats/`), einsteigen aus dem Wasser, Ladung vom Van aufs Boot, zu viert. Offen: Sind sie kostenlos, oder nimmt die Marina Miete?
+- [ ] Pfannkuchenturm: Reichen 16 s je Zug (`StackMatch.TURN_SECONDS`), wenn man zum ersten Mal spielt?
 
 - [ ] Mit Menschen spielen, bisher nur Bots und Skripte: Kraftwerk zu dritt und viert, Bogenplatz und Dart mit mehr als zwei, Billard mit Maus und im Doppel (auch 8-Ball und 9-Ball), Gespräche mit der Tastatur, Karosserieschäden und Reparatur zu zweit
 

@@ -202,6 +202,17 @@ PREVIEW = {
     # --- Rechenzentrum
     "dc_brand": (0.95, 0.42, 0.24), "dc_brand2": (0.16, 0.42, 0.46), "dc_glow": (1.0, 0.78, 0.42), "dc_screen": (0.09, 0.10, 0.14),
     # (Ende Rechenzentrum)
+    # --- Boote und Stege (build_boats.py, build_boat_fleet.py, build_docks.py)
+    "boat_hull": (0.937, 0.420, 0.300), "boat_stripe": (0.969, 0.945, 0.890), "boat_anti": (0.225, 0.275, 0.400), "boat_liner": (0.900, 0.885, 0.850),
+    "boat_deck": (0.735, 0.745, 0.740), "boat_grip": (0.560, 0.590, 0.620), "boat_alu": (0.745, 0.765, 0.785), "boat_teak": (0.700, 0.500, 0.330),
+    "boat_teak_dark": (0.470, 0.310, 0.205), "boat_rubber": (0.265, 0.280, 0.325), "boat_cowl": (0.190, 0.225, 0.320), "boat_vinyl": (0.930, 0.880, 0.780),
+    "boat_vinyl_b": (0.290, 0.490, 0.560), "boat_sail": (0.960, 0.940, 0.890), "boat_sail_b": (0.930, 0.500, 0.390), "boat_screen": (0.085, 0.110, 0.160),
+    "boat_dial": (0.950, 0.935, 0.890), "boat_needle": (0.900, 0.280, 0.200), "boat_port": (1.0, 0.250, 0.200), "boat_starboard": (0.200, 0.900, 0.450),
+    "boat_lamp": (1.0, 0.945, 0.800), "boat_glass": (0.720, 0.860, 0.920), "boat_buoy": (0.945, 0.450, 0.180), "boat_fender": (0.250, 0.420, 0.620),
+    "boat_foam": (0.930, 0.930, 0.900), "boat_unicorn": (0.975, 0.955, 0.965), "boat_horn": (0.950, 0.760, 0.300), "boat_mane_a": (0.945, 0.510, 0.640),
+    "boat_mane_b": (0.560, 0.480, 0.840), "boat_mane_c": (0.360, 0.740, 0.790), "boat_float": (0.360, 0.390, 0.440), "boat_brass": (0.810, 0.620, 0.300),
+    "boat_mahogany": (0.520, 0.235, 0.140), "boat_algae": (0.330, 0.430, 0.260),
+    # (Ende Boote und Stege)
     "tint": (0.624, 0.831, 0.659), "leaf": (0.447, 0.741, 0.424), "birch": (0.94, 0.92, 0.89),
     "pollen": (0.965, 0.82, 0.42), "blossom": (1.0, 0.706, 0.635),
     "red": (0.89, 0.49, 0.44), "pole": (0.549, 0.541, 0.627),

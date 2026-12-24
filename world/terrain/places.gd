@@ -38,6 +38,8 @@ func _init(layout: ValleyLayout, town: TownPlan) -> void:
 	_add(&"lighthouse", "Lighthouse", town.of_kind(&"lighthouse")[0].pos, PIN, "waypoint", false)
 	_add(&"power_station", "Valley Atomic", Vector2(TownPlan.POWER_STATION.x + 30.0, TownPlan.POWER_STATION.z + 22.0), PIN, "power", false)
 	_add(&"dam", "Memory Leak Dam", ((ValleyLayout.DAM.from as Vector2) + ValleyLayout.DAM.to) * 0.5, PIN, "waypoint", true)
+	for dock in HarborPlan.docks(layout.height):
+		_add(dock.id, dock.name, dock.pin, PIN, "boat", false)
 	if RenewablesPlan.fits(town):
 		var power := RenewablesPlan.new(town)
 		_add(&"solar", "Sunk Cost Solar", Vector2(power.gate().x, power.gate().z), PIN, "weather-sun", false)

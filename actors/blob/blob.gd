@@ -63,6 +63,8 @@ var archer: ArcherHand         ## nur beim eigenen Blob: Bogen spannen und ziele
 var plug: RackCord             ## nur beim eigenen Blob: Stecker in der Hand, sonst null
 var darts: DartHand            ## nur beim eigenen Blob: Pfeil in der Hand, solange er wirft
 var sleep := BlobSleep.new()    ## im Bett: Haltung, Kamera, Decke und Mütze
+var aboard := BlobAboard.new()  ## auf einem Platz im Boot
+var swim := BlobSwim.new()      ## im tiefen Wasser
 var camera: Camera3D
 var viewmodel: Viewmodel
 
@@ -141,6 +143,10 @@ func _ready() -> void:
 	visual.gas = gas
 	visual.sleep = sleep
 	sleep.blob = self
+	aboard.blob = self
+	swim.blob = self
+	visual.swim = swim
+	visual.aboard = aboard
 	visual.tipsy = tipsy
 	add_child(visual)
 	add_to_group("blobs")
@@ -213,6 +219,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if sleep.active():
 		sleep.input(event)
+		return
+	if aboard.active():
+		aboard.input(event)
 		return
 	if event is InputEventMouseMotion and InputDevice.grabbed():
 		var rel := PadLook.mouse((event as InputEventMouseMotion).relative)
@@ -294,13 +303,17 @@ func pad_look(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	_update_gas(delta)
 	_update_tipsy(delta)
-	if local:
+	if local and not aboard.help(delta):
 		_help_van(delta)
+	swim.feel(delta)
 	if vehicle:
 		_physics_seated()
 		return
 	if sleep.active():
 		sleep.hold()
+		return
+	if aboard.active():
+		aboard.hold()
 		return
 	if not local:
 		_follow_net(delta)
@@ -324,6 +337,8 @@ func _physics_process(delta: float) -> void:
 	motor.speed_factor *= gas.speed() * tipsy.pace()
 	if not bot:
 		wish = tipsy.walk(wish)
+	if swim.step(delta, wish, _sprinting, _jump_held):
+		return
 	motor.jump_factor = carry.jump_factor() if carry else 1.0
 	motor.velocity = velocity
 	var jumped := motor.step(delta, wish, is_on_floor(), _sprinting, _jump_held)
@@ -528,7 +543,7 @@ func is_ragdoll() -> bool:
 ## Umfallen. impulse ist eine Geschwindigkeitsänderung in m/s, spin eine Drehung in rad/s.
 ## Ohne Angaben: lustiger Plumps nach vorn (Taste G).
 func flop(impulse := Vector3.INF, spin := Vector3.INF) -> void:
-	if not local or sleep.active():
+	if not local or sleep.active() or aboard.active():
 		return
 	if impulse == Vector3.INF:
 		impulse = -global_basis.z * 1.8 + Vector3.UP * 3.2
@@ -598,6 +613,7 @@ func _physics_ragdoll(delta: float) -> void:
 		wish = Basis(Vector3.UP, look_yaw) * Vector3(iv.x, 0.0, iv.y)
 	var jump := _rag_jump
 	_rag_jump = false
+	swim.float_ragdoll(delta)
 	if jump and ragdoll_state.can_wiggle():
 		# Zappeln: kleiner Hüpfer mit Drall, in die gewünschte Richtung
 		ragdoll_state.wiggled()
@@ -931,14 +947,14 @@ func _process(delta: float) -> void:
 		visual.carry_pose = move_toward(visual.carry_pose, 1.0 if heavy else 0.0, delta * 5.0)
 		visual.carry_strain = clampf(carry.load_ratio() - 0.8, 0.0, 1.0) if carry else 0.0
 		visual.look_pitch = look_pitch
-		visual.seated = vehicle != null
-		visual.driving = vehicle != null and seat == 0 or at_wheel
+		visual.seated = vehicle != null or aboard.active()
+		visual.driving = vehicle != null and seat == 0 or at_wheel or aboard.steers()
 	if camera == null:
 		return
 	if vehicle:
 		_seated_camera(delta)
 		return
-	if sleep.camera(delta):
+	if sleep.camera(delta) or aboard.camera(delta):
 		return
 	if input_enabled and InputDevice.grabbed():
 		pad_look(delta)

@@ -12,7 +12,8 @@ const FLOATS := 20                ## je Eintrag: Farbe und Art, Leuchten und Sau
 const CLEAR := 0.5                ## durchsichtiger als das: im Spiegel weglassen (Glas, Zaun aus Draht)
 ## Diese Shader sind im Spiegel nicht zu sehen: Übermalungen, Lichthöfe, Rauch, Wirkungen
 const LEFT_OUT: Array[String] = ["skid_marks", "signal_halo", "chimney_smoke", "fountain_rain", "glow", "puff", "solid", "board_ink",
-	"rain", "splash", "windscreen", "dented_glass", "shimmer", "exhaust", "night_window", "power_station_steam", "power_station_flare", "power_station_glass"]
+	"rain", "splash", "windscreen", "dented_glass", "shimmer", "exhaust", "night_window", "power_station_steam", "power_station_flare", "power_station_glass",
+	"wake", "mooring", "pennant"]
 const DEFAULT := Color("8f8a83")
 
 

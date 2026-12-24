@@ -27,13 +27,19 @@ const VAN := [
 	[&"exit", ["E"], "Get out", ["interact"], 0.0, ""],
 	[&"camera", ["V"], "Outside camera", ["camera"], 0.0, ""],
 ]
+const BOAT := [
+	[&"throttle", ["W", "S"], "Throttle ahead and astern", ["car_throttle", "car_brake"], 1.5, "driver"],
+	[&"rudder", ["A", "D"], "Steer: only works with the propeller pushing", ["car_left", "car_right"], 1.0, "driver"],
+	[&"exit", ["E"], "Get off", ["interact"], 0.0, ""],
+	[&"camera", ["V"], "Outside camera", ["camera"], 0.0, ""],
+]
 
 var _held := {}     ## id → Sekunden gehalten
 var _learned := {}  ## id → true
 
 
 ## Zeilen für die aktuelle Lage: [{id, keys, text}].
-## w: {step, in_van, driver, focus, carrying, has_items, tool_ready}
+## w: {step, in_van, afloat, driver, focus, carrying, has_items, tool_ready}
 func rows(w: Dictionary) -> Array:
 	var out: Array = []
 	for r: Array in _table(w):
@@ -58,7 +64,7 @@ func learned(id: StringName) -> bool:
 
 
 static func _table(w: Dictionary) -> Array:
-	return VAN if bool(w.get("in_van", false)) else FOOT
+	return BOAT if bool(w.get("afloat", false)) else VAN if bool(w.get("in_van", false)) else FOOT
 
 
 func _wanted(r: Array, w: Dictionary) -> bool:

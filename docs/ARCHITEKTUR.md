@@ -46,6 +46,8 @@ Ergänzt den Abschnitt „Architektur“ in `CLAUDE.md` um alles, was mit der be
 | `--turbine test\|save\|load\|late` | prüft die Gasturbinen ohne Eingaben, mit Exit-Code: `test` spielt Ankuppeln, Fahren, Abstellen, Anschließen und Tanken durch (offline oder mit `--host`/`--join`), `save` und `load` mit `--save` bzw. `--load <name>`, `late` das späte Beitreten |
 | `--reactor <Stand>` | `sale`, `ruin`, `building` am Aushang neben dem Tor, `idle`, `running`, `fault` am Pult, `sync` kurz vor den drei Schaltern, `valve` am Ventil mit einem Bot am Pult; Rechenzentrum gemietet und 20 Mio. € in der Kasse |
 | `--reactortest` | Netzwerktest zum Hochfahren (läuft in `tools/check.sh` mit, gut eine Minute), mit `--offline` nur der Teil des Hosts |
+| `--boat <art>[:drive\|dock\|jump]` | Boot vorführen, siehe `CLAUDE.md`. Außenbilder mit `--carcam`, Bootsverkehr mit `--boat watch:<id>,<Abstand>,<Höhe>,<Grad>` (0 = von vorn), feste Kamera mit `--boat look:x,y,z,zx,zy,zz` |
+| `--boattest` | Host und Gast im Boot: zusammen fahren, Steuer übergeben, gefälschte Meldungen, Ladung, Ruhen, Spielstand, der Fahrer verlässt das Spiel (Teil von `tools/check.sh`) |
 | `--datacenter 1` | drinnen ansehen: `--spawn -448,12.2,-517,0` (Gasse) |
 
 Zusätzliche Tasten: F10 öffnet die Einstellungen. Am Whiteboard nimmt E an der Ablage Stift oder Schwamm und steckt ihn zurück, LMB halten malt oder wischt, E mit dem Schwamm auf der Fläche halten wischt alles.
@@ -64,6 +66,8 @@ Ergänzend zu `tools/check.sh`. Bilder und Bildzeiten brauchen ein Fenster, der 
 | `$GODOT --path . -s tools/courier_check.gd -- --offline --starter --no-intro --measure` | eine Lieferung mit Bote und Postvan von Anfang bis Ende; weitere Optionen stehen im Kopf der Datei, z. B. `--crowd <n>` (n Kisten stehen schon am Abstellpunkt, und der eigene Blob stellt sich in den Weg). Mit Gast den zweiten Lauf erst starten, wenn der Host „NET Host auf Port“ meldet |
 | `$GODOT --headless --fixed-fps 120 --path . -s tools/tow_bench.gd` | Fahrwerte mit Anhänger, Grenzen in `test_trailer.gd`; Strecken fährt `tools/drive_test.gd … --trailer` |
 | `tools/drive_bench.gd`, `tools/ground_check.gd`, `tools/grip_review.gd` | siehe „Van und Verkehr“, „Boden“ und „Griffe“ |
+| `$GODOT --headless --path . -s tools/boat_bench.gd` | Fahrwerte aller Boote mit einem und mit vier Leuten: Beschleunigung, Gleiten, Wendekreis, Ausrollen, Rollen, Stampfen, Wellen. Grenzen in `test_boat_handling.gd` |
+| `$GODOT --headless --fixed-fps 120 --path . -s tools/boat_world_check.gd -- --offline --starter --no-intro --no-traffic` | Boote und Schwimmer in der fertigen Welt (gut eine Minute): auf Steg, Leiter, Strand und ins Boot klettern, Kaimauer, Steg und ruhende Boote rammen, auflaufen, kentern, Ladung in der Kurve, Treibgut, unter der Brücke durch. `--only kai,strand` nimmt einzelne Fälle, `--trace` zeigt den Verlauf eines Aufpralls |
 
 ## Zeichenebenen
 
@@ -96,6 +100,16 @@ Belegte Ebenen für Netze und Lichter, damit sich niemand in die Quere kommt:
 - **Anhänger** (`vehicles/trailer/trailer.gd`): Knickwinkel als eigene Drehung, Räder federn. Gerechnet wird nur beim Fahrer, alle anderen folgen dem gesendeten Winkel.
 - **Verkehrsautos** (`vehicles/cars/`): 14 Typen in `data/cars/*.tres`, Lacke in `data/paints/*.tres`. Das Aussehen folgt allein aus Typ und Seed (`car_looks.gd`), Schmutz, Beulen und Muster malt `car_paint.gdshader`. Modelle aus `build_cars.py`, `cars_special.py` und `cars_delivery.py` (Postvan) (einzeln mit `--only wagon,tow`), Bausteine in `car_kit.py`, `car_parts.py`, `car_extras.py`. Zubehör steht in `extras` in derselben Reihenfolge wie die `c.extra()`-Aufrufe in Blender. Tagesplan, Höchstzahl, Abstand und Arbeitshalt sind Werte in der `.tres`. Das Netzformat fasst 16 Typen.
 - **Verkehr** (`vehicles/traffic/`): `lane_graph.gd` baut Spuren nur aus `RoadNetwork`, `traffic_sim.gd` fährt, `traffic_spawner.gd` verteilt (ohne Szene). `traffic.gd` rechnet beim Host und schickt 15 Byte je Auto fünfmal je Sekunde; `traffic_visual.gd` zeichnet. Einen Wagen mit Ziel schickt `traffic_spawner.send()` los (Weg aus `errand_route.gd`); so kommt der Postvan, siehe „Lieferung“ in `CLAUDE.md`.
+
+## Boote
+
+- **Rumpf** (`vehicles/boats/hull_model.gd`): Rechnet je Physikschritt an 24 Säulen unter dem Boden (Tretboot: 12) die Eintauchtiefe gegen `Waves.height()` und `WakeField.here()`. Daraus kommen Auftrieb, Dämpfung und Stoß; dynamischer Druck am Boden hebt ab der Gleitschwelle (Buckel in `resist`), Kiel und Kimm halten gegen seitliches Rutschen. Ergebnis sind Kraft und Moment, `boat.gd` gibt sie an Jolt weiter, der Prüfstand (`tests/support/boat_bench.gd`) an einen einfachen starren Körper.
+- **Antrieb** (`boat_drive.gd`): Außenborder schwenkt den Schub, das Arbeitsboot hat ein Ruder im Schraubenstrahl (rückwärts fast wirkungslos), das Tretboot die Beine von bis zu zwei Leuten. In der Luft dreht die Schraube hoch und schiebt nicht. Lenkt der Spieler nicht, hält `steady()` den Kurs mit wenig Ruder: Wer allein im Schlauchboot sitzt, sitzt schief, und der Schub würde es sonst zur Seite drehen. Steht der Bug am Kai steil hoch, nimmt `boat.gd` den Schub weg, sonst kippt das Boot über die Mauer.
+- **Netz** (`world/boats/boat_sync.gd`): Lage, Geschwindigkeit und Motorstand dessen, der rechnet, 30-mal je Sekunde; Mitfahrer sitzen relativ zum Boot. Ruhende Boote senden nichts und rechnen keine Physik, sie schaukeln nur in den Wellen. Host prüft Sitze, Wecken und Zurückstellen.
+- **Ladung:** Was im Laderaum (`BoatTuning.hold`) zur Ruhe kommt, wird festgezurrt und fährt als Lage an Deck mit, ohne Physik. Greifen oder Kentern löst es. `WaterFloat` trägt alles andere; niemand muss etwas vom Grund holen.
+- **Schwimmen** (`actors/blob/blob_swim.gd`): Ab Brusttiefe treibt der Blob, schwere Ladung lässt er los. `way_out()` sucht die Kante vor ihm: Boot, Steg, flaches Ufer oder eine Leiter (`BlobSwim.ladders`, gefüllt von `harbor.gd`).
+- **Bootsverkehr:** `FleetPilot` rechnet zehnmal je Sekunde den Weg entlang geschlossener Strecken (`FleetPlan.ROUTES`), dazu seitlichen Versatz zum Ausweichen. Ein Spielerboot hat Vorrang: erst hupen, dann drumherum, wenn dort Wasser genug ist, sonst warten. Gäste gleiten zwischen zwei Meldungen weiter. Kollision nur im Umkreis von 45 m, Leute an Bord bis 72 m, dahinter die Fernfassung.
+- **Aussehen:** `boat_dress.gd` und `craft_dress.gd` kleben Namen, Kennzeichen, Algenrand, Kratzer und Aufkleber an. Das Kielwasser malt `boat_wake.gd` mit `wake.gdshader`; `WakeField` hält die letzten Wellenzüge, die andere Boote schaukeln. `mooring.gd` hängt Leinen durch. Wasser innen im Rumpf verdeckt der unsichtbare Deckel „Lid“ im Modell.
 
 ## Häuser und Bewohner
 

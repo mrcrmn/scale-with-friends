@@ -61,6 +61,22 @@ fremden Aufnahmen, keine Klangbibliothek, keine bekannte Melodie. Neu erzeugen m
 | pub_fifteen_minute_standup | Fifteen Minute Stand-up | Swing in F, 122 Schläge je Minute, 100 Takte |
 | pub_round_on_the_intern | This Round's on the Intern | langsamer Blues in B, 88 Schläge je Minute, 72 Takte |
 
+## Boote (`boats/*.wav`, `splash*`, `slosh*`, `boat_horn`, `rope`)
+
+Selbst gerechnet mit `tools/build_boat_sound.py` (Rauschen, Teiltöne, fester Startwert), keine fremden Aufnahmen.
+Neu erzeugen mit `blender -b --factory-startup -P tools/build_boat_sound.py`. Die fünf Schleifen in `boats/` werden
+unkomprimiert importiert (`compress/mode=0`), sonst stimmt das Ende der Schleife nicht.
+
+| Datei | Inhalt |
+|---|---|
+| boats/outboard_low, _high | Zweitakt-Außenborder bei 1500 und 4600 U/min |
+| boats/diesel_low, _high | Bootsdiesel bei 700 und 2300 U/min |
+| boats/water | Wasser am Rumpf |
+| splash, splash_2, _3 | Klatschen ins Wasser |
+| slosh, slosh_2, _3 | Schwappen, Schwimmzüge |
+| boat_horn | Signalhorn |
+| rope | knarrende Leine |
+
 ## Billard (`pool_*.ogg`)
 
 Echte Aufnahmen von [Freesound](https://freesound.org), alle **CC0 1.0** (geprüft am 23.12.2026): frei nutzbar,

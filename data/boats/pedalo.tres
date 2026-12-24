@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="BoatTuning" format=3]
+
+[ext_resource type="Script" path="res://vehicles/boats/boat_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+yaw_damp = 0.6
+side_y = -0.1
+id = &"pedalo"
+title = "Pedal unicorn"
+boat_name = "Pre-Revenue"
+slogan = "Valued at a billion. Powered by legs."
+model = "pedalo.glb"
+kind = 2
+length = 3.3
+beam = 1.7
+keel_y = -0.2
+chine_y = -0.18
+bow_y = 0.2
+bow_from = 0.7
+bow_narrow = 0.8
+deck_y = 0.36
+twin = 0.6
+twin_width = 0.44
+mass = 165.0
+com = Vector3(0, 0.12, 0.3)
+roll_radius = 0.42
+pitch_radius = 0.3
+max_load = 120.0
+resist = Array[Vector2]([Vector2(0.15, 0.004), Vector2(0.25, 0.02), Vector2(0.35, 0.07), Vector2(0.45, 0.2), Vector2(0.8, 0.5)])
+friction = 0.009
+plate = 0.1
+slam = 0.4
+squat = 0.01
+heave_damp = 0.32
+side_grip = 0.9
+side_cut = 1.0
+prop = Vector3(0, -0.28, 0.55)
+prop_radius = 0.2
+thrust = 230.0
+pitch_speed = 3.8
+reverse = 0.6
+spool = 0.5
+idle_rpm = 0.0
+max_rpm = 65.0
+steer_max = 0.75
+steer_quick = 0.6
+steer_rate = 2.0
+fin = 0.09
+wash = 0.8
+wind_front = 1.4
+wind_side = 1.9
+wind_back = -0.3
+seats = Array[Vector3]([Vector3(-0.42, 0.445, 0.02), Vector3(0.42, 0.445, 0.02), Vector3(-0.42, 0.485, 1.07), Vector3(0.42, 0.485, 1.07)])
+hold = AABB(-0.95, 0.24, -1.4, 1.9, 0.8, 3)
+pedals = 2

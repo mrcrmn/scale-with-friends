@@ -98,6 +98,10 @@ weather_wind={
 "type": "vec4",
 "value": Vector4(1, 0, 0, 0)
 }
+water_sea={
+"type": "vec4",
+"value": Vector4(0, 0.15, 0, 0)
+}
 puddle_eye={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

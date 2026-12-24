@@ -152,6 +152,8 @@ func blob_ready(xf: Transform3D) -> void:
 		_after(0.5, CurlingCheck.show.bind(world, Args.curling))
 	if Args.stack != "":
 		_after(0.5, StackCheck.show.bind(world, Args.stack))
+	if Args.boat != "":
+		_after(0.4, func() -> void: world.add_child(BoatDemo.new(world, Args.boat)))
 
 
 func _give(ids: Array[StringName]) -> void:

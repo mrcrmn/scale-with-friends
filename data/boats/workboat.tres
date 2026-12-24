@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="BoatTuning" format=3]
+
+[ext_resource type="Script" path="res://vehicles/boats/boat_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+yaw_damp = 0.4
+side_y = -0.22
+id = &"workboat"
+title = "Workboat"
+boat_name = "Load Balancer"
+slogan = "Slow to start. Impossible to stop. Like the board."
+model = "workboat.glb"
+kind = 1
+length = 6.8
+beam = 2.4
+keel_y = -0.42
+chine_y = -0.1
+bow_y = 0.6
+bow_from = 0.5
+bow_narrow = 0.4
+deck_y = 0.62
+mass = 2100.0
+com = Vector3(0, 0.34, 1.15)
+roll_radius = 0.54
+pitch_radius = 0.36
+max_load = 900.0
+resist = Array[Vector2]([Vector2(0.2, 0.004), Vector2(0.32, 0.02), Vector2(0.42, 0.055), Vector2(0.55, 0.1), Vector2(0.7, 0.105), Vector2(0.95, 0.085), Vector2(1.4, 0.09)])
+friction = 0.005
+plate = 0.26
+slam = 0.45
+squat = 0.045
+heave_damp = 0.34
+side_grip = 1.1
+side_cut = 1.1
+prop = Vector3(0, -0.46, 2.75)
+prop_radius = 0.24
+thrust = 9000.0
+pitch_speed = 14.0
+reverse = 0.45
+spool = 1.1
+idle_rpm = 650.0
+max_rpm = 3000.0
+steer_max = 0.6
+steer_quick = 0.42
+steer_rate = 0.9
+fin = 0.11
+wash = 0.75
+walk = 0.08
+wind_front = 4.0
+wind_side = 7.5
+wind_back = -0.4
+seats = Array[Vector3]([Vector3(0.42, 0.945, -0.27), Vector3(-0.42, 0.945, -0.27), Vector3(-0.93, 0.695, 0.38), Vector3(0.93, 0.695, 0.38)])
+seat_yaw = PackedFloat32Array(0, 0, -90, 90)
+seat_eye = 0.74
+hold = AABB(-1.08, 0.22, 0.8, 2.16, 1.5, 2.6)

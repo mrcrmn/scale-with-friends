@@ -183,7 +183,7 @@ func _send_props(full: bool) -> void:
 	var k: Van = world.van
 	for p: Prop in world.all_props():
 		var uid := p.uid()
-		if owner_of(uid) != me():
+		if owner_of(uid) != me() or _in_boat(uid):
 			continue
 		var moved := p.global_position.distance_squared_to(_last_sent.get(uid, Vector3.INF)) > 0.000004
 		if not full and not moved and p.sleeping:
@@ -200,12 +200,18 @@ func _send_props(full: bool) -> void:
 		_prop_states.rpc(list)
 
 
+## Festgezurrte Ladung fährt mit dem Boot und liegt dadurch überall gleich (BoatSync).
+func _in_boat(uid: int) -> bool:
+	var boats: BoatSync = world.get("boats")
+	return boats != null and boats.stowed.has(uid)
+
+
 ## Fremd simulierte Gegenstände weich ihrem letzten bekannten Zustand nachführen.
 func _follow_props(delta: float) -> void:
 	var k := 1.0 - exp(-delta * FOLLOW)
 	for uid: int in _targets.keys():
 		var p: Prop = world.prop(uid)
-		if p == null or owns(p):
+		if p == null or owns(p) or _in_boat(uid):
 			_targets.erase(uid)
 			continue
 		var t: Dictionary = _targets[uid]
@@ -890,6 +896,7 @@ func host_send_snapshot(id: int, spawn: Transform3D) -> void:
 		"pitch": world.pitch.snapshot_for(id),
 		"cords": world.cords.snapshot(),
 		"turbines": world.turbines.snapshot(),
+		"boats": world.boats.snapshot(),
 		"jump": world.jump.board.to_dict(),
 		"talk": world.talk.snapshot(),
 		"darts": world.darts.snapshot(),
@@ -943,4 +950,5 @@ func _snapshot(data: Dictionary) -> void:
 	world.wreck.apply_save(data.get("wreck"))
 	world.damage.apply_snapshot(data.get("damage"))
 	var inv: Variant = data.get("inventory", {})
+	world.boats.apply_snapshot(data.get("boats"))
 	world.on_snapshot(data.spawn, inv if inv is Dictionary else {})

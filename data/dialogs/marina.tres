@@ -1,0 +1,79 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Welcome to Moor's Law. The number of boats here doubles every two years."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Morning. Careful, the dock is agile."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "The orange one is nervous. The workboat is patient. The pedal boat is you, really."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "Floating is free. Sinking is premium."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "No throttle, no steering. Tell that to your board."
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "Coming in to dock? Slow is a feature. Reverse is your brake, there is no other."
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2")
+text = "Get her up on plane and she drinks half as much. After the hump it is all downhill."
+
+[sub_resource type="Resource" id="line_8"]
+script = ExtResource("2")
+text = "You take her, you bring her back. Or you leave her somewhere. I have a crane and low standards."
+
+[sub_resource type="Resource" id="line_9"]
+script = ExtResource("2")
+text = "If you fall in, swim to a yellow ladder. We painted them after the offsite."
+
+[sub_resource type="Resource" id="line_10"]
+script = ExtResource("2")
+text = "Red buoy, green buoy, in between is the channel. Everything else is a pivot."
+
+[sub_resource type="Resource" id="line_11"]
+script = ExtResource("2")
+text = "In winter I rent out the parking lot as dry storage. We call it cold start."
+
+[sub_resource type="Resource" id="line_12"]
+script = ExtResource("2")
+text = "Lights go on by themselves in the dark. Red left, green right, white for hope."
+from = 19.0
+to = 6.0
+
+[sub_resource type="Resource" id="line_13"]
+script = ExtResource("2")
+text = "The angler out there says he is fishing. He has been long polling since March."
+from = 7.0
+to = 18.0
+
+[sub_resource type="Resource" id="line_14"]
+script = ExtResource("2")
+text = "Since you started that garage, the lake is two degrees warmer. The ducks sent flowers."
+stage = 1
+
+[sub_resource type="Resource" id="line_15"]
+script = ExtResource("2")
+text = "People ask me if the hum scares the fish. No. The fish left a review."
+stage = 2
+
+[resource]
+script = ExtResource("1")
+id = &"marina"
+names = PackedStringArray("Skipper Moore")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8"), SubResource("line_9"), SubResource("line_10"), SubResource("line_11"), SubResource("line_12"), SubResource("line_13"), SubResource("line_14"), SubResource("line_15")])
+voice = 0.62

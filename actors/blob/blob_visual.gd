@@ -48,6 +48,8 @@ var board_arm: BoardArm      ## streckt die rechte Hand beim Malen ans Whiteboar
 var sleep: BlobSleep         ## im Bett: legt den Blob hin, statt ihn laufen zu lassen
 var bow_arm: BowArm          ## hält Bogen und Sehne (Bogenplatz)
 var broom_arm: BroomArm      ## hält den Besen (Curlingbahn)
+var swim: BlobSwim           ## im Wasser: paddelt und strampelt
+var aboard: BlobAboard       ## im Tretboot: tritt mit
 var model: BlobModel
 var face := BlobMood.new()
 
@@ -289,15 +291,19 @@ func _process(delta: float) -> void:
 	_prev_vel = vel
 	var flat := Vector2(vel.x, vel.z).length()
 	var amount := 0.0 if seated else clampf(flat / BlobMotor.WALK_SPEED, 0.0, 1.5)
-	var grounded := seated or absf(vel.y) < 1.5
+	var water := swim.share if swim and not seated else 0.0
+	var grounded := seated or absf(vel.y) < 1.5 or water > 0.5
 	_air = move_toward(_air, 0.0 if grounded else 1.0, delta * 6.0)
 	if grounded and not seated:
 		_phase += delta * (5.0 + flat * 2.2)
 	var waddle := sin(_phase) * 0.11 * amount
 	var hop := absf(sin(_phase)) * 0.07 * amount if grounded else 0.0
+	if water > 0.0:                          # treibt mit wippendem Bauch, beim Schwimmen vornüber
+		waddle = lerpf(waddle, sin(swim.phase) * 0.10, water)
+		hop = lerpf(hop, sin(swim.phase * 0.5) * 0.03, water)
 	var shake := sin(_time * 47.0) * 0.012 * carry_strain
 	_twist = lerpf(_twist, clampf(-turn * 0.07, -0.4, 0.4) if not seated else 0.0, 1.0 - exp(-10.0 * delta))
-	var body_lean := Vector3(lean.x + (0.0 if seated else local_vel.z * 0.014) + carry_pose * 0.1, _twist, lean.z + waddle)
+	var body_lean := Vector3(lean.x + (0.0 if seated else local_vel.z * 0.014) + carry_pose * 0.1 + water * amount * 0.22, _twist, lean.z + waddle)
 	var drunk := tipsy.power / Tipsy.Stage.WASTED if tipsy else 0.0
 	if drunk > 0.0:   # torkelt um die eigene Mitte, im Sitz weniger
 		var tilt := tipsy.lean() * (0.12 if seated else DRUNK_LEAN)
@@ -417,7 +423,8 @@ func _shoulder(i: int, turn: float) -> Vector3:
 ## Ärmchen schwingen gegengleich, greifen ans Lenkrad oder rudern in der Luft. Die rechte Hand hält
 ## den Gegenstand vor dem Körper, an einer großen Last liegen beide Hände an.
 func _pose_arms(delta: float, amount: float, lean_z: float) -> void:
-	var holds := _grip != null and carry_pose < 0.3 and not driving
+	var water := swim.share if swim and not seated else 0.0
+	var holds := _grip != null and carry_pose < 0.3 and not driving and water < 0.5
 	_hold = move_toward(_hold, 1.0 if holds else 0.0, delta * 6.0)
 	if model.arms[1].item:
 		model.arms[1].item.visible = _hold > 0.4
@@ -435,8 +442,14 @@ func _pose_arms(delta: float, amount: float, lean_z: float) -> void:
 		var loose := Vector3(swing, 0.0, sgn * (0.3 + idle) - lean_z * 2.0 * free)
 		var flap := Vector3(sin(_time * 17.0 + i * 1.3) * 0.25, 0.0, sgn * (1.9 + sin(_time * 19.0 + i) * 0.35))
 		var wheel := Vector3(1.35 + look_pitch * 0.4, 0.0, sgn * -0.12)
+		var pose := loose.lerp(flap, _air * free).lerp(wheel, 0.85 if driving else 0.0)
+		if water > 0.0:                      # Hundepaddeln, im Stehen rudern die Arme seitlich
+			var beat := swim.phase + PI * i
+			var tread := Vector3(sin(swim.phase) * 0.35, 0.0, sgn * (1.15 + cos(swim.phase) * 0.35))
+			var paddle := Vector3(1.25 + sin(beat) * 0.75, 0.0, sgn * (0.35 + cos(beat) * 0.25))
+			pose = pose.lerp(tread.lerp(paddle, clampf(amount * 1.6, 0.0, 1.0)), water)
 		arm.position = model.arm_rest[i]
-		arm.swing(loose.lerp(flap, _air * free).lerp(wheel, 0.85 if driving else 0.0))
+		arm.swing(pose)
 		var fingers := FingerPose.fist() if driving else FingerPose.relaxed()
 		if carry_pose > 0.0 and _load:
 			arm.position = _shoulder(i, LOAD_TURN * carry_pose)
@@ -498,6 +511,15 @@ func _pose_feet(amount: float, grounded: bool) -> void:
 		model.feet[i].position = rest + Vector3(0, lift, -sin(p) * 0.16 * stride)
 		var roll := (0.45 * maxf(cos(p), 0.0) - 0.3 * maxf(-sin(p), 0.0)) * stride
 		model.feet[i].rotation = Vector3(lerpf(roll, -0.5 + sin(_time * 14.0 + i * PI) * 0.3, _air), (0.12 if i == 0 else -0.12), 0)
+		if swim and swim.share > 0.0 and not seated:      # strampelt
+			var kick := sin(swim.phase * 1.7 + PI * i)
+			model.feet[i].position = model.feet[i].position.lerp(rest + Vector3(0, -0.03, 0.10 + kick * 0.15), swim.share)
+			model.feet[i].rotation.x = lerpf(model.feet[i].rotation.x, 0.6 + kick * 0.5, swim.share)
+	if aboard and aboard.active() and aboard.seat < aboard.boat.tune.pedals:
+		for i in model.feet.size():          # Füße auf den Pedalen
+			var a := aboard.boat.drive.crank + PI * i
+			model.feet[i].position = BlobModel.foot_rest(i) + Vector3(0, 0.09 + sin(a) * 0.09, -0.30 + cos(a) * 0.10)
+			model.feet[i].rotation = Vector3(sin(a) * 0.25, 0, 0)
 
 
 ## Blick: beim Drehen voraus, sonst zu Blobs in der Nähe, ab und zu irgendwohin.

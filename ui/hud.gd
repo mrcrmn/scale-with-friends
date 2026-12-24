@@ -28,6 +28,7 @@ var _training := TrainingBar.new()
 var _jump := JumpReadout.new()
 var _darts := DartReadout.new()
 var _archery := ArcheryReadout.new()
+var _boat := BoatReadout.new()
 
 
 func _init(owner_blob: Blob, game_world: Node) -> void:
@@ -91,8 +92,9 @@ func _draw_hud() -> void:
 	var size := c.size
 	var font := UiKit.font(&"bold")
 	var in_game := minigame != null and is_instance_valid(minigame)
-	var driving := blob.vehicle != null
-	var on_map := driving and blob.nav_zoom.open      # Kamera direkt vor dem Navi
+	var afloat := blob.aboard.active()
+	var driving := blob.vehicle != null or afloat
+	var on_map := blob.vehicle != null and blob.nav_zoom.open      # Kamera direkt vor dem Navi
 	var lying := blob.sleep.active()                    # im Bett: kein Ziel, Hinweis unten
 
 	# Fadenkreuz: kleiner Punkt, bei Ziel ein Ring
@@ -136,7 +138,9 @@ func _draw_hud() -> void:
 		_draw_status(c, font, size)
 		_draw_gas(c, font, size)
 		_draw_tipsy(c, font, size)
-	if driving and not on_map and blob.vehicle.has_method("km_h"):
+	if afloat:
+		_boat.draw(c, blob.aboard.boat, blob.look_yaw)
+	elif driving and not on_map and blob.vehicle.has_method("km_h"):
 		_draw_speedo(c, font, size)
 
 	# Meldungen oben mittig
@@ -386,8 +390,8 @@ func _draw_goal(c: Control, size: Vector2) -> float:
 func _key_state() -> Dictionary:
 	var g := _goals()
 	var held := blob.inventory.selected_item()
-	return {"step": int(g.step.get("step", 1)) if g else 1, "in_van": blob.vehicle != null,
-		"driver": blob.vehicle != null and blob.vehicle.local_driver == blob, "focus": blob.focus != null,
+	return {"step": int(g.step.get("step", 1)) if g else 1, "in_van": blob.vehicle != null, "afloat": blob.aboard.active(),
+		"driver": blob.vehicle != null and blob.vehicle.local_driver == blob or blob.aboard.steers(), "focus": blob.focus != null,
 		"carrying": blob.carried != null,
 		"has_items": blob.inventory.hotbar.any(func(i: ItemInstance) -> bool: return i != null),
 		"tool_ready": held != null and held.data is ToolData}

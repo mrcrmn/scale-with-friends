@@ -16,6 +16,7 @@ const SHADE := 0.24             ## Stärke der Schummerung
 const CONTOUR := 5.0            ## Höhenlinie alle 5 m
 const GRAVEL := Color("ecd9b4")
 const PLOT := Color("c98f6a")
+const PIER := Color("a9764f")
 
 
 ## Weltpunkt (x, z) → Bildkoordinate 0..1.
@@ -62,6 +63,7 @@ static func paint(layout: ValleyLayout, town: TownPlan, size := SIZE) -> Image:
 	_trees(img, NaturePlan.new(layout, town))
 	_roads(img, layout.roads, mpp)
 	_buildings(img, town, mpp)
+	_piers(img, layout)
 	return img
 
 
@@ -134,6 +136,19 @@ static func _buildings(img: Image, town: TownPlan, mpp: float) -> void:
 			for x in range(x0, x1 + 1):
 				var edge := x == x0 or x == x1 or y == y0 or y == y1
 				img.set_pixel(x, y, BUILDING_EDGE if edge else BUILDING)
+
+
+## Bootsstege: alles Begehbare der Anlegestellen als Holzstrich, mindestens ein Bildpunkt breit.
+static func _piers(img: Image, layout: ValleyLayout) -> void:
+	for d in HarborPlan.docks(layout.height):
+		for s: Array in d.solids:
+			var size: Vector3 = s[1]
+			if maxf(size.x, size.z) < 2.5 or minf(size.x, size.z) < 0.9 or size.y > 1.2:
+				continue
+			var steps := int(maxf(size.x, size.z) * 2.0)
+			for k in steps + 1:
+				var p: Vector3 = (s[0] as Transform3D) * Vector3(0, 0, lerpf(-0.5, 0.5, float(k) / steps) * size.z)
+				_disk(img, to_uv(Vector2(p.x, p.z)) * img.get_width(), 0.8, PIER)
 
 
 ## Bauplatz: gestrichelter Umriss.

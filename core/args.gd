@@ -9,7 +9,7 @@ const FLAGS := {
 	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test", "--pitchtest": "pitch_test", "--navi": "navi", "--pause": "pause", "--jump": "jump",
 	"--bartest": "bar_test", "--storetest": "store_test", "--trigger-lab": "trigger_lab",
 	"--sleeptest": "sleep_test", "--pooltest": "pool_test", "--reactortest": "reactor_test", "--archerytest": "archery_test",
-	"--curlingtest": "curling_test", "--stacktest": "stack_test",
+	"--curlingtest": "curling_test", "--stacktest": "stack_test", "--boattest": "boat_test",
 }
 ## Option mit einem Wert → Variable (deren Typ bestimmt die Umwandlung)
 const VALUES := {
@@ -20,7 +20,7 @@ const VALUES := {
 	"--minigame": "minigame", "--minigame-bot": "minigame_bot", "--scroll": "scroll", "--train": "train", "--turnkey": "turnkey", "--event": "event", "--weather": "weather", "--hat": "hat",
 	"--music": "music", "--cable": "cable", "--drunk": "drunk", "--finds": "finds", "--grid": "grid", "--datacenter": "datacenter",
 	"--power-station": "power_station", "--reactor-bot": "reactor_bot", "--reactor-crew": "reactor_crew",
-	"--ram": "ram",
+	"--ram": "ram", "--boat": "boat",
 	"--talk": "talk", "--favor": "favor", "--damage": "damage", "--sleep": "sleep", "--wind": "wind",
 	"--renewables": "renewables", "--surplus": "surplus", "--town-stage": "town_stage", "--plea": "plea", "--reflect": "reflect", "--reflect-lab": "reflect_lab",
 	"--pad": "pad",
@@ -82,6 +82,8 @@ var curling := ""           ## --curling [play|coop|bots|watch|place][:aim|:push
 var curling_test := false   ## --curlingtest: Host und Gast schieben Stühle und vergleichen (check.sh)
 var stack := ""             ## --stack [play|versus|bots|watch|place|tower][:<Können>]: am Pfannkuchenturm des Diners beginnen (StackCheck.show)
 var stack_test := false     ## --stacktest: Host und Gast stapeln und vergleichen (check.sh)
+var boat := ""               ## --boat <art>[:drive|dock|jump]: am Steuer eines Boots beginnen (dinghy, workboat, pedalo; Host/offline), siehe BoatDemo
+var boat_test := false       ## --boattest: Host und Gast fahren zusammen Boot (check.sh)
 var navi := false          ## --navi: mit --seat die Kamera ans Navi heranholen (wie Tab)
 var train := -1.0           ## --train <0–1>: Training sofort bis zu diesem Anteil (HUD und Zeugnis prüfen, Host/offline)
 var turnkey := ""           ## --turnkey full|mix|crate|unpack: gemietete Halle mit fertigen Racks (Host/offline)
