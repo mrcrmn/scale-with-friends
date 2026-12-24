@@ -376,8 +376,10 @@ func _draw_lines(g: GroundMesh, ri: int, list: Array[Dictionary]) -> void:
 			at += dash.x + dash.y
 
 
+## Zufall je Linie, auf 10 cm gerundet: Die letzte Stelle von s fällt auf macOS und Linux verschieden aus und würde
+## sonst einen ganz anderen Wert ergeben.
 static func _dice(s: float) -> float:
-	return fposmod(sin(s * 12.9) * 437.5, 1.0)
+	return fposmod(sin(snappedf(s, 0.1) * 12.9) * 437.5, 1.0)
 
 
 ## Aussehen einer Linie bei s: Stärke, Zufall, Abnutzung.

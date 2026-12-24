@@ -10,6 +10,8 @@ Godot liegt nicht im PATH:
 GODOT=/Applications/Godot.app/Contents/MacOS/Godot
 ```
 
+In der Claude-Cloud (Ubuntu, `CLAUDE_CODE_REMOTE=true`) ist `GODOT` schon gesetzt, die Zeile oben dort weglassen. `tools/cloud/setup.sh` installiert Godot und gehört als Setup-Skript in die Umgebung auf claude.ai/code; `tools/cloud/session_start.sh` (Hook in `.claude/settings.json`) importiert das Projekt beim ersten Start. Dort gibt es weder Grafikkarte noch Blender noch Steam, also keine Screenshots: Aussehen, Licht und Bildrate lassen sich nur lokal beurteilen. `tools/check.sh --parallel` brauchte im nachgestellten Container gut 15 Minuten, ein Befehl darf höchstens zehn laufen: im Hintergrund starten.
+
 Spiel starten (Menü mit Host/Beitreten):
 
 ```bash

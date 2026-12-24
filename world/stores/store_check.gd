@@ -110,6 +110,9 @@ func _host() -> void:
 	if (saved.world.props as Array).any(func(e: Dictionary) -> bool: return (e.item as Dictionary).get("extra", {}).has("unpaid")) or kept.hotbar.size() != 6:
 		_finish(false, "Unbezahltes steht im Spielstand")
 		return
+	# Aus dem Weg: Der Gast springt gleich vom Regal zur Kasse, das schlüge dem Host sonst die Karte aus den Händen
+	_go(StoreShelf.BLITZBYTE, Vector3(4.0, 0, -1.6))
+	await _wait(0.4)
 	_say("host hat", true)
 	_step = "Gast bezahlt für beide"
 	var cash: float = Game.sim.ledger.cash

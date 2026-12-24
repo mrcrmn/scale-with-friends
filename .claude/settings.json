@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/tools/cloud/session_start.sh\"",
+            "timeout": 600,
+            "statusMessage": "Cloud-Umgebung vorbereiten"
+          }
+        ]
+      }
+    ]
+  }
+}
