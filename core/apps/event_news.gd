@@ -40,6 +40,18 @@ static func breaker_name(event: Dictionary) -> String:
 	return Fmt.t("Busbar outlet %d") % (outlet + 1) if outlet >= 0 else Fmt.t("Circuit %d") % (int(event.get("circuit", 0)) + 1)
 
 
+## Nachricht der Firma Pardon, je nachdem, woran es hängt
+func _taxi_plea(where: String) -> String:
+	if _flag("first"):
+		return _t("Dear nearby human, this is Pardon Mobility. One of our fully autonomous cars on %s has something orange on its face and needs somebody with hands. We pay %s, tips are automatic. Sorry for the inconvenience. Sorry for this message.") % [where, _money("pay")]
+	match e.get("cause", &""):
+		&"ring":
+			return _t("Hello again! Our car on %s is standing in a circle of cones. It could drive out. It feels that would be rude. Sorry!") % where
+		&"captcha":
+			return _t("Hello again! Our car on %s was asked whether it is a robot. It has been thinking for a while. Could you answer for it? Sorry!") % where
+	return _t("Hello again! Our car on %s reports that the world is orange. We suspect a cone. Sorry!") % where
+
+
 ## Die Meldung; leer, wenn das Ereignis keine wert ist.
 func write() -> Dictionary:
 	match e.get("type", &""):
@@ -227,6 +239,16 @@ func write() -> Dictionary:
 		&"gig_over":
 			return _info(PhoneFeed.GIGS, _t("Tour ended: %s") % _t(_str("title")),
 				_t("The customers have cooked pasta by now.") if _flag("late") else _t("Raidolfo eats the rest himself. No hard feelings."), false)
+		&"taxi_stuck":
+			var where := _str("road") if _str("road") != "" else _t("your street")
+			feed.message(_str("boss"), _t("Robotaxi fleet"), t, _taxi_plea(where))
+			return _info(PhoneFeed.GIGS, _t("A robotaxi is stuck on %s") % where,
+				_t("It is blinking and very sorry. %s plus tip for a human.") % _money("pay"), true, _str("boss"))
+		&"taxi_done":
+			return _good(PhoneFeed.GIGS, _t("Robotaxi set free: %s") % _money("cash"),
+				_t("%s of that was a tip. Rescues left today: %d.") % [_money("tip"), int(e.get("left", 0))], false)
+		&"taxi_over":
+			return _info(PhoneFeed.GIGS, _t("The robotaxi is moving again"), _t(_str("text")), false)
 		&"hired":
 			return _good(PhoneFeed.TEAM, _t("%s joined the team") % _str("name"), _t("Research gets faster."), false)
 		&"seed_offer":

@@ -7,8 +7,9 @@ extends RefCounted
 const CATEGORY := &"job"
 const PIZZA := &"pizza"
 const FISHING := &"fishing"      ## ohne Touren: Preise und Fangbuch führt FishBook
+const TAXI := &"robotaxi"        ## Einsätze führt TaxiDesk, hier stehen nur Zahl und Lohn
 ## Feste Liste, damit es auch im Export ohne Verzeichnis-Scan geht (Reihenfolge = Anzeige im Telefon)
-const FILES := ["res://data/gigs/pizza.tres", "res://data/gigs/fishing.tres"]
+const FILES := ["res://data/gigs/pizza.tres", "res://data/gigs/robotaxi.tres", "res://data/gigs/fishing.tres"]
 const NIGHT := 4.0               ## bis dahin zählt die Nacht zum Tag davor
 
 var jobs: Array[GigData] = []
@@ -68,6 +69,13 @@ func begin(id: StringName, homes: Array, day: int, hours: float, now: float, by:
 	e.tours = int(e.tours) + 1
 	_today[id] = e
 	return true
+
+
+## Ein Einsatz mehr für heute (Robotaxi: erst, wenn geholfen wurde)
+func count(id: StringName, day: int, hours: float) -> void:
+	var e := today(id, day, hours)
+	e.tours = int(e.tours) + 1
+	_today[id] = e
 
 
 ## Gutschrift für diesen Spieler; gebucht wird im Ledger.

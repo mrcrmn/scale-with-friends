@@ -449,6 +449,7 @@ func _build_gigs(d: Dictionary) -> void:
 			UiKit.hbox(8, [UiKit.icon(j.icon, 26), _wrapped(j.title, 17)]),
 			UiKit.para(j.pitch, 14, UiKit.INK),
 			UiKit.para(j.boss_text, 13), UiKit.para(j.pay_text, 13), UiKit.para(j.left_text, 13, UiKit.INK, &"bold"),
+			_duty(j.duty) if not (j.duty as Dictionary).is_empty() else null,
 			UiKit.button(Fmt.t("Show me the way"), &"primary", "", 40, func() -> void: Game.set_waypoint(j.title, j.place)) if j.open else null]))
 		_show([c])
 		if not (j.book as Dictionary).is_empty():
@@ -457,6 +458,15 @@ func _build_gigs(d: Dictionary) -> void:
 		_show([UiKit.caps(Fmt.t("Earned on the side: %s") % d.total_text)])
 	for e: Array in d.earners:
 		_show([UiKit.spread([UiKit.label(e[0], 14, UiKit.INK, &"body")], [UiKit.mono(e[1], 14, UiKit.INK)])])
+
+
+## Schalter „On call“ für die Robotaxis
+func _duty(d: Dictionary) -> Control:
+	var on := UiKit.toggle(d.on)
+	on.toggled.connect(func(yes: bool) -> void: world.taxis.set_on_call(yes))
+	var text := UiKit.para(d.text, 13, UiKit.INK)
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return UiKit.hbox(10, [text, on])
 
 
 ## Fangbuch: je Fisch eine Zeile in der Farbe seiner Stufe, was fehlt als Schatten mit einem Hinweis

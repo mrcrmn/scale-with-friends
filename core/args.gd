@@ -10,6 +10,7 @@ const FLAGS := {
 	"--bartest": "bar_test", "--storetest": "store_test", "--trigger-lab": "trigger_lab",
 	"--sleeptest": "sleep_test", "--pooltest": "pool_test", "--reactortest": "reactor_test", "--archerytest": "archery_test",
 	"--curlingtest": "curling_test", "--stacktest": "stack_test", "--boattest": "boat_test", "--pizzatest": "pizza_test", "--fishingtest": "fishing_test",
+	"--taxitest": "taxi_test",
 }
 ## Option mit einem Wert → Variable (deren Typ bestimmt die Umwandlung)
 const VALUES := {
@@ -55,6 +56,8 @@ var pizza := ""              ## --pizza [counter|door|van|lap]: Pizza-Job, vor d
 var pizza_test := false      ## --pizzatest: Host und Gast fahren eine Tour (check.sh)
 var fishing := ""            ## --fishing [stand|market|pier|boat|spot][:<fisch|stufe|bot>[,out][,quick]]: angeln; mit Fisch oder Stufe angelt ein Bot genau den, out zeigt es von außen
 var fishing_test := false    ## --fishingtest: Host und Gast leihen, angeln, keschern und verkaufen (check.sh)
+var robotaxi := ""           ## --robotaxi [cone|ring|captcha][:side|:open|:free]: vor einem Robotaxi beginnen, das nicht weiterweiß; side von der Seite, open mit offenem CAPTCHA, free löst es nach 3 s
+var taxi_test := false       ## --taxitest: Host und Gast helfen drei Robotaxis (check.sh)
 var store_test := false      ## --storetest: Host und Gast kaufen ein, stellen zurück und versuchen zu klauen (check.sh)
 var pool := ""               ## --pool [play|top|bots][:short|eight|nine]: am Billardtisch in der Bar beginnen; play spielt sofort gegen einen Stammgast, dahinter die Spielart
 var pool_test := false       ## --pooltest: Host und Gast spielen Billard und vergleichen die Endpositionen (check.sh)
@@ -180,6 +183,9 @@ func parse(a: PackedStringArray) -> void:
 				"--fishing":
 					takes = v != "" and not v.begins_with("--")
 					fishing = v if takes else "pier"
+				"--robotaxi":
+					takes = v != "" and not v.begins_with("--")
+					robotaxi = v if takes else "cone"
 				"--pool":
 					takes = v != "" and not v.begins_with("--")
 					pool = v if takes else "table"

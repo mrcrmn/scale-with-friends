@@ -94,10 +94,10 @@ func wanted(spot_count: int) -> int:
 
 ## Schickt ein Auto mit Auftrag los (Paketbote): ungesehen, in der Nähe seines Ziels und mit Platz
 ## ringsum. null = gerade geht das nirgends, gleich noch einmal versuchen. trips: ErrandRoute.trips().
-func send(type: int, trips: Array[ErrandRoute.Trip], stop: ErrandRoute.Stop) -> TrafficCar:
+func send(type: int, trips: Array[ErrandRoute.Trip], stop: ErrandRoute.Stop, look_seed := 0) -> TrafficCar:
 	for t in trips:
 		if unseen(t.pos, viewers) and _has_room(sim.graph.lanes[t.lane], t.s, t.pos):
-			return sim.send(type, 0, t, stop)
+			return sim.send(type, look_seed, t, stop)
 	return null
 
 

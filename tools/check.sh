@@ -191,6 +191,11 @@ check_fishing() {
 	run_pair Angeln "$((PORT + 14))" FISHINGTEST ""
 }
 
+check_taxi() {
+	step "Robotaxi-Test: Pylon abziehen, Ring wegräumen, CAPTCHA zu zweit (Port $((PORT + 15)))"
+	run_pair Robotaxi "$((PORT + 15))" TAXITEST ""
+}
+
 check_boats() {
 	step "Boots-Test: zusammen fahren, Steuer übergeben, Ladung, Ruhen, Spielstand (Port $((PORT + 12)))"
 	run_pair Boote "$((PORT + 12))" BOATTEST "" "festgezurrt"
@@ -286,6 +291,7 @@ if [ $PARALLEL -eq 1 ]; then
 		spawn 2 34 boats check_boats
 		spawn 2 34 pizza check_pizza
 		spawn 2 34 fishing check_fishing
+		spawn 2 34 taxi check_taxi
 	fi
 	for i in "${!PIDS[@]}"; do
 		wait "${PIDS[$i]}" || FAIL=1
@@ -311,6 +317,7 @@ else
 		check_boats || FAIL=1
 		check_pizza || FAIL=1
 		check_fishing || FAIL=1
+		check_taxi || FAIL=1
 	fi
 fi
 

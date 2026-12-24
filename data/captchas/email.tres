@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CaptchaData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/captcha_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"email"
+task = "a meeting that could have been an e-mail"
+right = PackedStringArray("users|Weekly sync", "clock|The meeting about the meeting", "coffee|Quick coffee, 14 people", "laptop|All hands, cameras on", "phone|Can you hop on a call?", "app-map|Roadmap workshop, day two")
+wrong = PackedStringArray("app-mail|An e-mail", "sleep|Nap", "pizza|Pizza", "cake|Birthday", "duck|Talk with a duck", "boat|Lunch on the boat", "sheep|Counting sheep", "beer|Retrospective at the bar", "ice-cream|Ice cream break")
+if_profit = ""
+yes = "Correct. We will discuss it in Tuesday's meeting."
+no = "Incorrect. People brought snacks to that one."

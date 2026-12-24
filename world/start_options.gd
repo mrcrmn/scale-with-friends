@@ -144,6 +144,8 @@ func blob_ready(xf: Transform3D) -> void:
 		_after(0.8, func() -> void: GigCheck.show(world, Args.pizza))
 	if Args.fishing != "":
 		_after(0.8, func() -> void: FishingCheck.show(world, Args.fishing))
+	if Args.robotaxi != "":
+		_after(0.8, func() -> void: TaxiCheck.show(world, Args.robotaxi))
 	if Args.bar != "":
 		_after(0.6, _in_the_bar)
 	if Args.sleep != "":

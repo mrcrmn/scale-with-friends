@@ -4,7 +4,7 @@ extends GutTest
 
 func test_all_hats_loaded_and_sorted() -> void:
 	var hats := Wardrobe.all()
-	assert_eq(hats.size(), 6)
+	assert_eq(hats.size(), 7)
 	for i in range(1, hats.size()):
 		assert_true(hats[i - 1].order < hats[i].order, "sortiert nach order")
 

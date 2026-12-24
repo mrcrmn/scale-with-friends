@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CaptchaData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/captcha_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bug"
+task = "a bug"
+right = PackedStringArray("beetle|Beetle", "beetle|Works as designed", "gpu-failed|Cannot reproduce", "breaker-tripped|Only on Fridays", "temperature|Fixed in the next version")
+wrong = PackedStringArray("crown|Feature", "duck|Hears about bugs all day", "fish|Phish", "sheep|Sheep", "cake|Cake", "lock|Security by obscurity", "cactus|Cactus", "boat|Smooth launch", "unicorn|Bug-free release")
+if_profit = ""
+yes = "Correct. Closing as won't fix."
+no = "Incorrect. That is a feature. It is in the release notes."

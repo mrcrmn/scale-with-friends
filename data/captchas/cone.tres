@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CaptchaData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/captcha_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cone"
+task = "a traffic cone"
+right = PackedStringArray("pylon|Traffic cone", "pylon|Another one", "pylon|Left here in 2019", "pylon|Knows what it did", "pylon|Has seen things")
+wrong = PackedStringArray("ice-cream|Ice cream", "rocket|Small rocket", "unicorn|Only the horn", "pizza|Slice, pointy side down", "crown|Crown", "cactus|Cactus", "favor|Speech bubble", "status-warn|A warning about cones")
+if_profit = ""
+yes = "Correct. You have a trained eye."
+no = "Incorrect. Please look at the pointy ones again."

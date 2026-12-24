@@ -19,6 +19,7 @@ var street: Street
 var shop: Shop
 var stores: StoreSync              ## begehbare Läden: Regale, Kassen, Warensicherung
 var gigs: GigSync                  ## Minijobs: Pizza ausliefern für die Trattoria
+var taxis: TaxiSync                ## Minijob „Human in the Loop“: Robotaxis, die nicht weiterwissen
 var casino: Casino
 var power_station: PowerStation    ## altes Atomkraftwerk hinter dem Umspannwerk
 var bar: Bar                       ## „The Stand-up“ an der Birch Road
@@ -263,6 +264,8 @@ func _ready() -> void:
 	add_child(traffic)
 	courier = CourierService.new(self)
 	add_child(courier)
+	taxis = TaxiSync.new(self)         # nach dem Verkehr: hängt sich an dessen Autos
+	add_child(taxis)
 	sleep = SleepSync.new(self)
 	add_child(sleep)
 	if not Args.is_headless():
@@ -321,6 +324,8 @@ func _ready() -> void:
 		add_child(GigCheck.new(self))
 	if Args.fishing_test:
 		add_child(FishingCheck.new(self))
+	if Args.taxi_test:
+		add_child(TaxiCheck.new(self))
 	if Args.boat_test:
 		add_child(BoatCheck.new(self))
 	options.world_ready()

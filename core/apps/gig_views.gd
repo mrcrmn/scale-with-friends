@@ -5,9 +5,9 @@ extends RefCounted
 const State := PizzaRun.State
 
 
-## Bildschirm „Gigs“: {"jobs": [{id, title, icon, pitch, boss_text, pay_text, left_text, open, book}], "run": {} oder
+## Bildschirm „Gigs“: {"jobs": [{id, title, icon, pitch, boss_text, pay_text, left_text, open, book, duty}], "run": {} oder
 ## {title, orders: [{title, body, tone, heat, neat}], can_quit}, "earners": [[Name, Betrag]], "total_text"}
-## „book“ ist das Fangbuch beim Angeln, siehe catch_book(), sonst leer.
+## „book“ ist das Fangbuch beim Angeln, siehe catch_book(), sonst leer. „duty“ gibt es nur bei den Robotaxis: {on, text}
 static func phone(sim: GameSim) -> Dictionary:
 	var out := {"jobs": [], "run": {}, "earners": [], "total_text": ""}
 	if sim == null:
@@ -17,17 +17,31 @@ static func phone(sim: GameSim) -> Dictionary:
 		if j.id == GigBoard.FISHING:
 			out.jobs.append(_fishing(sim, j))
 			continue
+		if j.id == GigBoard.TAXI:
+			out.jobs.append(_taxi(sim, j))
+			continue
 		var left := board.tours_left(j.id, sim.clock.day, sim.clock.hours)
 		var no := board.refusal(j.id, sim.clock.day, sim.clock.hours)
 		out.jobs.append({"id": j.id, "title": Fmt.t(j.title), "icon": j.icon, "pitch": Fmt.t(j.pitch), "place": j.place,
 			"boss_text": Fmt.t("%s · open %s") % [Fmt.t(j.boss), j.hours_text()],
 			"pay_text": Fmt.t("%s a door, up to %s tip") % [Fmt.money(j.pay), Fmt.money(j.tip)],
-			"left_text": Fmt.t(no) if no != "" else Fmt.t("%d of %d tours left today") % [left, j.tours_per_day], "open": no == "", "book": {}})
+			"left_text": Fmt.t(no) if no != "" else Fmt.t("%d of %d tours left today") % [left, j.tours_per_day], "open": no == "", "book": {}, "duty": {}})
+	out.jobs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _rank(a) < _rank(b))
 	if board.run:
 		out.run = {"title": Fmt.t(board.find(board.run.gig).title), "orders": range(board.run.orders.size()).map(func(i: int) -> Dictionary: return order(board.run, i, sim.time_h))}
 	out.earners = board.earners().slice(0, 4).map(func(e: Array) -> Array: return [e[0], Fmt.money(e[1])])
 	out.total_text = Fmt.money(board.total())
 	return out
+
+
+## Ein wartendes Taxi steht oben, das Angeln mit seinem langen Fangbuch immer unten.
+static func _rank(job: Dictionary) -> int:
+	match job.id:
+		GigBoard.TAXI:
+			return 0 if job.open else 2
+		GigBoard.FISHING:
+			return 3
+	return 1
 
 
 ## Angeln hat keine Touren: Statt der Bestellungen stehen hier Preise, Marktlage und das Fangbuch.
@@ -39,7 +53,30 @@ static func _fishing(sim: GameSim, j: GigData) -> Dictionary:
 	return {"id": j.id, "title": Fmt.t(j.title), "icon": j.icon, "pitch": Fmt.t(j.pitch), "place": j.place,
 		"boss_text": Fmt.t("%s · open around the clock") % Fmt.t(j.boss),
 		"pay_text": Fmt.t("%s to %s a fish, by weight and rarity") % [Fmt.money(worth.min()), Fmt.money(worth.max())],
-		"left_text": FishText.market(sim.fishing, sim.clock.day, sim.clock.hours), "open": true, "book": catch_book(sim.fishing)}
+		"left_text": FishText.market(sim.fishing, sim.clock.day, sim.clock.hours), "open": true, "book": catch_book(sim.fishing), "duty": {}}
+
+
+## Robotaxis kommen von selbst: Statt eines Wegs zum Chef gibt es einen Schalter und, wenn eins steht, den Weg dorthin.
+static func _taxi(sim: GameSim, j: GigData) -> Dictionary:
+	var desk := sim.taxis
+	var left := sim.gigs.tours_left(j.id, sim.clock.day, sim.clock.hours)
+	var stuck := desk.call != null and desk.call.is_open()
+	return {"id": j.id, "title": Fmt.t(j.title), "icon": j.icon, "pitch": Fmt.t(j.pitch), "place": j.place,
+		"boss_text": Fmt.t("%s · open around the clock") % Fmt.t(j.boss),
+		"pay_text": Fmt.t("%s a rescue, up to %s tip") % [Fmt.money(j.pay), Fmt.money(j.tip)],
+		"left_text": taxi_state(sim, left), "open": stuck, "book": {},
+		"duty": {"on": desk.on_call, "text": Fmt.t("On call: they text when one is stuck")}}
+
+
+static func taxi_state(sim: GameSim, left: int) -> String:
+	var c := sim.taxis.call
+	if c and c.is_open():
+		return (Fmt.t("One is stuck on %s, blinking") % c.road) if c.road != "" else Fmt.t("One is stuck near you, blinking")
+	if not sim.taxis.on_call:
+		return Fmt.t("Off duty. The taxis apologize to each other.")
+	if left == 0:
+		return Fmt.t("That was enough humanity for today")
+	return Fmt.t("All taxis moving · %d of %d rescues left today") % [left, sim.gigs.find(GigBoard.TAXI).tours_per_day]
 
 
 ## Fangbuch: {"head", "share", "rows": [{id, name, icon, tier, color, known, body}]}, die Seltensten zuletzt.
@@ -84,6 +121,8 @@ static func condition(run: PizzaRun, i: int, now: float) -> String:
 static func tile(sim: GameSim) -> String:
 	if sim == null:
 		return ""
+	if sim.taxis.call and sim.taxis.call.is_open():
+		return Fmt.t("A taxi needs help")
 	if sim.gigs.run:
 		return Fmt.t("%d of %d done") % [sim.gigs.run.count(State.DONE), sim.gigs.run.orders.size()]
 	return Fmt.t("%d tours left") % sim.gigs.tours_left(GigBoard.PIZZA, sim.clock.day, sim.clock.hours)
@@ -98,9 +137,31 @@ static func goal(run: PizzaRun, now: float, at: Vector3) -> Dictionary:
 		"hint": Fmt.t("%s. Bring the boxes to the door and ring.") % condition(run, i, now)}
 
 
-## Offene Adressen, der Stapel und die Schwärme für die Karte (Einträge wie in MapView)
+## Zielkarte neben einem wartenden Robotaxi
+static func taxi_goal(c: TaxiCall) -> Dictionary:
+	var out := {"target": &"robotaxi", "urgent": false, "point": c.pos + Vector3.UP * 2.3, "head": Fmt.t("Gig · Human in the Loop"), "progress": -1.0}
+	match c.cause:
+		TaxiCall.Cause.CONE:
+			out.title = Fmt.t("Pull the cone off the windshield")
+			out.hint = Fmt.t("Stand in front of the taxi and hold E.")
+		TaxiCall.Cause.RING:
+			out.title = Fmt.t("Carry the cones away")
+			out.hint = Fmt.t("%d of %d still in the way. Knocking them over works too, but costs tip.") % [c.left, c.total]
+			out.progress = 1.0 - float(c.left) / maxf(c.total, 1.0)
+		TaxiCall.Cause.CAPTCHA:
+			out.title = Fmt.t("Prove that it is not a robot")
+			out.hint = Fmt.t("Press E at the tablet on its door. %d of %d solved.") % [c.solved, CaptchaRound.NEED]
+			out.progress = float(c.solved) / CaptchaRound.NEED
+	return out
+
+
+## Offene Adressen, der Stapel, das wartende Robotaxi und die Schwärme für die Karte (Einträge wie in MapView)
 static func marks(world: Node) -> Array[Dictionary]:
 	var out := _shoals(world)
+	var taxis: TaxiSync = world.get("taxis")
+	var c := taxis.waiting() if taxis else null
+	if c and Game.waypoint.get("place", &"") != GigBoard.TAXI:
+		out.append({"kind": MapView.FAVOR, "pos": Vector2(c.pos.x, c.pos.z), "label": Fmt.t("Stuck robotaxi"), "icon": "robotaxi", "color": UiKit.BUTTER})
 	var gigs: GigSync = world.get("gigs")
 	if gigs == null or gigs.run() == null:
 		return out

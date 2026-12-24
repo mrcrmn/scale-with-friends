@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CaptchaData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/captcha_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"once"
+task = "something you pay for only once"
+right = PackedStringArray("rock|Rock", "shovel|Shovel", "duck|Rubber duck", "cactus|Cactus", "mop|Mop", "pancakes|Breakfast")
+wrong = PackedStringArray("toaster|Toaster Pro, per slice", "car|Heated seats", "lock|Front door, premium plan", "music|Songs you own", "weather-sun|Sunshine, now ad-free", "laptop|Text editor", "app-camera|Your own photos", "battery|The other half of the battery", "robot-vacuum|Left turns, sold separately")
+if_profit = ""
+yes = "Correct. Would you like to subscribe to the answer?"
+no = "Incorrect. That one renews on Friday."

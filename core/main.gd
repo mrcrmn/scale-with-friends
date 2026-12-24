@@ -129,7 +129,7 @@ func _on_session_failed(reason: String) -> void:
 	push_warning("Sitzung: " + reason)
 	print("NET Fehler: ", reason)
 	# Prüfläufe enden mit der Welt: Ihre eigene Zeitsperre ginge mit ihr verloren
-	if Args.smoke or Args.autotest or Args.board_test or Args.pitch_test or Args.archery_test or Args.curling_test or Args.stack_test or Args.boat_test or Args.pizza_test or Args.fishing_test:
+	if Args.smoke or Args.autotest or Args.board_test or Args.pitch_test or Args.archery_test or Args.curling_test or Args.stack_test or Args.boat_test or Args.pizza_test or Args.fishing_test or Args.taxi_test:
 		get_tree().quit(1)
 		return
 	if world:

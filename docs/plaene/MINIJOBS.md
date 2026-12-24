@@ -1,6 +1,6 @@
 # Minijobs im frühen Spiel
 
-Stand 24.12.2026: Grundlage, Pizza und Angeln sind gebaut, Robotaxis sind noch Plan.
+Stand 24.12.2026: Grundlage und alle drei Jobs sind gebaut: Pizza, Angeln, Robotaxis.
 
 **Ziel:** In der ersten Stunde nebenbei Geld verdienen, vor allem während das erste Modell trainiert. Drei Jobs für 1 bis 4 Freunde, jeder in ein bis drei Minuten erledigt, jeder für sich spielbar.
 
@@ -50,7 +50,7 @@ Dazugekommen sind fünf Seltenheitsstufen, siehe „Seltenheit“ weiter unten.
 - Epic und Legendary beißen nur vom Boot aus, Legendary höchstens einmal am Tag.
 - Jeder Fang zeigt eine Karte mit Gewicht, Preis und einem Spruch. Das Fangbuch steht in der App „Gigs“, was fehlt, als Schatten mit Hinweis.
 
-### 3. „Human in the Loop“: Robotaxis helfen (mein Vorschlag)
+### 3. „Human in the Loop“: Robotaxis helfen (gebaut)
 
 Die Pardon-Robotaxis fahren schon durchs Tal, manche mit einem Pylon auf der Nase [G]. Jetzt bleibt ab und zu eins mit Warnblinker am Rand stehen und entschuldigt sich höflich. Eine KI-Firma verdient ihr erstes Geld damit, einer fremden KI zu helfen.
 
@@ -59,9 +59,10 @@ Die Pardon-Robotaxis fahren schon durchs Tal, manche mit einem Pylon auf der Nas
   - Pylon auf der Nase: E halten und abziehen.
   - Jemand hat einen Ring aus Pylonen aufgestellt: wegtragen. Umfahren geht auch, bringt aber weniger.
   - Das Taxi zweifelt an euch und zeigt ein CAPTCHA: „Select all squares with a profitable startup“.
-- **Zu mehreren:** Beim Ring tragen alle, beim CAPTCHA rufen alle durcheinander. Später: ein Taxi mit leerem Akku gemeinsam anschieben.
+- **Zu mehreren:** Beim Ring tragen alle, beim CAPTCHA klicken alle auf dieselben Kacheln. Später: ein Taxi mit leerem Akku gemeinsam anschieben.
 - **Warum dieser Job:** Er geht zu Fuß, allein und in gut einer Minute. Pizza belegt den Van, Angeln das Boot, so hat auch der Vierte etwas zu tun.
-- **Lohn:** 150 bis 200 € je Einsatz.
+- **Lohn:** 150 bis 200 € je Einsatz. Abzug vom Trinkgeld: langes Warten, falsche Antworten, umgefahrene Pylone, Rempler.
+- **Dazu gebaut:** ein Schalter „On call“ in der App, Kreidekreis und Tränenpfütze am Boden, das Taxi redet über seine Lage, Pylone darf man behalten, nach fünf Einsätzen gibt es den Pylonen-Hut.
 
 Andere Ideen für den dritten Platz: ausgebüxte Mähroboter einfangen, Postvan-Aushilfe (der Pizza zu ähnlich), Autowäsche an der Tankstelle.
 
@@ -114,6 +115,17 @@ Andere Ideen für den dritten Platz: ausgebüxte Mähroboter einfangen, Postvan-
 - Angelt einer jeden Tag für 1.000 €, während ein anderer alle Pizzatouren fährt, kommt der erste Release zur selben Zeit wie nur mit Pizza (normal 21,4 h, langsam 43,4 h). Die tiefste Kasse steigt auf +1.247 € bzw. +2.546 €.
 - Zu viert den ganzen Tag angeln und dazu alle Pizzatouren wären bis zu 4.500 €, mehr als die geplanten 3.800 €. Das schafft nur, wer dafür die Garage stehen lässt.
 
+**Nachgerechnet mit den gebauten Robotaxis** (`test_gigs_balance.gd`, 3 Seeds, 70 Spielstunden; je Einsatz 1,3 Spielstunden) [G]. „Alle drei“ heißt: ein Freund angelt jeden Tag für 1.000 €, der andere fährt alle Pizzatouren und hilft jedem Taxi:
+
+| Gruppe | Release | Seed-Runde | verdient | tiefste Kasse |
+|---|---|---|---|---|
+| normal, nur Robotaxis | 21,4 h | 46,9 h | 2.133 € | −190 € |
+| normal, alle drei | 21,4 h | 46,9 h | 6.107 € | +1.647 € |
+| langsam, nur Robotaxis | 40,4 h | 69,4 h | 2.933 € | +65 € |
+| langsam, alle drei | 43,4 h | 70,0 h | 8.050 € | +3.307 € |
+
+- Der Release kommt in keinem Fall früher als ohne Jobs, die Kasse steht am tiefsten Punkt besser da.
+
 - Abkürzen lässt sich damit nichts. Wer langsam spielt und trotzdem jede Tour fährt, kommt sogar 7 Spielstunden (knapp 6 echte Minuten) später zum ersten Release, weil die Zeit beim Einbauen fehlt.
 
 ## So erfährt man davon
@@ -140,16 +152,16 @@ Andere Ideen für den dritten Platz: ausgebüxte Mähroboter einfangen, Postvan-
 - Im Boot geht jetzt auch die Hotbar (`BlobAboard`), mit Rute sieht man die eigenen Hände.
 - Klänge selbst gerechnet (`tools/build_fishing_sound.py`), Modelle aus `build_fish.py` und `build_fishing.py`.
 
-**Robotaxi**
-- Anfahren, am Rand halten und weiterfahren kann der Verkehr schon für den Postvan (`ErrandRoute`, `TrafficCar.Errand`) [G]. Zu klären: Postvan und Taxi gleichzeitig unterwegs.
-- Der Pylon ist im Modell schon ein eigenes Teil (`Cone`) [G]. Das CAPTCHA erbt von `ui/card_overlay.gd`.
+**Robotaxi** (gebaut, Einzelheiten in `docs/ARCHITEKTUR.md`, Abschnitt „Minijobs“)
+- Anfahren, am Rand halten und weiterfahren wie der Postvan (`ErrandRoute`, `TrafficCar.Errand`). Beide gehen gleichzeitig: Das Taxi hält mindestens 45 m Abstand zu Paketplätzen und zum Halt des Postvans, der Verkehr kommt auch am Ring vorbei (`test_breakdown_spot.gd`) [G].
+- Regeln in `core/sim/taxi_desk.gd` und `taxi_call.gd`, Welt und Netz in `world/gigs/taxi_*.gd`, das Fenster ist `ui/captcha_overlay.gd`.
 - Ohne Straßenverkehr gibt es keine Einsätze.
 
 ## Reihenfolge
 
 1. **Grundlage und Pizza (fertig).** Nutzt am meisten Vorhandenes: Laden, Häuser, Navi, Van. Umfang mittel.
 2. **Angeln (fertig).** Am meisten Neues: Bedienung im Boot, Drill, Modelle, Klänge.
-3. **Robotaxi.** Kleinster Job, danach hat jeder in der Gruppe etwas zu tun. Umfang klein bis mittel.
+3. **Robotaxi (fertig).** Kleinster Job, danach hat jeder in der Gruppe etwas zu tun.
 
 Jeder Schritt mit eigenen Tests, Probe mit Host und Gast, Balancing-Vergleich vorher und nachher und eigenem Commit.
 
@@ -157,6 +169,5 @@ Jeder Schritt mit eigenen Tests, Probe mit Host und Gast, Balancing-Vergleich vo
 
 ## Zu entscheiden
 
-- Dritter Job: Robotaxis? Vorschlag: ja.
 - Bleiben die Boote kostenlos? Vorschlag: ja, sonst frisst die Miete den ersten Fang.
 - Lohn in die Firmenkasse statt an einzelne Spieler? Vorschlag: ja, Spieler haben kein eigenes Geld.

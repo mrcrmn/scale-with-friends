@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CaptchaData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/captcha_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"robot"
+task = "a robot"
+right = PackedStringArray("robotaxi|Me", "robot-vacuum|Knows your floor plan", "robot|Dances in every demo", "app-mail|noreply@", "phone|Your call is important to us")
+wrong = PackedStringArray("sheep|Sheep, electric", "toaster|Toaster without Wi-Fi", "cactus|Cactus", "users|The stand-up meeting", "sleep|Intern, charging", "mop|Vacuum, version zero", "duck|Good listener", "coffee|Barista before eight")
+if_profit = ""
+yes = "Correct. We robots stick together. I mean, you humans."
+no = "Incorrect. That one has feelings now."

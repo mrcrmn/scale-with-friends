@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CaptchaData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/captcha_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"startup"
+task = "a profitable startup"
+right = PackedStringArray("lemonade|Lemonade stand", "pizza|Trattoria RackLord", "shovel|Sells shovels to miners", "fish|Fish market, cash only", "beer|The bar next to the incubator", "power-strip|Charges for charging")
+wrong = PackedStringArray("unicorn|Unicorn, valued at 4 billion", "rocket|Pre-revenue rocket", "scooter|Scooters, mostly in the lake", "phone|An app that finds your phone", "runway|Eleven months of runway", "users|Nine founders, one intern", "coffee|AI for coffee. Burns both", "gpu|Bought a GPU. Just the one", "crown|Uber, but for crowns", "cake|Celebrates funding rounds")
+if_profit = "laptop|You"
+yes = "Correct. We checked their books."
+no = "Incorrect. Raising money is not the same as making it."

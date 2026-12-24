@@ -13,6 +13,8 @@ const GARAGE := Vector2(1.0, 8.0)
 var list: Array[Dictionary] = []
 ## Zustand eines Ortes für Karte und Navi: id → {name, note, tone}. Setzt, wer den Ort betreibt.
 var look := {}
+## Orte, die es nur gerade gibt (ein wartendes Robotaxi): id → Eintrag wie in list. Karte und Navi finden sie.
+var moving := {}
 
 
 func _init(layout: ValleyLayout, town: TownPlan) -> void:
@@ -63,7 +65,7 @@ func get_place(id: StringName) -> Dictionary:
 	for p in list:
 		if p.id == id:
 			return p
-	return {}
+	return moving.get(id, {})
 
 
 ## Orte, die auf Wegweisern stehen.

@@ -1,0 +1,89 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Hello human! I am so sorry. I seem to be parked. In a lane. With feelings."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Oh! A person! Please do not wave. I would have to stop, and I already have."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+kind = 0
+text = "Excuse me? Something orange is on my face and I have stopped believing in roads."
+need = &"taxi_cone"
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "It is a cone. Cones mean stop. It has meant stop for forty minutes."
+need = &"taxi_cone"
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "I have become a unicorn. Valued at four billion. I still can't see."
+need = &"taxi_cone"
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+kind = 0
+text = "Do not step over the line! I did not draw it. I merely respect it."
+need = &"taxi_ring"
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2")
+text = "Six cones and some chalk. I am legally a statue."
+need = &"taxi_ring"
+
+[sub_resource type="Resource" id="line_8"]
+script = ExtResource("2")
+text = "My passenger got out in the second hour. We hugged."
+need = &"taxi_ring"
+
+[sub_resource type="Resource" id="line_9"]
+script = ExtResource("2")
+kind = 0
+text = "Quick question. Are you, by any chance, not a robot?"
+need = &"taxi_captcha"
+
+[sub_resource type="Resource" id="line_10"]
+script = ExtResource("2")
+text = "I know what a traffic light is. I stop at them for a living. It still says no."
+need = &"taxi_captcha"
+
+[sub_resource type="Resource" id="line_11"]
+script = ExtResource("2")
+text = "Please use the tablet at my door. I will look away."
+need = &"taxi_captcha"
+
+[sub_resource type="Resource" id="line_12"]
+script = ExtResource("2")
+kind = 0
+text = "Thank you, thank you, thank you. Leaving now. After you. No, after you."
+need = &"taxi_free"
+
+[sub_resource type="Resource" id="line_13"]
+script = ExtResource("2")
+text = "I have apologized to eleven cars, two dogs and a mailbox."
+
+[sub_resource type="Resource" id="line_14"]
+script = ExtResource("2")
+text = "Estimated time of arrival: yes."
+
+[sub_resource type="Resource" id="line_15"]
+script = ExtResource("2")
+text = "It is dark. My lidar is humming to stay brave."
+from = 21.0
+to = 5.0
+
+[resource]
+script = ExtResource("1")
+id = &"robotaxi"
+names = PackedStringArray("Pardon Robotaxi")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8"), SubResource("line_9"), SubResource("line_10"), SubResource("line_11"), SubResource("line_12"), SubResource("line_13"), SubResource("line_14"), SubResource("line_15")])
+voice = 1.5

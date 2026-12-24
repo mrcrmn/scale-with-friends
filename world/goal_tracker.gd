@@ -49,6 +49,8 @@ func refresh() -> void:
 	point = _resolve(goal.get("target", GoalGuide.NONE))
 	# Mit den Pizzen unterwegs geht die nächste Haustür vor, außer es brennt gerade
 	var tour: Dictionary = world.gigs.goal() if world.get("gigs") else {}
+	if tour.is_empty() and world.get("taxis"):
+		tour = world.taxis.goal()          # neben einem Robotaxi: was es braucht
 	if not tour.is_empty() and not bool(goal.get("urgent", false)):
 		goal = tour
 		point = tour.point

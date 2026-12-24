@@ -16,7 +16,7 @@ var minigame: MinigameOverlay
 ## Icon des Wegmarkers je Ziel (GoalGuide)
 const WAYPOINT_ICONS := {
 	&"laptop": "laptop", &"rack": "server", &"server": "server", &"gpu": "gpu",
-	&"server_crate": "package", &"gpu_crate": "package", &"cutter": "cutter", &"parcel": "package", &"pickup": "car", &"rack_spot": "drill", &"shovels": "shovel", &"breaker": "breaker-tripped", &"door": "overheat", &"pizza": "pizza",
+	&"server_crate": "package", &"gpu_crate": "package", &"cutter": "cutter", &"parcel": "package", &"pickup": "car", &"rack_spot": "drill", &"shovels": "shovel", &"breaker": "breaker-tripped", &"door": "overheat", &"pizza": "pizza", &"robotaxi": "robotaxi",
 }
 
 var _canvas: Control

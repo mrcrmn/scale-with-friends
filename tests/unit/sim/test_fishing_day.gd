@@ -68,4 +68,5 @@ func test_ausflug_lohnt_sich_und_bleibt_ein_nebenjob() -> void:
 	assert_between(gulls, 700.0, 1300.0, "ein Ausflug bringt rund 1.000 €")
 	assert_lt(day, 1900.0, "auch ein ganzer Tag wird nicht zum Hauptgeschäft")
 	assert_lt(crew, 2800.0, "zu viert fällt der Preis")
-	assert_lt(crew + pizza, 5200.0, "alle Minijobs zusammen")
+	var taxi := float(GigBoard.new().find(GigBoard.TAXI).most_per_day())
+	assert_lt(crew + pizza + taxi, 6200.0, "alle Minijobs zusammen")

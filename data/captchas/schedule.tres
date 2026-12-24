@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CaptchaData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/captcha_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"schedule"
+task = "a project that is on schedule"
+right = PackedStringArray()
+wrong = PackedStringArray("boat|Harbor extension", "app-realestate|Airport, nearly done", "rocket|Launch, end of quarter", "app-map|The roadmap", "robotaxi|Full self-driving", "clock|Meeting about the delay", "delivery-late|Arriving today by eight", "laptop|Rewrite, 90 % done", "temperature|Cooling, next summer", "sleep|Starting Monday", "pylon|Two weeks of road works")
+if_profit = ""
+yes = "Correct. There are none. There never were."
+no = "Incorrect. You found one? Please tell us where."

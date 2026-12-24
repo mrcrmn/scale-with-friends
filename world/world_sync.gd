@@ -906,6 +906,7 @@ func host_send_snapshot(id: int, spawn: Transform3D) -> void:
 		"turbines": world.turbines.snapshot(),
 		"boats": world.boats.snapshot(),
 		"fishing": world.fishing.snapshot(),
+		"captcha": world.taxis.snapshot(),
 		"jump": world.jump.board.to_dict(),
 		"talk": world.talk.snapshot(),
 		"darts": world.darts.snapshot(),
@@ -961,4 +962,5 @@ func _snapshot(data: Dictionary) -> void:
 	var inv: Variant = data.get("inventory", {})
 	world.boats.apply_snapshot(data.get("boats"))
 	world.fishing.apply_snapshot(data.get("fishing"))
+	world.taxis.apply_snapshot(data.get("captcha"))
 	world.on_snapshot(data.spawn, inv if inv is Dictionary else {})

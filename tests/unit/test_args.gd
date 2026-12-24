@@ -26,7 +26,7 @@ func test_schalter() -> void:
 		"--smoke": "smoke", "--autotest": "autotest", "--tools": "tools", "--dummy": "dummy", "--flop": "flop",
 		"--kit": "kit", "--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
 		"--boardtest": "board_test", "--jump": "jump", "--bartest": "bar_test", "--sleeptest": "sleep_test", "--pooltest": "pool_test", "--reactortest": "reactor_test", "--archerytest": "archery_test",
-		"--curlingtest": "curling_test", "--stacktest": "stack_test", "--boattest": "boat_test", "--pizzatest": "pizza_test", "--fishingtest": "fishing_test"}
+		"--curlingtest": "curling_test", "--stacktest": "stack_test", "--boattest": "boat_test", "--pizzatest": "pizza_test", "--fishingtest": "fishing_test", "--taxitest": "taxi_test"}
 	for k: String in names:
 		assert_false(_args("").get(names[k]), k)
 		assert_true(_args(k).get(names[k]), k)
@@ -37,6 +37,8 @@ func test_schalter() -> void:
 	assert_eq(_args("--curling").curling, "play")
 	assert_eq(_args("--curling coop:aim --dummy").curling, "coop:aim")
 	assert_eq(_args("--stack versus").stack, "versus")
+	assert_eq(_args("--robotaxi").robotaxi, "cone")
+	assert_eq(_args("--robotaxi captcha:open --dummy").robotaxi, "captcha:open")
 	assert_eq(_args("--fishing").fishing, "pier")
 	assert_eq(_args("--fishing boat:the_whale,out --dummy").fishing, "boat:the_whale,out")
 

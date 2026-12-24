@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"traffic_cone"
+display_name = "Traffic Cone"
+description = "Stops robotaxis, trucks and progress. Knows what it did."
+category = 2
+color = Color(0.855, 0.467, 0.188, 1)
+weight_kg = 4.0
+size = Vector3(0.362, 0.602, 0.362)
+price = 0
+icon = "pylon"

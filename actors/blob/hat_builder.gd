@@ -3,7 +3,7 @@ extends RefCounted
 ## Hüte aus assets/models/ (hats.glb aus tools/blender/build_blob.py), eingefärbt nach HatData.
 ## Koordinaten im Körperraum des Blobs (vor SIZE): Scheitel bei TOP, vorn ist -z.
 
-const SHAPES: Array[StringName] = [&"cap", &"beanie", &"party", &"crown", &"headset", &"propeller"]
+const SHAPES: Array[StringName] = [&"cap", &"beanie", &"party", &"crown", &"headset", &"propeller", &"cone_hat"]
 const TOP := BlobVisual.BODY_Y + BlobVisual.BODY_R * 1.2   ## Scheitel (SHAPE.y = 1.2)
 
 

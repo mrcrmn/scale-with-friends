@@ -44,6 +44,7 @@ const KEY_GROUPS := {
 const SENTENCES := {
 	"Esc: cancel": "{drop}: cancel",
 	"Esc closes the wardrobe.": "{menu_back} closes the wardrobe.",
+	"Everybody at the taxi can click. Esc closes the tablet.": "Everybody at the taxi can click. {menu_back} closes the tablet.",
 	"I or Esc closes the list.": "{menu_back} closes the list.",
 	"E: Get up · Esc: Stay in bed": "{menu_use}: Get up · {menu_back}: Stay in bed",
 	"Drag to move, scroll to zoom": "{stick_r} to move, {zoom_out}/{zoom_in} to zoom",

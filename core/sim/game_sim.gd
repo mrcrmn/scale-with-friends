@@ -66,6 +66,7 @@ var clients := EnterpriseBook.new()
 var sources := SourceRoster.new()
 var gigs := GigBoard.new()          ## Minijobs: Touren, Tagesgrenzen, Lohn je Spieler
 var fishing := FishBook.new()       ## Angeln: Marktpreis, Fangbuch, Pechsträhnen
+var taxis := TaxiDesk.new()         ## Robotaxis, die auf einen Menschen warten
 var power_market := PowerMarket.new()   ## Überschuss an die Stadt verkaufen (Anbindung: PowerSales)
 ## Firmenname, Modellfamilie, Logo-Farben (Etappe 7)
 var brand := Brand.new()
@@ -1216,7 +1217,8 @@ func set_brand(company: Variant, family: Variant, primary: Variant, secondary: V
 ## Was Hüte und andere Kleinigkeiten freischaltet (bleibt, einmal erreicht, erreicht).
 func milestone_flags() -> Dictionary:
 	return {&"released": market.released or not lineup.is_empty(), &"seed": funding.seed_done,
-		&"team": staff.size() > 0, &"second_site": sites.rented().size() > 1, &"series_a": funding.series_a_done}
+		&"team": staff.size() > 0, &"second_site": sites.rented().size() > 1, &"series_a": funding.series_a_done,
+		&"taxi_hero": taxis.helped >= TaxiDesk.HERO}
 
 
 ## Prüft den besten Checkpoint auf Ausreißer (kostet Compute, pausiert das Training).
@@ -1415,7 +1417,7 @@ func to_dict() -> Dictionary:
 		"floor_racks": floor_racks.to_dict(),
 		"sources": sources.to_dict(), "valley": valley.to_dict(), "power_market": power_market.to_dict(),
 		"training_hours": training_hours.to_dict(), "gigs": gigs.to_dict(),
-		"fishing": fishing.to_dict(),
+		"fishing": fishing.to_dict(), "taxis": taxis.to_dict(),
 	}
 
 
@@ -1447,6 +1449,7 @@ func load_dict(d: Dictionary) -> void:
 	power_market.load_dict(d.get("power_market", {}))
 	gigs.load_dict(d.get("gigs", {}))
 	fishing.load_dict(d.get("fishing", {}))
+	taxis.load_dict(d.get("taxis", {}))
 	setup = (d.get("setup", {}) as Dictionary).duplicate()
 	var t: Dictionary = d.get("training", {})
 	training = TrainingRun.from_dict(t) if not t.is_empty() else null

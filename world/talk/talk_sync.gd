@@ -295,6 +295,11 @@ func tell(peer: int, key: String, text: String) -> bool:
 	return true
 
 
+## Host: Was diese Figur gerade sagt, hört auf (sie hat Wichtigeres zu sagen).
+func hush(key: String) -> void:
+	_end(key)
+
+
 func _stage() -> int:
 	var site := Game.sim.sites.get_site(Neighbors.SITE)
 	return (site.footprint as Footprint).stage if site.has("footprint") else 0

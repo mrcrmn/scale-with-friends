@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="GigData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/gig_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"robotaxi"
+title = "Human in the Loop"
+pitch = "Now and then a robotaxi stops, blinks and apologizes. Walk over, find out why, set it free."
+boss = "Pardon Mobility"
+place = &"robotaxi"
+icon = "robotaxi"
+pay = 150
+tip = 50
+pieces = 1
+tours_per_day = 5
+opens = 0.0
+closes = 0.0
+gives_up_h = 6.0
+lines = {
+&"bumped": PackedStringArray("Ouch. My fault. Entirely my fault. I was standing here.", "I felt that. I apologize to your bumper.", "Contact detected. I have filed a compliment."),
+&"captcha": PackedStringArray("I passed! I am officially not a robot. Please do not tell the engineers.", "Verified human. My mother board will be so proud.", "Thank you. I have clicked on so many traffic lights. I dream in squares."),
+&"cone": PackedStringArray("It is gone! I can see! There is a whole road here!", "Thank you. I thought the world had turned orange.", "You just lifted it? With hands? Remarkable feature.", "Sorry for the wait, the cone and the honking. Mostly the cone."),
+&"gone": PackedStringArray("Another human came by. No hard feelings. I have none installed."),
+&"ring": PackedStringArray("The circle is broken! I may leave! Thank you, wizard.", "Six cones. I counted them four thousand times. Thank you.", "Free! I will tell the other taxis about you. Politely."),
+&"wrong": PackedStringArray("Hmm. That is what I clicked, too.", "It says no. It always says no. Again?", "Wrong. Between us: That is exactly what a robot would say.")
+}

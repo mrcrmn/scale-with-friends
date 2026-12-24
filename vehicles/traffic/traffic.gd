@@ -165,7 +165,9 @@ func _watch_road() -> void:
 				_road_props.append(p)
 	for p in _road_props:
 		if is_instance_valid(p):
-			list.append(TrafficSim.Obstacle.new(p.global_position, 0.4))
+			var o := TrafficSim.Obstacle.new(p.global_position, 0.4)
+			o.parked = p.data.id == TaxiSync.CONE      # Pylone räumt niemand schneller weg, wenn man hupt
+			list.append(o)
 	sim.obstacles = list
 
 
@@ -179,7 +181,7 @@ func _check_van_hits() -> void:
 			continue
 		if (_van_vel - c.fwd * c.v).length() < 2.0:
 			continue
-		var xf := _pose_of(c).affine_inverse()
+		var xf := pose_of(c).affine_inverse()
 		var half := Vector3(c.data.width * 0.5, 0.0, c.length() * 0.5)
 		for z in [-2.35, 0.0, 2.35]:
 			for x in [-0.95, 0.95]:
@@ -189,9 +191,10 @@ func _check_van_hits() -> void:
 					sim.bump(c)
 
 
-func _pose_of(c: TrafficCar) -> Transform3D:
+## Lage eines Autos auf dem Host: Mitte zwischen den Achsen, auf der Straße
+func pose_of(c: TrafficCar) -> Transform3D:
 	var v: TrafficVisual = visuals.get(c.id)
-	return v.pose(graph, c.v * (sim.clock - c.clock)) if v else Transform3D(Basis.looking_at(c.fwd), c.pos)
+	return v.pose(graph, c.v * (sim.clock - c.clock)) if v else Transform3D(Basis.looking_at(c.fwd), c.pos + c.fwd * c.data.front_z)
 
 
 func pack() -> PackedByteArray:

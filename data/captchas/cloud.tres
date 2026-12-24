@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CaptchaData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/captcha_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cloud"
+task = "the cloud"
+right = PackedStringArray("weather-cloud|The cloud", "server|Somebody else's computer", "turnkey-rack|Somebody else's big computer", "weather-rain|The cloud, leaking", "money|The cloud, end of month")
+wrong = PackedStringArray("sheep|Sheep", "sponge|Sponge", "laptop|Local copy", "rock|On-premises rock", "cake|Frosting", "unicorn|Lives above it", "package|Shipped by van", "ice-cream|Soft serve")
+if_profit = ""
+yes = "Correct. Your bill is on its way."
+no = "Incorrect. The sheep is on-premises."

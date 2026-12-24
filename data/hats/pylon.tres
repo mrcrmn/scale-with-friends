@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="HatData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://actors/blob/hat_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pylon"
+display_name = "Pylon"
+hint = "Set five robotaxis free."
+unlock = &"taxi_hero"
+shape = &"cone_hat"
+file = "taxi.glb"
+color = Color(0.949, 0.498, 0.188, 1)
+accent = Color(0.965, 0.953, 0.918, 1)
+order = 7

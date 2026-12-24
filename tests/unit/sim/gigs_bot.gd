@@ -1,14 +1,17 @@
 extends "res://tests/unit/sim/finds_bot.gd"
 ## Kampagnen-Bot, der nebenbei Pizza ausfährt: So viele Touren, wie der Tag hergibt, solange an der Theke
-## offen ist. Wer fährt, fehlt solange in der Garage. Auf Wunsch steckt er den Lohn sofort in mehr Hardware.
+## offen ist, und auf Wunsch jedem Robotaxi hilft. Wer unterwegs ist, fehlt solange in der Garage. Auf Wunsch steckt er den Lohn sofort in mehr Hardware.
 
 const TOUR_H := 3.6              ## eine Tour mit drei Pizzen samt Rückweg (gut drei Minuten)
+const RESCUE_H := 1.3            ## hingehen, helfen, zurück (gut eine Minute)
 const SERVER := &"server_deskjockey_4u"
 const CARD := &"gpu_verdia_lite"
 
 var tours := 0                   ## höchstens so viele je Tag, 0 = fährt nie
 var tip := 45.0                  ## mittleres Trinkgeld je Pizza
 var catch_day := 0.0             ## so viel bringt ein Freund, der solange angelt, jeden Abend mit (test_fishing_day.gd)
+var taxis := false               ## hilft jedem Robotaxi, das stehen bleibt
+var rescues := 0
 var greedy := false
 var until := &""                 ## hört bei diesem Meilenstein auf
 var earned := 0.0
@@ -23,6 +26,8 @@ func _sample() -> void:
 	super._sample()
 	if tours > 0 and not (until != &"" and at.has(until)):
 		_drive()
+	if taxis and not (until != &"" and at.has(until)):
+		_rescue()
 	if catch_day > 0.0 and sim.clock.day != _sold and sim.clock.hours >= 19.0 and not (until != &"" and at.has(until)):
 		_sold = sim.clock.day
 		sim.gigs.earn(GigBoard.FISHING, catch_day, "Angler", sim.clock.day, sim.clock.hours)
@@ -48,6 +53,23 @@ func _drive() -> void:
 		g.earn(j.id, pay, "Bot", sim.clock.day, sim.clock.hours)
 		sim.ledger.book(pay, GigBoard.CATEGORY, j.title, sim.time_h)
 		earned += pay)
+
+
+## Was der Host im Spiel macht (TaxiSync), ohne Straße: Taxi steht sofort da, der Bot geht hin.
+func _rescue() -> void:
+	sim.gigs.tipped = true
+	var desk := sim.taxis
+	if sim.time_h < _back or backlog() > 0.0 or not desk.due(sim.gigs, sim.time_h, sim.clock.day, sim.clock.hours):
+		return
+	desk.begin(desk.pick(sim.rng), 1).stuck(Vector3.ZERO, "Main Street", sim.time_h)
+	desk.call.help("Bot")
+	_back = sim.time_h + RESCUE_H
+	work(RESCUE_H / (float(profile.pace) * drag), "Robotaxi befreien", func() -> void:
+		var got := desk.solve(sim.gigs, sim.time_h, sim.clock.day, sim.clock.hours, sim.rng)
+		desk.close()
+		sim.ledger.book(got.pay + got.tip, GigBoard.CATEGORY, "Human in the Loop", sim.time_h)
+		earned += got.pay + got.tip
+		rescues += 1)
 
 
 ## Alles Verdiente gleich in Karten, und wenn kein Platz mehr ist, in einen Server dafür.

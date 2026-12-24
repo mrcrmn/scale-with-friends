@@ -420,6 +420,7 @@ static func material(blender_name: String) -> StandardMaterial3D:
 		"wg_blue": m = Palette.mat(Color("3a689b"))
 		"wg_pink": m = Palette.mat(Color("cf7d85"))
 		"wg_orange": m = Palette.mat(Color("da7730"))
+		"taxi_screen": m = Palette.mat(Color("eef4f7"), 0.55)      # Tablet der Robotaxis
 		"wg_green": m = Palette.mat(Color("4f8a4a"))
 		"wg_leaf": m = Palette.mat(Palette.leaf(Color("5f8f45")))
 		"wg_leaf2": m = Palette.mat(Palette.leaf(Color("8aa955")))
