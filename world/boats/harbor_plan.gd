@@ -72,7 +72,15 @@ static func docks(height: Callable) -> Array[Dictionary]:
 
 
 static func _dock(id: StringName, title: String, pin: Vector2, mid: Vector3) -> Dictionary:
-	return {"id": id, "name": title, "pin": pin, "mid": mid, "parts": [], "solids": [], "lamps": [], "posts": [], "ladders": [], "texts": [], "wear": [], "live": []}
+	return {"id": id, "name": title, "pin": pin, "mid": mid, "parts": [], "solids": [], "lamps": [], "posts": [], "ladders": [], "texts": [], "wear": [], "live": [], "rods": Transform3D(), "market": Transform3D()}
+
+
+## Angelplatz: Rutenständer und Preistafel, daneben die Fischkiste unter der Federwaage. Die beiden Modelle samt
+## Kollision (auch die der Kiste) stellt FishingSync auf, hier stehen nur die Plätze.
+static func _fishing(d: Dictionary, rods: Transform3D, market: Transform3D) -> void:
+	d.rods = rods
+	d.market = market
+	_put(d, &"FishBox", market * Transform3D(Basis(Vector3.UP, 0.1), Vector3(0.78, 0, 0.02)))
 
 
 static func _put(d: Dictionary, model: StringName, xf: Transform3D, solid := Vector3.ZERO, center := Vector3.ZERO) -> void:
@@ -152,6 +160,7 @@ static func _marina() -> Dictionary:
 	_put(d, &"Ladder", at(x + 1.2, DECK, 601.8, SOUTH))
 	_put(d, &"FishBox", at(x - 7.6, DECK, 601.2, 0.3), Vector3(0.62, 0.44, 0.42))
 	_put(d, &"Trap", at(x - 6.7, DECK, 601.15, 1.4), Vector3(0.76, 0.46, 0.86))
+	_fishing(d, at(x + 0.94, DECK, 606.55, WEST), at(x + 0.94, DECK, 604.75, WEST))
 	_put(d, &"Bench", at(x - 0.55, DECK, 595.4), Vector3(1.5, 0.5, 0.5))
 	_sign(d, false, at(x - 1.0, DECK, 613.4, EAST), [["NO WAKE", 0.10, Color("b83a3a")], ["(we train at night)", 0.045, Palette.INK]])
 	_sign(d, false, at(x - 1.0, DECK, 603.2, EAST), [["GUEST Wi-Fi", 0.075, Palette.INK], ["it is literally", 0.045, Palette.INK], ["a Beowulf buoy", 0.045, Palette.INK]])
@@ -266,6 +275,7 @@ static func _lake(height: Callable) -> Dictionary:
 	_put(d, &"FishBox", at(head + 0.6, DECK, z - 2.6, 0.9), Vector3(0.62, 0.44, 0.42))
 	_put(d, &"Trap", at(head - 0.55, DECK, z - 3.7, 0.2), Vector3(0.76, 0.46, 0.86))
 	_put(d, &"Net", at(foot.x + 2.4, DECK, z + 0.3, 0.8))
+	_fishing(d, at(foot.x + 4.0, DECK, z - 0.88, SOUTH), at(foot.x + 8.4, DECK, z - 0.88, SOUTH))
 	_post(d, at(335.0, height.call(335.0, z + 2.0) - 0.05, z + 2.0, WEST))
 	var ground: float = height.call(334.3, z - 2.6) - 0.06
 	_sign(d, true, at(334.3, ground, z - 2.6, WEST), [["PEER-TO-PIER", 0.24, Color("35566b")], ["boat sharing without a middleman", 0.07, Palette.INK], ["take one, leave one, no blockchain", 0.07, Color("ef6b4c")]])
@@ -296,10 +306,10 @@ static func _river(height: Callable) -> Dictionary:
 		_put(d, &"PileWood", at(p.x, DECK, p.y), Vector3(0.28, 4.9, 0.28), Vector3(0, -1.5, 0))
 	_lamp(d, RIVER.x - 4.2, z - 0.9)
 	_lamp(d, RIVER.x + 4.2, z - 0.9)
-	_put(d, &"RingPost", at(RIVER.x + 2.6, DECK, z - 0.95, SOUTH), Vector3(0.8, 1.6, 0.12))
+	_put(d, &"RingPost", at(RIVER.x + 3.2, DECK, z - 0.95, SOUTH), Vector3(0.8, 1.6, 0.12))
 	_put(d, &"Ladder", at(RIVER.x + 4.5, DECK, z + 0.4, SOUTH))
-	_put(d, &"FishBox", at(RIVER.x - 3.4, DECK, z - 0.6, 0.2), Vector3(0.62, 0.44, 0.42))
-	_put(d, &"Barrel", at(RIVER.x - 2.6, DECK, z - 0.65), Vector3(0.56, 0.9, 0.56))
+	_fishing(d, at(RIVER.x + 1.78, DECK, z - 0.88, SOUTH), at(RIVER.x - 2.0, DECK, z - 0.88, SOUTH))
+	_put(d, &"Barrel", at(RIVER.x - 3.6, DECK, z - 0.65), Vector3(0.56, 0.9, 0.56))
 	_post(d, at(RIVER.x + 2.2, height.call(RIVER.x + 2.2, 327.4) - 0.05, 327.4, SOUTH))
 	_sign(d, true, at(RIVER.x - 3.4, height.call(RIVER.x - 3.4, 326.2) - 0.06, 326.2), [["UPSTREAM LANDING", 0.18, Color("35566b")], ["please do not push directly", 0.075, Palette.INK], ["open a paddle request", 0.075, Color("ef6b4c")]])
 	d.wear = [

@@ -51,6 +51,7 @@ var archery: ArcherySync            ## „Moving Targets“ am See: Bogenplatz
 var curling: CurlingSync            ## „Rolling Release“: Curling mit Bürostühlen im Gewerbegebiet
 var stack: StackSync                ## „Full Stack“: Pfannkuchenturm am Mesa Diner
 var boats: BoatSync                ## fahrbare Boote, ihre Ladung und der Bootsverkehr
+var fishing: FishingSync           ## „Gone Phishing“: Angeln, Fischmarkt und Schwärme
 var cords: RackCords               ## Stromkabel der Racks
 var turbines: TurbineSync          ## Gasturbinen auf Anhängern, Verleih und Tankanlage
 var deliveries := Deliveries.new()
@@ -254,6 +255,8 @@ func _ready() -> void:
 	boats = BoatSync.new(self)
 	add_child(boats)
 	add_child(Harbor.new(self))
+	fishing = FishingSync.new(self)
+	add_child(fishing)
 	options = StartOptions.new(self)
 	add_child(options)
 	traffic = Traffic.new(self)
@@ -316,6 +319,8 @@ func _ready() -> void:
 		add_child(StackCheck.new(self))
 	if Args.pizza_test:
 		add_child(GigCheck.new(self))
+	if Args.fishing_test:
+		add_child(FishingCheck.new(self))
 	if Args.boat_test:
 		add_child(BoatCheck.new(self))
 	options.world_ready()

@@ -62,6 +62,7 @@ var prompt := ""               ## Hinweistext fürs HUD
 var visual: BlobVisual
 var board_hand: BoardHand      ## nur beim eigenen Blob: Malen am Whiteboard
 var archer: ArcherHand         ## nur beim eigenen Blob: Bogen spannen und zielen
+var angler: RodHand            ## nur beim eigenen Blob: angeln und Mitspielern den Kescher halten
 var plug: RackCord             ## nur beim eigenen Blob: Stecker in der Hand, sonst null
 var darts: DartHand            ## nur beim eigenen Blob: Pfeil in der Hand, solange er wirft
 var sleep := BlobSleep.new()    ## im Bett: Haltung, Kamera, Decke und Mütze
@@ -178,6 +179,7 @@ func _make_camera() -> void:
 	viewmodel.gas = gas
 	viewmodel.tipsy = tipsy
 	viewmodel.dig = visual.dig
+	viewmodel.rod = visual.rod
 	viewmodel.body = self
 	camera.add_child(viewmodel)
 
@@ -232,6 +234,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var slow := board_hand.look_factor() if board_hand else 1.0   # ruhige Hand beim Malen
 		slow *= darts.look_factor() if darts else 1.0
 		slow *= archer.look_factor() if archer else 1.0
+		slow *= angler.look_factor() if angler else 1.0
 		var dx := -rel.x * turn * slow
 		var dy := -rel.y * slow
 		_look(dx, dy)
@@ -251,6 +254,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("interact"):
 		interact()
 	elif event.is_action_pressed("inspect"):
+		if angler and angler.net_key():
+			return
 		if focus and focus.has_method("inspect"):
 			focus.inspect(self)
 	elif event.is_action_pressed("drop"):
@@ -295,6 +300,8 @@ func pad_look(delta: float) -> void:
 		v *= darts.look_factor()
 	if archer:
 		v *= archer.look_factor()
+	if angler:
+		v *= angler.look_factor()
 	var turn := carry.turn_factor() if carry else 1.0
 	_look(-v.x * turn, -v.y)
 
@@ -335,6 +342,8 @@ func _physics_process(delta: float) -> void:
 		wish = Basis(Vector3.UP, look_yaw) * Vector3(iv.x, 0.0, iv.y)
 		_sprinting = Input.is_action_pressed("sprint") and iv.y < 0.2 and not phone_open
 		_jump_held = Input.is_action_pressed("jump")
+	if angler and angler.rooted() and not bot:
+		wish = Vector3.ZERO                    # A/D hält die Rute gegen den Fisch
 	motor.speed_factor = carry.speed_factor() if carry else 1.0
 	if phone_open:
 		motor.speed_factor *= PHONE_SPEED
@@ -789,8 +798,8 @@ func use() -> void:
 		return
 	if board_hand and board_hand.takes_use():
 		return   # LMB malt
-	if DigSwing.holds(it):
-		return   # gräbt, siehe FindSync
+	if DigSwing.holds(it) or RodHold.holds(it):
+		return   # gräbt bzw. angelt, siehe FindSync und RodHand
 	if viewmodel:
 		viewmodel.poke(1.0)
 	if it and it.data is ToolData:

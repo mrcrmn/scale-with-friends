@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="FishData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/fish_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+rarity = 0
+value = 32
+kg = Vector2(1.5, 6)
+line = "Seized the bait. Seized the day. Got seized."
+junk = false
+depth = Vector2(1, 8)
+hours = Vector2(0, 0)
+rain = 1.0
+river = 1.6
+pier = true
+pull = 0.38
+fury = 0.14
+stamina = 8.0
+bite_s = 1.5
+needs_net = false
+id = &"carp_diem"
+display_name = "Carp Diem"
+description = "Seized the bait. Seized the day. Got seized."
+category = 1
+color = Color(0.8, 0.58, 0.28, 1)
+weight_kg = 2.6
+size = Vector3(0.13, 0.21, 0.46)
+icon = "fish"

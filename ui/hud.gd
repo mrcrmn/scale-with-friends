@@ -29,6 +29,7 @@ var _jump := JumpReadout.new()
 var _darts := DartReadout.new()
 var _archery := ArcheryReadout.new()
 var _boat := BoatReadout.new()
+var _fishing := FishReadout.new()
 
 
 func _init(owner_blob: Blob, game_world: Node) -> void:
@@ -164,6 +165,8 @@ func _draw_hud() -> void:
 			_darts.draw(c, world.darts)
 		if world and world.get("archery"):
 			_archery.draw(c, world.archery.readout(), get_process_delta_time(), _toasts.size())
+		if blob.angler:
+			_fishing.draw(c, blob.angler.readout(), get_process_delta_time(), _toasts.size())
 
 
 ## Van hängt fest: Hinweis auf R, beim Halten füllt sich ein Balken darunter.

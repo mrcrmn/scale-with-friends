@@ -49,6 +49,7 @@ var legs := {}                                 ## Peer → Tritt −1…1 der Mi
 var cargo: Array = []                          ## [[kg, Ort im Boot], …], setzt BoatSync
 var simulating := true
 var resting := false
+var tug := Vector3.ZERO                        ## N: so ziehen Fische an den Ruten (setzt FishingSync)
 var speed := 0.0                               ## m/s voraus über Grund
 var depth := 5.0                               ## m Wasser unter dem Boot (Echolot)
 var aground := false
@@ -176,7 +177,7 @@ func _simulate(dt: float) -> void:
 	if seats.is_empty() and auto_input.is_empty():
 		force -= Vector3(linear_velocity.x, 0, linear_velocity.z) * weight.mass * ANCHOR     # Anker
 		torque -= Vector3.UP * angular_velocity.y * weight.mass * tune.length * 0.4
-	apply_central_force(force)
+	apply_central_force(force + tug)
 	apply_torque(torque)
 	trouble.step(dt, linear_velocity.length(), xf.basis.y.y, aground, input.x)
 	_settle(dt)
@@ -189,7 +190,11 @@ func _wish() -> Vector2:
 	var b := local_driver
 	if b == null or not is_instance_valid(b) or not b.input_enabled or b.phone_open or b.aboard.boat != self:
 		return Vector2.ZERO
+	if b.angler and b.angler.rooted():
+		return Vector2.ZERO                      # A/D hält jetzt die Rute gegen den Fisch
 	var gas := Input.get_action_strength("car_throttle") - Input.get_action_strength("car_brake")
+	if InputDevice.on_pad() and b.angler and b.angler.holds():
+		gas = 0.0                                # R2 gehört der Rute
 	if Input.is_action_pressed("car_handbrake"):
 		gas = 0.0                                # Leertaste: auskuppeln
 	if Input.is_action_just_pressed("car_horn"):

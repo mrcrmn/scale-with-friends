@@ -6,8 +6,9 @@ extends RefCounted
 
 const CATEGORY := &"job"
 const PIZZA := &"pizza"
+const FISHING := &"fishing"      ## ohne Touren: Preise und Fangbuch führt FishBook
 ## Feste Liste, damit es auch im Export ohne Verzeichnis-Scan geht (Reihenfolge = Anzeige im Telefon)
-const FILES := ["res://data/gigs/pizza.tres"]
+const FILES := ["res://data/gigs/pizza.tres", "res://data/gigs/fishing.tres"]
 const NIGHT := 4.0               ## bis dahin zählt die Nacht zum Tag davor
 
 var jobs: Array[GigData] = []

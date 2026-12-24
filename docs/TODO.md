@@ -1,6 +1,6 @@
 # TODO
 
-Alle offenen Punkte, Stand 23.12.2026. Alles Fertige ist auf `main`.
+Alle offenen Punkte, Stand 24.12.2026. Alles Fertige ist auf `main`.
 
 ## Überblick
 
@@ -24,7 +24,8 @@ Alle offenen Punkte, Stand 23.12.2026. Alles Fertige ist auf `main`.
 | Bürostuhl-Curling „Rolling Release“, Pfannkuchenturm „Full Stack“ | fertig, im Playtest ansehen | `docs/plaene/MINISPIELE.md` |
 | Fahrbare Boote, drei Anlegestellen, Bootsverkehr | fertig, im Playtest ansehen | `docs/ARCHITEKTUR.md` |
 | Minijob „Slice as a Service“ (Pizza ausliefern) | fertig, im Playtest ansehen | `docs/plaene/MINIJOBS.md` |
-| Minijobs Robotaxis und Angeln | Plan, noch nicht begonnen | `docs/plaene/MINIJOBS.md` |
+| Minijob „Gone Phishing“ (Angeln, fünf Seltenheitsstufen) | fertig, im Playtest ansehen, Klänge noch anhören | `docs/plaene/MINIJOBS.md` |
+| Minijob Robotaxis | Plan, noch nicht begonnen | `docs/plaene/MINIJOBS.md` |
 | Kleinere Restpunkte | offen | unten |
 
 Vorgeschlagene Reihenfolge: erst mit Menschen spielen. Neue Funktionen erst nach den Rückmeldungen aus diesem Playtest.

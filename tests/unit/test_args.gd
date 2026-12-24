@@ -26,7 +26,7 @@ func test_schalter() -> void:
 		"--smoke": "smoke", "--autotest": "autotest", "--tools": "tools", "--dummy": "dummy", "--flop": "flop",
 		"--kit": "kit", "--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
 		"--boardtest": "board_test", "--jump": "jump", "--bartest": "bar_test", "--sleeptest": "sleep_test", "--pooltest": "pool_test", "--reactortest": "reactor_test", "--archerytest": "archery_test",
-		"--curlingtest": "curling_test", "--stacktest": "stack_test", "--boattest": "boat_test"}
+		"--curlingtest": "curling_test", "--stacktest": "stack_test", "--boattest": "boat_test", "--pizzatest": "pizza_test", "--fishingtest": "fishing_test"}
 	for k: String in names:
 		assert_false(_args("").get(names[k]), k)
 		assert_true(_args(k).get(names[k]), k)
@@ -37,12 +37,14 @@ func test_schalter() -> void:
 	assert_eq(_args("--curling").curling, "play")
 	assert_eq(_args("--curling coop:aim --dummy").curling, "coop:aim")
 	assert_eq(_args("--stack versus").stack, "versus")
+	assert_eq(_args("--fishing").fishing, "pier")
+	assert_eq(_args("--fishing boat:the_whale,out --dummy").fishing, "boat:the_whale,out")
 
 
 func test_werte_mit_passendem_typ() -> void:
 	var want := {"--join 1.2.3.4": ["join_ip", "1.2.3.4"], "--port 77": ["port", 77], "--name Mo": ["player_name", "Mo"],
 		"--load a": ["load_name", "a"], "--save b": ["save_name", "b"], "--lobby 109775241": ["steam_lobby", 109775241],
-		"--screenshot x.png": ["screenshot_path", "x.png"], "--shot-at 2.5": ["shot_at", 2.5], "--time 21.5": ["start_hour", 21.5],
+		"--screenshot x.png": ["screenshot_path", "x.png"], "--shot-at 2.5": ["shot_at", 2.5], "--shots 4": ["shots", 4], "--time 21.5": ["start_hour", 21.5],
 		"--turbine run": ["turbine", "run"], "--pad xbox": ["pad", "xbox"],
 		"--seat 1": ["seat", 1], "--trunk open": ["trunk", "open"], "--open trunk,hood": ["open", "trunk,hood"],
 		"--perf 30": ["perf", 30.0], "--drive 0.5": ["drive", 0.5], "--bail 3": ["bail", 3.0],

@@ -22,7 +22,7 @@ extends Resource
 @export var tours_per_day := 4
 
 @export_group("Zeiten")
-## Von wann bis wann es Touren gibt (Uhrzeit, über Mitternacht erlaubt)
+## Von wann bis wann es Touren gibt (Uhrzeit, über Mitternacht erlaubt; gleich = rund um die Uhr)
 @export var opens := 10.0
 @export var closes := 2.0
 ## Spielstunden, nach denen eine angefangene Tour von selbst endet
@@ -43,8 +43,10 @@ func most_per_day() -> int:
 
 
 func is_open(hours: float) -> bool:
-	return fposmod(hours - opens, 24.0) < fposmod(closes - opens, 24.0)
+	return is_equal_approx(opens, closes) or fposmod(hours - opens, 24.0) < fposmod(closes - opens, 24.0)
 
 
 func hours_text() -> String:
+	if is_equal_approx(opens, closes):
+		return "around the clock"
 	return "%02d:%02d–%02d:%02d" % [int(opens), roundi(fposmod(opens, 1.0) * 60.0), int(closes), roundi(fposmod(closes, 1.0) * 60.0)]

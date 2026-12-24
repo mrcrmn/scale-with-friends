@@ -29,6 +29,7 @@ var grounded := true
 var gas: GasBoost          ## Lachgas: Maske vors Gesicht, dicke Hände
 var tipsy: Tipsy           ## Glas ansetzen
 var dig := DigSwing.new()  ## Schaufel: Ablauf eines Stichs
+var rod := RodHold.new()   ## Angel: Haltung, Wurf und Kurbeln
 ## Malhand (BoardHand): 1 = rechte Hand steht bei work_pose am Board, der Arm streckt sich dahin
 var work := 0.0
 var work_pose := Transform3D()
@@ -186,6 +187,9 @@ func _sip_hold(hold: Array) -> Array:
 
 ## Schaufel: beide Hände vor dem Bauch, das Blatt schaut nach vorn; beim Stich holt sie aus.
 func _dig_hold(hold: Array) -> Array:
+	if RodHold.holds(_held):
+		var at := rod.in_view(_grip)
+		return [at.origin, at.basis.get_euler() * (180.0 / PI)]
 	if not DigSwing.holds(_held):
 		return hold
 	var swing := dig.in_view()
@@ -195,11 +199,15 @@ func _dig_hold(hold: Array) -> Array:
 
 func _hold_shaft() -> void:
 	var arm := _arms[1]
-	if _grasp <= 0.0 or arm.item == null or not DigSwing.holds(_held):
+	var angling := RodHold.holds(_held)
+	if angling:
+		rod.pose(arm.item)
+	if _grasp <= 0.0 or arm.item == null or not (angling or DigSwing.holds(_held)):
 		return
-	var hand := DigSwing.left_hand(arm.transform * arm.holder.transform * arm.item.transform)
+	var at := arm.transform * arm.holder.transform * arm.item.transform
+	var hand := rod.left_hand(at) if angling else DigSwing.left_hand(at)
 	_put(0, (_arms[0].transform * _arms[0].hand).interpolate_with(hand, _grasp))
-	_arms[0].pose_fingers(FingerPose.relaxed().toward(DigSwing.left_grip().fingers, _grasp))
+	_arms[0].pose_fingers(FingerPose.relaxed().toward((RodHold.left_grip() if angling else DigSwing.left_grip()).fingers, _grasp))
 
 
 ## Hand frei vor der Kamera: leer oder um den Gegenstand geschlossen (grasp 0..1).

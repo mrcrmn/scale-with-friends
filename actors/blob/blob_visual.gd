@@ -44,6 +44,7 @@ var hat: StringName          ## id aus data/hats/, leer = ohne Hut
 var gas: GasBoost            ## Lachgas: bläht den Blob auf
 var tipsy: Tipsy             ## Rausch: schwankt, schielt und setzt das Glas an
 var dig := DigSwing.new()    ## Schaufel: Ablauf eines Stichs, auch für die Ich-Ansicht
+var rod := RodHold.new()     ## Angel: Haltung, Wurf und Kurbeln, auch für die Ich-Ansicht
 var board_arm: BoardArm      ## streckt die rechte Hand beim Malen ans Whiteboard
 var sleep: BlobSleep         ## im Bett: legt den Blob hin, statt ihn laufen zu lassen
 var bow_arm: BowArm          ## hält Bogen und Sehne (Bogenplatz)
@@ -388,13 +389,17 @@ func _hold_mask() -> void:
 ## Schaufel: Die linke Hand greift unten an den Stiel.
 func _hold_shaft() -> void:
 	var right := model.arms[1]
-	if _hold <= 0.0 or right.item == null or not DigSwing.holds(_item) or ragdoll or carry_pose > 0.3:
+	var angling := RodHold.holds(_item)
+	if angling:
+		rod.pose(right.item)
+	if _hold <= 0.0 or right.item == null or not (angling or DigSwing.holds(_item)) or ragdoll or carry_pose > 0.3:
 		return
 	var left := model.arms[0]
-	var at := DigSwing.left_hand(right.transform * right.holder.transform * right.item.transform)
+	var shaft := right.transform * right.holder.transform * right.item.transform
+	var at := rod.left_hand(shaft) if angling else DigSwing.left_hand(shaft)
 	left.position = _shoulder(0, HOLD_TURN * _hold)
 	left.reach_blend(left.transform.affine_inverse() * at, _hold, left.basis.inverse() * Vector3(-0.5, -0.4, -0.75))
-	left.pose_fingers(FingerPose.relaxed().toward(DigSwing.left_grip().fingers, _hold))
+	left.pose_fingers(FingerPose.relaxed().toward((RodHold.left_grip() if angling else DigSwing.left_grip()).fingers, _hold))
 
 
 func _drop_gear() -> void:
@@ -424,7 +429,8 @@ func _shoulder(i: int, turn: float) -> Vector3:
 ## den Gegenstand vor dem Körper, an einer großen Last liegen beide Hände an.
 func _pose_arms(delta: float, amount: float, lean_z: float) -> void:
 	var water := swim.share if swim and not seated else 0.0
-	var holds := _grip != null and carry_pose < 0.3 and not driving and water < 0.5
+	var wheel_hands := driving and not RodHold.holds(_item)       # angeln geht auch am Steuer
+	var holds := _grip != null and carry_pose < 0.3 and not wheel_hands and water < 0.5
 	_hold = move_toward(_hold, 1.0 if holds else 0.0, delta * 6.0)
 	if model.arms[1].item:
 		model.arms[1].item.visible = _hold > 0.4
@@ -442,7 +448,7 @@ func _pose_arms(delta: float, amount: float, lean_z: float) -> void:
 		var loose := Vector3(swing, 0.0, sgn * (0.3 + idle) - lean_z * 2.0 * free)
 		var flap := Vector3(sin(_time * 17.0 + i * 1.3) * 0.25, 0.0, sgn * (1.9 + sin(_time * 19.0 + i) * 0.35))
 		var wheel := Vector3(1.35 + look_pitch * 0.4, 0.0, sgn * -0.12)
-		var pose := loose.lerp(flap, _air * free).lerp(wheel, 0.85 if driving else 0.0)
+		var pose := loose.lerp(flap, _air * free).lerp(wheel, 0.85 if wheel_hands else 0.0)
 		if water > 0.0:                      # Hundepaddeln, im Stehen rudern die Arme seitlich
 			var beat := swim.phase + PI * i
 			var tread := Vector3(sin(swim.phase) * 0.35, 0.0, sgn * (1.15 + cos(swim.phase) * 0.35))
@@ -450,7 +456,7 @@ func _pose_arms(delta: float, amount: float, lean_z: float) -> void:
 			pose = pose.lerp(tread.lerp(paddle, clampf(amount * 1.6, 0.0, 1.0)), water)
 		arm.position = model.arm_rest[i]
 		arm.swing(pose)
-		var fingers := FingerPose.fist() if driving else FingerPose.relaxed()
+		var fingers := FingerPose.fist() if wheel_hands else FingerPose.relaxed()
 		if carry_pose > 0.0 and _load:
 			arm.position = _shoulder(i, LOAD_TURN * carry_pose)
 			var body := global_transform * model.transform
@@ -485,6 +491,10 @@ func _hold_at(amount: float) -> Transform3D:
 	if DigSwing.holds(_item):
 		swing = dig.at_body()
 		at = swing.origin
+	elif RodHold.holds(_item):
+		swing = rod.at_body(_grip)
+		at = swing.origin
+		turn = Vector3.ZERO
 	at += Vector3(0.03, 0.10, 0.0) * _air
 	var shoulder := _shoulder(1, HOLD_TURN)
 	var nod := Basis(Vector3.RIGHT, _hold_nod(amount) * (1.0 - sip))

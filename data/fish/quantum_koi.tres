@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="FishData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/fish_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+rarity = 3
+value = 190
+kg = Vector2(3, 9)
+line = "Was caught and not caught until you looked."
+junk = false
+depth = Vector2(2, 30)
+hours = Vector2(17, 23)
+rain = 1.0
+river = 1.0
+pier = false
+pull = 0.67
+fury = 0.74
+stamina = 17.0
+bite_s = 0.8
+needs_net = false
+id = &"quantum_koi"
+display_name = "Quantum Koi"
+description = "Was caught and not caught until you looked."
+category = 1
+color = Color(0.95, 0.93, 0.9, 1)
+weight_kg = 4.5
+size = Vector3(0.16, 0.25, 0.62)
+icon = "fish"

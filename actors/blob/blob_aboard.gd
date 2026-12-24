@@ -2,6 +2,7 @@ class_name BlobAboard
 extends RefCounted
 ## Ein Blob auf seinem Platz im Boot: hält ihn auf der Sitzfläche, führt beim eigenen Blob Blick, Kamera und
 ## Tasten und bringt ihn beim Aussteigen auf den Steg oder ins Wasser. Wer wo sitzt, entscheidet BoatSync.
+## Die Hotbar geht auch im Boot; mit der Angel in der Hand bleibt der Blick an Bord (RodHand).
 
 const LOOK := 2.2                 ## so weit (rad) kann man sich im Sitz umdrehen
 const JUMP_OFF := 4.0             ## m/s: schneller steigt niemand aus, man fällt über Bord
@@ -124,6 +125,8 @@ func hold() -> void:
 		blob.prompt = blob.tr("W/S: Help pedaling · E: Get off · V: Camera")
 	else:
 		blob.prompt = blob.tr("E: Get off · V: Camera")
+	if angling():
+		blob.prompt = blob.tr("E: Get off")
 	_pedal()
 
 
@@ -156,6 +159,22 @@ func input(event: InputEvent) -> void:
 			w.boats.request_seat(-1, -1)
 	elif event.is_action_pressed("camera") and not PadMap.pressed(event, "camera"):
 		switch_view()
+	elif event.is_action_pressed("inspect"):
+		if blob.angler:
+			blob.angler.net_key()
+	elif event.is_action_pressed("slot_next"):
+		blob._scroll_slot(event, 1)
+	elif event.is_action_pressed("slot_prev"):
+		blob._scroll_slot(event, -1)
+	else:
+		for i in Inventory.HOTBAR_SIZE:
+			if event.is_action_pressed("slot_%d" % (i + 1)):
+				blob.inventory.select(i)
+
+
+## Angelt er? Dann zählt die Ansicht an Bord, egal was eingestellt ist.
+func angling() -> bool:
+	return blob.angler != null and blob.angler.holds()
 
 
 func switch_view() -> void:
@@ -187,12 +206,13 @@ func camera(dt: float) -> bool:
 		return false
 	blob._tp = 0.0
 	_look_behind(dt)
-	blob.visual.set_first_person(not outside)
-	blob.viewmodel.visible = false
+	var out := outside and not angling()
+	blob.visual.set_first_person(not out)
+	blob.viewmodel.visible = angling()
 	var stick := Vector2.ZERO
 	if blob.input_enabled and not blob.phone_open:
 		stick = InputDevice.shared().right_stick()
-	if outside and not _rear:
+	if out and not _rear:
 		var look := _orbit.step(Vector2(yaw, blob.look_pitch), stick, dt, FxSettings.amount(&"pad_look"), seat == 0 and absf(boat.speed) > 2.0)
 		yaw = look.x
 		blob.look_pitch = look.y
@@ -201,7 +221,7 @@ func camera(dt: float) -> bool:
 	_view = _view.lerp(stick * Vector2(-LOOK, -0.6), 1.0 - exp(-9.0 * dt))
 	var turn := PI if _rear else yaw + _view.x
 	var pitch := _view.y if _rear else blob.look_pitch + _view.y
-	if outside:
+	if out:
 		blob.camera.global_transform = cam.outside(dt, boat.deck_smooth(), turn, pitch)
 	else:
 		blob.camera.global_transform = cam.aboard(dt, boat.seat_transform(seat, true), boat.tune.seat_eye, turn, pitch, seat == 0)

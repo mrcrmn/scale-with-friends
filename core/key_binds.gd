@@ -71,6 +71,8 @@ const KEY_CONTEXTS := {
 	&"van": ["car_throttle", "car_brake", "car_left", "car_right", "car_handbrake", "car_horn", "car_reset", "camera", "interact",
 		"phone", "slot_prev", "slot_next", "invite"],
 	&"bed": ["interact", "jump", "camera"],
+	&"boat_rod": ["car_throttle", "car_brake", "car_left", "car_right", "car_horn", "car_reset", "camera", "interact", "use", "inspect",
+		"phone", "slot_1", "slot_2", "slot_3", "slot_4", "slot_5", "slot_6", "invite"],
 	&"minigame": ["use", "rotate_left", "rotate_right", "move_forward", "move_back", "move_left", "move_right"],
 }
 

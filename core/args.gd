@@ -9,12 +9,12 @@ const FLAGS := {
 	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test", "--pitchtest": "pitch_test", "--navi": "navi", "--pause": "pause", "--jump": "jump",
 	"--bartest": "bar_test", "--storetest": "store_test", "--trigger-lab": "trigger_lab",
 	"--sleeptest": "sleep_test", "--pooltest": "pool_test", "--reactortest": "reactor_test", "--archerytest": "archery_test",
-	"--curlingtest": "curling_test", "--stacktest": "stack_test", "--boattest": "boat_test", "--pizzatest": "pizza_test",
+	"--curlingtest": "curling_test", "--stacktest": "stack_test", "--boattest": "boat_test", "--pizzatest": "pizza_test", "--fishingtest": "fishing_test",
 }
 ## Option mit einem Wert → Variable (deren Typ bestimmt die Umwandlung)
 const VALUES := {
 	"--join": "join_ip", "--port": "port", "--name": "player_name", "--load": "load_name", "--save": "save_name",
-	"--lobby": "steam_lobby", "--screenshot": "screenshot_path", "--shot-at": "shot_at", "--time": "start_hour",
+	"--lobby": "steam_lobby", "--screenshot": "screenshot_path", "--shot-at": "shot_at", "--shots": "shots", "--time": "start_hour",
 	"--turbine": "turbine",
 	"--seat": "seat", "--trunk": "trunk", "--open": "open", "--perf": "perf", "--drive": "drive", "--bail": "bail",
 	"--minigame": "minigame", "--minigame-bot": "minigame_bot", "--scroll": "scroll", "--train": "train", "--turnkey": "turnkey", "--event": "event", "--weather": "weather", "--hat": "hat",
@@ -53,6 +53,8 @@ var bar_test := false        ## --bartest: Host und Gast bestellen und spielen D
 var store := ""              ## --store <laden>[:shelf|carry|till|gate|street]: in diesem Laden beginnen (shop, racklord, bliss, frostbyte); carry hält unbezahlte Ware, gate trägt sie zur Tür
 var pizza := ""              ## --pizza [counter|door|van|lap]: Pizza-Job, vor der Ausgabe, mit dem Stapel vor der ersten Haustür oder damit im Van
 var pizza_test := false      ## --pizzatest: Host und Gast fahren eine Tour (check.sh)
+var fishing := ""            ## --fishing [stand|market|pier|boat|spot][:<fisch|stufe|bot>[,out][,quick]]: angeln; mit Fisch oder Stufe angelt ein Bot genau den, out zeigt es von außen
+var fishing_test := false    ## --fishingtest: Host und Gast leihen, angeln, keschern und verkaufen (check.sh)
 var store_test := false      ## --storetest: Host und Gast kaufen ein, stellen zurück und versuchen zu klauen (check.sh)
 var pool := ""               ## --pool [play|top|bots][:short|eight|nine]: am Billardtisch in der Bar beginnen; play spielt sofort gegen einen Stammgast, dahinter die Spielart
 var pool_test := false       ## --pooltest: Host und Gast spielen Billard und vergleichen die Endpositionen (check.sh)
@@ -63,6 +65,7 @@ var plain := false           ## --plain: ohne Oberflächenstruktur und Decals (V
 var dummy := false           ## Test-Blob vor die Kamera stellen (Aussehen prüfen)
 var flop := false            ## eigener Blob fällt nach kurzer Zeit als Ragdoll um (Kamera prüfen)
 var screenshot_path := ""
+var shots := 1                ## --shots <n>: so viele Bilder im Abstand einer halben Sekunde (name_1.png, name_2.png …)
 var shot_at := -1.0          ## --shot-at <s>: Zeitpunkt des Screenshots (Standard 6 s, beim Ablauf-Test 14 s)
 var start_hour := -1.0       ## Uhrzeit beim Start (0–24), z. B. für Screenshots bei Nacht
 var load_name := ""          ## --load <name>: Spielstand laden (als Host bzw. offline)
@@ -174,6 +177,9 @@ func parse(a: PackedStringArray) -> void:
 				"--pizza":
 					takes = v != "" and not v.begins_with("--")
 					pizza = v if takes else "counter"
+				"--fishing":
+					takes = v != "" and not v.begins_with("--")
+					fishing = v if takes else "pier"
 				"--pool":
 					takes = v != "" and not v.begins_with("--")
 					pool = v if takes else "table"

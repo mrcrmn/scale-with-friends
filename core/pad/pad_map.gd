@@ -71,6 +71,8 @@ const CONTEXTS := {
 	&"bed": ["interact", "jump", "camera", "pause"],
 	&"minigame": ["use", "rotate_left", "rotate_right", "jump", "drop", "pause"],
 	&"pool": ["use", "aim", "interact", "drop", "inspect", "pause"],
+	&"fishing": ["use", "inspect", "move_left", "move_right", "slot_prev", "slot_next", "interact", "drop", "phone", "map", "pause"],
+	&"fishing_boat": ["use", "inspect", "car_left", "car_right", "slot_prev", "slot_next", "interact", "camera", "phone", "map", "pause"],
 	&"pitch": ["use", "inspect", "slot_prev", "slot_next", "pause"],
 	&"reactor": ["move_forward", "move_back", "move_left", "move_right", "pad_up", "pad_right", "pad_down", "pad_left",
 		"jump", "use", "drop", "interact", "pause"],

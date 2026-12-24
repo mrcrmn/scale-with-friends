@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="FishData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/fish_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+rarity = 2
+value = 98
+kg = Vector2(3, 12)
+line = "Dear valued angler, please confirm your bait details."
+junk = false
+depth = Vector2(1, 16)
+hours = Vector2(0, 0)
+rain = 1.0
+river = 1.0
+pier = true
+pull = 0.66
+fury = 0.52
+stamina = 10.0
+bite_s = 0.9
+needs_net = false
+id = &"phishing_pike"
+display_name = "Phishing Pike"
+description = "Dear valued angler, please confirm your bait details."
+category = 1
+color = Color(0.44, 0.56, 0.32, 1)
+weight_kg = 5.0
+size = Vector3(0.12, 0.2, 0.86)
+icon = "fish"

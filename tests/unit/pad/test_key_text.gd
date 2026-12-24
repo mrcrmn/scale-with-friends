@@ -47,6 +47,8 @@ func test_hinweise() -> void:
 		["Practice · LMB: Draw · RMB: Zoom · F: Return the bow", "Practice · R2: Draw · L2: Zoom · ◯: Return the bow"],
 		["Press I to invite Steam friends", "Press D-pad → to invite Steam friends"],
 		["Mouse: line it up · Hold LMB: lower", "LS/RS: line it up · Hold R2: lower"],
+		["Too loose! Hold LMB: Reel in", "Too loose! Hold R2: Reel in"],
+		["Too big for the line · X: Net it when it holds still, or ask a friend", "Too big for the line · □: Net it when it holds still, or ask a friend"],
 	]:
 		assert_eq(KeyText.translate(pair[0], PS), _icons(pair[1]), pair[0])
 
@@ -54,6 +56,7 @@ func test_hinweise() -> void:
 func test_xbox_namen() -> void:
 	assert_eq(KeyText.translate("E: Exit · Tab: Map", PadMap.XBOX), "Y: Exit · D-pad ↑: Map")
 	assert_eq(KeyText.translate("Hold LMB: Dig", PadMap.XBOX), "Hold RT: Dig")
+	assert_eq(KeyText.translate("Hold LMB: Reel in · A D: Lean against it", PadMap.XBOX), "Hold RT: Reel in · Left stick ↔: Lean against it")
 	assert_eq(KeyText.translate("Mouse: line it up · Hold LMB: lower", PadMap.XBOX), "Left stick/Right stick: line it up · Hold RT: lower")
 
 

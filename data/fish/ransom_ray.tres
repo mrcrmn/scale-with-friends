@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="FishData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/fish_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+rarity = 2
+value = 118
+kg = Vector2(4, 14)
+line = "Has encrypted your bucket. Wants half a bitcoin."
+junk = false
+depth = Vector2(5, 30)
+hours = Vector2(0, 0)
+rain = 1.0
+river = 0.2
+pier = false
+pull = 0.72
+fury = 0.34
+stamina = 11.0
+bite_s = 1.0
+needs_net = false
+id = &"ransom_ray"
+display_name = "Ransom Ray"
+description = "Has encrypted your bucket. Wants half a bitcoin."
+category = 2
+color = Color(0.36, 0.34, 0.5, 1)
+weight_kg = 8.0
+size = Vector3(0.74, 0.12, 0.84)
+icon = "fish"

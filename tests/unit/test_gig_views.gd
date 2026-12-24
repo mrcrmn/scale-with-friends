@@ -19,11 +19,36 @@ func _start() -> PizzaRun:
 
 func test_app_ohne_tour() -> void:
 	var d := GigViews.phone(sim)
-	assert_eq(d.jobs.size(), 1)
+	assert_eq(d.jobs.map(func(j: Dictionary) -> StringName: return j.id), [GigBoard.PIZZA, GigBoard.FISHING])
 	assert_true(d.jobs[0].open)
 	assert_eq(d.jobs[0].left_text, "4 of 4 tours left today")
 	assert_true(d.run.is_empty())
 	assert_eq(GigViews.tile(sim), "4 tours left")
+
+
+func test_angeln_hat_marktlage_statt_touren() -> void:
+	var j: Dictionary = GigViews.phone(sim).jobs[1]
+	assert_true(j.open, "Angeln geht rund um die Uhr")
+	assert_eq(j.left_text, "Market at 100 %")
+	assert_false(String(j.pay_text).contains("tip"))
+	sim.gigs.run = PizzaRun.new(GigBoard.PIZZA, sim.time_h, "Marta")
+	assert_true(GigViews.phone(sim).jobs[1].open, "auch während einer Pizzatour")
+
+
+func test_fangbuch_zeigt_schatten_und_faenge() -> void:
+	var book := GigViews.catch_book(sim.fishing)
+	assert_eq(book.head, "Catch book · 0 of 15")
+	assert_true(book.rows.all(func(r: Dictionary) -> bool: return not r.known and r.name == "???" and r.body != ""))
+	var tiers: Array = book.rows.map(func(r: Dictionary) -> int: return r.tier)
+	var sorted := tiers.duplicate()
+	sorted.sort()
+	assert_eq(tiers, sorted, "das Seltenste steht unten")
+	sim.fishing.caught(FishBook.find(&"the_whale"), 91.2, "Marta")
+	book = GigViews.catch_book(sim.fishing)
+	var whale: Dictionary = book.rows.filter(func(r: Dictionary) -> bool: return r.id == &"the_whale")[0]
+	assert_eq(whale.name, "The Whale")
+	assert_eq(whale.body, "1 caught · best 91.2 kg, Marta")
+	assert_almost_eq(float(book.share), 1.0 / 15.0, 0.001)
 
 
 func test_app_auf_der_tour() -> void:

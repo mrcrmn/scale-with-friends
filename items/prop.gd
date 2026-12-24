@@ -48,6 +48,8 @@ func _ready() -> void:
 	show_unpaid()
 	if data.id == PizzaStack.ID:
 		add_child(PizzaStack.new(self))
+	if data is FishData and not (data as FishData).junk:
+		add_child(FishWiggle.new(self))
 	var pm := PhysicsMaterial.new()
 	pm.friction = 0.85
 	pm.bounce = 0.12

@@ -2,12 +2,14 @@ extends Node
 ## Einstieg: Menü oder Direktstart über Startargumente. Baut nach Sitzungsbeginn die Welt.
 
 const WorldScript := preload("res://world/world.gd")
+const SHOT_GAP := 0.5            ## s zwischen zwei Bildern einer Serie (--shots)
 const MenuScript := preload("res://ui/main_menu.gd")
 
 var menu: Control
 var _menu_layer: CanvasLayer
 var world: Node3D
 var _shot_timer := -1.0
+var _shots := 0
 
 
 func _ready() -> void:
@@ -127,7 +129,7 @@ func _on_session_failed(reason: String) -> void:
 	push_warning("Sitzung: " + reason)
 	print("NET Fehler: ", reason)
 	# Prüfläufe enden mit der Welt: Ihre eigene Zeitsperre ginge mit ihr verloren
-	if Args.smoke or Args.autotest or Args.board_test or Args.pitch_test or Args.archery_test or Args.curling_test or Args.stack_test or Args.boat_test:
+	if Args.smoke or Args.autotest or Args.board_test or Args.pitch_test or Args.archery_test or Args.curling_test or Args.stack_test or Args.boat_test or Args.pizza_test or Args.fishing_test:
 		get_tree().quit(1)
 		return
 	if world:
@@ -147,7 +149,13 @@ func _process(delta: float) -> void:
 func _take_screenshot() -> void:
 	var img := get_viewport().get_texture().get_image()
 	var path := Args.screenshot_path
+	_shots += 1
+	if Args.shots > 1:
+		path = "%s_%d.%s" % [path.get_basename(), _shots, path.get_extension()]
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	img.save_png(path)
 	print("SCREENSHOT ", path)
-	get_tree().quit(0)
+	if _shots < Args.shots:
+		_shot_timer = SHOT_GAP
+	else:
+		get_tree().quit(0)

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="FishData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/fish_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+rarity = 2
+value = 105
+kg = Vector2(1.5, 5)
+line = "Nobody knew it was there. Including the vendor."
+junk = false
+depth = Vector2(1, 30)
+hours = Vector2(20, 5)
+rain = 1.4
+river = 1.5
+pier = true
+pull = 0.55
+fury = 0.7
+stamina = 9.0
+bite_s = 0.9
+needs_net = false
+id = &"zero_day_eel"
+display_name = "Zero-Day Eel"
+description = "Nobody knew it was there. Including the vendor."
+category = 1
+color = Color(0.27, 0.33, 0.42, 1)
+weight_kg = 2.4
+size = Vector3(0.08, 0.12, 0.8)
+icon = "fish"

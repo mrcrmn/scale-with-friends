@@ -1,6 +1,6 @@
 # Minijobs im frühen Spiel
 
-Stand 24.12.2026: Schritt 1 (Grundlage und Pizza) ist gebaut, Robotaxis und Angeln sind noch Plan.
+Stand 24.12.2026: Grundlage, Pizza und Angeln sind gebaut, Robotaxis sind noch Plan.
 
 **Ziel:** In der ersten Stunde nebenbei Geld verdienen, vor allem während das erste Modell trainiert. Drei Jobs für 1 bis 4 Freunde, jeder in ein bis drei Minuten erledigt, jeder für sich spielbar.
 
@@ -24,15 +24,31 @@ Raidolfo erzählt heute schon, dass Marios Roller seit März kaputt ist [G]. Jet
 - **Wege:** 63 Häuser kommen infrage, 190 bis 550 m Fahrweg ab Trattoria [G]. Eine Dreier-Tour dauert rund drei Minuten [R].
 - **Lohn:** 90 € je Pizza, dazu bis zu 60 € Trinkgeld.
 
-### 2. „Gone Phishing“: Angeln vom Boot
+### 2. „Gone Phishing“: Angeln vom Boot (gebaut)
+
+Dazugekommen sind fünf Seltenheitsstufen, siehe „Seltenheit“ weiter unten.
 
 - **Ablauf:** An jeder der drei Anlegestellen steht ein Ständer mit Leihruten, kostenlos wie die Schaufeln. Mit dem Boot hinaus, Möwen und Ringe auf dem Wasser zeigen gute Stellen. Auswerfen, auf den Biss warten, anschlagen, einholen. Verkauft wird an den Fischkisten, die auf allen drei Stegen schon stehen [G].
 - **Kniff:** Beim Einholen zählt die Spannung der Schnur. Zu fest, und sie reißt; zu locker, und der Fisch ist weg. Am DualSense wird R2 mit der Spannung schwerer, bei anderen Pads rattert es.
-- **Bedienung:** LMB oder R2 halten holt aus, loslassen wirft. Beim Drill holt dieselbe Taste ein, Maus oder rechter Stick hält die Rute gegen den Fisch. F oder ○ legt die Rute weg, erst dann gibt R2 wieder Gas.
+- **Bedienung:** LMB oder R2 halten holt aus, loslassen wirft. Beim Drill holt dieselbe Taste ein, A/D, linker Stick oder die Maus lehnt die Rute gegen den Fisch. Wer im Boot in der Hotbar etwas anderes wählt, legt die Rute weg, erst dann gibt R2 wieder Gas.
 - **Zu mehreren:** Einer steuert, bis zu drei angeln. Große Fische ziehen das Boot, und jemand anderes muss sie rechtzeitig mit dem Kescher holen.
-- **Fische:** Cache Cod, Carp Diem, Stack Flounder, Zero-Day Eel, Long-Tail Trout, dazu Deprecated Boot (ein Stiefel) und einmal am Tag The Whale. Gefangene Fische sind Gegenstände: tragen, werfen, Freunden vor die Füße klatschen.
+- **Fische:** 15 Stück von Cache Cod bis The Unicorn, dazu Müll wie der Deprecated Boot (ein Stiefel). Gefangene Fische sind Gegenstände: tragen, werfen, Freunden vor die Füße klatschen.
 - **Vom Steg** geht es auch, dort beißen nur kleine. So steht niemand ohne Boot dumm da.
-- **Lohn:** 25 bis 120 € je Fisch, The Whale 400 €. Jeder verkaufte Fisch drückt den Preis bis zum nächsten Tag um 8 %, höchstens auf 40 %.
+- **Lohn:** 20 bis 150 € je Fisch, Epic bis 280 €, Legendary bis 600 €. Jeder verkaufte Fisch drückt den Preis bis zum nächsten Tag um 8 %, höchstens auf 40 %.
+
+**Seltenheit**
+
+| Stufe | Grundchance | Preis | Beim Fang |
+|---|---|---|---|
+| Common | 62 % | 20–42 € | Platschen, zwei Holztöne |
+| Uncommon | 24 % | 39–81 € | grüne Sterne, kurzer Lauf |
+| Rare | 10 % | 74–153 € | blauer Ring, Blitz, Glockenakkord; Schnur leuchtet schon im Drill |
+| Epic | 3,2 % | 143–280 € | Lichtkegel, der Fisch schwebt, Schriftzug, Chor |
+| Legendary | 0,8 % | 315–598 € | Wassersäule, goldener Kegel, Konfetti und Münzen für alle in der Nähe, Fanfare |
+
+- Glück heben: Schwärme unter Möwen, goldener Schimmer, Dämmerung, Regen, dazu ein Trost nach einer Pechsträhne.
+- Epic und Legendary beißen nur vom Boot aus, Legendary höchstens einmal am Tag.
+- Jeder Fang zeigt eine Karte mit Gewicht, Preis und einem Spruch. Das Fangbuch steht in der App „Gigs“, was fehlt, als Schatten mit Hinweis.
 
 ### 3. „Human in the Loop“: Robotaxis helfen (mein Vorschlag)
 
@@ -54,7 +70,7 @@ Andere Ideen für den dritten Platz: ausgebüxte Mähroboter einfangen, Postvan-
 | Job | je Einsatz | Dauer | Grenze je Spieltag (20 min) | höchstens je Spieltag |
 |---|---|---|---|---|
 | Pizza | 270–450 € | 3 min | 4 Touren, 10 bis 2 Uhr | 1.800 € |
-| Angeln | 25–120 € | 40 s je Fisch | Preis fällt mit jedem Verkauf | etwa 1.000 € |
+| Angeln | 20–598 € | 25 s je Fisch | Preis fällt mit jedem Verkauf | etwa 1.000 € |
 | Robotaxi | 150–200 € | 1–2 min | 5 Einsätze, immer nur einer offen | 1.000 € |
 
 - Zusammen höchstens etwa 3.800 € je Spieltag, für die ganze Gruppe und nur, wenn alle durcharbeiten. Die Grenzen gelten je Gruppe, nicht je Kopf, sonst wäre zu viert alles viermal so viel wert.
@@ -84,6 +100,20 @@ Andere Ideen für den dritten Platz: ausgebüxte Mähroboter einfangen, Postvan-
 | langsam, mit Pizza | 43,4 h | 69,6 h | 4.050 € | +546 € |
 | langsam, gierig | 36,3 h | 64,6 h | 3.510 € | −5.555 € |
 
+
+**Nachgerechnet mit dem gebauten Angeln** (`test_fishing_day.gd`, je 60 Ausflüge) [G]. Ein Ausflug sind 8,5 Minuten am Wasser, ein ganzer Tag 15:
+
+| Wer und wo | Fische | verdient |
+|---|---|---|
+| Anfänger vom Steg | 18 | 457 € |
+| geübt, irgendwo auf dem See | 18 | 646 € |
+| geübt, unter den Möwen | 22 | 959 € |
+| geübt, den ganzen Tag | 40 | 1.471 € |
+| zu viert, den ganzen Tag | 159 | 2.704 € |
+
+- Angelt einer jeden Tag für 1.000 €, während ein anderer alle Pizzatouren fährt, kommt der erste Release zur selben Zeit wie nur mit Pizza (normal 21,4 h, langsam 43,4 h). Die tiefste Kasse steigt auf +1.247 € bzw. +2.546 €.
+- Zu viert den ganzen Tag angeln und dazu alle Pizzatouren wären bis zu 4.500 €, mehr als die geplanten 3.800 €. Das schafft nur, wer dafür die Garage stehen lässt.
+
 - Abkürzen lässt sich damit nichts. Wer langsam spielt und trotzdem jede Tour fährt, kommt sogar 7 Spielstunden (knapp 6 echte Minuten) später zum ersten Release, weil die Zeit beim Einbauen fehlt.
 
 ## So erfährt man davon
@@ -105,11 +135,10 @@ Andere Ideen für den dritten Platz: ausgebüxte Mähroboter einfangen, Postvan-
 - Adressen aus `StoryPlan.homes` mit Hausnummer und Bewohnern, Türen und Figuren aus `TownLife`. Neu ist das Klingeln.
 - Neuer Gegenstand `pizza` mit eigenem Modell in `pizza.glb` (`tools/blender/build_pizza.py`), dazu Ausgabetisch, Aufsteller und Dachschild.
 
-**Angeln**
-- `minigames/fishing/fish_fight.gd` (Spannung, Drill) und `fish_plan.gd` (Stellen nach Tiefe, Tageszeit und Wetter, abseits der Strecken in `FleetPlan.ROUTES`), beide ohne Nodes.
-- Größter Brocken: Im Boot nimmt der Sitz alle Tasten, Werkzeug geht dort heute nicht [G, `actors/blob/blob.gd:225`]. Die Rute braucht einen eigenen Weg durch `BlobAboard`.
-- Schwerer werdendes R2 über `TriggerFeel`, Biss über `Rumble`. Rute, Kescher, Ständer und Fische kommen neu aus Blender.
-- Fische, die ins Wasser fallen, schwimmen weg. `WaterFloat` muss sie dafür in Ruhe lassen.
+**Angeln** (gebaut, Einzelheiten in `docs/ARCHITEKTUR.md`, Abschnitt „Minijobs“)
+- Regeln ohne Nodes in `minigames/fishing/`, Markt und Fangbuch in `core/sim/fish_book.gd`, Welt und Netz in `world/fishing/`.
+- Im Boot geht jetzt auch die Hotbar (`BlobAboard`), mit Rute sieht man die eigenen Hände.
+- Klänge selbst gerechnet (`tools/build_fishing_sound.py`), Modelle aus `build_fish.py` und `build_fishing.py`.
 
 **Robotaxi**
 - Anfahren, am Rand halten und weiterfahren kann der Verkehr schon für den Postvan (`ErrandRoute`, `TrafficCar.Errand`) [G]. Zu klären: Postvan und Taxi gleichzeitig unterwegs.
@@ -119,8 +148,8 @@ Andere Ideen für den dritten Platz: ausgebüxte Mähroboter einfangen, Postvan-
 ## Reihenfolge
 
 1. **Grundlage und Pizza (fertig).** Nutzt am meisten Vorhandenes: Laden, Häuser, Navi, Van. Umfang mittel.
-2. **Robotaxi.** Kleinster Job, danach hat jeder in der Gruppe etwas zu tun. Umfang klein bis mittel.
-3. **Angeln.** Am meisten Neues: Bedienung im Boot, Drill, Modelle, Klänge. Umfang groß.
+2. **Angeln (fertig).** Am meisten Neues: Bedienung im Boot, Drill, Modelle, Klänge.
+3. **Robotaxi.** Kleinster Job, danach hat jeder in der Gruppe etwas zu tun. Umfang klein bis mittel.
 
 Jeder Schritt mit eigenen Tests, Probe mit Host und Gast, Balancing-Vergleich vorher und nachher und eigenem Commit.
 

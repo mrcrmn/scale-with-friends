@@ -24,7 +24,8 @@ const FILE_GAIN := {"ui_hover": -12.0, "ui_click": -8.0, "ui_toggle": -10.0, "ui
 	"pool_chalk": GAIN_WAV}
 ## Klänge mit fester Tonhöhe: ohne Zufall, sonst klingen Tonleitern und Fanfaren verstimmt.
 const TONAL: Array[String] = ["bell", "success", "fanfare", "fanfare_big", "fanfare_huge", "sparkle", "coin",
-	"screw", "rack_part", "cash_big", "alarm", "power_up", "spin_up", "honk", "glass", "boat_horn"]
+	"screw", "rack_part", "cash_big", "alarm", "power_up", "spin_up", "honk", "glass", "boat_horn",
+	"fish_bite", "fish_calm", "catch_common", "catch_uncommon", "catch_rare", "catch_epic", "catch_legendary"]
 
 ## Name → Klang (erste Variante). Alles, was play() kennt.
 var streams := {}

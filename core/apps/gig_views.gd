@@ -5,25 +5,55 @@ extends RefCounted
 const State := PizzaRun.State
 
 
-## Bildschirm „Gigs“: {"jobs": [{id, title, icon, pitch, boss_text, pay_text, left_text, open}], "run": {} oder
+## Bildschirm „Gigs“: {"jobs": [{id, title, icon, pitch, boss_text, pay_text, left_text, open, book}], "run": {} oder
 ## {title, orders: [{title, body, tone, heat, neat}], can_quit}, "earners": [[Name, Betrag]], "total_text"}
+## „book“ ist das Fangbuch beim Angeln, siehe catch_book(), sonst leer.
 static func phone(sim: GameSim) -> Dictionary:
 	var out := {"jobs": [], "run": {}, "earners": [], "total_text": ""}
 	if sim == null:
 		return out
 	var board := sim.gigs
 	for j in board.jobs:
+		if j.id == GigBoard.FISHING:
+			out.jobs.append(_fishing(sim, j))
+			continue
 		var left := board.tours_left(j.id, sim.clock.day, sim.clock.hours)
 		var no := board.refusal(j.id, sim.clock.day, sim.clock.hours)
 		out.jobs.append({"id": j.id, "title": Fmt.t(j.title), "icon": j.icon, "pitch": Fmt.t(j.pitch), "place": j.place,
 			"boss_text": Fmt.t("%s · open %s") % [Fmt.t(j.boss), j.hours_text()],
 			"pay_text": Fmt.t("%s a door, up to %s tip") % [Fmt.money(j.pay), Fmt.money(j.tip)],
-			"left_text": Fmt.t(no) if no != "" else Fmt.t("%d of %d tours left today") % [left, j.tours_per_day], "open": no == ""})
+			"left_text": Fmt.t(no) if no != "" else Fmt.t("%d of %d tours left today") % [left, j.tours_per_day], "open": no == "", "book": {}})
 	if board.run:
 		out.run = {"title": Fmt.t(board.find(board.run.gig).title), "orders": range(board.run.orders.size()).map(func(i: int) -> Dictionary: return order(board.run, i, sim.time_h))}
 	out.earners = board.earners().slice(0, 4).map(func(e: Array) -> Array: return [e[0], Fmt.money(e[1])])
 	out.total_text = Fmt.money(board.total())
 	return out
+
+
+## Angeln hat keine Touren: Statt der Bestellungen stehen hier Preise, Marktlage und das Fangbuch.
+static func _fishing(sim: GameSim, j: GigData) -> Dictionary:
+	var worth := []
+	for f in FishBook.fish():
+		if not f.junk:
+			worth.append_array([f.worth(f.kg.x), f.worth(f.kg.y)])
+	return {"id": j.id, "title": Fmt.t(j.title), "icon": j.icon, "pitch": Fmt.t(j.pitch), "place": j.place,
+		"boss_text": Fmt.t("%s · open around the clock") % Fmt.t(j.boss),
+		"pay_text": Fmt.t("%s to %s a fish, by weight and rarity") % [Fmt.money(worth.min()), Fmt.money(worth.max())],
+		"left_text": FishText.market(sim.fishing, sim.clock.day, sim.clock.hours), "open": true, "book": catch_book(sim.fishing)}
+
+
+## Fangbuch: {"head", "share", "rows": [{id, name, icon, tier, color, known, body}]}, die Seltensten zuletzt.
+## Was noch niemand gefangen hat, bleibt ein Schatten, seine Stufe steht aber schon da.
+static func catch_book(book: FishBook) -> Dictionary:
+	var fish := FishBook.fish()
+	var rows := []
+	for f in fish:
+		var e := book.entry(f.id)
+		var known := not e.is_empty()
+		rows.append({"id": f.id, "name": Fmt.t(f.display_name) if known else "???", "icon": f.icon, "tier": f.rarity as int, "known": known,
+			"title": Fmt.t(FishRarity.title(f.rarity)), "color": FishRarity.color(f.rarity),
+			"body": Fmt.t("%d caught · best %s, %s") % [int(e.n), FishText.kg(e.kg), e.who] if known else FishText.hint(f)})
+	return {"head": Fmt.t("Catch book · %d of %d") % [book.species(), fish.size()], "share": float(book.species()) / maxf(fish.size(), 1.0), "rows": rows}
 
 
 static func order(run: PizzaRun, i: int, now: float) -> Dictionary:
@@ -68,9 +98,9 @@ static func goal(run: PizzaRun, now: float, at: Vector3) -> Dictionary:
 		"hint": Fmt.t("%s. Bring the boxes to the door and ring.") % condition(run, i, now)}
 
 
-## Offene Adressen und der Stapel für die Karte (Einträge wie in MapView)
+## Offene Adressen, der Stapel und die Schwärme für die Karte (Einträge wie in MapView)
 static func marks(world: Node) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
+	var out := _shoals(world)
 	var gigs: GigSync = world.get("gigs")
 	if gigs == null or gigs.run() == null:
 		return out
@@ -83,4 +113,16 @@ static func marks(world: Node) -> Array[Dictionary]:
 	var p := gigs.stack()
 	if p and not gigs.on_tour():
 		out.append({"kind": MapView.FAVOR, "pos": Vector2(p.global_position.x, p.global_position.z), "label": Fmt.t("Your pizzas"), "icon": "pizza", "color": UiKit.BUTTER})
+	return out
+
+
+## Gute Stellen zeigt die Karte nur dem, der eine Rute dabeihat. Den Schimmer verrät sie nicht: Den muss man sehen.
+static func _shoals(world: Node) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var fishing: FishingSync = world.get("fishing")
+	var blob: Blob = world.get("local_blob")
+	if fishing == null or blob == null or not blob.inventory.all_items().any(func(it: ItemInstance) -> bool: return it.data.id == FishingSync.ROD):
+		return out
+	for s in fishing.spots():
+		out.append({"kind": MapView.FAVOR, "pos": s.pos, "label": Fmt.t("Gulls circling"), "icon": "fish", "color": UiKit.SKY})
 	return out

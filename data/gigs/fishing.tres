@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="GigData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sim/data/gig_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fishing"
+title = "Gone Phishing"
+pitch = "Borrow a rod, take a boat, follow the gulls. The rare ones fight back."
+boss = "Moor's Law co-op"
+place = &"marina"
+icon = "fish"
+pay = 0
+tip = 0
+pieces = 0
+tours_per_day = 0
+opens = 0.0
+closes = 0.0

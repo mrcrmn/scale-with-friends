@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="FishData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/fish_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+rarity = 4
+value = 460
+kg = Vector2(60, 110)
+line = "Valued at a billion. Has never made a profit."
+junk = false
+depth = Vector2(5, 30)
+hours = Vector2(21, 6)
+rain = 1.0
+river = 0.0
+pier = false
+pull = 0.76
+fury = 0.66
+stamina = 27.0
+bite_s = 0.7
+needs_net = true
+id = &"the_unicorn"
+display_name = "The Unicorn"
+description = "Valued at a billion. Has never made a profit."
+category = 2
+color = Color(0.8, 0.78, 0.92, 1)
+weight_kg = 22.0
+size = Vector3(0.52, 0.42, 1.55)
+icon = "fish"

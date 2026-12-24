@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="FishData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/fish_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+rarity = 0
+value = 6
+kg = Vector2(0.9, 1.4)
+line = "Out of support since 1998. Somebody still depends on it."
+junk = true
+depth = Vector2(0, 30)
+hours = Vector2(0, 0)
+rain = 1.0
+river = 1.0
+pier = true
+pull = 0.16
+fury = 0.0
+stamina = 3.0
+bite_s = 2.0
+needs_net = false
+id = &"deprecated_boot"
+display_name = "Deprecated Boot"
+description = "Out of support since 1998. Somebody still depends on it."
+category = 1
+color = Color(0.42, 0.33, 0.27, 1)
+weight_kg = 1.1
+size = Vector3(0.11, 0.27, 0.29)
+icon = "fish"

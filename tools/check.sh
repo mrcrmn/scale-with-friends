@@ -4,7 +4,7 @@
 #   --quick     überspringt Netzwerk und Ablauf-Test
 #   --parallel  dieselben Prüfungen gleichzeitig statt nacheinander
 # CHECK_LOCK=<ordner> wartet, bis kein anderer Lauf mit demselben Ordner mehr läuft (höchstens 5 min).
-# CHECK_PORT=<n> legt den ersten Port fest, der letzte ist n + 13 (mehrere Läufe zugleich), sonst zufällig.
+# CHECK_PORT=<n> legt den ersten Port fest, der letzte ist n + 14 (mehrere Läufe zugleich), sonst zufällig.
 # CHECK_SHARDS=<n> teilt große Testordner bei --parallel auf so viele Prozesse auf (Standard 5).
 # CHECK_GB=<n> so viel Speicher dürfen die Prüfungen bei --parallel zusammen belegen. Standard: alles bis auf
 #   7 GB für System und andere Programme. Mehr lagert Speicher aus, und dann reißen zufällige Tests ihre
@@ -186,6 +186,11 @@ check_pizza() {
 	run_pair Pizza "$((PORT + 13))" PIZZATEST ""
 }
 
+check_fishing() {
+	step "Angel-Test: Rute leihen, am Steg und im Boot fangen, Kescher halten, verkaufen (Port $((PORT + 14)))"
+	run_pair Angeln "$((PORT + 14))" FISHINGTEST ""
+}
+
 check_boats() {
 	step "Boots-Test: zusammen fahren, Steuer übergeben, Ladung, Ruhen, Spielstand (Port $((PORT + 12)))"
 	run_pair Boote "$((PORT + 12))" BOATTEST "" "festgezurrt"
@@ -280,6 +285,7 @@ if [ $PARALLEL -eq 1 ]; then
 		spawn 2 34 stack check_stack
 		spawn 2 34 boats check_boats
 		spawn 2 34 pizza check_pizza
+		spawn 2 34 fishing check_fishing
 	fi
 	for i in "${!PIDS[@]}"; do
 		wait "${PIDS[$i]}" || FAIL=1
@@ -304,6 +310,7 @@ else
 		check_store || FAIL=1
 		check_boats || FAIL=1
 		check_pizza || FAIL=1
+		check_fishing || FAIL=1
 	fi
 fi
 

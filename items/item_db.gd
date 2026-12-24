@@ -1,7 +1,7 @@
 class_name ItemDB
 ## Lädt alle Gegenstände aus data/tools, data/hardware, data/items und data/devices nach ihrer id.
 
-const DIRS := ["res://data/tools", "res://data/hardware", "res://data/items", "res://data/devices"]
+const DIRS := ["res://data/tools", "res://data/hardware", "res://data/items", "res://data/devices", "res://data/fish"]
 
 static var _items := {}
 

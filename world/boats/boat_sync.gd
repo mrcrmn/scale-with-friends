@@ -339,6 +339,13 @@ func _stow_calm() -> void:
 			_stow_state.rpc(uid, b.index, at)
 
 
+## Gleich festzurren (Host), z. B. einen Fang: at ist die Lage an Deck.
+func host_stow(p: Prop, b: Boat, at: Transform3D) -> void:
+	_stow(p.uid(), b.index, at)
+	if Net.is_online():
+		_stow_state.rpc(p.uid(), b.index, at)
+
+
 ## Boot, in dessen Laderaum dieser Punkt liegt.
 func boat_under(p: Vector3) -> Boat:
 	for b in boats:

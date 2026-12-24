@@ -247,6 +247,27 @@ PREVIEW = {
     "bar_dart_black": (0.12, 0.11, 0.12), "bar_dart_sisal": (0.84, 0.74, 0.54), "bar_dart_red": (0.76, 0.20, 0.16),
     "bar_dart_green": (0.16, 0.46, 0.27),
     # (Ende Bar)
+    # --- Fische (build_fish.py)
+    "fi_eye": (0.969, 0.961, 0.933), "fi_pupil": (0.137, 0.133, 0.173), "fi_badge": (0.941, 0.271, 0.227), "fi_badge_soft": (0.969, 0.639, 0.722),
+    "fi_ping": (0.294, 0.890, 0.541), "fi_gold": (0.949, 0.741, 0.271), "fi_lock": (0.961, 0.722, 0.180), "fi_cod": (0.553, 0.608, 0.471),
+    "fi_cod_belly": (0.937, 0.914, 0.839), "fi_cod_dark": (0.392, 0.443, 0.310), "fi_carp": (0.812, 0.541, 0.227), "fi_carp_belly": (0.953, 0.851, 0.627),
+    "fi_carp_dark": (0.612, 0.353, 0.141), "fi_carp_scale": (0.890, 0.647, 0.322), "fi_carp_fin": (0.722, 0.384, 0.173), "fi_fl": (0.663, 0.541, 0.392),
+    "fi_fl_belly": (0.945, 0.906, 0.831), "fi_fl_light": (0.776, 0.663, 0.506), "fi_fl_dark": (0.467, 0.361, 0.259), "fi_boot": (0.435, 0.329, 0.267),
+    "fi_boot_dark": (0.318, 0.235, 0.192), "fi_boot_sole": (0.200, 0.188, 0.184), "fi_boot_brass": (0.788, 0.631, 0.290), "fi_boot_lace": (0.902, 0.851, 0.722),
+    "fi_boot_patch": (0.357, 0.478, 0.580), "fi_trout": (0.420, 0.569, 0.522), "fi_trout_belly": (0.941, 0.902, 0.824), "fi_trout_pink": (0.886, 0.502, 0.424),
+    "fi_trout_dark": (0.247, 0.353, 0.322), "fi_salmon": (0.933, 0.541, 0.471), "fi_salmon_belly": (0.984, 0.886, 0.831), "fi_salmon_dark": (0.741, 0.325, 0.282),
+    "fi_perch": (0.576, 0.671, 0.298), "fi_perch_belly": (0.949, 0.925, 0.796), "fi_perch_dark": (0.290, 0.369, 0.180), "fi_perch_fin": (0.937, 0.482, 0.220),
+    "fi_duck": (1.000, 0.824, 0.243), "fi_duck_wing": (0.961, 0.741, 0.169), "fi_duck_bill": (0.961, 0.541, 0.196), "fi_eel": (0.235, 0.286, 0.376),
+    "fi_eel_belly": (0.576, 0.635, 0.729), "fi_eel_fin": (0.337, 0.396, 0.514), "fi_eel_glow": (0.553, 1.000, 0.290), "fi_pike": (0.435, 0.569, 0.286),
+    "fi_pike_belly": (0.937, 0.925, 0.804), "fi_pike_spot": (0.839, 0.863, 0.549), "fi_pike_fin": (0.659, 0.396, 0.184), "fi_ray": (0.341, 0.322, 0.451),
+    "fi_ray_belly": (0.863, 0.843, 0.918), "fi_ray_edge": (0.247, 0.227, 0.349), "fi_ray_spot": (1.000, 0.416, 0.353), "fi_koi": (0.973, 0.953, 0.918),
+    "fi_koi_red": (0.941, 0.396, 0.227), "fi_koi_ink": (0.176, 0.169, 0.235), "fi_koi_fin": (0.902, 0.863, 0.969), "fi_koi_glow": (0.604, 0.420, 1.000),
+    "fi_sword": (0.235, 0.416, 0.624), "fi_sword_belly": (0.875, 0.914, 0.949), "fi_sword_dark": (0.153, 0.278, 0.400), "fi_blade": (0.765, 0.812, 0.863),
+    "fi_whale": (0.294, 0.451, 0.651), "fi_whale_belly": (0.894, 0.925, 0.953), "fi_whale_groove": (0.718, 0.784, 0.847), "fi_whale_dark": (0.208, 0.325, 0.486),
+    "fi_uni": (0.804, 0.769, 0.941), "fi_uni_belly": (0.984, 0.973, 1.000), "fi_uni_dark": (0.596, 0.545, 0.824), "fi_horn": (1.000, 0.886, 0.604),
+    "fi_cork": (0.851, 0.678, 0.471), "fi_cork_dark": (0.710, 0.541, 0.345), "fi_rod": (0.184, 0.435, 0.467), "fi_rod_light": (0.345, 0.639, 0.651), "fi_reel": (0.290, 0.333, 0.439),
+    "fi_reel_dark": (0.184, 0.212, 0.282), "fi_line": (0.914, 0.949, 0.957), "fi_slate": (0.180, 0.227, 0.239), "fi_net": (0.910, 0.875, 0.784), "fi_gull": (0.725, 0.765, 0.824),
+    # (Ende Fische)
     # --- Blobs
     "white": (0.984, 0.973, 0.949),
     "skin": (1.0, 0.604, 0.635), "foot": (0.82, 0.49, 0.52), "brow": (0.62, 0.33, 0.37), "sole": (1.0, 0.85, 0.86),
@@ -256,7 +277,7 @@ PREVIEW = {
 }
 MATS = list(PREVIEW)
 GLOWING = ("light", "rear", "led", "window", "lamp", "sign",
-           "ai_led", "ai_glow_hive", "ai_glow_cathedral", "ai_glow_wafer", "ai_glow_colossus", "ai_glow_monolith", "ai_stain_rose", "ai_stain_blue", "ai_stain_gold", "dc_glow")
+           "ai_led", "ai_glow_hive", "ai_glow_cathedral", "ai_glow_wafer", "ai_glow_colossus", "ai_glow_monolith", "ai_stain_rose", "ai_stain_blue", "ai_stain_gold", "dc_glow", "fi_ping", "fi_eel_glow", "fi_koi_glow")
 
 # Godot (x, y, z) -> Blender (x, -z, y)
 G2B = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))

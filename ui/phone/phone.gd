@@ -451,10 +451,31 @@ func _build_gigs(d: Dictionary) -> void:
 			UiKit.para(j.boss_text, 13), UiKit.para(j.pay_text, 13), UiKit.para(j.left_text, 13, UiKit.INK, &"bold"),
 			UiKit.button(Fmt.t("Show me the way"), &"primary", "", 40, func() -> void: Game.set_waypoint(j.title, j.place)) if j.open else null]))
 		_show([c])
+		if not (j.book as Dictionary).is_empty():
+			_show([_catch_book(j.book)])
 	if not d.earners.is_empty():
 		_show([UiKit.caps(Fmt.t("Earned on the side: %s") % d.total_text)])
 	for e: Array in d.earners:
 		_show([UiKit.spread([UiKit.label(e[0], 14, UiKit.INK, &"body")], [UiKit.mono(e[1], 14, UiKit.INK)])])
+
+
+## Fangbuch: je Fisch eine Zeile in der Farbe seiner Stufe, was fehlt als Schatten mit einem Hinweis
+static func _catch_book(b: Dictionary) -> Control:
+	var c := UiKit.card(UiKit.PAPER, 16)
+	var list := UiKit.vbox(8, [UiKit.line(b.head, 15), UiKit.bar(b.share, UiKit.MINT, 12)])
+	var tier := -1
+	for r: Dictionary in b.rows:
+		if int(r.tier) != tier:
+			tier = int(r.tier)
+			list.add_child(UiKit.caps(r.title))
+		var pic := UiKit.icon_tile(r.icon, (r.color as Color).lightened(0.35) if r.known else UiKit.SAND, 34, 10)
+		if not r.known:
+			pic.modulate = Color(0.62, 0.6, 0.66)
+		var text := UiKit.vbox(0, [_wrapped(r.name, 14), UiKit.para(r.body, 12)])
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		list.add_child(UiKit.hbox(10, [pic, text]))
+	c.add_child(list)
+	return c
 
 
 static func _gauge(title: String, share: float, color: Color) -> Control:

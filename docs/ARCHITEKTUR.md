@@ -49,6 +49,8 @@ Ergänzt den Abschnitt „Architektur“ in `CLAUDE.md` um alles, was mit der be
 | `--boat <art>[:drive\|dock\|jump]` | Boot vorführen, siehe `CLAUDE.md`. Außenbilder mit `--carcam`, Bootsverkehr mit `--boat watch:<id>,<Abstand>,<Höhe>,<Grad>` (0 = von vorn), feste Kamera mit `--boat look:x,y,z,zx,zy,zz` |
 | `--pizza <lage>` | Pizza-Job vorführen, siehe `CLAUDE.md` |
 | `--pizzatest` | Host und Gast auf einer Tour: aus der Ferne bestellen geht nicht, auf dem Schoß mitfahren, Vollbremsung kostet Belag, klingeln ohne Pizza bringt nichts, abgeben, verlorener Stapel wird neu gebacken, ablegen kostet nichts, abbrechen (Teil von `tools/check.sh`) |
+| `--fishing <ort>[:<fisch\|stufe\|bot>]` | Angeln vorführen, siehe `CLAUDE.md`. Fang als Bildserie: `--fishing boat:the_unicorn,quick --screenshot fang.png --shot-at 10 --shots 14` |
+| `--fishingtest` | Der Gast leiht eine Rute, fängt vom Steg, setzt sich mit dem Host ins Boot, der hält ihm beim Schwertfisch den Kescher, beide Fische verkaufen, Rute zurück (Teil von `tools/check.sh`) |
 | `--boattest` | Host und Gast im Boot: zusammen fahren, Steuer übergeben, gefälschte Meldungen, Ladung, Ruhen, Spielstand, der Fahrer verlässt das Spiel (Teil von `tools/check.sh`) |
 | `--datacenter 1` | drinnen ansehen: `--spawn -448,12.2,-517,0` (Gasse) |
 
@@ -110,6 +112,11 @@ Belegte Ebenen für Netze und Lichter, damit sich niemand in die Quere kommt:
 - **Belag** (`world/gigs/pizza_stack.gd`): Der Rechner, der den Van rechnet, nimmt die waagerechte Beschleunigung, geglättet über `SMOOTH`, auf dem Schoß zählt die Hälfte. Stürze misst der Besitzer des Stapels, im Laderaum gegenüber dem Van. Ablegen aus den Händen liegt unter der Schwelle `PizzaRun.DROP`.
 - **Haustür** (`door_bell.gd`, `gig_sync.gd`): Klingeln prüft der Host, danach kommt bei allen dieselbe Person heraus (`TownLife.call_to_door`). Ausgezahlt wird erst, wenn sie draußen steht und der Stapel nah genug ist. Sind alle im Garten oder reden schon, steht der Satz als Meldung oben.
 - **Nichts geht verloren:** Ist der Stapel weg oder weiter als `GONE` von der Theke, backt Raidolfo neu. Kartons ohne Tour räumt der Host weg. Nach `gives_up_h` Spielstunden endet die Tour von selbst, ohne Strafe.
+- **Angeln, Ablauf** (`world/fishing/fishing_sync.gd`): Der Werfer schickt den Landepunkt, der Host prüft Wasser und Weite, würfelt Fisch, Gewicht und Wartezeit und schickt sie mit einem Startwert zurück. Den Drill rechnet nur der Angler (`FishFight`), gemeldet wird das Ergebnis; zu früh oder ohne Biss zählt es nicht. Andere sehen Rute, Schnur und Pose aus `RodState`, zwölfmal je Sekunde.
+- **Seltenheit** (`minigames/fishing/fish_rarity.gd`): Grundchancen 62/24/10/3,2/0,8. Glück aus Schwarm, Schimmer, Dämmerung, Regen und Pechsträhne (`FishPlan.luck()`) hebt vor allem die oberen Stufen. Vom Steg gibt es kein Epic und kein Legendary, Legendary nur einmal je Tag und Gruppe.
+- **Schwärme** (`FishPlan.spots()`): vier im See, einer im Fluss, aus Startwert und Uhrzeit, also ohne Übertragung überall gleich. Sie meiden Bootsstrecken und Stege. `fish_spots.gd` zeigt sie mit Möwen, Ringen und Sprüngen; auf der Karte stehen sie nur, wenn man eine Rute dabeihat.
+- **Markt** (`core/sim/fish_book.gd`): je Verkauf 8 % weniger, höchstens auf 40 %, nach 30 Fischen nur noch ein Rest. Epic und Legendary haben einen eigenen, langsameren Verfall. Sortiert wird nach Wert, damit ein Stiefel den Schwertfisch nicht drückt.
+- **Fische als Gegenstände:** Kleine passen in die Hotbar, große trägt man. An Deck werden sie festgezurrt wie andere Ladung (`BoatSync.host_stow`). Was ins Wasser fällt, schwimmt nach `LOST_S` davon, `WaterFloat` lässt Fische deshalb aus.
 
 ## Boote
 

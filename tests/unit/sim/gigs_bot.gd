@@ -8,6 +8,7 @@ const CARD := &"gpu_verdia_lite"
 
 var tours := 0                   ## höchstens so viele je Tag, 0 = fährt nie
 var tip := 45.0                  ## mittleres Trinkgeld je Pizza
+var catch_day := 0.0             ## so viel bringt ein Freund, der solange angelt, jeden Abend mit (test_fishing_day.gd)
 var greedy := false
 var until := &""                 ## hört bei diesem Meilenstein auf
 var earned := 0.0
@@ -15,12 +16,18 @@ var extra := 0                   ## vom Lohn gekaufte Karten
 var extra_servers := 0
 var _put := 0.0
 var _back := 0.0
+var _sold := -1
 
 
 func _sample() -> void:
 	super._sample()
 	if tours > 0 and not (until != &"" and at.has(until)):
 		_drive()
+	if catch_day > 0.0 and sim.clock.day != _sold and sim.clock.hours >= 19.0 and not (until != &"" and at.has(until)):
+		_sold = sim.clock.day
+		sim.gigs.earn(GigBoard.FISHING, catch_day, "Angler", sim.clock.day, sim.clock.hours)
+		sim.ledger.book(catch_day, GigBoard.CATEGORY, "Gone Phishing", sim.time_h)
+		earned += catch_day
 	if greedy and not at.has(&"release"):
 		_invest()
 

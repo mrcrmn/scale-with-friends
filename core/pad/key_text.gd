@@ -59,9 +59,11 @@ const SENTENCES := {
 		"{stick_r}: direction · {stick_l}: sideways · Hold {use}: power · {aim}: rings · {interact}: step back",
 	"LMB: let go · Mouse: look around · RMB: from above · E: step back": "{use}: let go · {stick_r}: look around · {aim}: from above · {interact}: step back",
 	"Tab to put the phone away": "{menu_back} to put the phone away",
+	"Hold LMB: Reel in · A D: Lean against it": "Hold {use}: Reel in · {stick_l_x}: Lean against it",
 	"1–6: Guess · X: Leave": "{slot_prev}/{slot_next}: Pick · {use}: Guess · {inspect}: Leave",
 }
 const KEY_SENTENCES := {
+	"Hold LMB: Reel in · A D: Lean against it": "Hold {use}: Reel in · {move_left} {move_right}: Lean against it",
 	"I or Esc closes the list.": "{invite} or Esc closes the list.",
 	"Mouse: direction · A D: sideways · Hold LMB: power · RMB: rings · E: step back":
 		"Mouse: direction · {move_left} {move_right}: sideways · Hold {use}: power · {aim}: rings · {interact}: step back",

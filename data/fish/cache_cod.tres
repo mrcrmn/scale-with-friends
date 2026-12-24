@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="FishData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://items/fish_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+rarity = 0
+value = 28
+kg = Vector2(0.8, 3.5)
+line = "Served fresh from memory. Expires in 24 hours."
+junk = false
+depth = Vector2(2, 30)
+hours = Vector2(0, 0)
+rain = 1.0
+river = 1.0
+pier = true
+pull = 0.3
+fury = 0.18
+stamina = 6.5
+bite_s = 1.4
+needs_net = false
+id = &"cache_cod"
+display_name = "Cache Cod"
+description = "Served fresh from memory. Expires in 24 hours."
+category = 1
+color = Color(0.62, 0.66, 0.55, 1)
+weight_kg = 1.6
+size = Vector3(0.1, 0.17, 0.42)
+icon = "fish"

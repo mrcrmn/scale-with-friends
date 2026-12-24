@@ -77,6 +77,21 @@ unkomprimiert importiert (`compress/mode=0`), sonst stimmt das Ende der Schleife
 | boat_horn | Signalhorn |
 | rope | knarrende Leine |
 
+## Angeln (`tools/build_fishing_sound.py`)
+
+Selbst gerechnet, keine fremden Aufnahmen.
+
+| Datei | Klang |
+|---|---|
+| rod_cast | Wurf: Rute peitscht, Schnur läuft ab |
+| reel_tick, _2, reel_in, reel_run | Rolle: ein Klicken, Einholen, Bremse beim Ausreißen |
+| line_creak, _2, line_snap | Schnur knarrt, Schnur reißt |
+| fish_plop, fish_nibble, fish_bite, fish_hook | Pose im Wasser, Knabbern, Biss, Anschlag |
+| fish_calm | Zeichen zum Keschern |
+| fish_flap, _2, _3 | Fisch zappelt auf dem Boden |
+| gull, _2, _3 | Möwen über den guten Stellen |
+| catch_common … catch_legendary | Fang, je Seltenheitsstufe einer |
+
 ## Billard (`pool_*.ogg`)
 
 Echte Aufnahmen von [Freesound](https://freesound.org), alle **CC0 1.0** (geprüft am 23.12.2026): frei nutzbar,

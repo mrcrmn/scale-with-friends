@@ -2,20 +2,23 @@ extends GutTest
 ## Obergrenze der Minijobs: Der Lohn hilft über die Durststrecke, ersetzt aber weder Training noch
 ## Investoren. Der Bot fährt bis zur Seed-Runde so viel Pizza aus, wie der Tag hergibt; die gierige Gruppe
 ## steckt alles sofort in mehr Hardware, einmal auch zusammen mit allen Funden.
-## Wird hier etwas rot, zahlt Raidolfo zu gut (data/gigs/pizza.tres).
+## Dazu eine Gruppe, in der einer jeden Tag angelt, während der andere Pizza fährt.
+## Wird hier etwas rot, zahlen Raidolfo (data/gigs/pizza.tres) oder die Genossenschaft (data/fish/) zu gut.
 
 const Bot := preload("res://tests/unit/sim/gigs_bot.gd")
 const SEEDS := [1, 2, 3]
 const HOURS := 70.0
+const CATCH := 1000.0            ## ein Angelausflug am Tag, siehe test_fishing_day.gd
 
 
-func _play(style: StringName, tours: int, greedy := false, with_finds := false) -> Dictionary:
+func _play(style: StringName, tours: int, greedy := false, with_finds := false, catch_day := 0.0) -> Dictionary:
 	var out := {"release": 0.0, "seed": 0.0, "earned": 0.0, "low": INF, "cards": 0, "servers": 0}
 	for s: int in SEEDS:
 		seed(s)
 		var bot := Bot.new(SimConfig.from_site(SimConfig.load_site(), s), style, s)
 		bot.tours = tours
 		bot.greedy = greedy
+		bot.catch_day = catch_day
 		bot.until = &"seed"
 		if with_finds:
 			for id: StringName in FindPlan.FINDS:
@@ -35,7 +38,8 @@ func _side_by_side(style: StringName) -> void:
 	var without := _play(style, 0)
 	var wage := _play(style, 4)
 	var both := _play(style, 4, true, true)
-	for row: Array in [["ohne", without], ["Pizza", wage], ["gierig + Funde", both]]:
+	var crew := _play(style, 4, true, false, CATCH)
+	for row: Array in [["ohne", without], ["Pizza", wage], ["gierig + Funde", both], ["gierig + Angler", crew]]:
 		gut.p("%-7s %-15s Release %5.1f h, Seed %5.1f h, verdient %5.0f €, tiefste Kasse %6.0f €, dazu %d Karten, %d Server" % [
 			style, row[0], row[1].release, row[1].seed, row[1].earned, row[1].low, row[1].cards, row[1].servers])
 	assert_gt(wage.earned, 1000.0, "Pizza lohnt sich")
@@ -44,6 +48,8 @@ func _side_by_side(style: StringName) -> void:
 	assert_between(wage.release, without.release * 0.9, without.release * 1.3, "das Training bestimmt den Release")
 	assert_gt(both.release, without.release * 0.75, "auch gierig und mit allen Funden kein Schnelldurchlauf")
 	assert_gt(both.seed, without.seed * 0.8, "Investoren kommen nicht viel früher")
+	assert_gt(crew.release, without.release * 0.75, "auch Pizza und Angeln zusammen kürzen das Training nicht ab")
+	assert_gt(crew.seed, without.seed * 0.8)
 
 
 func test_normale_gruppe() -> void:

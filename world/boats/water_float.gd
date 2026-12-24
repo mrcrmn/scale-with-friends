@@ -42,6 +42,8 @@ func _find() -> void:
 			continue
 		if world.van and world.van.in_cargo(at):
 			continue
+		if p.data is FishData and not (p.data as FishData).junk:
+			continue                              # schwimmt selbst davon (FishingSync)
 		var uid := p.uid()
 		if not wet.has(uid) and p.linear_velocity.y < -1.0:
 			Sfx.play("splash", at, clampf(linear_to_db(clampf(p.mass / 25.0, 0.05, 1.0)), -18.0, -2.0), 1.2 if p.mass < 3.0 else 0.95)
