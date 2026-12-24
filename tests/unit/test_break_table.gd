@@ -5,7 +5,7 @@ extends GutTest
 ## Dateien, deren Modelle alle draußen vorkommen
 const OUTSIDE: Array[String] = ["street.glb", "nature.glb", "variants.glb", "variants_props.glb", "signals.glb", "city_decor.glb", "shops_decor.glb",
 	"homes_decor.glb", "outdoor_decor.glb", "country_decor.glb", "industry_decor.glb", "backs.glb", "yard.glb", "walls.glb", "substation.glb",
-	"stories.glb", "town.glb", "cooling.glb", "kit.glb", "logistics.glb", "jump.glb"]
+	"stories.glb", "town.glb", "cooling.glb", "kit.glb", "logistics.glb", "jump.glb", "curling.glb", "stack.glb"]
 
 
 func test_jedes_modell_draussen_steht_in_der_tabelle() -> void:

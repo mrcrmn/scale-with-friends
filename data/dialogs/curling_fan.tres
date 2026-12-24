@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Sit down. We are timeboxing this to the whole afternoon."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Shh. That chair is in the middle of a sprint."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "Fourteen years of stand-ups. Do you know how good it feels to sit?"
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "A model does my old job now. It also says there are no blockers. There are always blockers."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "Two sweepers move a chair farther than one. I had a slide about that. Nobody read the slide."
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "Red ring in the middle: shipped. White: beta. Blue: demo. Everything else goes to the backlog, and we both know what that means."
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2")
+text = "If you lose, you wear the intern hat. If you win, you still have no job. It is a healthy club."
+
+[resource]
+script = ExtResource("1")
+id = &"curling_fan"
+names = PackedStringArray("Former Scrum Master")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7")])
+voice = 0.94

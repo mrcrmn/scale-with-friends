@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StackLayer" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://minigames/stack/stack_layer.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"butter"
+title = "Cache"
+note = "Small and slippery. Speeds things up until it melts."
+radius = 0.3
+height = 0.085
+mass = 0.6
+calm = 1.0
+weight = 7
+from_layer = 4

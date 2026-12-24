@@ -37,7 +37,7 @@ const JUNCTION_CLEAR := 7.0      ## ab Rand der Kreuzung
 
 ## Garage mit Vorgarten, Hof der Halle und Händler (der Grünstreifen vor dem Garten zählt nicht dazu)
 const PLOTS: Array[Rect2] = [Rect2(-14.0, -8.0, 30.0, 20.5), TownPlan.RESERVED[1], TownPlan.RESERVED[2], TownPlan.RESERVED[3],
-	TownPlan.BAR_LOT]
+	TownPlan.BAR_LOT, TownPlan.CURLING_LOT, TownPlan.STACK_LOT]
 ## Platz vor der Garage: Hier schwenkt der Van ein und aus, und man sieht die Schilder im Vorgarten.
 const TURN := Rect2(-12.0, 4.0, 19.0, 24.0)
 

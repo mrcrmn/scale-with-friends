@@ -4,7 +4,7 @@
 #   --quick     überspringt Netzwerk und Ablauf-Test
 #   --parallel  dieselben Prüfungen gleichzeitig statt nacheinander
 # CHECK_LOCK=<ordner> wartet, bis kein anderer Lauf mit demselben Ordner mehr läuft (höchstens 5 min).
-# CHECK_PORT=<n> legt den ersten von zehn Ports fest (mehrere Läufe zugleich), sonst zufällig.
+# CHECK_PORT=<n> legt den ersten von zwölf Ports fest (mehrere Läufe zugleich), sonst zufällig.
 # CHECK_SHARDS=<n> teilt große Testordner bei --parallel auf so viele Prozesse auf (Standard 5).
 # CHECK_SLOTS=<n> so viele Godot-Prozesse laufen bei --parallel höchstens zugleich. Standard: einer je Kern,
 #   aber nur einer je 2 GB Speicher. Mehr lagert Speicher aus, und dann reißen zufällige Tests ihre Zeitgrenze.
@@ -170,6 +170,16 @@ check_store() {
 	run_pair Laden "$((PORT + 9))" STORETEST ""
 }
 
+check_curling() {
+	step "Curling-Test: Koop und gegeneinander, Beitritt mitten im Rollen, gleiche Endpositionen (Port $((PORT + 10)))"
+	run_pair Curling "$((PORT + 10))" CURLINGTEST ""
+}
+
+check_stack() {
+	step "Turm-Test: gemeinsam und gegeneinander stapeln, Beitritt, Einsturz, Rekord (Port $((PORT + 11)))"
+	run_pair Pfannkuchenturm "$((PORT + 11))" STACKTEST ""
+}
+
 check_flow() {
 	local line e bad=0
 	step "Ablauf-Test: Kiste, Tragen, Einbau, GPU, Seed-Runde (Port $((PORT + 1)))"
@@ -251,6 +261,8 @@ if [ $PARALLEL -eq 1 ]; then
 		spawn 2 pool check_pool
 		spawn 2 archery check_archery
 		spawn 2 store check_store
+		spawn 2 curling check_curling
+		spawn 2 stack check_stack
 	fi
 	for i in "${!PIDS[@]}"; do
 		wait "${PIDS[$i]}" || FAIL=1
@@ -269,6 +281,8 @@ else
 		check_sleep || FAIL=1
 		check_pool || FAIL=1
 		check_archery || FAIL=1
+		check_curling || FAIL=1
+		check_stack || FAIL=1
 		check_reactor || FAIL=1
 		check_store || FAIL=1
 	fi

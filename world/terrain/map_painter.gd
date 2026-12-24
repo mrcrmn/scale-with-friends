@@ -113,8 +113,9 @@ static func house_rects(town: TownPlan) -> Array[Rect2]:
 			continue
 		rects.append(TownPlan.footprint(lot))
 	for r in TownPlan.RESERVED:
-		if r not in TownPlan.STATION_GROUNDS:
+		if r not in TownPlan.STATION_GROUNDS and r != TownPlan.CURLING_LOT and r != TownPlan.STACK_LOT:
 			rects.append(r)
+	rects.append(TownPlan.CURLING_ROOF)
 	rects.append_array(PowerStationPlan.buildings())
 	return rects
 

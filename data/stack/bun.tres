@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StackLayer" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://minigames/stack/stack_layer.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bun"
+title = "Load balancer"
+note = "Wide and boring. You will miss it when it is gone."
+radius = 0.46
+height = 0.13
+mass = 1.0
+calm = 0.8
+weight = 7
+from_layer = 6

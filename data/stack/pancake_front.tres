@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StackLayer" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://minigames/stack/stack_layer.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pancake_front"
+title = "Frontend"
+note = "It looks done. That is the whole job."
+radius = 0.42
+height = 0.075
+mass = 1.0
+calm = 1.0
+weight = 16
+from_layer = 1

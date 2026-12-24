@@ -47,6 +47,7 @@ var dig := DigSwing.new()    ## Schaufel: Ablauf eines Stichs, auch für die Ich
 var board_arm: BoardArm      ## streckt die rechte Hand beim Malen ans Whiteboard
 var sleep: BlobSleep         ## im Bett: legt den Blob hin, statt ihn laufen zu lassen
 var bow_arm: BowArm          ## hält Bogen und Sehne (Bogenplatz)
+var broom_arm: BroomArm      ## hält den Besen (Curlingbahn)
 var model: BlobModel
 var face := BlobMood.new()
 
@@ -311,6 +312,8 @@ func _process(delta: float) -> void:
 		board_arm.pose(delta)
 	if bow_arm:
 		bow_arm.pose(delta)
+	if broom_arm:
+		broom_arm.pose(delta)
 	_pose_feet(amount, grounded)
 	if model.antenna:
 		var whip := _bob.step(delta, push * 1.6 + Vector3(0, 0, turn * 2.0)).clamp(-Vector3.ONE * 0.8, Vector3.ONE * 0.8)

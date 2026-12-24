@@ -25,7 +25,8 @@ func test_schalter() -> void:
 	var names := {"--host": "host", "--steam": "steam", "--no-steam": "no_steam", "--offline": "offline",
 		"--smoke": "smoke", "--autotest": "autotest", "--tools": "tools", "--dummy": "dummy", "--flop": "flop",
 		"--kit": "kit", "--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
-		"--boardtest": "board_test", "--jump": "jump", "--bartest": "bar_test", "--sleeptest": "sleep_test", "--pooltest": "pool_test", "--reactortest": "reactor_test", "--archerytest": "archery_test"}
+		"--boardtest": "board_test", "--jump": "jump", "--bartest": "bar_test", "--sleeptest": "sleep_test", "--pooltest": "pool_test", "--reactortest": "reactor_test", "--archerytest": "archery_test",
+		"--curlingtest": "curling_test", "--stacktest": "stack_test"}
 	for k: String in names:
 		assert_false(_args("").get(names[k]), k)
 		assert_true(_args(k).get(names[k]), k)
@@ -33,6 +34,9 @@ func test_schalter() -> void:
 	assert_eq(_args("--no-intro").intro, "off")
 	assert_eq(_args("--archery").archery, "play")
 	assert_eq(_args("--archery bot --dummy").archery, "bot")
+	assert_eq(_args("--curling").curling, "play")
+	assert_eq(_args("--curling coop:aim --dummy").curling, "coop:aim")
+	assert_eq(_args("--stack versus").stack, "versus")
 
 
 func test_werte_mit_passendem_typ() -> void:

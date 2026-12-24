@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StackLayer" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://minigames/stack/stack_layer.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"waffle"
+title = "Database"
+note = "A grid. Do not ask what happened to the backups."
+radius = 0.41
+height = 0.1
+mass = 1.4
+calm = 1.0
+weight = 11
+from_layer = 2

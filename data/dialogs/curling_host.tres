@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Welcome to Rolling Release. We were all let go on the same Tuesday. We kept the chairs."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "You made it! There is cake. There is always cake when they let you go."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "Push the chair, let go at the tape, and trust the process. Then sweep like the process depends on it. It does."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "Every chair has one sticky wheel. We call it company culture. Aim against it."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "The last chair of a sprint is the executive chair. Very heavy, hard to stop, knocks out everyone who did the work."
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "Chairs that never cross the code review line are taken off the sheet. Harsh, but faster than the real one."
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2")
+text = "Behind the curtain is a dumpster. We prefer to call it the alumni network."
+
+[sub_resource type="Resource" id="line_8"]
+script = ExtResource("2")
+text = "Legacy chairs were here before all of us. Nobody knows what they do. Kick one out and you get a point."
+
+[resource]
+script = ExtResource("1")
+id = &"curling_host"
+names = PackedStringArray("Head of Goodbyes")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8")])
+voice = 1.12

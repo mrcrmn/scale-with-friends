@@ -1,12 +1,14 @@
 class_name InternSync
 extends Node
-## Der Verlierer trägt den Praktikanten-Hut: Wer in der Bar beim Dart oder Billard verliert, hat ihn für
+## Der Verlierer trägt den Praktikanten-Hut: Wer beim Dart, Billard, Curling oder Turmbau verliert, hat ihn für
 ## InternRoster.SECONDS auf, eine gewonnene Revanche erlöst ihn früher. Der Hut sitzt nur über dem eigenen:
 ## Net.players und profile.cfg bleiben unberührt, danach ist der alte wieder da. Der Host entscheidet.
 ## Liegt als Kind „Intern“ unter der Welt, damit der Node-Pfad auf allen Rechnern gleich ist. Steht nicht
 ## im Spielstand, und wer geht, nimmt ihn nicht mit.
 
 const HAT := &"intern"             ## data/hats/given/intern.tres
+const CURLING := -100              ## Bots von „Rolling Release“ und „Full Stack“ in der Liste: Bereich + ihre id
+const STACK := -200
 const SUSPENSE := 1.6              ## s nach dem letzten Pfeil oder Stoß, damit ihn jeder gesehen hat
 
 var world: Node
@@ -56,6 +58,17 @@ func _on_darts() -> void:
 func _on_pool() -> void:
 	var g: PoolMatch = world.pool.game
 	_judge(_pool.look(g.match_state, g.losers))
+
+
+## Weiteres Spiel, dessen Verlierer den Hut tragen; duel sagt, ob es gegeneinander geht. shift ist der
+## Bereich für die ids seiner Bots.
+func watch(changed: Signal, state: MatchState, losers: Callable, duel: Callable, shift: int) -> void:
+	var eye := LoserWatch.new()
+	var ids := func(list: Array) -> Array: return list.map(func(p: int) -> int: return p + shift if p < 0 else p)
+	changed.connect(func() -> void:
+		var r := eye.look(state, losers)
+		if not r.is_empty() and duel.call():
+			_judge({"lost": ids.call(r.lost), "won": ids.call(r.won)}))
 
 
 func _judge(result: Dictionary) -> void:
@@ -153,6 +166,10 @@ func _announce(peer: int, what: StringName) -> void:
 
 
 static func name_of(peer: int) -> String:
+	if peer < STACK:
+		return StackSync.title(peer - STACK)
+	if peer < CURLING:
+		return CurlingSync.title(peer - CURLING)
 	return PoolRegular.title(peer) if PoolMatch.is_bot(peer) else Net.player_name(peer)
 
 

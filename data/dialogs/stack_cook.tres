@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Welcome to Full Stack. Front end, back end, butter in between."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Hands off the lever unless you mean it."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+text = "Hit the middle and it is a perfect merge. Hit the edge and I am on mop duty again."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "A crooked layer pulls the whole tower over. Put the next one a little to the other side. That is all architecture is."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "Butter slides, waffles hold. I tell every startup that comes in here. They always order butter."
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "While a friend drops, hold the plate steady. Teamwork. In a duel you may also shake it once. Also teamwork."
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2")
+text = "The sign counts the days without a collapse. The kitchen does not like that sign."
+
+[sub_resource type="Resource" id="line_8"]
+script = ExtResource("2")
+text = "A consultant once told me to replace all pancakes with one very large pancake. The word they used was monolith."
+
+[resource]
+script = ExtResource("1")
+id = &"stack_cook"
+names = PackedStringArray("Batter Bev")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8")])
+voice = 0.88

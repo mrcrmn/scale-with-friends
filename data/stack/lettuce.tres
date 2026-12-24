@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StackLayer" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://minigames/stack/stack_layer.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lettuce"
+title = "Security"
+note = "Added at the very end, very thin."
+radius = 0.45
+height = 0.035
+mass = 0.3
+calm = 1.0
+weight = 6
+from_layer = 5

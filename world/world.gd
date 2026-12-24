@@ -47,6 +47,8 @@ var intern: InternSync             ## wer nach einer verlorenen Partie den Prakt
 var jump: JumpCourse               ## Park & Fly Open: Weitsprung mit dem Van
 var finds: FindSync                ## Schatzsuche: Grabstellen, Wüsten-Rack, Schaufeln
 var archery: ArcherySync            ## „Moving Targets“ am See: Bogenplatz
+var curling: CurlingSync            ## „Rolling Release“: Curling mit Bürostühlen im Gewerbegebiet
+var stack: StackSync                ## „Full Stack“: Pfannkuchenturm am Mesa Diner
 var cords: RackCords               ## Stromkabel der Racks
 var turbines: TurbineSync          ## Gasturbinen auf Anhängern, Verleih und Tankanlage
 var deliveries := Deliveries.new()
@@ -241,6 +243,10 @@ func _ready() -> void:
 	add_child(RenewablesWorld.new(self))
 	archery = ArcherySync.new(self)
 	add_child(archery)
+	curling = CurlingSync.new(self)
+	add_child(curling)
+	stack = StackSync.new(self)
+	add_child(stack)
 	options = StartOptions.new(self)
 	add_child(options)
 	traffic = Traffic.new(self)
@@ -297,6 +303,10 @@ func _ready() -> void:
 		add_child(ArcheryCheck.new(self))
 	if Args.store_test:
 		add_child(StoreCheck.new(self))
+	if Args.curling_test:
+		add_child(CurlingCheck.new(self))
+	if Args.stack_test:
+		add_child(StackCheck.new(self))
 	options.world_ready()
 	WorldBake.close()
 	print("WORLD bereit (%s), aufgebaut in %.1f s" % ["Host" if Net.is_host() else "Gast, warte auf Snapshot", (Time.get_ticks_msec() - from) / 1000.0])

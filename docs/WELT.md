@@ -206,6 +206,10 @@ am Leuchtturm). Hauptwege steigen höchstens 8 % (Viaduct Road 9 %), Abkürzunge
   „Park & Fly Open“; die Schneise dahinter (`TownPlan.JUMP`) bleibt frei von Laternen und Möbeln.
 - Am Westufer des Sees liegt der Bogenplatz „Moving Targets“ (`TownPlan.ARCHERY`, Zufahrt von der Lakeshore Road):
   Geschossen wird nach Osten auf den See hinaus, die Schussbahn bleibt frei von Natur und Möbeln.
+- Zwischen den Lagerhallen am Business Park rollt der Verein der Entlassenen Bürostühle („Rolling Release“,
+  `TownPlan.CURLING`): Unterstand mit 15 m langer Bahn, Zufahrt von Norden, Container am Ende im Süden. Die Parzelle ist `CURLING_LOT`.
+- Vor dem Mesa Diner steht der Pfannkuchenturm „Full Stack“ (`TownPlan.STACK`): Podest mit Drehteller, Gittermast und
+  Rekordtafel, zur Straße hin Hocker und Lichterketten. Die Parzelle ist `STACK_LOT`, der Weg zur Tür des Diners bleibt frei.
 
 ### Fahrzeiten
 

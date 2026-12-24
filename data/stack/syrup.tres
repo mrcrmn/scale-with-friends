@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StackLayer" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://minigames/stack/stack_layer.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"syrup"
+title = "Tech debt"
+note = "Sticky. Holds it all together for now."
+radius = 0.43
+height = 0.05
+mass = 0.8
+calm = 0.45
+weight = 8
+from_layer = 4

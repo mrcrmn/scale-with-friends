@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StackLayer" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://minigames/stack/stack_layer.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"donut"
+title = "Kubernetes"
+note = "A hole with a lot of configuration around it."
+radius = 0.44
+height = 0.12
+mass = 1.1
+calm = 1.0
+weight = 7
+from_layer = 5

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StackLayer" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://minigames/stack/stack_layer.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"burnt"
+title = "Legacy code"
+note = "Burnt in 2009. Everything on top depends on it."
+radius = 0.37
+height = 0.07
+mass = 1.2
+calm = 1.0
+weight = 8
+from_layer = 3

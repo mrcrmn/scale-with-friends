@@ -24,7 +24,7 @@ func _init(w: Node) -> void:
 
 
 func _ready() -> void:
-	enabled = Net.is_host() and (Args.save_name != "" or not (Args.smoke or Args.autotest or Args.board_test or Args.pitch_test or Args.bar_test or Args.sleep_test or Args.pool_test or Args.archery_test or Args.store_test))
+	enabled = Net.is_host() and (Args.save_name != "" or not (Args.smoke or Args.autotest or Args.board_test or Args.pitch_test or Args.bar_test or Args.sleep_test or Args.pool_test or Args.archery_test or Args.store_test or Args.curling_test or Args.stack_test))
 	Game.sim_event.connect(func(e: Dictionary) -> void:
 		if e.get("type", &"") == &"new_day" and not world.sleep.dreaming():   # im Schlaf erst beim Aufwachen
 			save())
@@ -118,6 +118,8 @@ func capture() -> Dictionary:
 		"darts": world.darts.to_save(),
 		"damage": world.damage.to_save(),
 		"archery": world.archery.book.to_dict(),
+		"curling": world.curling.board.to_dict(),
+		"stack": world.stack.to_save(),
 	}
 	d.summary = {"day": Game.sim.clock.day, "cash": Game.sim.ledger.cash}
 	return d
@@ -184,6 +186,8 @@ func apply_world(w: Dictionary) -> void:
 	world.darts.apply_save(w.get("darts"))
 	world.damage.apply_save(w.get("damage"))
 	world.archery.apply_book(w.get("archery"))
+	world.curling.apply_save(w.get("curling"))
+	world.stack.apply_save(w.get("stack"))
 	world.sync.apply_doors(w)
 	world.courier.apply_save(w.get("courier"))   # nach Van und Gegenständen: sucht freie Plätze
 	inventories = (w.get("inventories", {}) as Dictionary).duplicate(true)

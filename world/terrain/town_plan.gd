@@ -33,6 +33,14 @@ const STATION_GROUNDS: Array[Rect2] = [
 
 ## Bogenplatz „Moving Targets“ am Westufer: Mitte der Schießlinie, geschossen wird nach +X zum See
 const ARCHERY := Vector3(331.0, 1.0, 470.0)
+## Curlingbahn „Rolling Release“ hinter den Hallen im Gewerbegebiet: Abwurflinie, gerollt wird nach +Z
+const CURLING := Vector3(-352.0, 0.0, 78.0)
+## … ihr Platz samt Vorplatz im Norden und Container im Süden
+const CURLING_LOT := Rect2(-360.5, 64.0, 16.5, 35.0)
+const CURLING_ROOF := Rect2(-356.0, 74.6, 8.0, 20.0)
+## Pfannkuchenturm „Full Stack“ vor dem Mesa Diner: Mitte des Tellers, die Spieler stehen auf der Seite nach +X
+const STACK := Vector3(792.1, 32.0, -494.8)
+const STACK_LOT := Rect2(788.3, -498.7, 8.6, 11.2)
 
 ## Flächen, die nicht bebaut werden (x, z, Breite, Tiefe): Garage mit Nachbarhaus und Hecke,
 ## Hof der Gewerbehalle, Händler mit Parkplatz, Casino mit Vorplatz und Parkplatz, Gelände des Kraftwerks.
@@ -45,6 +53,7 @@ const RESERVED: Array[Rect2] = [
 	STATION_GROUNDS[0], STATION_GROUNDS[1], STATION_GROUNDS[2], STATION_GROUNDS[3],
 	BAR_LOT,
 	Rect2(ARCHERY.x - 5.6, ARCHERY.z - 4.7, 6.0, 9.4),      ## Unterstand am Bogenplatz
+	CURLING_LOT, STACK_LOT,
 ]
 ## Sprungschneise „Park & Fly“: Anlauf, Rampe und Landebahn. Hier steht auch kein Baum und keine Laterne.
 const JUMP := Rect2(62.0, 60.0, 16.0, 101.0)
@@ -52,6 +61,7 @@ const JUMP := Rect2(62.0, 60.0, 16.0, 101.0)
 const OPEN: Array[Rect2] = [
 	Rect2(-1.0, 23.0, 6.0, 181.0), Rect2(-24.0, 204.0, 48.0, 22.0), Rect2(26.0, 244.0, 44.0, 18.0), JUMP,
 	Rect2(ARCHERY.x - 17.0, ARCHERY.z - 24.0, 52.0, 48.0),      ## Bogenplatz bis ans Wasser
+	CURLING_LOT, STACK_LOT,
 ]
 const PARK := Rect2(38.0, -72.0, 56.0, 40.0)      ## Bäume ja, Häuser nein
 

@@ -22,6 +22,8 @@ Stand und Reihenfolge stehen in `docs/TODO.md`, umgesetzte Etappen tragen im Abs
 4. **Pitch & Guess:** Startup-Begriffe aufs Whiteboard malen, die anderen raten.
 5. **Billard:** kurze Runden, eins gegen eins oder zwei gegen zwei.
 6. **Bogenschießen:** drei Pfeile je Runde, Wind und Ziele, die weglaufen, weil sich die KPIs ständig ändern.
+7. **Rolling Release:** Curling mit Bürostühlen, Mitspieler wischen. Gegeneinander oder gemeinsam gegen den Rekord.
+8. **Full Stack:** Pfannkuchenturm am Mesa Diner. Gemeinsam so hoch wie möglich, oder wer ihn umwirft, verliert.
 
 ## Ideen für später
 - Bowling mit einem Freund als Kugel, Rodeo auf dem Einhorn, „Phishing“ am See, Automat „DDoS Defense“ für alle gemeinsam.
@@ -173,6 +175,18 @@ Kennzeichnung: **[G]** im Code oder in den Docs gelesen, **[R]** von mir gerechn
 
 **6 – Bogenplatz** ✅
 - Neu: `world/archery/`, `minigames/archery/`, `tools/blender/build_archery.py` → `archery.glb`, `data/grips/Bow.tres` und `Arrow.tres`, `test_archery_place.gd`. Start: `--archery`.
+
+**7 – Bürostuhl-Curling „Rolling Release“** ✅
+- Ort: Verein der Entlassenen auf dem freien Streifen zwischen den Lagerhallen (`TownPlan.CURLING_LOT`). Gegeneinander zwei Sprints, im Koop acht Stühle gegen den Rekord.
+- Neu: `minigames/curling/`, `world/curling/`, `ui/curling_panel.gd`, `tools/blender/build_curling.py` → `curling.glb`, Bilder `assets/decals/curl_*.svg`, `test_chair_sheet.gd`, `test_curl_match.gd`, `test_curling_place.gd`. Start: `--curling`.
+- Netz: anders als beim Billard ändert sich der Lauf unterwegs durch das Wischen. Der Host meldet deshalb Schritt und Wischen, Gäste rechnen nach.
+
+**8 – Pfannkuchenturm „Full Stack“** ✅
+- Ort: vor dem Mesa Diner (`TownPlan.STACK_LOT`). Koop mit gemeinsamen Herzen und Rekordtafel, im Duell verliert, wer den Turm umwirft.
+- Neu: `minigames/stack/`, `data/stack/`, `world/stack/`, `ui/stack_panel.gd`, `tools/blender/build_stack.py` → `stack.glb`, Bilder `assets/decals/stack_*.svg`, `test_stack.gd`, `test_stack_place.gd`. Start: `--stack`.
+- Netz: Der Werfer schickt nur die Uhrzeit seines Zugs, das Pendel folgt allein daraus.
+
+Bausteine für den nächsten Platz mit eigenem Spiel: `world/fun/game_place.gd`, `game_seat.gd`, `game_mate.gd`, `game_fan.gd`, `ui/game_panel.gd`, `minigames/town_board.gd`.
 
 Neue Startargumente gehören nach `core/args.gd`, `world/start_options.gd` und `tests/unit/test_args.gd`, dazu eine Zeile in `CLAUDE.md`. Entscheidung 1 ändert `docs/GDD.md:13` und `:653`.
 

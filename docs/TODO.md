@@ -21,6 +21,7 @@ Alle offenen Punkte, Stand 23.12.2026. Alles Fertige ist auf `main`.
 | Billard | fertig, im Playtest ansehen | `docs/plaene/MINISPIELE.md` |
 | Grafik-Looks | verworfen, Classic bleibt | unten |
 | Bogenplatz „Moving Targets“ | fertig, im Playtest ansehen | `docs/plaene/MINISPIELE.md` |
+| Bürostuhl-Curling „Rolling Release“, Pfannkuchenturm „Full Stack“ | fertig, im Playtest ansehen | `docs/plaene/MINISPIELE.md` |
 | Kleinere Restpunkte | offen | unten |
 
 Vorgeschlagene Reihenfolge: erst mit Menschen spielen. Neue Funktionen erst nach den Rückmeldungen aus diesem Playtest.

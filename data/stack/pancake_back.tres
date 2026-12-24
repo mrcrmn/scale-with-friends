@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StackLayer" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://minigames/stack/stack_layer.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pancake_back"
+title = "Backend"
+note = "Thick, heavy, and nobody claps for it."
+radius = 0.42
+height = 0.095
+mass = 1.2
+calm = 1.0
+weight = 14
+from_layer = 1

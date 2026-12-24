@@ -53,11 +53,17 @@ const SENTENCES := {
 	"Mouse: line it up · Hold LMB: lower": "{stick_l}/{stick_r}: line it up · Hold {use}: lower",
 	"Mouse: aim · Hold LMB: power · RMB: from above · Shift: finer · E: step back":
 		"{stick_r}: aim · {stick_l}: finer · Hold {use}: power · {aim}: from above · {interact}: step back",
+	"Mouse: direction · A D: sideways · Hold LMB: power · RMB: rings · E: step back":
+		"{stick_r}: direction · {stick_l}: sideways · Hold {use}: power · {aim}: rings · {interact}: step back",
+	"LMB: let go · Mouse: look around · RMB: from above · E: step back": "{use}: let go · {stick_r}: look around · {aim}: from above · {interact}: step back",
 	"Tab to put the phone away": "{menu_back} to put the phone away",
 	"1–6: Guess · X: Leave": "{slot_prev}/{slot_next}: Pick · {use}: Guess · {inspect}: Leave",
 }
 const KEY_SENTENCES := {
 	"I or Esc closes the list.": "{invite} or Esc closes the list.",
+	"Mouse: direction · A D: sideways · Hold LMB: power · RMB: rings · E: step back":
+		"Mouse: direction · {move_left} {move_right}: sideways · Hold {use}: power · {aim}: rings · {interact}: step back",
+	"LMB: let go · Mouse: look around · RMB: from above · E: step back": "{use}: let go · Mouse: look around · {aim}: from above · {interact}: step back",
 	"Keys 1–4 call the valve out": "{slot_1}, {slot_2}, {slot_3}, {slot_4} call the valve out",
 }
 const GROUP := &"key_texts"

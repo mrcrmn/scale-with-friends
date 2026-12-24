@@ -9,6 +9,7 @@ const FLAGS := {
 	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test", "--pitchtest": "pitch_test", "--navi": "navi", "--pause": "pause", "--jump": "jump",
 	"--bartest": "bar_test", "--storetest": "store_test", "--trigger-lab": "trigger_lab",
 	"--sleeptest": "sleep_test", "--pooltest": "pool_test", "--reactortest": "reactor_test", "--archerytest": "archery_test",
+	"--curlingtest": "curling_test", "--stacktest": "stack_test",
 }
 ## Option mit einem Wert → Variable (deren Typ bestimmt die Umwandlung)
 const VALUES := {
@@ -77,6 +78,10 @@ var jump := false          ## --jump: Van am Anfang der Sprungschanze, man sitzt
 var ram := &""              ## --ram <modell|art>: Van fährt mit Anlauf das nächste Stück dieser Art um (Host/offline oder Gast am Steuer)
 var archery := ""           ## --archery [play|draw|zoom|bot|watch]: mit Bogen am Schießstand beginnen; „bot“ schießt eine Partie, „watch“ sieht dem Dummy zu
 var archery_test := false   ## --archerytest: Host und Gast schießen eine Partie und vergleichen (check.sh)
+var curling := ""           ## --curling [play|coop|bots|watch|place][:aim|:push]: an der Stuhl-Curlingbahn beginnen (CurlingCheck.show)
+var curling_test := false   ## --curlingtest: Host und Gast schieben Stühle und vergleichen (check.sh)
+var stack := ""             ## --stack [play|versus|bots|watch|place|tower][:<Können>]: am Pfannkuchenturm des Diners beginnen (StackCheck.show)
+var stack_test := false     ## --stacktest: Host und Gast stapeln und vergleichen (check.sh)
 var navi := false          ## --navi: mit --seat die Kamera ans Navi heranholen (wie Tab)
 var train := -1.0           ## --train <0–1>: Training sofort bis zu diesem Anteil (HUD und Zeugnis prüfen, Host/offline)
 var turnkey := ""           ## --turnkey full|mix|crate|unpack: gemietete Halle mit fertigen Racks (Host/offline)
@@ -171,6 +176,12 @@ func parse(a: PackedStringArray) -> void:
 				"--archery":
 					takes = v != "" and not v.begins_with("--")
 					archery = v if takes else "play"
+				"--curling":
+					takes = v != "" and not v.begins_with("--")
+					curling = v if takes else "play"
+				"--stack":
+					takes = v != "" and not v.begins_with("--")
+					stack = v if takes else "play"
 				"--no-traffic":
 					takes = false
 					traffic = 0.0
