@@ -37,11 +37,13 @@ static func look(cam: Camera3D) -> void:
 	env.adjustment_enabled = false
 	cam.environment = env
 	cam.attributes = CameraAttributesPractical.new()
+	RenderQuality.on_screen(cam.get_viewport() if cam.is_inside_tree() else null, true)
 
 
 static func unlook(cam: Camera3D) -> void:
 	cam.environment = null
 	cam.attributes = null
+	RenderQuality.on_screen(cam.get_viewport() if cam.is_inside_tree() else null, false)
 
 
 static func _gcd(a: int, b: int) -> int:

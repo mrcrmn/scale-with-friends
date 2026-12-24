@@ -49,6 +49,9 @@ func _ready() -> void:
 		l.rotation.y = PI
 		l.double_sided = false
 		add_child(l)
+	var moving: Array[Node] = []
+	moving.assign(_levers + _leds)
+	ShadeNet.fuse(self, moving)
 	var body := StaticBody3D.new()
 	var c := CollisionShape3D.new()
 	var s := BoxShape3D.new()

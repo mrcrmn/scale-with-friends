@@ -13,6 +13,8 @@ const PARALLEL := 0.9995
 static func find(root: Node3D, lift: float, skip := "") -> Dictionary:
 	var all: Array[Dictionary] = []
 	for mi: MeshInstance3D in ModelLib.meshes(root):
+		if mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			continue                 # Schattennetze (ShadeNet) zeigt keine Kamera
 		if skip == "" or not skip in String(mi.name):
 			_collect(mi, all)
 	var by := {}                 # gerundete Normale → Dreiecke

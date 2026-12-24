@@ -145,6 +145,10 @@ var _rattle_wait := 0.0
 var _static_load := 3300.0
 var _ray := PhysicsRayQueryParameters3D.new()
 var _grounded_count := 0
+var rest := VanRest.new()            ## geparkt darf die Physik schlafen
+var _rest_xf := Transform3D()
+var _resting := false
+var _stowed: Array[Prop] = []          # Ladung beim letzten Wiegen
 var trouble := VanRescue.new()       ## hängt er fest?
 var towing: Trailer                  ## Anhänger am Haken
 var _tick := 0
@@ -249,6 +253,10 @@ func _physics_process(dt: float) -> void:
 		_update_feel(dt)
 		_update_sound(dt)
 		return
+	if _at_rest(dt):
+		_update_feel(dt)
+		_update_sound(dt)
+		return
 	_read_input(dt)
 	var up := global_basis.y
 	var com := global_transform * center_of_mass
@@ -264,6 +272,42 @@ func _physics_process(dt: float) -> void:
 	_update_visuals(dt)
 	_update_feel(dt)
 	_update_sound(dt)
+
+
+## Geparkt schläft der Körper: Sonst zittert der Van unsichtbar weiter und lässt Schatten neu malen. Die Ladung legt
+## sich im selben Schritt mit hin, sie weckte ihn sonst gleich wieder. Ein Stoß weckt ihn von selbst, dann federt er
+## sofort normal weiter; für alles andere (Einsteigen, Klappen, Versetzen) gibt es wake().
+func _at_rest(dt: float) -> bool:
+	var busy := not seats.is_empty() or not auto_input.is_empty() or towing != null or free_roll \
+			or wheels_down() < 4 or _anchor == Vector3.INF
+	if _resting:
+		if sleeping and not busy and global_transform.is_equal_approx(_rest_xf):
+			return true
+		wake()
+	for p: Variant in _stowed:             # nicht als Prop: Eins davon kann seit dem Wiegen verschwunden sein
+		busy = busy or not is_instance_valid(p) or p.is_carried() or (not p.sleeping and not rest.still(p.linear_velocity.length(), p.angular_velocity.length()))
+	if not rest.step(dt, busy, linear_velocity.length(), angular_velocity.length()):
+		return false
+	speed = 0.0
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	_rest_xf = global_transform
+	_resting = true
+	can_sleep = true
+	sleeping = true
+	for p: Prop in _stowed:
+		p.sleeping = true
+	return true
+
+
+func wake() -> void:
+	_resting = false
+	rest.reset()
+	can_sleep = false
+	sleeping = false
+	for p: Variant in _stowed:
+		if is_instance_valid(p):
+			(p as Prop).sleeping = false
 
 
 ## Federung und Kontakt je Rad: Strahl nach unten, Federlänge, Geschwindigkeit am Aufstandspunkt.
@@ -652,14 +696,17 @@ func _weigh_cargo(dt: float) -> void:
 		return
 	_weigh_t = 0.4
 	var items := []
+	_stowed.clear()
 	for n: Node in get_tree().get_nodes_in_group("props"):
 		var p := n as Prop
 		if p and not p.is_carried() and in_cargo(p.global_position):
 			items.append([p.mass, to_local(p.global_position)])
+			_stowed.append(p)
 	if cargo.weigh(items, tune.load_feel):
 		mass = tune.car_mass + cargo.extra
 		center_of_mass = cargo.balance(tune.car_mass, tune.com_offset)
 		gearbox.mass = mass
+		wake()
 
 
 func _update_visuals(dt: float) -> void:
@@ -843,6 +890,8 @@ func trunk_in_reach(feet: Vector3, dir: Vector3) -> bool:
 func set_panel(panel: int, open: bool, instant := false) -> void:
 	var changed := open != panels[panel]
 	panels[panel] = open
+	if changed:
+		wake()                      # auch die Ladung: Vielleicht lehnte sie an der Klappe
 	var col: CollisionShape3D = panel_cols.get(panel)
 	if col:
 		col.disabled = open
@@ -971,6 +1020,7 @@ func set_simulating(on: bool) -> void:
 	simulating = on
 	if on:
 		freeze = false
+		wake()
 		linear_velocity = _net_vel
 		angular_velocity = Vector3.ZERO
 		for w in wheels:

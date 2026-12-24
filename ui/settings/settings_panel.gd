@@ -26,6 +26,9 @@ const LOOKING := [
 ]
 const TRIGGERS := [[&"triggers", "Adaptive triggers", ""]]             ## nur, wo es das Modul gibt
 const REFLECTIONS: Array[String] = ["Off", "Simple", "Raytraced"]      ## Reihenfolge wie ReflectChoice.Mode
+const QUALITY: Array[String] = ["Fast", "Balanced", "Sharp"]            ## Reihenfolge wie RenderQuality.Level
+const QUALITY_HINTS: Array[String] = ["Fewest pixels, no soft shadows in corners. For older machines.",
+	"Saves pixels on very large screens. Windows look the same as with Sharp.", "Every pixel your screen has. Costs a lot on 4K and Retina screens."]
 const FULL := {&"particles": 1.0, &"shake": 1.0, &"flash": 1.0, &"lightning": 1.0, &"sway": 1.0}
 const WIDTH := 860.0
 const PAGE_H := 500.0
@@ -169,7 +172,7 @@ func _build() -> void:
 	_tabs = UiKit.hbox(10)
 	keys = KeyTable.new()
 	_pages = [_page([
-			_row(tr("Display"), _window()), _row(tr("Reflections"), _reflections()), UiKit.rule(), _caps(tr("Effects"))]
+			_row(tr("Display"), _window()), _row(tr("Picture"), _quality()), _row(tr("Reflections"), _reflections()), UiKit.rule(), _caps(tr("Effects"))]
 			+ _slider_rows(EFFECTS) + [_row("", _presets())]),
 		_page(_slider_rows(VOLUMES)),
 		_page([_caps(tr("Looking around"))] + _slider_rows(LOOKING + (TRIGGERS if TriggerFeel.offered() else [])) + [_row(tr("Up and down"), _invert()), UiKit.rule(), keys])]
@@ -262,6 +265,20 @@ func _presets() -> Control:
 func _mark(h: HBoxContainer, chosen: int) -> void:
 	for i in h.get_child_count():
 		UiKit.recolor(h.get_child(i) as Button, &"primary" if i == chosen else &"secondary")
+
+
+## Wie viele Bildpunkte die 3D-Ansicht rechnet, wirkt sofort.
+func _quality() -> Control:
+	var h := _choice(QUALITY.map(func(text: String) -> Array: return [tr(text), QUALITY.find(text) == FxSettings.shared().quality, Callable()]))
+	for i in QUALITY.size():
+		(h.get_child(i) as Button).tooltip_text = tr(QUALITY_HINTS[i])
+		(h.get_child(i) as Button).pressed.connect(func() -> void:
+			FxSettings.shared().quality = i as RenderQuality.Level
+			RenderQuality.apply(get_tree().root)
+			if world and world.get("day_night"):
+				world.day_night.sky.environment.ssao_enabled = RenderQuality.corners(i as RenderQuality.Level)
+			_mark(h, i))
+	return h
 
 
 ## Spiegelungen: drei Knöpfe, wirkt sofort.

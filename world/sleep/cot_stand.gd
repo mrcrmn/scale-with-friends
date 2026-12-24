@@ -23,6 +23,7 @@ func _ready() -> void:
 		if n:
 			n.transform = CotPlan.leaning(i)
 			add_child(n)
+			ShadeNet.fuse(n)
 			_folded.append(n)
 	var sign_at := Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.BACK, 0.05), Vector3(-3.492, 1.32, 3.24))
 	var card := _model(&"pappschild", Color.WHITE)

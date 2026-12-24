@@ -32,6 +32,7 @@ static var _shared: FxSettings
 var values := DEFAULTS.duplicate()
 var calm := false        ## --calm: Werte gelten nur für diesen Start
 var reflections := ReflectChoice.DEFAULT   ## Spiegelungen: aus, zweite Kamera oder Raytracing
+var quality := RenderQuality.DEFAULT       ## wie viele Bildpunkte die 3D-Ansicht rechnet
 
 
 ## Einstellungen des laufenden Spiels (beim ersten Zugriff geladen).
@@ -61,6 +62,7 @@ func read(path := PATH) -> void:
 	for key: StringName in DEFAULTS:
 		put(key, float(file.get_value(SECTION, String(key), DEFAULTS[key])))
 	reflections = ReflectChoice.parse(str(file.get_value(SECTION, "reflections", "")))
+	quality = RenderQuality.parse(str(file.get_value(SECTION, "quality", "")))
 
 
 func write(path := PATH) -> void:
@@ -70,6 +72,7 @@ func write(path := PATH) -> void:
 	for key: StringName in values:
 		file.set_value(SECTION, String(key), values[key])
 	file.set_value(SECTION, "reflections", String(ReflectChoice.IDS[reflections]))
+	file.set_value(SECTION, "quality", String(RenderQuality.IDS[quality]))
 	file.save(path)
 
 

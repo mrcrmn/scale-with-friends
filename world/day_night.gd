@@ -102,7 +102,7 @@ func _grade() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_white = 6.0
 	env.tonemap_agx_contrast = 1.3
-	env.ssao_enabled = true
+	env.ssao_enabled = RenderQuality.corners(RenderQuality.wanted())
 	env.ssao_radius = 0.9
 	env.ssao_intensity = 1.8
 	env.ssao_power = 1.5

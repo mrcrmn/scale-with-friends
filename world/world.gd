@@ -296,6 +296,8 @@ func _ready() -> void:
 		add_child(Intro.new(self))
 	if Args.perf > 0.0:
 		add_child(PerfProbe.new(self, Args.perf))
+	if Args.perf_tour != "":
+		add_child(PerfTour.new(self, Args.perf_tour))
 	if Args.smoke:
 		add_child(SmokeCheck.new(self))
 	if Args.autotest:

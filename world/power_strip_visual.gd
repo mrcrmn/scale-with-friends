@@ -40,6 +40,7 @@ func _init(circuit_index := 0) -> void:
 	circuit = circuit_index
 	add_to_group(GROUP)
 	add_child(ModelShelf.take(MODELS, &"PowerStrip"))
+	ShadeNet.fuse(self)
 	led = ModelShelf.take(MODELS, &"StripLed")
 	led.position = Vector3(-0.156, 0.021, 0.0145)
 	led.material_override = Palette.mat(Palette.LED_GREEN, 3.0)

@@ -97,6 +97,8 @@ func _bounds(root: Node3D) -> AABB:
 func _triangles(root: Node) -> int:
 	var sum := 0
 	for mi: MeshInstance3D in ([root] if root is MeshInstance3D else []) + root.find_children("*", "MeshInstance3D", true, false):
+		if mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			continue                 # Schattennetz (ShadeNet), zeigt keine Kamera
 		@warning_ignore("integer_division")
 		sum += mi.mesh.get_faces().size() / 3
 	return sum

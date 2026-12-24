@@ -17,13 +17,13 @@ const VALUES := {
 	"--join": "join_ip", "--port": "port", "--name": "player_name", "--load": "load_name", "--save": "save_name",
 	"--lobby": "steam_lobby", "--screenshot": "screenshot_path", "--shot-at": "shot_at", "--shots": "shots", "--time": "start_hour",
 	"--turbine": "turbine",
-	"--seat": "seat", "--trunk": "trunk", "--open": "open", "--perf": "perf", "--drive": "drive", "--bail": "bail",
+	"--seat": "seat", "--trunk": "trunk", "--open": "open", "--perf": "perf", "--perf-tour": "perf_tour", "--perf-shots": "perf_shots", "--drive": "drive", "--bail": "bail",
 	"--minigame": "minigame", "--minigame-bot": "minigame_bot", "--scroll": "scroll", "--train": "train", "--turnkey": "turnkey", "--event": "event", "--weather": "weather", "--hat": "hat",
 	"--music": "music", "--cable": "cable", "--drunk": "drunk", "--finds": "finds", "--grid": "grid", "--datacenter": "datacenter",
 	"--power-station": "power_station", "--reactor-bot": "reactor_bot", "--reactor-crew": "reactor_crew",
 	"--ram": "ram", "--boat": "boat",
 	"--talk": "talk", "--favor": "favor", "--damage": "damage", "--sleep": "sleep", "--wind": "wind",
-	"--renewables": "renewables", "--surplus": "surplus", "--town-stage": "town_stage", "--plea": "plea", "--reflect": "reflect", "--reflect-lab": "reflect_lab",
+	"--renewables": "renewables", "--surplus": "surplus", "--town-stage": "town_stage", "--plea": "plea", "--reflect": "reflect", "--quality": "quality", "--reflect-lab": "reflect_lab",
 	"--pad": "pad",
 }
 
@@ -77,6 +77,8 @@ var seat := -1             ## --seat n: im Van starten (0 Fahrer, 1 Beifahrer)
 var bail := -1.0           ## --bail s: nach s Sekunden aus dem (fahrenden) Van springen
 var drive := 0.0           ## --drive t: Van fährt mit Gas t (0–1) von selbst, zum Prüfen der Fahrkamera
 var perf := 0.0            ## --perf s: s Sekunden Frame-Zeiten messen, Zusammenfassung ausgeben, beenden
+var perf_tour := ""        ## --perf-tour all|<ort,…>|what:|who:|looks:|lamps:<ort>: Bildzeiten an festen Orten messen und aufschlüsseln (PerfTour), beenden
+var perf_shots := ""       ## --perf-shots <ordner>: dabei je Ort ein Bild ablegen (Vorher-nachher-Vergleich)
 var trunk := ""            ## --trunk open|closed: Heckklappe des Vans beim Start (Host/offline)
 var open := ""             ## --open trunk,slide,hood|all: Klappen des Vans beim Start öffnen (Host/offline)
 var damage := 0.0          ## --damage <0–1>: Van und Verkehrsautos so stark verbeult (Host/offline), mit --cars auch die Aufstellung
@@ -120,6 +122,7 @@ var traffic := 1.0         ## --traffic <0–2> / --no-traffic: Dichte des Stra�
 var cars := ""             ## --cars [typ]: alle Fahrzeugtypen (bzw. Lackierungen eines Typs) vor der Garage aufstellen
 var music := &""           ## --music <stimmung>: Musik dieser Stimmung erzwingen (MusicDirector.MOODS), „off“ schaltet sie ab
 var reflect := ""           ## --reflect off|simple|raytraced: Spiegelungen nur für diesen Start (raytraced braucht --rendering-driver vulkan)
+var quality := ""           ## --quality fast|balanced|sharp: Bildqualität nur für diesen Start (RenderQuality)
 var reflect_lab := ""       ## --reflect-lab <ordner>: Bilder und Bildzeiten aller Spiegelungen im Vergleich, dann beenden (ReflectLab)
 var cable := ""            ## --cable coil|plugged|hand|box|plug: Startpaket, dazu das Stromkabel des Racks vorführen (CableDemo)
 var power_station := ""      ## --power-station <zustand>[:<0–1>]: Kraftwerk in diesem Zustand zeigen, z. B. running:0.8

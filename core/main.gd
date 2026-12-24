@@ -18,6 +18,8 @@ func _ready() -> void:
 	KeyBinds.read()              # was der Spieler umgelegt hat
 	if Args.window_size.x <= 0 and Args.window_pos == Vector2i(-1, -1):
 		FxSettings.shared().apply_window()
+	RenderQuality.apply(get_tree().root)
+	get_tree().root.size_changed.connect(RenderQuality.apply.bind(get_tree().root))
 	if not Args.trigger_lab:   # die Demo bekommt die Knöpfe des Pads roh
 		PadRig.start(get_tree())
 	Net.session_started.connect(_on_session_started)
@@ -107,6 +109,7 @@ func _end_session() -> void:
 			saver.save()
 		world.queue_free()
 		world = null
+		RenderQuality.on_screen(get_tree().root, false)      # wer am Laptop saß, sitzt da nicht mehr
 	if Net.active:
 		Net.leave()
 	Game.stop()
@@ -135,6 +138,7 @@ func _on_session_failed(reason: String) -> void:
 	if world:
 		world.queue_free()
 		world = null
+		RenderQuality.on_screen(get_tree().root, false)      # wer am Laptop saß, sitzt da nicht mehr
 	Net.leave()
 	_show_menu(reason)
 

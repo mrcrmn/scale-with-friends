@@ -106,12 +106,15 @@ Garagenspiegel und Planschbecken spiegeln wirklich (`world/reflect/`), einstellb
 
 Gemessen am 23.12.2026 ohne andere Last (Ryzen 9 5900X, RTX 3080, 1920×1080, D3D12, ohne Bildgrenze): Garage 117 (vorher 92, seit der Spiegel weniger kostet), Bar 87, Sturm 95, Turbinen 101, Flur von Nr. 42 106, Kraftwerk 108, Rechenzentrum mit 24 laufenden Reihen 110 Bilder pro Sekunde.
 
+Am 24.12.2026 auf einem MacBook (M4 Pro, 3600 × 2196 Bildpunkte, `--perf-tour all`), Bilder pro Sekunde mit „Sharp“ (so viele Bildpunkte wie früher immer) / „Balanced“ (Vorgabe): Garage 56 / 79, mit offenem Tor 52 / 71, Straße 66 / 89, Wohngebiet 73 / 102, Altstadt 70 / 94, Halle 69 / 98, Rechenzentrum 78 / 105, Aussicht 83 / 118, Kreuzung bei Nacht 74 / 104. „Fast“ liegt überall bei 109 oder mehr, meist am Takt des Bildschirms (120).
+
 Aufbau der Welt im fertigen Spiel, derselbe Rechner: 9 s (anfangs 25 s), auch beim allerersten Start (anfangs 32 s), weil `tools/export_windows.sh` die übersetzten Shader mitliefert.
 
 - [ ] Rest des Aufbaus: Pläne und Bodennetze sind vorberechnet (`world/bake/`), übrig sind viele Posten bis 0,7 s, vor allem das Verschmelzen der Deko (Gärten, Läden, Land) und das Aufstellen der Natur. Fertige Netze mitzuliefern ginge nur zusammen mit dem Verzeichnis, welche Ecken zu welchem umfahrbaren Stück gehören (`BreakIndex`)
 - [ ] Erststart auf fremden Karten: `tools/export_windows.sh` liefert die übersetzten Shader eines Probelaufs mit, auf der RTX 3080 übersetzt das Spiel beim ersten Start keinen mehr selbst. Auf AMD und Intel ungeprüft; passt die Prüfsumme dort nicht, übersetzt es wie bisher selbst. Für macOS fehlt derselbe Schritt noch
 - [ ] Unter D3D12 belegt das Spiel 5 bis 6 GB Grafikspeicher, mit Vulkan unter 1 GB (schon vor den Neuerungen so). Auf Karten mit 4 bis 6 GB prüfen; spricht für den Umstieg auf Vulkan
-- [ ] Lampenschatten im Hauptbild: Die Garage malt dafür rund 2500 Zeichenaufrufe je Bild, weil jede Bewegung eines Blobs (auch das Atmen) alle Schatten der Lampen neu anstößt. Im Spiegel hat `mirror_lamps.gd` genau das behoben, er kostet noch 2,2 bis 2,6 ms statt 4,7 bis 6,1 ms
+- [ ] Lampenschatten in der Garage: Solange man darin steht, malt jede der zwei Lampen noch rund 650 Zeichenaufrufe je Bild (Rack, Laptop, Kleinkram, Blob). Auf dem M4 Pro kostet das kaum Zeit. Auf einem Windows-Rechner mit D3D12 nachmessen (`--perf-tour lamps:garage`), bevor daran weitergearbeitet wird
+- [ ] „Balanced“ und „Fast“ auf Windows ansehen: Dort rechnet FSR statt MetalFX hoch, geprüft ist bisher nur der Mac
 
 ## Grafik-Looks: verworfen, Classic bleibt
 

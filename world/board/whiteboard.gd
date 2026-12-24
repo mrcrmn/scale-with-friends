@@ -50,6 +50,7 @@ func _ready() -> void:
 	add_to_group("whiteboards")
 	var model := ModelShelf.take(FILE, &"BoardRoll" if rolling else &"BoardWall")
 	add_child(model)
+	ShadeNet.fuse(model)
 	var at: Array = (model.get_meta("extras", {}) as Dictionary).get("tray", [])
 	for i in BoardTray.SLOTS.size():
 		_rest.append(Vector3(at[i * 3], at[i * 3 + 1], at[i * 3 + 2]))

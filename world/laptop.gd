@@ -276,8 +276,7 @@ func _screen_look(on: bool) -> void:
 	if _cam == null:
 		return
 	if not on:
-		_cam.environment = null
-		_cam.attributes = null
+		ScreenFit.unlook(_cam)
 		return
 	ScreenFit.look(_cam)
 

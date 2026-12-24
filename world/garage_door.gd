@@ -79,6 +79,8 @@ func _build_leaf() -> void:
 	remove_child(lip)
 	_sections[0].add_child(lip)
 	model.free()
+	for leaf in _sections:
+		ShadeNet.fuse(leaf)
 
 
 ## Holt ein Teil aus dem Modell zu diesem Knoten.

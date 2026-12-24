@@ -55,6 +55,8 @@ const WEAR := [
 	[&"crack", Vector3(-11.7, 4.3, 4.4), Vector3.BACK, Vector2(1.3, 1.3), 1.9, 0.7],
 ]
 
+const PEEK := 2.5                ## m; weiter weg erkennt man durch die Fenster keine Schatten mehr
+
 var rack: Rack
 var laptop: Laptop
 var door: GarageDoor
@@ -90,6 +92,7 @@ func _build_shell() -> void:
 	PlantWind.plant(model.find_child("House", true, false), "grass", 0.03)       # Büsche am Sockel
 	# Die Leuchten hängen direkt an den Lichtern: Ihr Schatten wäre nur ein zackiger Fleck an der Decke
 	(model.find_child("Lamps", true, false) as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ShadeNet.fuse(model)
 	# Der Boden ist nur Optik (keine Stufe zum Stolpern), die Wände stoßen an
 	Garage.solid(self, Vector3(INNER.x + WALL * 2.0, h, WALL), Vector3(0, h * 0.5, -hz - WALL * 0.5))
 	for s: float in [-1.0, 1.0]:
@@ -152,7 +155,9 @@ func _build_lights() -> void:
 func _build_furniture() -> void:
 	var hx := INNER.x * 0.5
 	var hz := INNER.z * 0.5
-	add_child(ModelLib.scene(INTERIOR_FILE))
+	var fittings := ModelLib.scene(INTERIOR_FILE)
+	add_child(fittings)
+	ShadeNet.fuse(fittings)
 	# Werkbank links: Platte und Ablage darunter
 	var bench_pos := Vector3(-hx + 0.42, 0.0, -1.2)
 	Garage.solid(self, Vector3(0.8, 0.07, 2.4), bench_pos + Vector3(0, 0.9, 0))
@@ -259,6 +264,12 @@ func dim(share: float) -> void:
 		l.light_energy = LAMP * share
 
 
+## Steht die Kamera in der Garage oder so nah davor, dass man durch die Fenster hineinsieht?
+func _eye_inside() -> bool:
+	var cam := get_viewport().get_camera_3d()
+	return cam != null and AABB(Vector3(-INNER.x * 0.5, -1.0, -INNER.z * 0.5), INNER + Vector3.UP * 2.0).grow(PEEK).has_point(to_local(cam.global_position))
+
+
 ## Sicherung geflogen: Licht flackert kurz.
 func flicker(seconds := 0.9) -> void:
 	_flicker = seconds
@@ -269,6 +280,7 @@ func _process(delta: float) -> void:
 		_flicker -= delta
 		for l in _lights:
 			l.light_energy = LAMP if _flicker <= 0.0 else (randf_range(0.0, 1.8) if randf() < 0.5 else 0.15)
+	ShadeNet.only_nets(_lights, door.is_shut() and not _eye_inside())
 	var sim: GameSim = Game.sim
 	if sim:
 		Garage.update_strips(strips, sim.sites.grid_of(SITE))

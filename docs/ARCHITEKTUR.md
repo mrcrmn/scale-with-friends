@@ -31,6 +31,8 @@ Ergänzt den Abschnitt „Architektur“ in `CLAUDE.md` um alles, was mit der be
 | `--fx-demo [name]` | alle Effekte der Reihe nach vorführen oder nur einen (Namen in `effects/fx_demo.gd`) |
 | `--calm`, `--no-fx` | ohne Wackeln, Blitze und Kamerabewegung im Van bzw. ganz ohne Effekte |
 | `--plain` | ohne gemalte Oberflächen und Abziehbilder (Vergleich, Leistung messen) |
+| `--perf-tour all`, `--perf-tour garage,street` | Bildzeiten an zehn festen Orten messen (Zeilen mit `TOUR`), gut eine Minute, siehe „Bildzeiten“ |
+| `--perf-shots <ordner>` | dabei je Ort ein Bild ablegen, für den Vergleich vorher und nachher |
 | `--reflect-lab <ordner>[,station,…]` | alle Spiegelungen an neun Stellen (oder nur den genannten, Namen in `reflect_lab.gd`) vergleichen: Bilder in den Ordner, Bildzeiten (Median) und Zeichenaufrufe als `REFLECT …`, danach beenden. `whole` ist die zweite Kamera ohne alles, was ihr Arbeit erspart. Dauert gut zwei Minuten. Am besten mit `--offline --starter --no-traffic`, Raytracing nur mit `--rendering-driver vulkan` vor dem `--` |
 | `--minigame <geräte-id>` | auch einzelne Geräte, z. B. `--minigame server_octet_4u` |
 | `--whiteboard [draw\|full\|wipe\|clear\|tray\|hold\|hall]` | am Whiteboard beginnen, ein Bot malt oder wischt |
@@ -91,8 +93,18 @@ Belegte Ebenen für Netze und Lichter, damit sich niemand in die Quere kommt:
 | 11–16 | Möbel je Zimmer in Nr. 42 (`House42.LAYER`), Schatten nur im eigenen Zimmer |
 | 17 | `House42.SHADE_LAYER`: was im Lampenlicht der WG Schatten wirft (Wände, Türen, Blobs im Haus) |
 | 25, 26 | nur auf dem RenderingServer, für keine Kamera: Boden der Strahlen (`RayGround.LAYER`), Blobs und Wände mit Lampenschatten im Spiegel (`MirrorLamps.CASTER`) |
+| 27 | `ShadeNet.LAYER`: Schattennetze. Lampen eines Raums, in den gerade niemand sieht, werfen nur von ihnen Schatten |
 | 18, 19 | `DatacenterLife.HOUSE_LAYER` (Schattennetz der Halle) und `ACTOR_LAYER` (Blobs und Van) |
 | 20 | Nebel von Sky3D |
+
+## Bildzeiten
+
+Gemessen wird mit `$GODOT --path . -- --offline --starter --no-steam --no-intro --size 1920,1080 --perf-tour all --perf-shots <ordner>`. Es zählt die GPU-Zeit, macOS begrenzt Fenster auf den Takt des Bildschirms. In einem kleinen Fenster rechnet der Rundgang so viele Bildpunkte wie im Vollbild; ist das Fenster schon so groß, gilt die Bildqualität aus Einstellungen oder `--quality`. Mit einem Vorsatz vor dem Ort sucht er die Ursache: `what:` blendet Teile der Welt aus, `looks:` stellt Grafikhebel um, `who:` stoppt die Skripte je Klasse, `lamps:` nennt je Lampe, wer Schatten wirft und wer sich bewegt.
+
+- **Woran es hängt:** auf dem M4 Pro an der Grafikkarte, und dort an der Zahl der Bildpunkte. Alle Skripte zusammen brauchen gut 2 ms je Bild, Zeichenaufrufe zu sparen bringt dort fast nichts (1000 Schattenaufrufe weniger: höchstens 0,6 ms).
+- **Bildqualität** (`effects/render_quality.gd`, Einstellung „Picture“): „Balanced“ rechnet höchstens 4,2 Mio. Bildpunkte, „Fast“ 2,1 Mio. ohne Umgebungsschatten und mit halber Kantenglättung, „Sharp“ alle. Den Rest ergänzt MetalFX (Mac) oder FSR. Fenster bis 2560 × 1440 sehen bei „Balanced“ und „Sharp“ gleich aus. Oberfläche und Schrift sind immer voll aufgelöst; vor Laptop und Navi schaltet `ScreenFit.look()` auf volle Auflösung und `unlook()` zurück. Wer eine eigene Kamera auf ein Display richtet, nimmt diese beiden.
+- **Schattennetz** (`world/shade_net.gd`): Bewegt sich im Umkreis einer Lampe irgendetwas, malt sie alle ihre Schatten neu, jede Farbfläche einzeln und in sechs Richtungen. `ShadeNet.fuse(wurzel, beweglich)` macht aus allem Festen ein unsichtbares Netz, das an seiner Stelle Schatten wirft. Was sich bewegt oder einzeln verschwindet, muss in die zweite Liste, sonst bleibt sein Schatten stehen.
+- **Ruhender Van** (`vehicles/van/van_rest.gd`): Eine Sekunde nach dem Abstellen schläft er samt Ladung. Vorher zitterte er unsichtbar und ließ Schatten neu malen. Stöße wecken ihn von selbst; wer ihn anders verändert, ruft `van.wake()`.
 
 ## Van und Verkehr
 
