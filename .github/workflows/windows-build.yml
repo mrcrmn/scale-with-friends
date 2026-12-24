@@ -1,0 +1,48 @@
+# Baut bei jedem Push auf main das Spiel für Windows und legt es 30 Tage lang als Artefakt ab.
+# Von Hand: auf GitHub unter Actions → Windows-Build → Run workflow, oder: gh workflow run windows-build.yml
+name: Windows-Build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**/*.md", ".claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Ein neuer Push bricht den laufenden Build desselben Branches ab
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04      # wie die Claude-Cloud, tools/cloud/setup.sh richtet beide ein
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Godot einrichten
+        run: bash tools/cloud/setup.sh
+
+      - name: Exportvorlage zwischenspeichern
+        uses: actions/cache@v6
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: godot-windows-template-${{ hashFiles('tools/cloud/setup.sh', 'tools/cloud/windows_build.sh') }}
+
+      - name: Spiel bauen
+        run: bash tools/cloud/windows_build.sh build/windows/ScaleWithFriends.exe
+
+      - name: Namen des Artefakts bestimmen
+        id: name
+        run: echo "name=ScaleWithFriends-windows-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Build ablegen
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.name.outputs.name }}
+          path: build/windows/
+          if-no-files-found: error
+          retention-days: 30

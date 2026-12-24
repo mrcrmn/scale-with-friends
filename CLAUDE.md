@@ -47,6 +47,8 @@ $GODOT --headless --path . --export-release "Windows" build/windows/ScaleWithFri
 
 Unter Windows besser `tools/export_windows.sh` (Git Bash): baut, sammelt in Probeläufen die übersetzten Shader ein und liefert sie mit (`addons/shader_ship/`), damit schon der erste Start schnell ist.
 
+Auf GitHub baut `.github/workflows/windows-build.yml` bei jedem Push auf main (außer reiner Doku) das Spiel für Windows und legt es 30 Tage lang als Artefakt ab, von Hand mit `gh workflow run windows-build.yml`. Die Arbeit macht `tools/cloud/windows_build.sh`; eine Zeile mit `ERROR` im Import oder Export lässt den Build scheitern. Übersetzte Shader fehlen dort (keine Grafikkarte), der erste Start dauert deshalb länger.
+
 Das Windows-Icon `assets/icon/icon.ico` entsteht aus `assets/icon/icon.svg`: nach Änderungen am SVG `$GODOT --headless --path . -s tools/make_icon.gd` laufen lassen und die `.ico` einchecken. Das Steam-Overlay geht nur, wenn Steam das Spiel startet; I öffnet deshalb eine eigene Freundesliste.
 
 Balancing prüfen (Bot spielt mehrere Seeds und Spielweisen, gut 30 s): Stand vor der Änderung mit `--save` ablegen, danach mit `--against vorher.json` vergleichen:

@@ -2,7 +2,8 @@
 # Richtet eine Cloud-Umgebung für das Spiel ein (Ubuntu 24.04, x86_64): Godot, Xvfb und Software-Vulkan.
 # Den ganzen Text auf claude.ai/code in der Umgebung unter „Setup script“ eintragen; er braucht das Repository nicht.
 # tools/cloud/session_start.sh ruft das Skript bei jedem Start auf. Ist alles da, endet es sofort.
-# Neue Godot-Version: VERSION und SHA512 ändern (Summe aus SHA512-SUMS.txt neben dem Download).
+# Neue Godot-Version: VERSION und SHA512 ändern (Summe aus SHA512-SUMS.txt neben dem Download), dazu SHA512 in
+# windows_build.sh für die Exportvorlagen.
 set -euo pipefail
 
 VERSION="4.8-stable"
