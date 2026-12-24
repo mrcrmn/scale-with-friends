@@ -1,4 +1,6 @@
-# Baut bei jedem Push auf main das Spiel für Windows und legt es 30 Tage lang als Artefakt ab.
+# Baut bei jedem Push auf main das Spiel für Windows, legt es 30 Tage lang als Artefakt ab und tauscht den
+# öffentlichen Download am Release „windows-latest“ aus. Der Link bleibt immer gleich und braucht kein GitHub-Konto:
+# https://github.com/mrcrmn/scale-with-friends/releases/download/windows-latest/ScaleWithFriends-windows.zip
 # Von Hand: auf GitHub unter Actions → Windows-Build → Run workflow, oder: gh workflow run windows-build.yml
 name: Windows-Build
 
@@ -11,15 +13,16 @@ on:
 permissions:
   contents: read
 
-# Ein neuer Push bricht den laufenden Build desselben Branches ab
-concurrency:
-  group: windows-build-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   build:
     runs-on: ubuntu-24.04      # wie die Claude-Cloud, tools/cloud/setup.sh richtet beide ein
     timeout-minutes: 30
+    # Ein neuer Push bricht den laufenden Build desselben Branches ab
+    concurrency:
+      group: windows-build-${{ github.ref }}
+      cancel-in-progress: true
+    outputs:
+      artifact: ${{ steps.name.outputs.name }}
     steps:
       - uses: actions/checkout@v7
 
@@ -46,3 +49,42 @@ jobs:
           path: build/windows/
           if-no-files-found: error
           retention-days: 30
+
+  # Eigener Job, damit der Build selbst keine Schreibrechte am Repository hat
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    # Nie mitten im Austausch abbrechen, sonst zeigt der Link ins Leere
+    concurrency:
+      group: windows-publish
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: windows-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: ScaleWithFriends
+
+      - name: Öffentlichen Download austauschen
+        run: |
+          zip -q -r ScaleWithFriends-windows.zip ScaleWithFriends
+          cat > notes.md <<EOF
+          Neuester Testbuild für Windows (64 Bit), Stand ${GITHUB_SHA::7} vom $(TZ=Europe/Berlin date '+%d.%m.%Y, %H:%M Uhr').
+
+          ZIP entpacken und \`ScaleWithFriends.exe\` starten. Der erste Start dauert länger, weil das Spiel seine Shader übersetzt.
+          Der Build ist nicht signiert, deshalb kann Windows beim Start warnen.
+          EOF
+          gh release view "$TAG" >/dev/null 2>&1 \
+            || gh release create "$TAG" --prerelease --latest=false --title "Windows-Testbuild" --notes-file notes.md
+          gh release upload "$TAG" ScaleWithFriends-windows.zip --clobber
+          gh release edit "$TAG" --notes-file notes.md
+          # Der Download stimmt auch ohne das, nur der Quelltext am Release wäre dann älter
+          gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true --silent \
+            || echo "::warning::Tag $TAG zeigt noch auf einen älteren Stand"
