@@ -9,7 +9,7 @@ const COVER := 0.05              ## m: so weit davor darf das verdeckende Teil l
 const PARALLEL := 0.9995
 
 
-## {"Farbe unter Farbe": {"area" m², "at" eine Stelle, "n" wohin sie zeigt}}; lift = Abstand (m), ab dem es nicht mehr flimmert.
+## {"Farbe unter Farbe": {"area" m², "at" die größte Stelle, "n" wohin sie zeigt, "most" ihre Fläche}}; lift = Abstand (m), ab dem es nicht mehr flimmert.
 static func find(root: Node3D, lift: float, skip := "") -> Dictionary:
 	var all: Array[Dictionary] = []
 	for mi: MeshInstance3D in ModelLib.meshes(root):
@@ -79,8 +79,10 @@ static func _facing(tris: Array, all: Array[Dictionary], lift: float, hits: Dict
 					continue
 				var pair := "%s unter %s" % ([tris[i].mat, tris[j].mat] if hj >= hi else [tris[j].mat, tris[i].mat])
 				if not hits.has(pair):
-					hits[pair] = {"area": 0.0, "at": at + up * hi, "n": up}
+					hits[pair] = {"area": 0.0, "most": 0.0}
 				hits[pair].area += area
+				if area > hits[pair].most:
+					hits[pair].merge({"most": area, "at": at + up * hi, "n": up}, true)
 
 
 ## Liegt dicht vor dieser Stelle noch etwas? Dann ist sie verdeckt.

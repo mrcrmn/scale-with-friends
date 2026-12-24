@@ -4,8 +4,10 @@
 #   --quick     überspringt Netzwerk und Ablauf-Test
 #   --parallel  dieselben Prüfungen gleichzeitig statt nacheinander
 # CHECK_LOCK=<ordner> wartet, bis kein anderer Lauf mit demselben Ordner mehr läuft (höchstens 5 min).
-# CHECK_PORT=<n> legt den ersten von neun Ports fest (mehrere Läufe zugleich), sonst zufällig.
+# CHECK_PORT=<n> legt den ersten von zehn Ports fest (mehrere Läufe zugleich), sonst zufällig.
 # CHECK_SHARDS=<n> teilt große Testordner bei --parallel auf so viele Prozesse auf (Standard 5).
+# CHECK_SLOTS=<n> so viele Godot-Prozesse laufen bei --parallel höchstens zugleich. Standard: einer je Kern,
+#   aber nur einer je 2 GB Speicher. Mehr lagert Speicher aus, und dann reißen zufällige Tests ihre Zeitgrenze.
 # CHECK_SAVE=<name> gibt dem Ablauf-Test einen eigenen Spielstand (mehrere Läufe zugleich).
 set -u
 GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
@@ -31,6 +33,16 @@ for a in "$@"; do
 done
 PORT="${CHECK_PORT:-$((25000 + RANDOM % 2000))}"
 SHARDS="${CHECK_SHARDS:-5}"
+
+slots() {
+	local cores gb
+	cores="$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 8)"
+	gb="$(($(sysctl -n hw.memsize 2>/dev/null || awk '/MemTotal/ { printf "%.0f", $2 * 1024 }' /proc/meminfo 2>/dev/null || echo 17179869184) / 1073741824))"
+	[ $((gb / 2)) -lt "$cores" ] && cores=$((gb / 2))
+	[ "$cores" -lt 4 ] && cores=4
+	echo "$cores"
+}
+SLOTS="${CHECK_SLOTS:-$(slots)}"
 
 # Fehlerzeilen finden (GUT-Ausgaben und erwartete Warnungen ausgenommen)
 errors_in() {
@@ -153,6 +165,11 @@ check_reactor() {
 	run_pair Kraftwerk "$((PORT + 8))" REACTORTEST "" "NET Host auf Port"
 }
 
+check_store() {
+	step "Laden-Test: nehmen, Alarm an der Schranke, zurückstellen, zu zweit bezahlen (Port $((PORT + 9)))"
+	run_pair Laden "$((PORT + 9))" STORETEST ""
+}
+
 check_flow() {
 	local line e bad=0
 	step "Ablauf-Test: Kiste, Tragen, Einbau, GPU, Seed-Runde (Port $((PORT + 1)))"
@@ -184,39 +201,56 @@ fi
 if [ $PARALLEL -eq 1 ]; then
 	PIDS=()
 	OUTS=()
-	spawn() { # $1 Ausgabedatei, dann die Prüfung
-		local out="$TMP/$1.out"; shift
+	NEEDS=()
+	busy() { # so viele Godot-Prozesse laufen gerade
+		local i n=0 alive
+		alive=" $(jobs -rp | tr '\n' ' ') "
+		for i in "${!PIDS[@]}"; do
+			case "$alive" in *" ${PIDS[$i]} "*) n=$((n + NEEDS[i])) ;; esac
+		done
+		echo "$n"
+	}
+	spawn() { # $1 Prozesse (Host und Gast: 2), $2 Ausgabedatei, dann die Prüfung; wartet, bis Platz ist
+		local need="$1" out="$TMP/$2.out"; shift 2
+		while [ $(($(busy) + need)) -gt "$SLOTS" ]; do sleep 0.3; done
 		"$@" >"$out" 2>&1 &
 		PIDS+=($!)
 		OUTS+=("$out")
+		NEEDS+=("$need")
 	}
-	spawn start check_start
-	spawn bake check_bake
+	# Die längsten zuerst, dann füllen die kurzen die Lücken
+	if [ $QUICK -eq 0 ]; then
+		spawn 2 reactor check_reactor
+		spawn 2 flow check_flow
+	fi
+	spawn 1 gut_ui check_gut ui -gdir=res://tests/unit/ui
+	spawn 1 start check_start
+	spawn 1 bake check_bake
 	# Unit-Tests je Ordner in einem eigenen Prozess (GUT liest ohne -ginclude_subdirs nur den Ordner selbst)
 	while IFS= read -r d; do
 		if ls "$d"/test_*.gd >/dev/null 2>&1; then
 			name="$(basename "$d")"
+			[ "$name" = ui ] && continue
 			if [ "$(ls "$d"/test_*.gd | wc -l)" -le 40 ]; then
-				spawn "gut_$name" check_gut "$name" "-gdir=res://$d"
+				spawn 1 "gut_$name" check_gut "$name" "-gdir=res://$d"
 			else
 				# Große Ordner reihum auf mehrere Prozesse verteilen
 				for s in $(seq 1 "$SHARDS"); do
 					list="$(ls "$d"/test_*.gd | awk -v n="$SHARDS" -v s="$s" 'NR % n == s % n { printf "%sres://%s", (c++ ? "," : ""), $0 }')"
-					spawn "gut_${name}_$s" check_gut "$name $s von $SHARDS" "-gtest=$list"
+					spawn 1 "gut_${name}_$s" check_gut "$name $s von $SHARDS" "-gtest=$list"
 				done
 			fi
 		fi
 	done < <(find tests/unit -type d | sort)
 	if [ $QUICK -eq 0 ]; then
-		spawn smoke check_smoke
-		spawn flow check_flow
-		spawn board check_board
-		spawn pitch check_pitch
-		spawn fun check_fun
-		spawn sleep check_sleep
-		spawn pool check_pool
-		spawn archery check_archery
-		spawn reactor check_reactor
+		spawn 2 smoke check_smoke
+		spawn 2 board check_board
+		spawn 2 pitch check_pitch
+		spawn 2 fun check_fun
+		spawn 2 sleep check_sleep
+		spawn 2 pool check_pool
+		spawn 2 archery check_archery
+		spawn 2 store check_store
 	fi
 	for i in "${!PIDS[@]}"; do
 		wait "${PIDS[$i]}" || FAIL=1
@@ -236,6 +270,7 @@ else
 		check_pool || FAIL=1
 		check_archery || FAIL=1
 		check_reactor || FAIL=1
+		check_store || FAIL=1
 	fi
 fi
 

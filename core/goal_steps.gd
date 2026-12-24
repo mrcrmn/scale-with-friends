@@ -46,7 +46,7 @@ static func arrived(snap: Dictionary) -> Array[Dictionary]:
 	for o: Dictionary in snap.get("orders", []):
 		if o.get("status") != OrderBook.ANGEKOMMEN:
 			continue
-		var pickup: bool = o.get("kind", &"") == SelfPickup.KIND
+		var pickup: bool = o.get("kind", &"") == OrderBook.IN_STORE
 		var site: StringName = &"shop" if pickup else (StringName(o.get("site", &"")) if StringName(o.get("site", &"")) in [&"hall", &"datacenter"] else &"garage")
 		if not by_site.has(site):
 			by_site[site] = {"site": site, "pickup": pickup, "count": 0, "title": String(o.get("name", "")),

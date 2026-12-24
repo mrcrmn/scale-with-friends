@@ -83,61 +83,55 @@ static func brand(snap: Dictionary) -> Dictionary:
 # --- Shop ----------------------------------------------------------------------
 
 ## wish: Standort, an den geliefert werden soll (ShipTo); jede Ware nennt ihr wirkliches Ziel in „to“.
-## ShipTo.SHOP heißt selbst abholen. Was der Händler nicht (mehr) hat, kommt trotzdem per Bote: dafür
-## stehen Preis und Ziel der Lieferung in „list_price“ und „drop“, „left“ ist der Bestand am Tresen.
+## Steht sie auch in einem Laden (StoreShelf), sagen „store“, „store_text“ und „saves“, wo und wie viel
+## billiger. Ist das Regal leer, ist „saves“ 0.
 static func shop(snap: Dictionary, wish := &"") -> Array:
 	var avail := float(_stats(snap).get("available", 0.0))
 	var out: Array = []
 	for c: Dictionary in snap.get("catalog", []):
 		var p := float(c.price)
 		var stock := int(c.stock)
-		var only: bool = c.kind == SelfPickup.KIND
-		var counter: Dictionary = c.get("counter", {})
-		if only and counter.is_empty():
-			counter = {"price": p, "stock": stock}
-		var here := not counter.is_empty() and int(counter.stock) != 0
-		var pickup := only or (wish == ShipTo.SHOP and here)
-		var list := p
-		if pickup:
-			p = float(counter.price)
-			stock = int(counter.stock)
+		var store: Dictionary = c.get("store", {})
+		var on_shelf := not store.is_empty() and int(store.stock) != 0
 		var hours := float(c.hours)
 		var stock_text := _t("In stock")
 		var stock_level := OK
-		if stock == 0 and pickup:
-			stock_text = _t("Sold out · back tomorrow")
-			stock_level = WARN
-		elif stock == 0:
+		if stock == 0:
 			stock_text = _t("Out of stock · +%s") % Fmt.duration(OrderBook.BACKORDER_H)
 			stock_level = WARN
 		elif stock > 0:
 			stock_text = _t("%d left") % stock
 			stock_level = WARN if stock <= 1 else OK
 		var max_qty := mini(MAX_QTY, int(floor(avail / p)) if p > 0.0 else MAX_QTY)
-		if pickup and stock >= 0:
-			max_qty = mini(max_qty, stock)
 		var turnkey: bool = StringName(c.kind) == TurnkeyFloor.KIND
-		var to := ShipTo.target(c, StringName((c.get("spec", {}) as Dictionary).get("kind", &"")), snap.get("sites", []),
-			&"" if wish == ShipTo.SHOP else wish)
+		var to := ShipTo.target(c, StringName((c.get("spec", {}) as Dictionary).get("kind", &"")), snap.get("sites", []), wish)
 		if to == &"":
 			to = TurnkeyFloor.HALL if turnkey else ShipTo.GARAGE
-		var delivery_text := _t("Pick up at %s · ready now") % SelfPickup.SHOP if pickup \
-			else (_t("Heavy freight %s · %s") if turnkey else _t("Delivery %s · %s")) % [ShipText.way(to), Fmt.duration(hours)]
+		var delivery_text := (_t("Heavy freight %s · %s") if turnkey else _t("Delivery %s · %s")) % [ShipText.way(to), Fmt.duration(hours)]
 		if turnkey:
 			max_qty = mini(max_qty, TurnkeyView.free_for(snap, StringName(c.get("site", TurnkeyFloor.HALL))))
 		out.append({
 			"id": c.id, "name": c.name, "shop": c.shop, "desc": c.get("desc", ""),
 			"price": p, "price_text": Fmt.money(p),
-			"pickup": pickup, "turnkey": turnkey,
+			"turnkey": turnkey,
 			"full_text": _t("No free floor spot %s") % TurnkeyView.where(StringName(c.get("site", TurnkeyFloor.HALL))) if turnkey else "",
-			"delivery_text": delivery_text, "to": ShipTo.SHOP if pickup else to, "drop": to, "only_pickup": only,
-			"list_price": list, "left": int(counter.stock) if here else 0,
-			"saves": list - float(counter.price) if here else 0.0,
+			"delivery_text": delivery_text, "to": to,
+			"store": StringName(store.get("id", &"")), "store_text": _store_text(store),
+			"saves": p - float(store.price) if on_shelf else 0.0,
 			"stock_text": stock_text, "stock_level": stock_level,
 			"specs": specs(c.get("spec", {})), "grade": grade(c), "enterprise": bool(c.get("enterprise", false)),
 			"affordable": avail >= p, "max_qty": maxi(max_qty, 0),
 		})
 	return out
+
+
+## „Cheaper in store“: Laden und Preis am Regal; leer = steht in keinem Laden.
+static func _store_text(store: Dictionary) -> String:
+	if store.is_empty():
+		return ""
+	var title := StoreShelf.title(store.id)
+	return _t("Sold out at %s, back tomorrow") % title if int(store.stock) == 0 \
+		else _t("In store at %s: %s") % [title, Fmt.money(float(store.price))]
 
 
 ## Käuferkreis einer Grafikkarte als Etikett der Shop-Karte; andere Waren haben keines.
@@ -190,12 +184,11 @@ static func specs(spec: Dictionary) -> PackedStringArray:
 	return s
 
 
-## Gesamtpreis einer Bestellung an dieses Ziel (ShipTo) und ob das Geld reicht.
-static func quote(snap: Dictionary, item_id: StringName, qty: int, to := &"") -> Dictionary:
+## Gesamtpreis einer Bestellung und ob das Geld reicht.
+static func quote(snap: Dictionary, item_id: StringName, qty: int) -> Dictionary:
 	for c: Dictionary in snap.get("catalog", []):
 		if c.id == item_id:
-			var counter: Dictionary = c.get("counter", {})
-			var total := float(counter.price if to == ShipTo.SHOP and not counter.is_empty() else c.price) * qty
+			var total := float(c.price) * qty
 			var ok := total <= float(_stats(snap).get("available", 0.0))
 			return {"total": total, "total_text": Fmt.money(total), "ok": ok,
 				"reason": "" if ok else _t("Not enough money")}
@@ -220,7 +213,7 @@ static func deliveries(snap: Dictionary) -> Dictionary:
 
 
 static func order_row(o: Dictionary, now: float, st: Dictionary) -> Dictionary:
-	var pickup: bool = o.kind == SelfPickup.KIND
+	var pickup: bool = o.kind == OrderBook.IN_STORE
 	var title := "%d× %s" % [int(o.qty), o.name] if int(o.qty) > 1 else String(o.name)
 	var status_text := ""
 	var level := OK
@@ -243,7 +236,7 @@ static func order_row(o: Dictionary, now: float, st: Dictionary) -> Dictionary:
 				status_text = _t("The crew waits %s. Clear a floor spot") % TurnkeyView.where(StringName(o.get("site", TurnkeyFloor.HALL)))
 			level = WARN
 		OrderBook.ERHALTEN:
-			status_text = _t("Received")
+			status_text = _t("Bought in store") if pickup else _t("Received")
 			if o.damaged or o.wrong:
 				status_text = _t("Damaged") if o.damaged else _t("Wrong item")
 				level = ALERT

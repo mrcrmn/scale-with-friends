@@ -5,7 +5,7 @@ extends RefCounted
 ## die Simulation liefert Zahlen und Ereignisse zurück (take_events).
 ##
 ## Konfiguration (später aus den .tres-Daten gebaut, in Tests als Dictionaries):
-##   "catalog":    [{"id", "name", "price", "kind" (&"paket"/&"abholung"), "hours", "stock"}]
+##   "catalog":    [{"id", "name", "price", "kind", "hours", "stock", "store" (Laden, in dem es auch steht)}]
 ##   "hardware":   {id: {"kind" (&"server"/&"gpu"), "ce", "idle_kw", "max_kw", "failure_rate", "gpu_slots"}},
 ##                 Kühlgeräte (&"fan"/&"ac") mit Werten wie in Cooling.STANDARD
 ##   "models":     {id: {"name", "major", "budget_ce_h", "max_quality", "requires", "site_tier"}}
@@ -58,6 +58,7 @@ var events := WorldEvents.new()
 var valley := ValleyGrid.new()   ## Stromnetz des Tals, geteilt mit der Stadt (Anbindung: ValleyLink)
 var staff := Staff.new()
 var orders := OrderBook.new()
+var shelves := StoreShelf.new()   ## Läden zum Reingehen: was genommen, aber noch nicht bezahlt ist
 var funding := Funding.new()
 ## Firmenkunden mit Vertrag und SLA (nach der Seed-Runde)
 var clients := EnterpriseBook.new()
@@ -688,8 +689,6 @@ func order(item_id: StringName, qty := 1, to := &"") -> Dictionary:
 	if offer.is_empty():
 		return _fail("Not for sale")
 	qty = maxi(qty, 1)
-	if to == ShipTo.SHOP or StringName(offer.get("kind", &"")) == SelfPickup.KIND:
-		return _buy_at_counter(item_id, qty)
 	var turnkey := StringName(offer.get("kind", &"")) == TurnkeyFloor.KIND
 	if turnkey and free_floor(StringName(offer.get("site", TurnkeyFloor.HALL))) < qty:
 		return _fail("No free floor spot. Trade in an old rack first")
@@ -703,23 +702,43 @@ func order(item_id: StringName, qty := 1, to := &"") -> Dictionary:
 	return {"ok": true, "order": o}
 
 
-## Angebot am Tresen von Blitzbyte (leer: gibt es dort nicht)
-func counter_offer(item_id: StringName) -> Dictionary:
-	return shop.at_counter(item_id, sites, _shop_flags())
+## Angebot im Regal eines Ladens (leer: gibt es dort nicht oder noch nicht)
+func store_offer(item_id: StringName) -> Dictionary:
+	return shop.in_store(item_id, sites, _shop_flags())
 
 
-## Selbst abholen: billiger und sofort da, aber nur, was im Regal liegt.
-func _buy_at_counter(item_id: StringName, qty: int) -> Dictionary:
-	var offer := counter_offer(item_id)
+## Im Laden ein Stück aus dem Regal nehmen; uid ist die Nummer des Gegenstands in der Welt.
+func take_from_shelf(item_id: StringName, uid: int) -> Dictionary:
+	var offer := store_offer(item_id)
 	if offer.is_empty():
-		return _fail("Blitzbyte doesn't carry this")
-	if not SelfPickup.in_stock(offer, qty):
-		return _fail("Sold out at Blitzbyte. Back tomorrow")
-	if not ledger.spend(SelfPickup.price(offer) * qty, &"einkauf", "%d× %s" % [qty, offer.name], time_h):
+		return _fail("Not for sale")
+	return {"ok": true} if shelves.take(uid, offer) else _fail("Sold out. Back tomorrow")
+
+
+## Genommenes, das niemand bezahlt hat, steht wieder im Regal.
+func put_back(uid: int) -> bool:
+	return shelves.cart.has(uid) and shelves.put_back(uid, store_offer(shelves.cart[uid].item))
+
+
+## Kasse: Alles, was die Gruppe in diesem Laden genommen hat, zusammen bezahlen oder gar nichts.
+## Ergebnis: {ok, uids, total, count}
+func pay_store(store: StringName) -> Dictionary:
+	var bill := shelves.bill(store)
+	if int(bill.count) == 0:
+		return _fail("Nothing to pay")
+	if not ledger.can_afford(float(bill.total)):
 		return _fail("Not enough money")
-	var o := orders.place_pickup(offer, qty, time_h)
-	_emit({"type": &"order_placed", "order": o})
-	return {"ok": true, "order": o}
+	for line: Dictionary in bill.lines:
+		ledger.book(-float(line.total), &"einkauf", "%d× %s" % [line.qty, line.name], time_h)
+		orders.add_bought(line, StoreShelf.title(store), time_h)
+	_emit({"type": &"store_paid", "store": store, "total": bill.total, "count": bill.count})
+	return {"ok": true, "uids": shelves.clear(store), "total": bill.total, "count": bill.count}
+
+
+## Nach dem Laden eines Spielstands: Unbezahltes liegt wieder im Regal.
+func clear_carts() -> void:
+	for uid: int in shelves.cart.keys():
+		put_back(uid)
 
 
 ## Freie Stellplätze an einem Standort abzüglich der Racks, die schon dorthin unterwegs sind.
@@ -1385,7 +1404,7 @@ func to_dict() -> Dictionary:
 		"orders": orders.to_dict(), "funding": funding.to_dict(),
 		"training": training.to_dict() if training != null else {},
 		"devices": devices.duplicate(true), "weather": weather_offset, "sky": weather.to_dict(),
-		"stock": shop.stock(),
+		"stock": shop.stock(), "carts": shelves.to_dict(),
 		"unlocked": _unlocked.keys(), "tech": tech.to_dict(),
 		"lineup": lineup.duplicate(true), "save_mode": save_mode, "rivals": rivals.to_dict(),
 		"sites": sites.to_dict(), "events": events.to_dict(), "gone": _gone.keys(),
@@ -1442,6 +1461,7 @@ func load_dict(d: Dictionary) -> void:
 	weather_offset = float(d.get("weather", 0.0))
 	weather.load_dict(d.get("sky", {}))
 	shop.load_stock(d.get("stock", []))
+	shelves.load_dict(d.get("carts", {}))
 	_unlocked = _id_set(d.get("unlocked", []))
 	_gone = _id_set(d.get("gone", []))
 	tech.load_dict(d.get("tech", {}))

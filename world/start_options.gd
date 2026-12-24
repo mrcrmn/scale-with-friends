@@ -138,6 +138,8 @@ func blob_ready(xf: Transform3D) -> void:
 		_after(0.6, PitchBot.demo.bind(world, Args.pitch))
 	if Args.finds != "":
 		_after(0.5, func() -> void: world.add_child(FindDemo.new(world, Args.finds)))
+	if Args.store != "":
+		_after(0.6, _in_the_store)
 	if Args.bar != "":
 		_after(0.6, _in_the_bar)
 	if Args.sleep != "":
@@ -316,12 +318,45 @@ func _train() -> void:
 func _open_laptop() -> void:
 	if world.local_blob == null:
 		return
-	var laptop := Laptop.nearest(world.get_tree(), world.local_blob.global_position, true)
+	var laptop := Laptop.nearest(world.get_tree(), world.local_blob.global_position)
 	if laptop == null:
 		return
 	laptop.open(world.local_blob, StringName(Args.laptop) if Args.laptop != "1" else &"")
 	if Args.scroll > 0:
 		_after(0.8, func() -> void: laptop.os.scroll_to(Args.scroll))
+
+
+## --store: in einen begehbaren Laden stellen; carry und gate haben schon unbezahlte Ware in den Händen.
+func _in_the_store() -> void:
+	var want := Args.store.split(":")
+	var id: Variant = StoreShelf.PLACES.find_key(StringName(want[0]))
+	var s: Store = world.stores.stores.get(id if id != null else StringName(want[0]))
+	if s == null:
+		push_warning("--store %s: unbekannt" % Args.store)
+		return
+	var mode := want[1] if want.size() > 1 else "door"
+	var bay := s.bays[mini(int(want[2]) if want.size() > 2 else 0, s.bays.size() - 1)]
+	var at := Vector3(0, 0, -1.0)
+	var to := Vector3(0, 1.2, s.plan.back)
+	match mode:
+		"shelf", "carry":
+			at = bay.position + bay.basis.z * (float(bay.plan.z1) + 1.15)
+			to = bay.position + Vector3.UP * 0.9
+		"till":
+			at = s.till.position + s.till.basis.z * 1.3
+			to = s.till.position + Vector3.UP * 1.0
+		"street":
+			at = Vector3(1.2, 0, 7.0)
+			to = Vector3(0, 1.8, 0)
+	var blob: Blob = world.local_blob
+	var from := s.to_global(at + Vector3.UP * (StorePlan.FLOOR + 0.02))
+	var dir := s.to_global(to) - from - Vector3.UP * Blob.EYE_HEIGHT
+	blob.global_position = from
+	blob.look_yaw = atan2(-dir.x, -dir.z)
+	blob.look_pitch = atan2(dir.y, Vector2(dir.x, dir.z).length())
+	blob.reset_physics_interpolation()
+	if mode in ["carry", "gate"]:
+		_after(1.0, func() -> void: world.stores.take(s.id, bay.item))
 
 
 ## --bar: in die Bar stellen; am Tresen bestellen oder einen Bot Dart spielen lassen.

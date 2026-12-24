@@ -11,14 +11,16 @@
 [sub_resource type="Resource" id="e_fan_gale"]
 script = ExtResource("2_entry")
 item = ExtResource("3_fan_gale")
-shop = "DIY Bliss hardware store"
+shop = "Frostbyte Factory Outlet"
 hours = 4.0
+store = &"frostbyte"
 
 [sub_resource type="Resource" id="e_ac_portable"]
 script = ExtResource("2_entry")
 item = ExtResource("4_ac_portable")
 shop = "Compuzon"
 hours = 3.0
+store = &"frostbyte"
 
 [sub_resource type="Resource" id="e_ac_inverter"]
 script = ExtResource("2_entry")
@@ -26,7 +28,6 @@ item = ExtResource("5_ac_inverter")
 shop = "Frostbyte Factory Outlet"
 hours = 8.0
 unlock = &"released"
-bulky = true
 
 [sub_resource type="Resource" id="e_ac_industrial"]
 script = ExtResource("2_entry")

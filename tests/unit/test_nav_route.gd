@@ -121,6 +121,8 @@ func test_ziel_geht_vor_lieferung() -> void:
 	assert_eq(NavView.target([] as Array[Dictionary]), Vector2.INF)
 	assert_eq(NavView.target([parcel] as Array[Dictionary]), Vector2(5, 5))
 	assert_eq(NavView.target([parcel, goal] as Array[Dictionary]), Vector2(9, 9))
+	var own := {"kind": MapView.WAYPOINT, "pos": Vector2(3, 3)}
+	assert_eq(NavView.target([parcel, goal, own] as Array[Dictionary]), Vector2(3, 3), "selbst gewählt geht vor")
 
 
 func test_aufloesung_passt_zur_groesse_im_fenster() -> void:

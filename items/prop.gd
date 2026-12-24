@@ -17,6 +17,7 @@ var data: ItemData
 ## Träger-ID → {pos: Vector3, vel: Vector3, yaw: float, power: float}
 var holds := {}
 var visual: Node3D
+var _tag: Node3D                 ## Etikett „nicht bezahlt“
 var _inertia := 1.0
 var cut_progress := 0.0          ## Kisten: 0..1 aufgeschnitten
 var _sound_cooldown := 0.0
@@ -43,6 +44,7 @@ func _ready() -> void:
 	visual = ItemVisual.build(data)
 	ItemVisual.show_fill(visual, item)
 	add_child(visual)
+	show_unpaid()
 	var pm := PhysicsMaterial.new()
 	pm.friction = 0.85
 	pm.bounce = 0.12
@@ -101,6 +103,23 @@ func hold_target() -> Vector3:
 	return sum / maxf(holds.size(), 1)
 
 
+## Aus dem Regal genommen, aber noch nicht bezahlt: nicht aufmachen, nicht speichern.
+func is_unpaid() -> bool:
+	return item != null and item.unpaid() != &""
+
+
+## Rotes Etikett der Warensicherung am Karton, bis er bezahlt ist.
+func show_unpaid() -> void:
+	if _tag:
+		_tag.queue_free()
+		_tag = null
+	if not is_unpaid() or not ModelShelf.has(Store.KIT, &"Unpaid"):
+		return
+	_tag = ModelShelf.take(Store.KIT, &"Unpaid")
+	_tag.position = Vector3(data.size.x * 0.28, data.size.y * 0.5, data.size.z * 0.5)
+	add_child(_tag)
+
+
 ## Paket mit Kleinteilen: E macht es auf, ohne Messer und ohne es erst hochzunehmen.
 func opens_by_hand() -> bool:
 	return data is CrateData and (data as CrateData).by_hand
@@ -115,6 +134,8 @@ func interaction_prompt(blob: Node) -> String:
 		var text := tr("E: Carry (%s, %d kg)") % [tr(data.display_name), roundi(data.weight_kg)]
 		if is_carried():
 			text = tr("E: Help carry (%s)") % tr(data.display_name)
+		if is_unpaid():
+			return text + " · " + tr("not paid yet")
 		if data is CrateData and not blob.carried:
 			if blob.inventory.best_tool(&"cutter", true):
 				if cut_progress > 0.0:

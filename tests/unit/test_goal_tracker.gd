@@ -80,7 +80,7 @@ func test_lage_zaehlt_die_losen_teile() -> void:
 func test_abholware_wird_erst_geholt() -> void:
 	world.shop = add_child_autofree(Shop.new())
 	_prop(&"kiste_server", world.shop.pickup_transform(0).origin)
-	var snap := {"orders": [{"status": OrderBook.ANGEKOMMEN, "kind": SelfPickup.KIND, "qty": 1, "name": "R2", "shop": SelfPickup.SHOP}]}
+	var snap := {"orders": [{"status": OrderBook.ANGEKOMMEN, "kind": OrderBook.IN_STORE, "qty": 1, "name": "R2", "shop": "Blitzbyte"}]}
 	assert_eq(tracker.facts(snap).loose.server_crate, 0)
 	snap.orders[0].status = OrderBook.ERHALTEN
 	assert_eq(tracker.facts(snap).loose.server_crate, 1)

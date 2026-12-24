@@ -267,7 +267,9 @@ Hardware wird nie automatisch platziert: Sie wird bestellt, geliefert oder abgeh
 ### Bestellen
 
 - Bestellt wird am Laptop. Einer steht in der Garage, einer am Schreibtisch der gemieteten Halle, einer im Leitstand des Rechenzentrums; an jedem steuert man die ganze Firma.
-- Selbst abholen lohnt sich vor allem am Anfang: Bei Blitzbyte kostet alles 15 % weniger, steht sofort bereit und ist nie falsch, kaputt oder verspätet. Bezahlt wird im Laptop oder am Terminal vor dem Laden. Wer mehrere Dinge in einer Fahrt holt, gewinnt am meisten; wer für jedes Teil einzeln fährt, verliert Zeit. Es gibt nur, was im Regal liegt. Großhandel, Enterprise-Karten und KI-Racks bringt weiter die Spedition.
+- Selbst einkaufen lohnt sich vor allem am Anfang: In den Läden kostet alles 15 % weniger, man hat es sofort und nie etwas Falsches oder Kaputtes. Dafür gibt es nicht alles an einem Ort: Grafikkarten bei Blitzbyte, Server in der Trattoria RackLord, Werkzeug und Rack-Bausätze im Baumarkt DIY Bliss, Ventilatoren und Klimageräte bei Frostbyte.
+- Man geht durch die automatische Schiebetür hinein, nimmt die Ware aus dem Regal und bezahlt an der Kasse, einer für alle. Wer Unbezahltes hinausträgt, löst die Schranke aus, und die Ware steht wieder im Regal. Der Laptop nennt je Ware den Laden und die Ersparnis und stellt auf Wunsch das Navi.
+- Wer mehrere Dinge in einer Fahrt holt, gewinnt am meisten; wer für jedes Teil einzeln fährt, verliert Zeit. Es gibt nur, was im Regal liegt. Großhandel, Enterprise-Karten und KI-Racks bringt weiter die Spedition.
 - Karten, Server und Kühlgeräte kommen an den Standort, an dem man bestellt, oder an einen anderen eigenen. Karten und Server nur dorthin, wo einzelne Racks stehen.
 - Händler sind fiktive Parodie-Marken, keine echten Hersteller (z. B. „Verdia“ für GPUs, „RackLord“ für Gehäuse, „Frostbyte“ für Kühlung).
 - Jedes Produkt hat Preis, Lieferzeit, Verfügbarkeit und Leistungsdaten (Compute, Stromaufnahme, Wärme, Ausfallrate).

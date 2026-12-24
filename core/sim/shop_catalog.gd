@@ -28,11 +28,11 @@ func find(item_id: StringName, sites: SiteRoster, flags := {}) -> Dictionary:
 	return found
 
 
-## Angebot am Tresen von Blitzbyte: das ohne Standort, auch wenn der Großhandel der Halle es im Laptop
-## schon ersetzt. Leer: gibt es dort nicht.
-func at_counter(item_id: StringName, sites: SiteRoster, flags := {}) -> Dictionary:
+## Angebot im Regal eines Ladens (StoreShelf), auch wenn der Großhandel der Halle es im Laptop schon
+## ersetzt. Leer: gibt es in keinem Laden oder noch nicht.
+func in_store(item_id: StringName, sites: SiteRoster, flags := {}) -> Dictionary:
 	for o: Dictionary in offers:
-		if o.id == item_id and SelfPickup.carries(o) and _open(o, sites, flags):
+		if o.id == item_id and StringName(o.get("store", &"")) != &"" and _open(o, sites, flags):
 			return o
 	return {}
 

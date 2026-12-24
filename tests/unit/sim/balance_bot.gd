@@ -4,7 +4,6 @@ extends RefCounted
 
 ## Reaktionszeiten in Spielstunden
 const LAPTOP_H := 0.6       # Laptop finden, Shop öffnen, bestellen
-const PICKUP_H := 3.0       # zum Händler fahren, Server holen, zurück
 const DOOR_H := 0.4         # Paket an der Tür annehmen
 const INSTALL_SERVER_H := 1.2
 const INSTALL_GPU_H := 0.8
@@ -84,8 +83,7 @@ func _on_event(e: Dictionary) -> void:
 	match e.type:
 		&"order_arrived":
 			var o: Dictionary = e.order
-			var wait := PICKUP_H if o.get("kind", &"paket") == &"abholung" else DOOR_H
-			later(wait, "%s ausgepackt" % o.name, _unpack.bind(o))
+			later(DOOR_H, "%s ausgepackt" % o.name, _unpack.bind(o))
 		&"breaker_tripped":
 			trips += 1
 			note("Sicherung %d geflogen" % e.circuit)

@@ -22,6 +22,11 @@ func gpus() -> Array:
 	return extra.get("gpus", [])
 
 
+## Laden (StoreShelf), in dem das Stück noch bezahlt werden muss; leer = gehört der Firma.
+func unpaid() -> StringName:
+	return StringName(extra.get("unpaid", &""))
+
+
 func to_dict() -> Dictionary:
 	var d := {"id": data.id, "uid": uid, "condition": condition}
 	if not extra.is_empty():

@@ -11,7 +11,12 @@ const MODELS := {
 	"mirror.glb": [["Mirror"], 2500],
 	"roof_sign.glb": [["RoofSign"], 1500],
 	"hall.glb": [["Shell", "Roof", "Panes", "Room", "Steel", "Lamps", "Fittings", "ToLet"], 25000],
-	"shop.glb": [["Shell", "Roof", "Sign", "Panes", "Display"], 25000],
+	"shop.glb": [["Shell", "Roof", "Sign", "Panes", "Glow"], 30000],
+	"store_kit.glb": [["Track", "LeafL", "LeafR", "LeafGlass", "Gate", "GateLamp", "Soon"], 25000],
+	"store_blitzbyte.glb": [["Room", "Inside", "Lamps"], 130000],
+	"store_racklord.glb": [["Room", "Inside", "Lamps", "Hat", "Apron", "Shell", "Roof", "Sign", "Panes", "Glow"], 100000],
+	"store_bliss.glb": [["Room", "Inside", "Lamps", "Hat", "Apron", "Shell", "Roof", "Sign", "Panes", "Glow"], 120000],
+	"store_frostbyte.glb": [["Room", "Inside", "Lamps", "Hat", "Apron", "Shell", "Roof", "Sign", "Panes", "Glow"], 150000],
 	"house42.glb": [["Shell", "Sashes", "Glass", "DoorFront", "DoorRoom", "DoorDoris", "Plug", "Hall", "Living", "Kitchen", "Bath", "Guest", "Kids", "Switches"], 160000],
 }
 ## Teile des Bausatzes, die Scenery benutzt, mit ihrem Dreiecksbudget

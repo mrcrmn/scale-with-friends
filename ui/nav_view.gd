@@ -74,15 +74,18 @@ func step(dt: float, xf: Transform3D, pace: float) -> void:
 
 # --- Rechnen (statisch, getestet) -------------------------------------------------------------
 
-## Wohin es geht: das nächste Ziel, sonst die erste Lieferung (Vector2.INF = nirgendwohin).
+## Wohin es geht: selbst gewählt vor nächstem Ziel vor erster Lieferung (leer = nirgendwohin).
+static func destination(all: Array[Dictionary]) -> Dictionary:
+	for kind: StringName in [MapView.WAYPOINT, MapView.GOAL, MapView.DELIVERY]:
+		for m in all:
+			if m.kind == kind:
+				return m
+	return {}
+
+
+## Ort dazu (Vector2.INF = nirgendwohin)
 static func target(all: Array[Dictionary]) -> Vector2:
-	var out := Vector2.INF
-	for m in all:
-		if m.kind == MapView.GOAL:
-			return m.pos
-		if m.kind == MapView.DELIVERY and out == Vector2.INF:
-			out = m.pos
-	return out
+	return destination(all).get("pos", Vector2.INF)
 
 
 ## Welt (x, z) → Bild: Der Van steht bei ANCHOR und fährt nach oben, span Meter passen quer hinein.
@@ -163,19 +166,21 @@ func _draw_marks(xf: Transform2D) -> void:
 	var area := frame()
 	var box := Rect2(0, BAR, area.x, area.y - BAR)
 	var names: Array[Dictionary] = []
-	for kind: StringName in [Places.PIN, MapView.DELIVERY, MapView.PLAYER, MapView.GOAL]:
+	var goal := destination(marks)
+	for kind: StringName in [Places.PIN, MapView.DELIVERY, MapView.PLAYER, MapView.GOAL, MapView.WAYPOINT]:
 		for m in marks:
 			if m.kind != kind:
 				continue
 			var p: Vector2 = xf * Vector2(m.pos)
-			if kind == MapView.GOAL:
+			var big := kind in [MapView.GOAL, MapView.WAYPOINT]
+			if big:
 				# Letztes Stück abseits der Straße gepunktet, das Ziel bleibt immer im Bild
-				if route and route.active():
+				if route and route.active() and m == goal:
 					_dots(xf * route.line[-1], p)
 				p = keep_inside(p, area, _left_w + 24.0)
 			elif not box.has_point(p) or (kind == MapView.PLAYER and at.distance_to(m.pos) < OWN):
 				continue
-			var r := 7.0 if kind == MapView.PLAYER else (12.0 if kind == MapView.GOAL else 9.0)
+			var r := 7.0 if kind == MapView.PLAYER else (12.0 if big else 9.0)
 			draw_circle(p, r + 1.8, UiKit.INK)
 			draw_circle(p, r, m.color)
 			if String(m.icon) != "":
@@ -219,12 +224,7 @@ func _draw_van() -> void:
 
 func _draw_bar() -> void:
 	draw_rect(Rect2(0, 0, frame().x, BAR), UiKit.NIGHT)
-	var title := ""
-	for m in marks:
-		if m.kind == MapView.GOAL or (m.kind == MapView.DELIVERY and title == ""):
-			title = m.label
-			if m.kind == MapView.GOAL:
-				break
+	var title := String(destination(marks).get("label", ""))
 	var h := hint(route, heading, title, _street())
 	if is_nan(h.angle):
 		draw_texture_rect(UiKit.icon_tex(h.icon, 28), Rect2(12, 13, 32, 32), false)

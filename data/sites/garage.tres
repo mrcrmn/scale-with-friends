@@ -28,24 +28,28 @@ script = ExtResource("2_entry")
 item = ExtResource("16_cutter")
 shop = "DIY Bliss hardware store"
 hours = 1.0
+store = &"bliss"
 
 [sub_resource type="Resource" id="e_drill"]
 script = ExtResource("2_entry")
 item = ExtResource("17_drill")
 shop = "DIY Bliss hardware store"
 hours = 1.0
+store = &"bliss"
 
 [sub_resource type="Resource" id="e_strap"]
 script = ExtResource("2_entry")
 item = ExtResource("18_strap")
 shop = "Compuzon"
 hours = 1.0
+store = &"bliss"
 
 [sub_resource type="Resource" id="e_rack"]
 script = ExtResource("2_entry")
 item = ExtResource("19_rack")
 shop = "Compuzon"
 hours = 1.5
+store = &"bliss"
 
 [sub_resource type="Resource" id="e_gpu"]
 script = ExtResource("2_entry")
@@ -53,6 +57,7 @@ item = ExtResource("3_gpu")
 shop = "Compuzon"
 hours = 3.0
 stock = 3
+store = &"blitzbyte"
 
 [sub_resource type="Resource" id="e_server"]
 script = ExtResource("2_entry")
@@ -60,18 +65,21 @@ item = ExtResource("4_server")
 shop = "Classified Kai (used, ships fast)"
 hours = 1.5
 stock = 2
+store = &"racklord"
 
 [sub_resource type="Resource" id="e_fan"]
 script = ExtResource("2_entry")
 item = ExtResource("5_fan")
 shop = "Compuzon"
 hours = 2.0
+store = &"frostbyte"
 
 [sub_resource type="Resource" id="e_ac"]
 script = ExtResource("2_entry")
 item = ExtResource("6_ac")
-shop = "DIY Bliss hardware store"
+shop = "Frostbyte Factory Outlet"
 hours = 8.0
+store = &"frostbyte"
 
 [resource]
 script = ExtResource("1_site")

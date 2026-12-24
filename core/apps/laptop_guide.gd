@@ -16,7 +16,7 @@ const HANDS_ON := [&"collect", &"install", &"move", &"row_power"]
 
 
 ## step: GoalSteps.next(), view: {app (offene App), cart {id: Anzahl}, kinds {id: Art}, goal (GoalGuide.plan),
-## pickup (holt selbst ab)}.
+## stores {id: Name des Ladens, in dem es auch steht}}.
 ## Ergebnis: {title, hint, step, total, progress, urgent, app (dorthin wechseln, leer = schon richtig),
 ## close (Laptop zuklappen), marks (Namen der Knöpfe)}; leer, wenn alles geschafft ist.
 static func plan(step: Dictionary, view: Dictionary) -> Dictionary:
@@ -60,8 +60,13 @@ static func _shopping(out: Dictionary, step: Dictionary, view: Dictionary) -> Di
 	if kind != &"" and cart.keys().any(func(id: StringName) -> bool: return kinds.get(id, &"") == kind):
 		missing = []
 	if missing.is_empty():
-		out.hint = Fmt.t("Everything you need is in the cart. Place the order.") if bool(view.get("pickup", false)) \
-			else Fmt.t("Everything you need is in the cart. Have it delivered, or fetch it with the van and pay less.")
+		# Alles aus demselben Laden: Dann lohnt sich die Fahrt
+		var stores: Dictionary = view.get("stores", {})
+		var where := String(stores.get(cart.keys()[0], "")) if not cart.is_empty() else ""
+		if where != "" and cart.keys().all(func(id: StringName) -> bool: return stores.get(id, "") == where):
+			out.hint = Fmt.t("Place the order, or drive to %s, take it off the shelf and pay less.") % where
+		else:
+			out.hint = Fmt.t("Everything you need is in the cart. Place the order.")
 		out.marks = [&"order"]
 		return out
 	out.hint = "%s %s" % [out.hint, Fmt.t("Press the marked + Add button.") if missing.size() == 1

@@ -81,9 +81,14 @@ static func _action(os: Control, r: Dictionary) -> Control:
 			os.run(AppCommands.return_order(int(r.id)), Fmt.t("Return label printed. Replacement on its way.")))
 	if r.status == OrderBook.ANGEKOMMEN and r.pickup:
 		return UiKit.button(Fmt.t("Waypoint"), &"butter", "waypoint", 36, func() -> void:
-			Game.set_waypoint(Fmt.t("Pick up at %s") % r.shop, StringName(r.shop))
+			Game.set_waypoint(Fmt.t("Pick up at %s") % r.shop, _place(r))
 			os.toast(Fmt.t("Waypoint set: %s") % r.shop, &"info"))
 	return null
+
+
+## Ort des Ladens auf Karte und Navi
+static func _place(r: Dictionary) -> StringName:
+	return StoreShelf.PLACES.get(StoreShelf.NAMES.find_key(r.shop), &"shop")
 
 
 static func _detail(os: Control, r: Dictionary, waypoint: Dictionary) -> Control:
@@ -99,6 +104,8 @@ static func _detail(os: Control, r: Dictionary, waypoint: Dictionary) -> Control
 			r.status != OrderBook.UNTERWEGS],
 		["status-ok", Fmt.t("Received"), r.status == OrderBook.ERHALTEN or r.status == OrderBook.RETOURE],
 	]
+	if r.pickup and r.status == OrderBook.ERHALTEN:
+		steps = [["car", Fmt.t("Taken off the shelf"), true], ["check", Fmt.t("Paid at the checkout"), true]]
 	if r.status == OrderBook.RETOURE:
 		steps.append(["continue", Fmt.t("Sent back · replacement coming"), true])
 	elif r.level == AppViews.ALERT:
@@ -110,7 +117,7 @@ static func _detail(os: Control, r: Dictionary, waypoint: Dictionary) -> Control
 		var hint := Fmt.t("Drive the van to %s and grab it from the counter.") % r.shop if r.pickup \
 			else Fmt.t("It's %s. Carry it in.") % r.at_text
 		OsUi.add(s, UiKit.callout("status-info", "", hint, &"info"))
-		if r.pickup and String(waypoint.get("place", "")) == String(r.shop):
+		if r.pickup and StringName(waypoint.get("place", &"")) == _place(r):
 			OsUi.add(s, UiKit.tag(Fmt.t("Waypoint active"), &"ok", "waypoint"))
 	var act := _action(os, r)
 	if act:

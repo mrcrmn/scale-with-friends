@@ -220,6 +220,21 @@ func _place(zone: StringName, kind: StringName, pos: Vector2, size: Vector2, yaw
 	return lot
 
 
+## Begehbarer Laden (id wie in StoreShelf): Das Haus stellt Store auf, nicht Scenery.
+## look würfelt weiter mit, damit alles, was danach geplant wird, an seinem Platz bleibt.
+func _store(zone: StringName, id: StringName, pos: Vector2, size: Vector2, yaw: float, look: Dictionary) -> void:
+	look.merge({"store": id, "floors": 1}, true)
+	_place(zone, &"store", pos, size, yaw, look)
+
+
+## Parzelle eines begehbaren Ladens; leer = Blitzbyte (feste Lage SHOP) oder unbekannt
+func store_lot(id: StringName) -> Dictionary:
+	for lot in lots:
+		if lot.kind == &"store" and lot.store == id:
+			return lot
+	return {}
+
+
 ## Häuserzeile an einer Straße entlang X (side -1 = Nordseite, +1 = Südseite).
 func _house_row_x(zone: StringName, road_z: float, half: float, side: float, x0: float, x1: float, gap := Vector2(5, 9), setback := SETBACK) -> void:
 	var x := x0
@@ -283,18 +298,18 @@ func _gewerbegebiet() -> void:
 	var south := Street.Z + Street.WIDTH * 0.5 + SETBACK      # Vorderkante Südseite
 	const BIRCH := -66.0 + 3.25 + SETBACK                     # Vorderkante zur Birch Road
 	# Nordseite: leere Hallen links und rechts der Gewerbehalle, dahinter Büros an der Birch Road
-	_place(Z, &"warehouse", Vector2(-308, north - 9.0), Vector2(24, 18), 0.0, _hall_look())
+	_store(Z, &"frostbyte", Vector2(-308, north - 9.0), Vector2(24, 18), 0.0, _hall_look())
 	_place(Z, &"warehouse", Vector2(-391.5, north - 7.5), Vector2(27, 15), 0.0, _hall_look())
 	_place(Z, &"warehouse", Vector2(-454.5, north - 9.0), Vector2(21, 18), 0.0, _hall_look())
 	_place(Z, &"office", Vector2(-303, BIRCH + 6.0), Vector2(21, 12), PI, _hall_look(3))
 	_place(Z, &"office", Vector2(-340, BIRCH + 6.0), Vector2(27, 12), PI, _hall_look(4))
-	_place(Z, &"warehouse", Vector2(-386, BIRCH + 9.0), Vector2(36, 18), PI, _hall_look())
+	_store(Z, &"bliss", Vector2(-386, BIRCH + 9.0), Vector2(36, 18), PI, _hall_look())
 	_place(Z, &"office", Vector2(-454.5, -45), Vector2(15, 12), PI * 0.5, _hall_look(2))
 	# Südseite: Café neben dem Händler, Hallen, ein Bürohaus am Ortsrand
 	_place(Z, &"cafe", Vector2(-330, south + 4.5), Vector2(12, 9), PI, {"color": Color("fbe0d4"), "roof": Color("f6efe6")})
 	_place(Z, &"warehouse", Vector2(-373.5, south + 10.5), Vector2(30, 21), PI, _hall_look())
 	_place(Z, &"warehouse", Vector2(-430.5, south + 9.0), Vector2(24, 18), PI, _hall_look())
-	_place(Z, &"office", Vector2(-268, south + 6.0), Vector2(15, 12), PI, _hall_look(2))
+	_store(Z, &"racklord", Vector2(-268, south + 6.0), Vector2(15, 12), PI, _hall_look(2))
 	_place(Z, &"warehouse", Vector2(-400, 92), Vector2(36, 21), PI, _hall_look())
 	_place(Z, &"warehouse", Vector2(-330, 92), Vector2(27, 18), PI, _hall_look())
 	_landmark(Z, &"gas_station", Vector2(-262, -44), Vector2(16, 20), -PI * 0.5)

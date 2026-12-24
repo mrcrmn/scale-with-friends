@@ -1,8 +1,8 @@
 class_name OrderBook
 extends RefCounted
-## Bestellungen vom Laptop: Paketbote an die Haustür oder Abholung beim Händler.
+## Bestellungen vom Laptop, die der Paketbote bringt, und Käufe im Laden (die sind sofort erledigt).
 ## Lieferungen können sich verspäten, beschädigt oder falsch ankommen.
-## Angebote: {"id", "name", "price", "kind" (&"paket"/&"abholung"), "hours", "stock"}
+## Angebote: {"id", "name", "price", "kind", "hours", "stock"}
 
 const DELAY_CHANCE := 0.15
 const DELAY_MIN_H := 2.0
@@ -16,6 +16,9 @@ const BACKORDER_H := 12.0
 const LEAD_H := 0.7
 const GRACE_H := 3.0
 const ARRIVING_H := 0.15   ## ab hier heißt es im Laptop „Arriving now“ (ohne Bote ist das nur ein kurzer Moment)
+
+## Lieferart: im Laden gekauft. Ältere Spielstände haben damit noch bezahlte Ware, die beim Händler wartet
+const IN_STORE := &"abholung"
 
 const UNTERWEGS := &"unterwegs"
 const ANGEKOMMEN := &"angekommen"   ## an der Haustür bzw. abholbereit
@@ -65,11 +68,16 @@ func place(offer: Dictionary, qty: int, now: float, rng: RandomNumberGenerator, 
 	return o
 
 
-## Selbst abholen: liegt mit dem nächsten Takt beim Händler bereit. Über den Tresen wird nichts
-## verwechselt, und die sicheren Bestellungen des Einstiegs bleiben für den Boten übrig.
-func place_pickup(offer: Dictionary, qty: int, now: float) -> Dictionary:
-	var o := place(offer, qty, now, null)
-	o.merge({"kind": SelfPickup.KIND, "shop": SelfPickup.SHOP, "site": &"", "total": SelfPickup.price(offer) * qty, "eta_h": now}, true)
+## Im Laden gekauft: Die Ware hat man schon in der Hand, der Kauf steht nur noch in der Liste.
+## Die sicheren Bestellungen des Einstiegs bleiben für den Boten übrig.
+func add_bought(line: Dictionary, shop: String, now: float) -> Dictionary:
+	var o := {
+		"id": _next_id, "item_id": StringName(line.item), "name": String(line.name), "shop": shop, "site": &"",
+		"qty": int(line.qty), "total": float(line.total), "kind": IN_STORE, "placed_h": now, "eta_h": now,
+		"status": ERHALTEN, "delay_h": 0.0, "delay_told": false, "damaged": false, "wrong": false,
+	}
+	_next_id += 1
+	orders.append(o)
 	return o
 
 

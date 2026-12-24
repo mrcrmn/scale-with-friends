@@ -12,7 +12,8 @@ func before_all() -> void:
 
 func test_jede_zone_hat_ihre_kulisse() -> void:
 	assert_gt(plan.in_zone(&"wohngebiet").size(), 20, "Nachbarhäuser")
-	assert_gt(plan.of_kind(&"warehouse").size(), 8, "leere Hallen")
+	assert_gt(plan.of_kind(&"warehouse").size(), 6, "leere Hallen")
+	assert_eq(plan.of_kind(&"store").size(), 3, "begehbare Läden neben Blitzbyte")
 	assert_eq(plan.of_kind(&"cafe").size(), 1, "Café")
 	assert_eq(plan.of_kind(&"substation").size(), 1, "Umspannwerk")
 	assert_eq(plan.of_kind(&"crane").size(), 3, "Kräne am Hafen")

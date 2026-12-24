@@ -1,12 +1,15 @@
-"""Elektronikhändler „Blitzbyte“ (Blender 4.2+/5.x, über das Blender-MCP oder blender -b -P).
+"""Laden „Blitzbyte“ für Grafikkarten (Blender 4.2+/5.x, über das Blender-MCP oder blender -b -P).
 
-Exportiert nach assets/models/shop.glb. Ursprung wie world/shop.gd: Straßenkante des Vorplatzes,
+    blender -b --factory-startup -P tools/blender/build_shop.py [-- --preview <ordner> [bild …]]
+
+Exportiert das Haus nach assets/models/shop.glb und den Verkaufsraum (store_blitzbyte.py) nach
+assets/models/store_blitzbyte.glb. Ursprung des Hauses wie world/shop.gd: Straßenkante des Vorplatzes,
 der Laden steht dahinter (Front bei z = 4) und schaut nach -Z. Gebaut wird mit der Front nach +Z
 (z = 0 ist die Fassade) und beim Einsetzen gedreht.
-- Shell: Fassaden, Sockel, Schaufensterrahmen, Tür, Vordach; Roof: Attika, Dach, Lüftung
+- Shell: Fassaden, Sockel, Schaufensterrahmen, Türzarge, Vordach; Roof: Attika, Dach, Lüftung
 - Sign: Tafel, Schriftzug und Blitz; Panes: Scheiben
-- Display: Verkaufsraum und Auslage hinter den Scheiben
-Kollision, Untertitel, Abholfläche und Licht baut das Spiel.
+- Glow: leuchtende Öffnungen, wenn der Raum aus der Ferne ausgeblendet ist
+Kollision, Untertitel, Abholfläche und Licht baut das Spiel, die Schiebetür kommt aus store_kit.glb.
 """
 
 import importlib
@@ -22,12 +25,21 @@ import swf_house as h
 
 importlib.reload(lib)
 importlib.reload(h)
-from swf_house import SOFT, at, disc, facade, frame, plain, plate, poly, put, quad, rect, sheet, soft, turned
+import store_parts
+
+importlib.reload(store_parts)
+import store_blitzbyte as room
+import store_preview
+
+importlib.reload(room)
+importlib.reload(store_preview)
+from store_blitzbyte import bolt
+from swf_house import SOFT, at, facade, frame, plain, plate, put, quad, rect, sheet, soft, turned
 
 HX, D, H = 6.0, 9.0, 4.6
 SHOP = at(0, 0, 4.0, math.pi)      # Fassade zur Straße
-WINDOWS = [(-5.35, -1.45, 0.5, 2.35), (1.45, 5.35, 0.5, 2.35)]
-DOOR = (-0.85, 0.85, 0.0, 2.35)
+WINDOWS = room.WINDOWS
+DOOR = store_parts.DOOR
 WALL = 0.22
 
 
@@ -64,7 +76,7 @@ def front(p):
             plain(p, (x, (q[2] + q[3]) * 0.5, -0.05), (0.05, q[3] - q[2], 0.07), "frame", "xXzZ")
         plain(p, ((q[0] + q[1]) * 0.5, q[3] - 0.38, -0.05), (q[1] - q[0], 0.04, 0.06), "frame", "yYzZ")
         soft(p, ((q[0] + q[1]) * 0.5, q[2] - 0.05, 0.08), (q[1] - q[0] + 0.3, 0.08, 0.24), "trim", 0.02)
-    glass_door(p)
+    door_frame(p)
     canopy(p)
     # Leuchtkasten-Leiste unter dem Schriftzug, trägt den Untertitel
     soft(p, (0, 3.25, 0.012), (5.2, 0.42, 0.04), "seat", 0.015)
@@ -74,21 +86,16 @@ def front(p):
         put(p, at(m * 5.62, 0, 0.42), planter)
 
 
-def glass_door(p):
-    """Doppelflügelige Glastür mit Bügelgriffen."""
+def door_frame(p):
+    """Zarge der Schiebetür mit Sensor und Schwelle; die Flügel laufen innen."""
     x0, x1, y0, y1 = DOOR
     frame(p, x0, x1, y0, y1, h.casing(0.1, 0.07, 0.02, -0.1), "frame", bottom=False)
-    for m in (-1, 1):
-        a, b = sorted((m * 0.015, m * 0.83))
-        frame(p, a, b, 0.02, y1 - 0.02, [(-0.08, -0.1), (-0.08, -0.055), (-0.07, -0.045), (-0.01, -0.045), (0.0, -0.055), (0.0, -0.1)], "engine")
-        plain(p, ((a + b) * 0.5, 0.14, -0.07), (b - a - 0.1, 0.16, 0.05), "engine", "YzZ")
-        p.rod((m * 0.13, 0.85, 0.0), (m * 0.13, 1.45, 0.0), 0.016, "steel", seg=8, r=0.004)
-        for y in (0.92, 1.38):
-            p.rod((m * 0.13, y, -0.06), (m * 0.13, y, 0.0), 0.011, "steel", seg=6, r=0.0)
-    soft(p, (0, 0.02, 0.3), (2.1, 0.04, 0.6), "concrete", 0.012)
-    soft(p, (0, 0.045, 0.3), (1.5, 0.016, 0.44), "ink", 0.005)
-    # „Offen“-Schild: leuchtender Blitz
-    put(p, at(-0.44, 1.72, -0.055), bolt, 0.3, 0.012, "tape")
+    soft(p, (0, y1 + 0.16, 0.06), (0.34, 0.11, 0.10), "ink", 0.025)
+    turned(p, [(0.032, 0.0), (0.032, 0.010), (0.022, 0.016), (0.0, 0.016)], "gpu_neon_red", (0.08, y1 + 0.16, 0.109), 12, "z")
+    soft(p, (0, 0.025, 0.20), (2.1, 0.05, 0.84), "concrete", 0.010)
+    soft(p, (0, 0.055, 0.32), (1.5, 0.014, 0.50), "ink", 0.004)
+    # Ladenschild am Pfeiler, den Text setzt das Spiel
+    plate(p, rect(1.02, 1.30, 1.28, 1.66), 0.088, 0.098, "ink", 0.015)
 
 
 def canopy(p):
@@ -118,7 +125,7 @@ def side(p, half, m):
     plinth(p, -half - 0.06, half + 0.06)
     cornice(p, -half - 0.08, half + 0.08)
     # Farbband auf Höhe des Vordachs
-    sheet(p, [(0.0, 2.2), (0.02, 2.18), (0.02, 1.92), (0.0, 1.9)], -half, half, "spring")
+    sheet(p, [(0.0, 2.2), (0.026, 2.18), (0.026, 1.92), (0.0, 1.9)], -half, half, "spring")
     x = m * 3.6
     p.tube([(x, H - 0.1, 0.1), (x, 0.2, 0.1), (x, 0.1, 0.14), (x, 0.08, 0.26)], 0.045, "steel", seg=8)
     for y in (0.7, 2.6, 4.0):
@@ -189,12 +196,6 @@ def air_unit(p):
 
 # --- Schriftzug ---------------------------------------------------------------------------------------
 
-def bolt(p, t, depth, mat):
-    """Blitz der Marke, Höhe t, Mitte im Ursprung."""
-    pts = [(0.1, 0.5), (-0.24, -0.06), (-0.03, -0.06), (-0.12, -0.5), (0.25, 0.1), (0.03, 0.1), (0.2, 0.5)]
-    plate(p, [(x * t, y * t) for x, y in pts], 0.0, depth, mat, bevel=min(0.015, depth * 0.3))
-
-
 def sign():
     p = lib.Part("Sign")
     put(p, SHOP @ at(0, H - 0.45, 0.12), sign_face)
@@ -227,179 +228,23 @@ def panes():
 def pane_faces(p):
     for x0, x1, y0, y1 in WINDOWS:
         quad(p, x0, x1, y0, y1, -0.05, "glass")
-    for m in (-1, 1):
-        a, b = sorted((m * 0.09, m * 0.76))
-        quad(p, a, b, 0.2, 2.26, -0.07, "glass")
 
 
-# --- Verkaufsraum ----------------------------------------------------------------------------------------
-
-BACK = -2.7          # Rückwand des sichtbaren Raums
-
-
-def display():
-    p = lib.Part("Display")
-    put(p, SHOP, showroom)
+def glow():
+    """Warme Flächen in den Öffnungen; das Spiel zeigt sie nur, wenn der Raum dahinter ausgeblendet ist."""
+    p = lib.Part("Glow")
+    put(p, SHOP, glow_faces)
     p.build(SOFT)
 
 
-def showroom(p):
-    w, t = 5.75, 2.9
-    z0 = -WALL
-    sheet(p, [(z0, 0.03), (BACK, 0.03)], -w, w, "seat", "x", (0, 1, 0))
-    sheet(p, [(z0, t), (BACK, t)], -w, w, "trim", "x", (0, -1, 0))
-    quad(p, -w, w, 0.0, t, BACK, "peg")
-    for m in (-1, 1):
-        put(p, at(m * w, 0, (z0 + BACK) * 0.5, -m * math.pi * 0.5), quad, -(z0 - BACK) * 0.5, (z0 - BACK) * 0.5, 0.0, t, 0.0, "peg")
-    # Rückseite der Fassade (Brüstung) und Lichtbänder an der Decke
-    for q in WINDOWS:
-        put(p, at(0, 0, z0, math.pi), quad, -q[1], -q[0], 0.0, q[2], 0.0, "trim")
-        soft(p, ((q[0] + q[1]) * 0.5, t - 0.03, -1.3), (3.2, 0.05, 0.16), "lamp", 0.015)
-        soft(p, ((q[0] + q[1]) * 0.5, q[2] - 0.02, -0.52), (q[1] - q[0], 0.05, 0.6), "wood", 0.015)
-        plain(p, ((q[0] + q[1]) * 0.5, (q[2] - 0.04) * 0.5, -0.8), (q[1] - q[0], q[2] - 0.04, 0.03), "wood", "z")
-    # Regale an der Rückwand
-    for x in (-3.4, 3.4):
-        put(p, at(x, 0.03, BACK), wall_shelf, 3.9, 1 if x > 0 else 0)
-    put(p, at(0.0, 0.03, BACK + 0.75), counter)
-    put(p, at(0.0, 2.35, BACK + 0.02), bolt, 0.7, 0.04, "yellow")
-    # Auslage links: Rechenzentrum, rechts: alles fürs Büro
-    y = 0.505
-    put(p, at(-4.75, y, -0.55, 0.12), gpu_stand)
-    put(p, at(-3.45, y, -0.58, -0.06), server_stack)
-    put(p, at(-2.1, y, -0.55, -0.15), monitor)
-    put(p, at(2.05, y, -0.55, 0.1), monitor)
-    put(p, at(3.2, y, -0.52, -0.2), toy_robot)
-    put(p, at(4.05, y, -0.6, 0.1), boxes)
-    put(p, at(4.95, y, -0.52, -0.12), gpu_stand)
-    for x in (-4.75, -3.45, -2.1, 2.05, 3.2, 4.95):
-        put(p, at(x + 0.02, y, -0.27, 0, -0.25), price_tag)
-    # Prozentzeichen als Aktionsschild auf der Scheibe
-    turned(p, [(0.3, 0.0), (0.3, 0.006), (0.0, 0.006)], "red", (4.86, 1.62, -0.1), 28, "z")
-    h.letters(p, "%", 0.42, 0.02, "white", at(4.86, 1.61, -0.085), bold=0.008, bevel=0.003)
-
-
-def wall_shelf(p, w, shift):
-    """Wandregal mit drei Böden voller Kartons und Geräte."""
-    mats = ["spring", "paint", "pcb", "damper", "shop", "cream", "blink", "gate"]
-    d = 0.42
-    for m in (-1, 1):
-        soft(p, (m * w * 0.5, 1.12, d * 0.5), (0.05, 2.24, d), "timber", 0.01)
-    soft(p, (0, 1.12, d * 0.5), (0.05, 2.24, d - 0.02), "timber", 0.01)
-    for r in range(4):
-        y = 0.1 + r * 0.55
-        soft(p, (0, y, d * 0.5), (w, 0.04, d), "wood", 0.008)
-        plain(p, (0, y - 0.012, d + 0.004), (w - 0.1, 0.05, 0.01), "white", "yYZ")
-    for r in range(4):
-        y = 0.12 + r * 0.55
-        x = -w * 0.5 + 0.1
-        i = r * 3 + shift
-        while x < w * 0.5 - 0.3:
-            bw = (0.3, 0.24, 0.36, 0.2)[(i * 7 + r) % 4]
-            bt = (0.34, 0.26, 0.4, 0.3)[(i * 5 + r) % 4]
-            if x < 0.0 < x + bw + 0.05:
-                x = 0.06
-            mat = mats[(i * 3 + r) % len(mats)]
-            plain(p, (x + bw * 0.5, y + bt * 0.5, 0.21), (bw, bt, 0.3), mat, "xXYZ")
-            if i % 3 == 0:
-                quad(p, x + bw * 0.2, x + bw * 0.8, y + bt * 0.35, y + bt * 0.75, 0.362, "white")
-            else:
-                poly(p, disc(10, bw * 0.26, x + bw * 0.5, y + bt * 0.55), 0.362, "ink" if i % 3 == 1 else "white")
-            x += bw + 0.05
-            i += 1
-
-
-def counter(p):
-    """Verkaufstheke mit Kasse."""
-    soft(p, (0, 0.5, 0), (1.7, 1.0, 0.55), "spring", 0.04)
-    soft(p, (0, 1.02, 0.02), (1.85, 0.06, 0.68), "wood", 0.02)
-    sheet(p, [(0.278, 0.72), (0.29, 0.7), (0.29, 0.5), (0.278, 0.48)], -0.82, 0.82, "white")
-    soft(p, (0.45, 1.13, 0.0), (0.36, 0.14, 0.3), "ink", 0.02)
-    soft(p, (0.45, 1.32, -0.02), (0.34, 0.24, 0.03), "ink", 0.01, (-0.2, 0, 0))
-    turned(p, [(0.0, 1.05), (0.06, 1.05), (0.07, 1.16), (0.0, 1.16)], "paint", (-0.55, 0, 0.05), 14)
-    h.puff(p, (-0.55, 1.24, 0.05), 0.11, "grass", 1)
-
-
-def price_tag(p):
-    plate(p, rect(-0.09, 0.09, 0.0, 0.12), 0.0, 0.008, "yellow", 0.012)
-    quad(p, -0.06, 0.03, 0.06, 0.085, 0.0095, "ink")
-    quad(p, -0.06, 0.06, 0.03, 0.045, 0.0095, "ink")
-
-
-def gpu_stand(p):
-    """Grafikkarte auf Sockel, die drei Lüfter zum Betrachter."""
-    soft(p, (0, 0.13, 0), (0.62, 0.26, 0.36), "white", 0.02)
-    put(p, at(0, 0.28, 0.0, 0, -0.18), gpu)
-
-
-def gpu(p):
-    plate(p, rect(-0.34, 0.34, 0.0, 0.27), -0.05, 0.05, "frame", 0.035, bevel=0.012)
-    plate(p, rect(-0.35, 0.33, -0.02, 0.02), -0.052, 0.045, "pcb", 0.0)
-    plain(p, (-0.352, 0.12, 0.0), (0.012, 0.32, 0.12), "steel")
-    for x in (-0.215, 0.0, 0.215):
-        turned(p, [(0.1, 0.0), (0.1, 0.012), (0.092, 0.014), (0.088, 0.0)], "engine", (x, 0.135, 0.05), 20, "z")
-        poly(p, disc(20, 0.09, x, 0.135), 0.0505, "ink")
-        for k in range(7):
-            put(p, at(x, 0.135, 0.052, 0, 0, k * math.tau / 7), poly, [(0.0, 0.02), (0.02, 0.02), (0.045, 0.082), (0.012, 0.086)], 0.0, "steel")
-        turned(p, [(0.026, 0.0), (0.026, 0.012), (0.0, 0.014)], "spring", (x, 0.135, 0.05), 12, "z")
-
-
-def server_stack(p):
-    """Drei Server übereinander auf einem Holzpodest."""
-    soft(p, (0, 0.05, 0), (1.05, 0.1, 0.5), "timber", 0.012)
-    for i, (t, face) in enumerate(((0.26, "ink"), (0.17, "engine"), (0.13, "ink"))):
-        y = 0.1 + sum((0.26, 0.17, 0.13)[:i]) + 0.012 * i
-        soft(p, (0, y + t * 0.5, 0), (0.92, t, 0.44), "steel", 0.01)
-        plate(p, rect(-0.45, 0.45, y + 0.012, y + t - 0.012), 0.219, 0.232, face, 0.01)
-        n = 8 if t > 0.2 else 4
-        for k in range(n):
-            x = -0.4 + (k % 4) * 0.13
-            yy = y + (0.045 + 0.1 * (k // 4) if n == 8 else t * 0.5 - 0.035)
-            plain(p, (x + 0.055, yy + 0.035, 0.236), (0.112, 0.07, 0.008), "steel" if face == "ink" else "frame", "xXyYZ")
-            quad(p, x + 0.01, x + 0.022, yy + 0.05, yy + 0.06, 0.2415, "led")
-        for k in range(3):
-            quad(p, 0.2 + k * 0.07, 0.25 + k * 0.07, y + t * 0.3, y + t * 0.7, 0.2335, "steel" if face == "ink" else "frame")
-
-
-def monitor(p):
-    """Bildschirm mit steigender Kurve, Tastatur davor."""
-    soft(p, (0, 0.012, -0.03), (0.34, 0.024, 0.22), "steel", 0.008)
-    soft(p, (0, 0.14, -0.07), (0.07, 0.26, 0.03), "steel", 0.01)
-    plate(p, rect(-0.42, 0.42, 0.18, 0.7), -0.055, -0.02, "frame", 0.02, bevel=0.006)
-    quad(p, -0.395, 0.395, 0.205, 0.675, -0.0185, "ink")
-    for i, t in enumerate((0.08, 0.12, 0.1, 0.19, 0.26, 0.36)):
-        quad(p, -0.34 + i * 0.12, -0.26 + i * 0.12, 0.24, 0.24 + t, -0.0175, ("paint", "pcb", "spring")[i % 3])
-    quad(p, -0.34, 0.34, 0.228, 0.234, -0.0175, "white")
-    soft(p, (0, 0.012, 0.17), (0.5, 0.022, 0.15), "white", 0.006)
-    for r in range(3):
-        plain(p, (0, 0.0245, 0.125 + r * 0.044), (0.46, 0.006, 0.032), "engine", "YZz")
-
-
-def toy_robot(p):
-    """Spielzeugroboter, das Maskottchen im Schaufenster."""
-    for m in (-1, 1):
-        soft(p, (m * 0.09, 0.05, 0.02), (0.13, 0.1, 0.18), "ink", 0.025)
-        soft(p, (m * 0.09, 0.14, 0), (0.07, 0.1, 0.07), "steel", 0.012)
-        p.tube([(m * 0.19, 0.42, 0), (m * 0.28, 0.36, 0.02), (m * 0.28, 0.24, 0.08)], 0.028, "steel", seg=8)
-        p.merge(lib.ball(0.045), "spring", Matrix.Translation((m * 0.28, 0.22, 0.09)))
-    soft(p, (0, 0.33, 0), (0.36, 0.3, 0.24), "paint", 0.04, seg=2)
-    plate(p, rect(-0.11, 0.11, 0.26, 0.4), 0.118, 0.128, "white", 0.02)
-    for i, m in enumerate(("red", "yellow", "led")):
-        p.cyl((-0.06 + i * 0.06, 0.33, 0.128), 0.018, 0.016, m, "z", seg=10, r=0.004)
-    soft(p, (0, 0.6, 0), (0.3, 0.22, 0.22), "gate", 0.05, seg=2)
-    for m in (-1, 1):
-        turned(p, [(0.042, 0.0), (0.042, 0.02), (0.0, 0.022)], "ink", (m * 0.065, 0.62, 0.108), 14, "z")
-        poly(p, disc(8, 0.012, m * 0.065 + 0.012, 0.634), 0.1305, "white")
-        turned(p, [(0.03, 0.0), (0.03, 0.03), (0.0, 0.03)], "spring", (m * 0.15, 0.6, 0) if m > 0 else (-0.18, 0.6, 0), 10, "x")
-    p.rod((0, 0.7, 0), (0, 0.79, 0), 0.007, "steel", seg=6, r=0.0)
-    p.merge(lib.ball(0.022), "red", Matrix.Translation((0, 0.8, 0)))
-
-
-def boxes(p):
-    """Pyramide aus bunten Verpackungen."""
-    for x, y, m in ((-0.24, 0.0, "pcb"), (0.0, 0.0, "shop"), (0.24, 0.0, "damper"), (-0.12, 0.22, "spring"), (0.12, 0.22, "paint"), (0.0, 0.44, "blink")):
-        soft(p, (x, y + 0.108, 0), (0.225, 0.212, 0.2), m, 0.008)
-        poly(p, disc(12, 0.06, x, y + 0.115), 0.1015, "white")
-        put(p, at(x, y + 0.115, 0.102), bolt, 0.085, 0.002, "ink")
+def glow_faces(p):
+    for x0, x1, y0, y1 in WINDOWS:
+        quad(p, x0, x1, y0, y1, -0.16, "window")
+        for i in range(4):                                                 # Umrisse der Auslage
+            x = x0 + 0.55 + i * 0.93
+            quad(p, x - 0.26, x + 0.26, y0, y0 + (0.62, 0.85, 0.50, 0.74)[i], -0.150, "frame")
+    quad(p, DOOR[0], DOOR[1], 0.05, DOOR[3], -0.21, "window")
+    quad(p, -0.03, 0.03, 0.05, DOOR[3], -0.200, "engine")
 
 
 stage = lib.Stage("SWF_Shop", "shop.glb", "Shop")
@@ -407,6 +252,11 @@ shell()
 roof()
 sign()
 panes()
-display()
+glow()
 result = stage.finish()
 print("SHOP", result["total"], result["tris"])
+inner = lib.Stage("SWF_StoreBlitzbyte", "store_blitzbyte.glb", "StoreBlitzbyte")
+room.build()
+result = inner.finish()
+print("BLITZBYTE", result["total"], result["tris"])
+store_preview.run(inner, room, "blitzbyte")

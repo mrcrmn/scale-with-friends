@@ -92,6 +92,9 @@ func _place_all(signs: SignPlan, seed_value: int) -> void:
 				_entrance(lot)
 			&"warehouse", &"factory":
 				_block_gate(lot)
+			&"store":
+				for out: float in [1.0, 3.0, 5.0, 7.0]:
+					_claim(_before(lot, door_x(lot), out), 2.2)
 	for ri in net.roads.size():
 		BuildPulse.beat()
 		if net.roads[ri].kind == RoadNetwork.TOWN:
@@ -247,6 +250,8 @@ static func _before(lot: Dictionary, x: float, out: float) -> Vector2:
 
 ## Mitte der Haustür entlang der Vorderseite (Modul n/2, wie Scenery sie baut).
 static func door_x(lot: Dictionary) -> float:
+	if lot.kind == &"store":                    # Schiebetür in der Mitte der Fassade
+		return 0.0
 	var n := int(float(lot.size.x) / TownPlan.MODULE)
 	return -float(lot.size.x) * 0.5 + TownPlan.MODULE * (n / 2 + 0.5)
 

@@ -355,13 +355,13 @@ func _stair_paths() -> void:
 
 ## Fußweg von der Haustür zum Gehweg.
 func _front_path(lot: Dictionary) -> void:
-	if lot.kind not in [&"house", &"office", &"cafe", &"diner", &"shack"]:
+	if lot.kind not in [&"house", &"office", &"cafe", &"diner", &"shack", &"store"]:
 		return
 	_dice(lot, 1)
 	var house: bool = lot.kind == &"house"
 	var door := StreetPlan.door_x(lot)
 	var step := StreetPlan._before(lot, door, 0.45)
-	var way := {"id": StringName("path_%s" % lot.id), "lot": StringName(lot.id), "kind": Kind.PATH, "half": 0.62 if house else 0.8,
+	var way := {"id": StringName("path_%s" % lot.id), "lot": StringName(lot.id), "kind": Kind.PATH, "half": 0.62 if house else 1.5 if lot.kind == &"store" else 0.8,
 		"surface": _weighted(HOUSE_PATHS, _rng.randf())[0] if house else &"pavers", "age": _rng.randf_range(0.2, 0.9)}
 	var road := reach(step, TownPlan.front(lot), 30.0)
 	if not road.is_empty() and step.distance_to(road.p) > StreetPlan.WALK + 0.15 and fits(PackedVector2Array([road.p, step]), way.half, road, lot):

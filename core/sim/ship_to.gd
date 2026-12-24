@@ -3,12 +3,11 @@ extends RefCounted
 ## Wohin eine Bestellung geht (ohne Nodes, gilt im Shop und auf dem Host gleich).
 ## Karten, Server und Kühlgeräte schickt der Shop an jeden eigenen Standort, an dem sie etwas nützen:
 ## Karten und Server nur, wo es einzelne Racks gibt, also nicht ins Rechenzentrum. KI-Racks und
-## Rack-Reihen haben ein festes Ziel, alles andere kommt zur Garage. SHOP heißt: selbst abholen (SelfPickup).
+## Rack-Reihen haben ein festes Ziel, alles andere kommt zur Garage.
 
 const GARAGE := &"garage"
 const HALL := &"hall"
 const DATACENTER := &"datacenter"
-const SHOP := &"shop"
 ## Unter diesem Namen merkt sich GaragOS die Wahl, bis man den Laptop zuklappt
 const STATE := "ship_to"
 

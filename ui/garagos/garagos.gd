@@ -34,8 +34,8 @@ enum { ID, ICON, TITLE, SUBTITLE, COLOR, SCRIPT, FEED }
 
 var apps: Array = [
 	[&"home", "laptop", "Home", "What's next for your garage AI company", UiKit.CREAM, HomeApp, &""],
-	[&"shop", "app-shop", "Shop", "Hardware, delivered or picked up", UiKit.CORAL_BG, ShopApp, &""],
-	[&"deliveries", "app-deliveries", "Deliveries", "Track parcels and pickups", UiKit.BUTTER_BG, DeliveriesApp, PhoneFeed.DELIVERIES],
+	[&"shop", "app-shop", "Shop", "Hardware, delivered to your door", UiKit.CORAL_BG, ShopApp, &""],
+	[&"deliveries", "app-deliveries", "Deliveries", "Track parcels and purchases", UiKit.BUTTER_BG, DeliveriesApp, PhoneFeed.DELIVERIES],
 	[&"compute", "app-compute", "Compute", "Split your GPUs, watch heat and power", UiKit.SKY_BG, ComputeApp, PhoneFeed.COMPUTE],
 	[&"models", "app-models", "Models & Pricing", "Train, release, set prices", UiKit.LILAC_BG, ModelsApp, PhoneFeed.PRICING],
 	[&"team", "app-team", "Team", "Hire people who believe in you", UiKit.MINT_BG, TeamApp, PhoneFeed.TEAM],
@@ -47,9 +47,6 @@ var apps: Array = [
 	[&"messages", "app-mail", "Messages", "Investors, suppliers, family", UiKit.SKY_BG, MessagesApp, PhoneFeed.MESSAGES],
 	[&"brand", "graphics", "Brand", "Name, logo colors, model family", UiKit.CORAL_BG, BrandApp, &""],
 ]
-
-## Am Terminal vor dem Händler (site = ShipTo.SHOP) gibt es nur diese Apps
-const KIOSK_APPS: Array[StringName] = [&"shop", &"deliveries"]
 
 var app := &"home"
 ## Standort des Laptops: dorthin schickt der Shop, solange man nichts anderes wählt
@@ -89,9 +86,6 @@ func _ready() -> void:
 	custom_minimum_size = Vector2(SIZE)
 	size = Vector2(SIZE)
 	clip_contents = true
-	if site == ShipTo.SHOP:
-		apps = apps.filter(func(a: Array) -> bool: return a[ID] in KIOSK_APPS)
-		app = &"shop"
 	_build_frame()
 	Game.command_done.connect(func(_r: Dictionary) -> void: _dirty = true)
 	Game.notified.connect(func(_items: Array) -> void: _dirty = true)
@@ -352,13 +346,14 @@ func _refresh(force: bool) -> void:
 ## Leiste mit dem nächsten Schritt und Rahmen um den passenden Knopf.
 func _update_guide(snap: Dictionary) -> void:
 	var kinds := {}
+	var stores := {}
 	for c: Dictionary in snap.get("catalog", []):
 		kinds[c.id] = StringName((c.get("spec", {}) as Dictionary).get("kind", &""))
-	var step := GoalSteps.next(snap)
-	if site == ShipTo.SHOP and not step.get("app", &"") in KIOSK_APPS:
-		step = {}   # dafür braucht es den eigenen Laptop
-	var g := LaptopGuide.plan(step, {"app": app, "cart": get_state("cart", {}), "kinds": kinds,
-		"goal": world_goal.call() if world_goal.is_valid() else {}, "pickup": get_state(ShipTo.STATE, site) == ShipTo.SHOP})
+		var store: Dictionary = c.get("store", {})
+		if not store.is_empty() and int(store.stock) != 0:
+			stores[c.id] = StoreShelf.title(store.id)
+	var g := LaptopGuide.plan(GoalSteps.next(snap), {"app": app, "cart": get_state("cart", {}), "kinds": kinds,
+		"goal": world_goal.call() if world_goal.is_valid() else {}, "stores": stores})
 	var found: Array[Control] = []
 	for key: StringName in g.get("marks", []):
 		if _marks.has(key):

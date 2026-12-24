@@ -19,6 +19,7 @@ const GOAL := &"goal"
 const DELIVERY := &"delivery"
 const CAR := &"car"
 const FAVOR := &"favor"
+const WAYPOINT := &"waypoint"    ## selbst gewählt, z. B. ein Laden aus dem Shop (Game.set_waypoint)
 
 signal zoom_changed(i: int)
 signal moved(to: Vector2)        ## von Hand verschoben: neue Mitte in der Welt (x, z)
@@ -166,6 +167,10 @@ static func collect(w: Node) -> Array[Dictionary]:
 	if w.get("turbines"):
 		out.append_array((w.get("turbines") as TurbineSync).map_marks())
 	out.append_array(FavorViews.marks(w))
+	if pl and not Game.waypoint.is_empty():
+		var stop := pl.get_place(StringName(Game.waypoint.place))
+		if not stop.is_empty():
+			out.append({"kind": WAYPOINT, "pos": stop.pos, "label": Game.waypoint.label, "icon": stop.icon, "color": UiKit.MINT})
 	var g: GoalTracker = w.get("goals")
 	if g:
 		for d: Dictionary in g.deliveries:
@@ -214,6 +219,10 @@ static func legend(all: Array[Dictionary]) -> Array:
 				row.bg = UiKit.BUTTER_BG
 				row.title = Fmt.t("Next: %s") % m.label
 				out.push_front(row)
+			WAYPOINT:
+				row.bg = UiKit.MINT_BG
+				row.title = Fmt.t("Navi: %s") % m.label
+				out.append(row)
 			DELIVERY:
 				row.bg = UiKit.SKY_BG
 				row.title = Fmt.t("Delivery: %s") % m.label
@@ -268,12 +277,12 @@ func _draw() -> void:
 			var at := to_screen(m.pos, view, px)
 			if Rect2(Vector2.ZERO, px).has_point(at):
 				_text(font, at, String(m.label).to_upper(), 11 if zoom < 2.0 else 13, Color(UiKit.INK, 0.6), true)
-	for kind: StringName in [Places.PIN, CAR, DELIVERY, FAVOR, GOAL]:
+	for kind: StringName in [Places.PIN, CAR, DELIVERY, FAVOR, GOAL, WAYPOINT]:
 		for m in marks:
 			if m.kind != kind:
 				continue
 			var at := to_screen(m.pos, view, px)
-			var pinned := kind in [DELIVERY, FAVOR, GOAL]
+			var pinned := kind in [DELIVERY, FAVOR, GOAL, WAYPOINT]
 			if pinned:
 				at = at.clamp(Vector2(14, 14), px - Vector2(14, 14))
 			elif not Rect2(Vector2.ZERO, px).grow(12.0).has_point(at):

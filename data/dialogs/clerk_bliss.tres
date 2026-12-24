@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Welcome to DIY Bliss. If you can break it, we have the spare part. In aisle 12. There is no aisle 12."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Moin. Looking for something, or just smelling the wood?"
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+kind = 0
+text = "Welcome! You will leave with three things you did not need."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "Take it off the hook, put it in your pocket, and pay before the gates do the talking."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "Hobby is orange, Pro is blue, Industrial is red. Red means your insurance calls you first."
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "Measure twice, cut once, come back tomorrow for another board."
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2")
+text = "The rack kit takes ten minutes to build. Ten minutes for me. You should bring a tent."
+
+[sub_resource type="Resource" id="line_8"]
+script = ExtResource("2")
+text = "An anti-static wristband protects the card from you. We do not sell the opposite."
+
+[sub_resource type="Resource" id="line_9"]
+script = ExtResource("2")
+text = "The bathtub is not a toilet. We put up a sign. Then a bigger sign."
+
+[sub_resource type="Resource" id="line_10"]
+script = ExtResource("2")
+text = "Bratwurst as a Service is billed per bite. The mustard is a premium feature."
+
+[sub_resource type="Resource" id="line_11"]
+script = ExtResource("2")
+text = "That gnome runs the inventory system. Please do not turn him off."
+
+[sub_resource type="Resource" id="line_12"]
+script = ExtResource("2")
+kind = 2
+text = "I asked your model how to hang a shelf. It said the shelf should follow its own path. Now it hangs in the garden."
+need = &"released"
+
+[resource]
+script = ExtResource("1")
+id = &"clerk_bliss"
+names = PackedStringArray("Holger, DIY Bliss")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8"), SubResource("line_9"), SubResource("line_10"), SubResource("line_11"), SubResource("line_12")])
+voice = 0.92

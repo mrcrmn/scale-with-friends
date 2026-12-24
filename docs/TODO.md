@@ -120,6 +120,7 @@ Testbuilds:
 Sonstiges:
 
 - [ ] Trackpad auf einem echten Mac ausprobieren: Rollweg (`WheelScroll.GESTURE` und `glide()`, im Dezember 2026 auf die Hälfte gedämpft) und Spreizen auf der Karte, bisher nur mit erzeugten Eingaben geprüft
-- [ ] Abholen bei Blitzbyte: von Hand spielen (laden, fahren, ausladen, auch zu zweit) und fühlen, ob 15 % (`SelfPickup.SHARE`) die Fahrt wert sind
+- [ ] Läden: von Hand spielen (Regal, Kasse, laden, fahren, ausladen, auch zu zweit) und fühlen, ob 15 % (`StoreShelf.SHARE`) die Fahrt durch bis zu vier Läden wert sind
+- [ ] Einkaufswagen, in den mehrere Kartons passen; heute läuft man für jeden Karton einzeln zur Kasse
 - [ ] Adaptive Trigger: Marco fühlt in der Demo (Hauptmenü, „Trigger lab“) sieben Modi und wählt, welche ins Spiel kommen. Danach Schalter unter „Controls“, Modul in den Mac-Export aufnehmen, für Windows eigener Weg (Datenpakete)
 - [ ] Controller mit einem echten DualSense ausprobieren (Kabel und Bluetooth): neue Belegung nach GTA 6 (△ benutzen, L3 Hupe, R3 halten nach hinten, Touchpad Karte), Tempo beim Umsehen, Vibration, Auswahl mit dem Steuerkreuz, umgelegte Tasten, Touchpad nach dem Wiederanstecken und ob Steam Input Eingaben doppelt schickt, bisher nur mit erzeugten Eingaben geprüft

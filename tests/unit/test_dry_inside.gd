@@ -56,3 +56,13 @@ func test_kraftwerkshalle_nach_der_renovierung() -> void:
 	add_child_autofree(station)
 	station.show_state(PowerStation.RUNNING, 1.0)
 	assert_eq(await _leaks(station, PowerStationPlan.HALL.grow(-0.6), PowerStationPlan.FLOOR_Y), [] as Array[Vector2])
+
+
+func test_laeden() -> void:
+	for id: StringName in StoreShelf.NAMES:
+		var s := Store.new(id)
+		add_child_autofree(s)
+		if id == StoreShelf.BLITZBYTE:            # Das Dach gehört zum Haus (world/shop.gd)
+			continue
+		var plan := StorePlan.of(id)
+		assert_eq(await _leaks(s, Rect2(-plan.half, plan.back, plan.half * 2.0, plan.front - plan.back), StorePlan.FLOOR), [] as Array[Vector2], String(id))

@@ -1,7 +1,8 @@
 extends RefCounted
 ## Shop: Produktkarten nach Kategorie, Warenkorb, Gesamtpreis, Bestellen.
-## Im Warenkorb wählt man, wohin der Bote kommt (ShipTo) oder dass man selbst abholt (SelfPickup). Vorgegeben
-## ist der Standort des Laptops; am Terminal vor dem Händler also das Abholen.
+## Im Warenkorb wählt man, wohin der Bote kommt (ShipTo), vorgegeben ist der Standort des Laptops.
+## Steht etwas auch in einem Laden (StoreShelf), nennt die Karte den Preis am Regal; „Navi“ stellt
+## den Weg dorthin ein.
 
 const FILTERS := [[&"all", "All"], [&"setup", "Setup"], [&"gpu", "GPUs"], [&"server", "Servers"], [&"turnkey", "Racks"], [&"cooling", "Cooling"], [&"extra", "Extras"]]
 
@@ -34,7 +35,7 @@ static func data(os: Control, snap: Dictionary) -> Dictionary:
 		var group := _group(kind)
 		it.kind = kind
 		# Karten und Server nützen im Rechenzentrum nichts und gehen dorthin, wo Racks stehen
-		it.rerouted = it.to != wish and wish != ShipTo.SHOP and not it.pickup and kind in ShipTo.NEEDS_RACK
+		it.rerouted = it.to != wish and kind in ShipTo.NEEDS_RACK
 		it.rank = GROUP_ORDER.find(group) * 100 + counts[&"all"]
 		var item := ItemDB.get_item(it.id)
 		it.icon = item.icon if kind in [&"tool", &"rack", &"gpu"] and item and item.icon != "" else OsUi.kind_icon(kind)
@@ -47,10 +48,11 @@ static func data(os: Control, snap: Dictionary) -> Dictionary:
 	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.rank) < int(b.rank))
 	var lines := _cart_lines(snap, offers, os.get_state("cart", {}), wish)
 	var total := 0.0
-	var saves := 0.0       # so viel weniger kostet es, wenn man selbst fährt
+	var saves := {}        # Laden → so viel weniger kostet es, wenn man selbst fährt
 	for l: Dictionary in lines:
 		total += l.total
-		saves += l.saves
+		if l.saves > 0.0:
+			saves[l.store] = float(saves.get(l.store, 0.0)) + l.saves
 	var st: Dictionary = snap.stats
 	var after := float(st.get("cash", 0.0)) - total
 	var affordable := float(st.get("available", 0.0)) >= total
@@ -59,9 +61,8 @@ static func data(os: Control, snap: Dictionary) -> Dictionary:
 		"total": total, "total_text": Fmt.money(total),
 		"after_text": Fmt.money(after), "after_level": &"ok" if after >= 0.0 else (&"warn" if affordable else &"alert"),
 		"can_order": not lines.is_empty() and affordable, "to": wish,
-		"sites": own.map(func(s: Dictionary) -> StringName: return StringName(s.id)), "kiosk": os.site == ShipTo.SHOP,
-		"saves": saves, "saves_text": Fmt.money(saves),
-		"rest": wish == ShipTo.SHOP and lines.any(func(l: Dictionary) -> bool: return not l.pickup),
+		"sites": own.map(func(s: Dictionary) -> StringName: return StringName(s.id)),
+		"saves": saves, "heading": StringName(Game.waypoint.get("place", &"")),
 		"rerouted": lines.any(func(l: Dictionary) -> bool: return l.rerouted),
 	}
 
@@ -77,15 +78,11 @@ static func _cart_lines(snap: Dictionary, offers: Array, cart: Dictionary, wish:
 			continue
 		var it: Dictionary = by_id[id]
 		var n := int(cart[id])
-		var enough: bool = int(it.left) < 0 or n <= int(it.left)
-		# Mehr, als am Tresen liegt, bringt der Bote
-		var pickup: bool = it.pickup and (enough or it.only_pickup)
-		var to: StringName = it.to if pickup or not it.pickup else it.drop
-		var q := AppViews.quote(snap, id, n, to)
+		var q := AppViews.quote(snap, id, n)
 		lines.append({"id": id, "name": it.name, "qty": n, "total": float(q.total), "total_text": q.total_text,
-			"pickup": pickup, "turnkey": it.turnkey, "icon": it.icon, "max_qty": it.max_qty,
-			"saves": float(it.saves) * n if enough else 0.0,
-			"to": to, "rerouted": it.rerouted, "away": to != wish and not it.only_pickup})
+			"turnkey": it.turnkey, "icon": it.icon, "max_qty": it.max_qty,
+			"store": it.store, "saves": float(it.saves) * n,
+			"to": it.to, "rerouted": it.rerouted, "away": it.to != wish})
 	return lines
 
 
@@ -117,6 +114,14 @@ static func _card(os: Control, it: Dictionary) -> Control:
 	if it.grade != "":   # Rechenzentrumsware fällt durch das blaue Etikett auf
 		tags.push_front(UiKit.tag(it.grade, &"info" if it.enterprise else &"cream"))
 	os.mark(StringName("item:%s" % it.id), b)
+	var store: Control = null
+	if it.saves > 0.0:
+		var navi := UiKit.button(Fmt.t("Navi"), &"butter", "", 30, func() -> void: _drive_to(os, it.store))
+		navi.tooltip_text = Fmt.t("Set the navi to %s") % StoreShelf.title(it.store)
+		# Der Text darf umbrechen: Als Knopf schöben lange Ladennamen die Seite über den Bildschirmrand
+		store = UiKit.hbox(6, [UiKit.icon("car", 18), UiKit.expand(UiKit.para(it.store_text, 13, UiKit.INK)), navi])
+	elif it.store_text != "":
+		store = UiKit.para(it.store_text, 13, UiKit.SOFT)
 	return OsUi.sheet([
 		UiKit.spread([UiKit.icon_tile(it.icon, OsUi.kind_bg(it.kind), 48, 14)],
 			[UiKit.tag(it.stock_text, UiKit.level_tone(it.stock_level))], 10),
@@ -125,7 +130,8 @@ static func _card(os: Control, it: Dictionary) -> Control:
 		desc,
 		UiKit.flow(6, tags),
 		UiKit.vspace(),
-		UiKit.hbox(6, [UiKit.icon("car" if it.pickup else "package", 18), UiKit.expand(UiKit.para(it.delivery_text, 13))]),
+		UiKit.hbox(6, [UiKit.icon("package", 18), UiKit.expand(UiKit.para(it.delivery_text, 13))]),
+		store,
 		UiKit.spread([UiKit.mono(it.price_text, 20)], [b])], 8, 14)
 
 
@@ -155,28 +161,32 @@ static func _cart(os: Control, d: Dictionary) -> Control:
 	return s
 
 
-## Liefern lassen (an welchen Standort?) oder selbst abholen.
+## Navi zu einem Laden stellen.
+static func _drive_to(os: Control, store: StringName) -> void:
+	Game.set_waypoint(StoreShelf.title(store), StoreShelf.PLACES[store])
+	os.toast(Fmt.t("Navi set to %s. Take the van.") % StoreShelf.title(store), &"info")
+	os.set_state("shop_filter", os.get_state("shop_filter", &"all"))
+
+
+## An welchen Standort der Bote kommt, und was man spart, wenn man selbst fährt.
 static func _ship_to(os: Control, d: Dictionary) -> Control:
 	var pick := func(id: StringName, text: String, icon: String) -> Control:
 		return os.mark(StringName("to:%s" % id), UiKit.button(text, &"night" if id == d.to else &"secondary", icon, 34,
 			func() -> void: os.set_state(ShipTo.STATE, id)))
 	var picks: Array = d.sites.map(func(id: StringName) -> Control: return pick.call(id, ShipText.short(id), "package"))
-	picks.append(pick.call(ShipTo.SHOP, Fmt.t("Pick up −%d%%") % roundi(SelfPickup.SHARE * 100.0), "car"))
-	var saves := UiKit.para(_pickup_text(d), 13, UiKit.INK if d.saves > 0.0 else UiKit.SOFT)
-	return UiKit.vbox(6, [UiKit.caps(Fmt.t("Delivery or pickup")), UiKit.flow(6, picks), saves,
+	var tips: Array = (d.saves as Dictionary).keys().map(func(store: StringName) -> Control: return _saves_tip(os, d, store))
+	return UiKit.vbox(6, [UiKit.caps(Fmt.t("Deliver to")), UiKit.flow(6, picks),
 		UiKit.para(Fmt.t("Cards and servers need a rack, so they go %s.") % ShipText.way(d.lines.filter(
-			func(l: Dictionary) -> bool: return l.rerouted)[0].to), 13) if d.rerouted else null,
-		UiKit.para(Fmt.t("What isn't on the shelf comes by courier, at full price."), 13) if d.rest else null])
+			func(l: Dictionary) -> bool: return l.rerouted)[0].to), 13) if d.rerouted else null] + tips)
 
 
-## Was das Abholen bringt, bzw. wo die Ware dann steht.
-static func _pickup_text(d: Dictionary) -> String:
-	if d.to == ShipTo.SHOP:
-		var where := Fmt.t("It lands in the yellow zone right behind you.") if d.kiosk else Fmt.t("Ready right away at Blitzbyte on Main Street. Bring the van.")
-		return "%s %s" % [where, Fmt.t("You save %s.") % d.saves_text] if d.saves > 0.0 else where
-	if d.saves > 0.0:
-		return Fmt.t("Fetch it with the van and save %s. No waiting, never the wrong box.") % d.saves_text
-	return Fmt.t("Fetching it with the van is cheaper and there's no waiting.")
+## Was die Fahrt in den Laden bringt, mit Knopf fürs Navi.
+static func _saves_tip(os: Control, d: Dictionary, store: StringName) -> Control:
+	var there: bool = d.heading == StoreShelf.PLACES[store]
+	var go := UiKit.button(Fmt.t("Navi is set") if there else Fmt.t("Drive there"), &"ok" if there else &"butter", "car", 32,
+		func() -> void: _drive_to(os, store))
+	return UiKit.vbox(6, [UiKit.para(Fmt.t("Cheaper in store: take it off the shelf at %s and save %s. No waiting, never the wrong box.") \
+		% [StoreShelf.title(store), Fmt.money(d.saves[store])], 13, UiKit.INK), os.mark(StringName("store:%s" % store), go)])
 
 
 static func _cart_line(os: Control, l: Dictionary) -> Control:
@@ -184,8 +194,7 @@ static func _cart_line(os: Control, l: Dictionary) -> Control:
 		var b := UiKit.button(text, &"secondary", "", 30, func() -> void: _change(os, l.id, delta, int(l.max_qty)))
 		b.custom_minimum_size.x = 30
 		return b
-	var delivery := UiKit.tag(Fmt.t("Pickup"), &"ok", "car") if l.pickup \
-		else UiKit.tag(ShipText.short(l.to), &"warn" if l.away else &"info", "package")
+	var delivery := UiKit.tag(ShipText.short(l.to), &"warn" if l.away else &"info", "package")
 	return UiKit.put(UiKit.card(UiKit.CREAM, 14, 2, 10), UiKit.vbox(6, [
 		UiKit.hbox(8, [UiKit.icon(l.icon, 22), UiKit.line(l.name), UiKit.mono(l.total_text, 15)]),
 		UiKit.spread([delivery], [step.call("−", -1), UiKit.mono(str(l.qty), 15),
@@ -199,6 +208,5 @@ static func _order(os: Control, lines: Array) -> void:
 			placed.append(l)
 	if not placed.is_empty():
 		os.state.erase("cart")
-		os.toast(Fmt.t("Paid. It's waiting out front at Blitzbyte.") if placed.all(func(l: Dictionary) -> bool: return l.pickup)
-			else Fmt.t("Order placed. Track it in Deliveries."), &"ok")
+		os.toast(Fmt.t("Order placed. Track it in Deliveries."), &"ok")
 		os.set_state("shop_filter", os.get_state("shop_filter", &"all"))

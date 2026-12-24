@@ -84,6 +84,9 @@ leere Hallen, Büros und das Café „Bean There“, auf dem Industrie-Plateau F
 und das Umspannwerk mit Strommasten bis ins Gewerbegebiet, am Hafen drei Containerbrücken,
 Containerstapel und Lagerhallen, in der Wüste ein Diner mit Wasserturm. Die Tests prüfen, dass
 jede Parzelle eben steht, keine Straße berührt und sich nichts überlappt.
+Drei Parzellen haben die Art `store`: Trattoria RackLord (Main Street, x -268), Frostbyte (Main Street,
+x -308) und DIY Bliss (Birch Road, x -386). Dort baut `world/stores/store.gd` ein begehbares Haus statt der
+Kulisse; `_store()` in `town_plan.gd` würfelt trotzdem weiter mit, damit alles andere stehen bleibt.
 
 Gebäude entstehen aus einem Bausatz in Blender (`tools/blender/build_kit.py`, über das
 Blender-MCP oder `blender -b -P` ausführen) mit 19 Teilen im 3-m-Raster: Wände mit Fenster, Tür und
@@ -139,7 +142,7 @@ Umgesetzt:
 
 Umgesetzt:
 
-- `world/terrain/places.gd` sammelt die benannten Orte (Garage, Blitzbyte, Unit 7, Bean There,
+- `world/terrain/places.gd` sammelt die benannten Orte (Garage, die vier Läden, Unit 7, Bean There,
   Mesa Diner) und Gebiete (Residential, Business Park, Industrial Park, Harbor, Desert, Lake).
 - Kartenbild `assets/map/valley_map.png` (1024², 2 m je Pixel) aus `world/terrain/map_painter.gd`:
   ruhige Flächenfarben mit Schummerung, Wasser, Bäume als Tupfer, Straßen und Gebäude. Es wird

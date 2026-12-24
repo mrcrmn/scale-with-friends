@@ -18,6 +18,10 @@ var look := {}
 func _init(layout: ValleyLayout, town: TownPlan) -> void:
 	_add(&"garage", "Garage", GARAGE, PIN, "server", true)
 	_add(&"shop", "Blitzbyte", Vector2(TownPlan.SHOP.x, TownPlan.SHOP.z), PIN, "app-shop", false)
+	for s: Array in [[&"racklord", "server"], [&"bliss", "drill"], [&"frostbyte", "air-conditioner"]]:
+		var lot := town.store_lot(s[0])
+		if not lot.is_empty():      # vor der Schiebetür
+			_add(s[0], StoreShelf.NAMES[s[0]], lot.pos + TownPlan.front(lot) * (float(lot.size.y) * 0.5 + 3.0), PIN, s[1], false)
 	_add(&"hall", "Unit 7", Vector2(TownPlan.HALL.x, TownPlan.HALL.z), PIN, "app-realestate", false)
 	_add(&"casino", "The Lucky Token", Vector2(TownPlan.CASINO.x, TownPlan.CASINO.z), PIN, "money", false)
 	_add(&"datacenter", "Data Center", Vector2(DatacenterPlan.ORIGIN.x, DatacenterPlan.ORIGIN.z), PIN, "server", false)

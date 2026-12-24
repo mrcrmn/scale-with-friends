@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Benvenuti! Table for two, or rack for forty-two?"
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Ah, a hungry company! Today everything comes out of the oven, also the 1U."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+kind = 0
+text = "Welcome to RackLord. The kitchen is hot, the servers are hotter."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "You take the box from the shelf, you bring it here, you pay. Like takeaway, only thirty kilos."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "The Margherita is thin, fast and has no toppings. The toppings, that is your GPUs."
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "Never cut a server into eight slices. We tried. It becomes a cluster."
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2")
+text = "My nonna baked servers by hand. No firmware, only love. It crashed every Sunday, after lunch."
+
+[sub_resource type="Resource" id="line_8"]
+script = ExtResource("2")
+text = "Somebody ordered pineapple as a service. We called the police."
+
+[sub_resource type="Resource" id="line_9"]
+script = ExtResource("2")
+text = "The oven has 99.9 percent uptime. The other 0.1 percent, the pizza is raw."
+
+[sub_resource type="Resource" id="line_10"]
+script = ExtResource("2")
+text = "The Deskjockey is our family platter: big, loud, and nobody finishes it alone."
+
+[sub_resource type="Resource" id="line_11"]
+script = ExtResource("2")
+text = "If you pick it up yourself, you save the delivery. Mario's scooter is broken since March anyway."
+
+[sub_resource type="Resource" id="line_12"]
+script = ExtResource("2")
+kind = 2
+text = "Your model wrote me a new menu! Everything is delicious and half of it does not exist."
+need = &"released"
+
+[resource]
+script = ExtResource("1")
+id = &"clerk_racklord"
+names = PackedStringArray("Raidolfo, RackLord")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8"), SubResource("line_9"), SubResource("line_10"), SubResource("line_11"), SubResource("line_12")])
+voice = 0.86

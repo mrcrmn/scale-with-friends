@@ -45,7 +45,7 @@ func test_shop_karten() -> void:
 	assert_has(gpu.specs, "10 CE")
 	assert_string_contains(gpu.delivery_text, "Delivery")
 	var server: Dictionary = cards.filter(func(c: Dictionary) -> bool: return c.id == &"server_racklord_2u")[0]
-	assert_false(server.pickup, "der Server kommt per Paket")
+	assert_eq(server.store, &"", "in diesen Testdaten steht er in keinem Laden")
 	assert_has(server.specs, "4 GPU slots")
 	assert_eq(server.stock_text, "2 left")
 

@@ -24,7 +24,7 @@ func _init(w: Node) -> void:
 
 
 func _ready() -> void:
-	enabled = Net.is_host() and (Args.save_name != "" or not (Args.smoke or Args.autotest or Args.board_test or Args.pitch_test or Args.bar_test or Args.sleep_test or Args.pool_test or Args.archery_test))
+	enabled = Net.is_host() and (Args.save_name != "" or not (Args.smoke or Args.autotest or Args.board_test or Args.pitch_test or Args.bar_test or Args.sleep_test or Args.pool_test or Args.archery_test or Args.store_test))
 	Game.sim_event.connect(func(e: Dictionary) -> void:
 		if e.get("type", &"") == &"new_day" and not world.sleep.dreaming():   # im Schlaf erst beim Aufwachen
 			save())
@@ -67,9 +67,10 @@ func inventory_for(id: int) -> Dictionary:
 	return inventories.get(Net.player_name(id), {})
 
 
-## Dasselbe zum Zurückgeben: ohne Stifte, die inzwischen wieder auf ihrer Ablage liegen.
+## Dasselbe zum Zurückgeben: ohne Stifte, die inzwischen wieder auf ihrer Ablage liegen, und ohne Ware,
+## die noch dem Laden gehört.
 func returned_inventory(id: int) -> Dictionary:
-	return world.boards.clean_inventory(inventory_for(id))
+	return world.boards.clean_inventory(StoreSync.paid_only(inventory_for(id)))
 
 
 func save() -> bool:
@@ -87,11 +88,13 @@ func save() -> bool:
 func capture() -> Dictionary:
 	var list := []
 	for p: Prop in world.all_props():
-		if p.is_inside_tree():
+		if p.is_inside_tree() and not p.is_unpaid():   # Unbezahltes steht nach dem Laden wieder im Regal
 			list.append({"item": p.item.to_dict(), "xf": p.global_transform, "cut": p.cut_progress})
 	var inv := inventories.duplicate(true)
 	if world.local_blob:
 		inv[HOST_KEY] = world.local_blob.inventory.to_dict()
+	for who: String in inv:
+		inv[who] = StoreSync.paid_only(inv[who])
 	var d := Game.save_dict()
 	d.world = {
 		"props": list,

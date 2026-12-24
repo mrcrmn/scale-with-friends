@@ -8,7 +8,7 @@ const SEED := 58
 const TRAIL_HALF := 0.3
 const TRAIL_LIFT := 0.012
 const SKIRT := Vector2(0.35, 0.7)          ## Breite des Streifens an der Hauswand (von–bis)
-const SKIRT_KINDS := [&"house", &"office", &"cafe", &"diner", &"shack", &"warehouse", &"factory"]
+const SKIRT_KINDS := [&"house", &"office", &"cafe", &"diner", &"shack", &"warehouse", &"factory", &"store"]
 ## Um diese Gebäude ist der Boden befestigt, so weit
 const YARDS := {&"warehouse": 2.6, &"factory": 4.0, &"containers": 3.0, &"crane": 5.0, &"smokestack": 3.0}
 ## Hof des Kraftwerks bis an den Zaun (Welt)

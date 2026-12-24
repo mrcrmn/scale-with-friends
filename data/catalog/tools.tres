@@ -13,6 +13,7 @@ script = ExtResource("2")
 item = ExtResource("3_cutter_pro")
 shop = "Toolosseum (trade only)"
 hours = 2.0
+store = &"bliss"
 unlock = &"released"
 
 [sub_resource type="Resource" id="e_drill_pro"]
@@ -20,6 +21,7 @@ script = ExtResource("2")
 item = ExtResource("4_drill_pro")
 shop = "Toolosseum (trade only)"
 hours = 2.0
+store = &"bliss"
 unlock = &"released"
 
 [sub_resource type="Resource" id="e_strap_pro"]
@@ -27,6 +29,7 @@ script = ExtResource("2")
 item = ExtResource("5_strap_pro")
 shop = "Compuzon Business"
 hours = 2.0
+store = &"bliss"
 unlock = &"released"
 
 [sub_resource type="Resource" id="e_cutter_ind"]
@@ -34,6 +37,7 @@ script = ExtResource("2")
 item = ExtResource("6_cutter_ind")
 shop = "Toolosseum (trade only)"
 hours = 4.0
+store = &"bliss"
 unlock = &"second_site"
 
 [sub_resource type="Resource" id="e_drill_ind"]
@@ -41,6 +45,7 @@ script = ExtResource("2")
 item = ExtResource("7_drill_ind")
 shop = "Toolosseum (trade only)"
 hours = 4.0
+store = &"bliss"
 unlock = &"second_site"
 
 [resource]

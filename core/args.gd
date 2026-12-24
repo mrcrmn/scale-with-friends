@@ -7,7 +7,7 @@ const FLAGS := {
 	"--autotest": "autotest", "--tools": "tools", "--dummy": "dummy", "--flop": "flop", "--kit": "kit",
 	"--starter": "starter", "--carcam": "car_cam", "--wardrobe": "wardrobe", "--friends": "friends",
 	"--gas": "gas", "--plain": "plain", "--boardtest": "board_test", "--pitchtest": "pitch_test", "--navi": "navi", "--pause": "pause", "--jump": "jump",
-	"--bartest": "bar_test", "--trigger-lab": "trigger_lab",
+	"--bartest": "bar_test", "--storetest": "store_test", "--trigger-lab": "trigger_lab",
 	"--sleeptest": "sleep_test", "--pooltest": "pool_test", "--reactortest": "reactor_test", "--archerytest": "archery_test",
 }
 ## Option mit einem Wert → Variable (deren Typ bestimmt die Umwandlung)
@@ -49,6 +49,8 @@ var pitch := ""              ## --pitch [guess|draw|hall]: Pitch & Guess mit ein
 var pitch_test := false      ## --pitchtest: Partie mit Host und Gast, der mittendrin dazukommt (check.sh)
 var bar := ""                ## --bar [beer|darts|aim|pool]: in der Bar beginnen; beer bestellt, bei darts wirft ein Bot, bei aim zielt er nur
 var bar_test := false        ## --bartest: Host und Gast bestellen und spielen Dart, vergleichen, laden neu (check.sh)
+var store := ""              ## --store <laden>[:shelf|carry|till|gate|street]: in diesem Laden beginnen (shop, racklord, bliss, frostbyte); carry hält unbezahlte Ware, gate trägt sie zur Tür
+var store_test := false      ## --storetest: Host und Gast kaufen ein, stellen zurück und versuchen zu klauen (check.sh)
 var pool := ""               ## --pool [play|top|bots][:short|eight|nine]: am Billardtisch in der Bar beginnen; play spielt sofort gegen einen Stammgast, dahinter die Spielart
 var pool_test := false       ## --pooltest: Host und Gast spielen Billard und vergleichen die Endpositionen (check.sh)
 var reactor_test := false    ## --reactortest: Host und Gast fahren als Bots den Reaktor hoch, Gast geht, Notabschaltung (tools/check.sh)
@@ -157,6 +159,9 @@ func parse(a: PackedStringArray) -> void:
 				"--bar":
 					takes = v != "" and not v.begins_with("--")
 					bar = v if takes else "door"
+				"--store":
+					takes = v != "" and not v.begins_with("--")
+					store = v if takes else "shop"
 				"--pool":
 					takes = v != "" and not v.begins_with("--")
 					pool = v if takes else "table"

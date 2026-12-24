@@ -2,13 +2,10 @@ class_name CatalogEntry
 extends Resource
 ## Ein Angebot im Bestell-Laptop: was, bei wem, wie es kommt und wie viel auf Lager ist.
 
-enum Delivery { PAKET, ABHOLUNG }
-
 @export var item: ItemData
 ## Händler, wie er im Laptop erscheint
 @export var shop := ""
-@export var delivery: Delivery = Delivery.PAKET
-## Lieferzeit (Paket) bzw. Zeit bis zur Abholbereitschaft, in Spielstunden
+## Lieferzeit in Spielstunden
 @export var hours := 3.0
 ## Lagerbestand; -1 = unbegrenzt
 @export var stock := -1
@@ -20,8 +17,8 @@ enum Delivery { PAKET, ABHOLUNG }
 @export var unlock: StringName
 ## Ware für Rechenzentren: Der Shop kennzeichnet Grafikkarten damit als „Enterprise“ statt „Consumer“
 @export var enterprise := false
-## Zu groß für den Van: kommt nur per Bote, abholen geht nicht (SelfPickup)
-@export var bulky := false
+## Laden, in dem es auch im Regal steht (StoreShelf.NAMES), leer = nur zu bestellen
+@export var store: StringName
 
 
 func price() -> int:
@@ -31,4 +28,4 @@ func price() -> int:
 func delivery_kind() -> StringName:
 	if item and item.kind() == TurnkeyFloor.KIND:
 		return TurnkeyFloor.KIND   # bringt die Spedition direkt auf den Stellplatz
-	return SelfPickup.KIND if delivery == Delivery.ABHOLUNG else &"paket"
+	return &"paket"

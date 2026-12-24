@@ -2,7 +2,6 @@ class_name Laptop
 extends Node3D
 ## Laptop: einer auf der Werkbank, einer am Schreibtisch der Halle, einer im Leitstand des Rechenzentrums.
 ## Alle zeigen dasselbe GaragOS; nur das Lieferziel im Shop richtet sich nach dem Standort (site).
-## Am Terminal vor dem Händler (ShipTo.SHOP) gibt es nur Shop und Lieferungen.
 ## Der Bildschirm zeigt GaragOS live über einen SubViewport.
 ## Mit E fährt eine eigene Kamera so dicht vor das Display, dass es das ganze Bild füllt;
 ## es gibt kein 2D-Overlay. Mausklicks werden per Strahl auf den 3D-Bildschirm umgerechnet
@@ -133,11 +132,11 @@ static func at_site(tree: SceneTree, id: StringName) -> Laptop:
 	return null
 
 
-## Der nächste Laptop, der gerade dasteht. shopping: Zum Einkaufen genügt auch das Terminal beim Händler.
-static func nearest(tree: SceneTree, from: Vector3, shopping := false) -> Laptop:
+## Der nächste Laptop, der gerade dasteht.
+static func nearest(tree: SceneTree, from: Vector3) -> Laptop:
 	var best: Laptop = null
 	for l: Laptop in tree.get_nodes_in_group(GROUP):
-		if l.shown and (shopping or l.site != ShipTo.SHOP) and (best == null or l.global_position.distance_squared_to(from) < best.global_position.distance_squared_to(from)):
+		if l.shown and (best == null or l.global_position.distance_squared_to(from) < best.global_position.distance_squared_to(from)):
 			best = l
 	return best
 
@@ -149,7 +148,7 @@ static func any_open(tree: SceneTree) -> bool:
 func interaction_prompt(blob: Node) -> String:
 	if user or blob.get("carried"):
 		return ""
-	return Fmt.t("E: Buy here and take it with you") if site == ShipTo.SHOP else Fmt.t("E: Use laptop")
+	return Fmt.t("E: Use laptop")
 
 
 func interact(blob: Node) -> void:

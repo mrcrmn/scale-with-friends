@@ -1,13 +1,22 @@
 # Läden zum Reingehen: Ware selbst aus dem Regal holen
 
-Plan vom 24.12.2026, noch nicht freigegeben, nichts davon ist gebaut.
+Plan vom 24.12.2026. **Stand:** Etappen 1 und 2 sind gebaut, statt zwei Läden sind es vier, je Warenklasse einer:
+
+| Laden | Warenklasse | Ort |
+| --- | --- | --- |
+| Blitzbyte | Grafikkarten | Main Street, wie bisher |
+| Trattoria RackLord | Server | Main Street, x -268 (vorher ein Büro) |
+| DIY Bliss | Werkzeug, Rack-Bausatz | Birch Road, x -386 (vorher eine leere Halle) |
+| Frostbyte | Ventilatoren, Klimageräte | Main Street, gegenüber von Blitzbyte (vorher eine leere Halle) |
+
+Offen: Einkaufswagen (Etappe 3) und kleine Verkäufer (Etappe 4). Wie es gebaut ist, steht in `CLAUDE.md` unter „Begehbare Läden“. Der Rest dieser Seite ist der ursprüngliche Plan.
 
 **Ziel:** Nicht mehr alles an einem Ort. Wer früh sparen will, fährt mit dem Van los, geht durch echte Läden, nimmt die Ware aus dem Regal, bezahlt an der Kasse und lädt sie ein.
 
 ## Grundregeln
-- **Im Laden 15 % billiger und sofort da**, wie heute beim Abholen (`SelfPickup.SHARE`). Der Laptop bestellt weiter alles zum vollen Preis und mit Wartezeit.
+- **Im Laden 15 % billiger und sofort da** (`StoreShelf.SHARE`). Der Laptop bestellt weiter alles zum vollen Preis und mit Wartezeit.
 - **Jeder Laden hat nur sein Sortiment.** Der Laptop zeigt je Ware „Cheaper in store: DIY Bliss, €76“ und setzt auf Wunsch das Navi-Ziel.
-- **Der Knopf „Pick up −15%“ und das Terminal vor Blitzbyte fallen weg**, sobald der Laden begehbar ist. Sonst wäre Vorbestellen bequemer als das Regal, und niemand ginge hinein.
+- **Den Knopf „Pick up −15%“ und das Terminal vor Blitzbyte gibt es nicht mehr.** Sonst wäre Vorbestellen bequemer als das Regal, und niemand ginge hinein.
 - **Kein Diebstahl.** Wer mit unbezahlter Ware durch die Tür will, löst die Schranke aus, die Ware landet wieder im Regal.
 - **Ein Bestand für alles.** Was im Regal liegt, ist der Bestand aus dem Shop. Leeres Fach heißt ausverkauft, morgen ist es wieder voll.
 

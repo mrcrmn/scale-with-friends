@@ -17,6 +17,7 @@ var datacenter: Datacenter           ## erst Bauplatz, dann Baustelle, dann Geb�
 var racks: Array[Rack] = []
 var street: Street
 var shop: Shop
+var stores: StoreSync              ## begehbare Läden: Regale, Kassen, Warensicherung
 var casino: Casino
 var power_station: PowerStation    ## altes Atomkraftwerk hinter dem Umspannwerk
 var bar: Bar                       ## „The Stand-up“ an der Birch Road
@@ -120,6 +121,8 @@ func _ready() -> void:
 	datacenter = Datacenter.new(self)
 	add_child(datacenter)
 	_build_bar()                       # vor den Whiteboards: Eins hängt dort
+	stores = StoreSync.new(self)
+	add_child(stores)
 	boards = BoardSync.new(self)
 	add_child(boards)
 	fun = FunSync.new(self)
@@ -194,6 +197,12 @@ func _ready() -> void:
 	shop = Shop.new()
 	shop.position = TownPlan.SHOP
 	add_child(shop)
+	for lot in town.of_kind(&"store"):
+		var store := Store.new(lot.store)
+		store.transform = Store.place(lot)
+		add_child(store)
+		if lamps:
+			lamps.add_building(store, store.porch(), ["Shell", "Sign"])
 	if lamps:
 		lamps.add_building(garage, PorchLights.GARAGE, ["Outside", "House"])
 		lamps.add_building(hall, PorchLights.HALL, ["Shell"])
@@ -286,6 +295,8 @@ func _ready() -> void:
 		add_child(ReactorCheck.new(self))
 	if Args.archery_test:
 		add_child(ArcheryCheck.new(self))
+	if Args.store_test:
+		add_child(StoreCheck.new(self))
 	options.world_ready()
 	WorldBake.close()
 	print("WORLD bereit (%s), aufgebaut in %.1f s" % ["Host" if Net.is_host() else "Gast, warte auf Snapshot", (Time.get_ticks_msec() - from) / 1000.0])
@@ -550,6 +561,8 @@ func spawn_prop(item: ItemInstance, xf: Transform3D, vel := Vector3.ZERO) -> Pro
 ## Nur lokal entfernen.
 func destroy_prop(uid: int) -> void:
 	var p := prop(uid)
+	if p and local_blob and local_blob.carried == p:
+		local_blob.let_go()              # sonst blieben die Hände für immer belegt
 	props.erase(uid)
 	if p:
 		p.queue_free()
@@ -594,7 +607,7 @@ func give_item_local(item: ItemInstance) -> void:
 
 ## Kiste aufschneiden: Kiste verschwindet, Inhalt liegt an ihrer Stelle, Pappe fliegt.
 func open_crate(crate: Prop) -> void:
-	if not is_instance_valid(crate) or not (crate.data is CrateData):
+	if not is_instance_valid(crate) or not (crate.data is CrateData) or crate.is_unpaid():
 		return
 	if not Net.is_host():
 		if not crate.has_meta("opening"):
@@ -675,7 +688,7 @@ func report_setup() -> void:
 		return
 	var tools := {}
 	for p in all_props():
-		if p.data is ToolData:
+		if p.data is ToolData and not p.is_unpaid():
 			tools[p.data.id] = true
 		for e in Deliveries.inside(p.item):
 			if ItemDB.get_item(e.id) is ToolData:
@@ -683,10 +696,11 @@ func report_setup() -> void:
 	var invs: Array = saver.inventories.values()
 	if local_blob:
 		invs.append(local_blob.inventory.to_dict())
-	for inv: Variant in invs:
-		if not (inv is Dictionary):
+	for raw: Variant in invs:
+		if not (raw is Dictionary):
 			continue
-		var all: Array = ((inv as Dictionary).get("hotbar", []) as Array) + ((inv as Dictionary).get("backpack", []) as Array)
+		var inv := StoreSync.paid_only(raw)
+		var all: Array = (inv.get("hotbar", []) as Array) + (inv.get("backpack", []) as Array)
 		for e: Variant in all:
 			if e is Dictionary and ItemDB.get_item(StringName((e as Dictionary).get("id", &""))) is ToolData:
 				tools[StringName(e.id)] = true
@@ -774,7 +788,7 @@ func _on_sim_event(e: Dictionary) -> void:
 ## Bestellung kommt in der Welt an: Kurier bringt Pakete an die Tür des Standorts (Garage, Halle oder
 ## Rechenzentrum), Abholware steht beim Händler in der gelben Zone.
 func _deliver(order: Dictionary) -> void:
-	if order.get("kind", &"paket") == SelfPickup.KIND:
+	if order.get("kind", &"paket") == OrderBook.IN_STORE:
 		if _pickups.is_empty():
 			_hand_out.call_deferred()
 		_pickups.append(order)

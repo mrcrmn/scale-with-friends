@@ -38,7 +38,7 @@ const PIGEON := Color("9aa3b8")
 const QUIET: Array[StringName] = [&"pylon", &"smokestack", &"containers", &"crane", &"water_tower", &"turbine",
 	&"cooling_tower", &"solar_field", &"lighthouse", &"fountain", &"pavilion", &"arch"]
 ## Hier will jemand hin: Haltestellen nur in ihrer Nähe
-const BUSY: Array[StringName] = [&"house", &"office", &"cafe", &"diner", &"townhall", &"warehouse"]
+const BUSY: Array[StringName] = [&"house", &"office", &"cafe", &"diner", &"townhall", &"warehouse", &"store"]
 
 var spots: DecorSpots
 var town: TownPlan
@@ -134,6 +134,9 @@ func _read_map() -> void:
 				at = -float(lot.size.x) * 0.5 + TownPlan.MODULE * (n / 2 + 0.5)
 				half = 1.1 if lot.kind == &"house" else 2.2
 				length = 8.0
+			&"store":                                       # Schiebetür in der Mitte
+				half = 2.4
+				length = 9.0
 			&"warehouse", &"factory":                        # Tor im Doppelmodul
 				at = -float(lot.size.x) * 0.5 + TownPlan.MODULE * (maxi(0, n / 2 - 1) + 1.0)
 				half = 3.8

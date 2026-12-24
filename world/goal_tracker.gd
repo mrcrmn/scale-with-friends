@@ -7,6 +7,7 @@ extends Node
 signal step_done(title: String)
 
 const INTERVAL := 0.25
+const THERE := 18.0      ## m: so nah am selbst gewählten Ziel gilt man als angekommen
 
 var world: Node
 ## Aktueller Schritt (GoalSteps.next) und Ziel (GoalGuide.plan)
@@ -37,6 +38,7 @@ func _process(delta: float) -> void:
 
 func refresh() -> void:
 	var snap := Game.snapshot()
+	_check_waypoint()
 	step = GoalSteps.next(snap)
 	var n := int(step.get("step", 0))
 	if _last_step > 0 and n > _last_step:
@@ -53,6 +55,17 @@ func refresh() -> void:
 		var p := _site_point(a.site)
 		if p != Vector3.INF:
 			deliveries.append({"pos": p, "pickup": a.pickup, "count": a.count, "title": a.title, "site": a.site})
+
+
+## Am selbst gewählten Ziel (z. B. ein Laden) angekommen: Das Navi ist wieder frei.
+func _check_waypoint() -> void:
+	var b: Blob = world.local_blob
+	var places: Places = world.get("places")
+	if Game.waypoint.is_empty() or places == null or b == null or not is_instance_valid(b):
+		return
+	var at: Vector2 = places.get_place(StringName(Game.waypoint.place)).get("pos", Vector2.INF)
+	if at == Vector2.INF or at.distance_to(Vector2(b.global_position.x, b.global_position.z)) < THERE:
+		Game.set_waypoint("")
 
 
 ## Lage der Welt für GoalGuide.
@@ -147,8 +160,7 @@ func _resolve(target: StringName) -> Vector3:
 	match target:
 		GoalGuide.LAPTOP:
 			var me: Blob = world.local_blob
-			var laptop := Laptop.nearest(get_tree(), (me if me and is_instance_valid(me) else g as Node3D).global_position,
-				step.get("app", &"") == &"shop")
+			var laptop := Laptop.nearest(get_tree(), (me if me and is_instance_valid(me) else g as Node3D).global_position)
 			return laptop.global_position + Vector3.UP * 0.3 if laptop else Vector3.INF
 		GoalGuide.RACK, GoalGuide.RACK_SPOT:
 			return _above(g.rack)
@@ -223,6 +235,8 @@ func _loose_props() -> Array[Prop]:
 
 
 static func _loose_key(p: Prop) -> StringName:
+	if p.is_unpaid():
+		return &""   # steht noch im Laden
 	if p.data is ToolData and (p.data as ToolData).tool_kind == &"cutter":
 		return GoalGuide.CUTTER
 	if p.data is ToolData and (p.data as ToolData).tool_kind == &"shovel":

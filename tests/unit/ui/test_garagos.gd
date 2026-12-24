@@ -18,9 +18,9 @@ func _os() -> GaragOS:
 	return os
 
 
-## Fester Bestand am Tresen: Sonst hängt er vom Startwert ab, weil Konkurrenten Karten aufkaufen.
+## Fester Bestand im Regal: Sonst hängt er vom Startwert ab, weil Konkurrenten Karten aufkaufen.
 func _on_shelf(id: StringName, count: int) -> void:
-	Game.sim.counter_offer(id).stock = count
+	Game.sim.store_offer(id).stock = count
 	Game._snap_dirty = true
 
 
@@ -105,45 +105,19 @@ func test_lieferziel_im_shop() -> void:
 	assert_eq(os._body_holder.get_child_count(), 1, "der Warenkorb mit Auswahl baut sich auf")
 
 
-## Selbst abholen: billiger als der Bote. Mehr, als im Regal liegt, bringt trotzdem der Bote.
-func test_abholen_im_warenkorb() -> void:
+## Der Warenkorb rechnet mit dem Preis des Boten und sagt, was man im Laden spart.
+func test_guenstiger_im_laden() -> void:
 	_on_shelf(&"gpu_verdia", 3)
 	var os := _os()
-	os.state["cart"] = {&"gpu_verdia": 2}
+	os.state["cart"] = {&"gpu_verdia": 2, &"rack_kit": 1}
 	var d: Dictionary = GaragOS.ShopApp.data(os, Game.snapshot())
-	assert_false(d.lines[0].pickup)
-	assert_gt(d.saves, 0.0, "der Warenkorb sagt, was die Fahrt bringt")
-	var full: float = d.total
-	os.set_state(ShipTo.STATE, ShipTo.SHOP)
-	d = GaragOS.ShopApp.data(os, Game.snapshot())
-	assert_true(d.lines[0].pickup)
-	assert_almost_eq(float(d.total), full - d.saves, 0.01)
-	assert_false(d.rest)
-	os.state["cart"] = {&"gpu_verdia": 4}
-	d = GaragOS.ShopApp.data(os, Game.snapshot())
-	assert_false(d.lines[0].pickup, "drei liegen im Regal")
-	assert_eq(d.lines[0].to, ShipTo.GARAGE)
-	assert_almost_eq(float(d.total), full * 2.0, 0.01, "dann zum vollen Preis")
-	assert_true(d.rest)
+	assert_almost_eq(float(d.saves[StoreShelf.BLITZBYTE]), 840.0, 0.01, "nur die Karten stehen bei Blitzbyte")
+	assert_gt(float(d.saves[StoreShelf.BLISS]), 0.0, "das Rack gibt es im Baumarkt")
+	assert_almost_eq(float(d.lines[0].total), 5600.0, 0.01)
+	os.open(&"shop")
+	assert_true(os.has_mark(&"store:blitzbyte"))
 	_on_shelf(&"gpu_verdia", 0)
 	d = GaragOS.ShopApp.data(os, Game.snapshot())
-	assert_false(d.lines[0].pickup, "das Regal ist leer")
-	assert_almost_eq(float(d.saves), 0.0, 0.01)
+	assert_false((d.saves as Dictionary).has(StoreShelf.BLITZBYTE), "leeres Regal lohnt keine Fahrt")
 	os.open(&"shop")
-	assert_true(os.has_mark(&"to:shop"))
-
-
-## Das Terminal vor dem Händler: nur Shop und Lieferungen, und man nimmt die Ware mit.
-func test_terminal_beim_haendler() -> void:
-	_on_shelf(&"gpu_verdia", 3)
-	var os := GaragOS.new()
-	os.site = ShipTo.SHOP
-	add_child_autofree(os)
-	assert_eq(os.app, &"shop")
-	assert_eq(os.apps.map(func(a: Array) -> StringName: return a[GaragOS.ID]), [&"shop", &"deliveries"])
-	os.open(&"bank")
-	assert_eq(os.app, &"shop", "gibt es hier nicht")
-	os.state["cart"] = {&"gpu_verdia": 1}
-	var d: Dictionary = GaragOS.ShopApp.data(os, Game.snapshot())
-	assert_true(d.lines[0].pickup)
-	assert_true(d.kiosk)
+	assert_false(os.has_mark(&"store:blitzbyte"))

@@ -24,12 +24,3 @@ func test_der_naechste_der_dasteht() -> void:
 
 func test_garagos_kennt_den_standort() -> void:
 	assert_eq(_laptop(&"hall", 0.0).os.site, &"hall")
-
-
-## Zum Einkaufen führt der Weg auch ans Terminal beim Händler, sonst nie.
-func test_terminal_nur_zum_einkaufen() -> void:
-	var garage := _laptop(&"garage", 0.0)
-	var kiosk := _laptop(ShipTo.SHOP, 10.0)
-	assert_eq(Laptop.nearest(get_tree(), Vector3(9, 0, 0)), garage)
-	assert_eq(Laptop.nearest(get_tree(), Vector3(9, 0, 0), true), kiosk)
-	assert_eq(Laptop.nearest(get_tree(), Vector3(1, 0, 0), true), garage)

@@ -114,10 +114,12 @@ func write() -> Dictionary:
 			return _warn(PhoneFeed.BANK, _t("Account overdrawn"), _t("You are running on credit now. Interest applies."))
 		&"order_placed":
 			var o: Dictionary = e.get("order", {})
-			if o.get("kind", &"paket") == SelfPickup.KIND:
-				return {}   # liegt im selben Moment bereit und meldet sich dann
 			var free := float(o.get("total", 1.0)) <= 0.0
 			return _info(PhoneFeed.DELIVERIES, _t("Replacement on its way") if free else _t("Order placed"), _order_title(o), false)
+		&"store_paid":
+			return _info(PhoneFeed.BANK, _t("Receipt from %s") % StoreShelf.title(StringName(e.get("store", &""))),
+				(_t("1 item, %s. No returns, no refunds.") % Fmt.money(float(e.get("total", 0.0)))) if _int("count") == 1
+				else _t("%d items, %s. No returns, no refunds.") % [_int("count"), Fmt.money(float(e.get("total", 0.0)))], false)
 		&"order_delayed":
 			var o: Dictionary = e.get("order", {})
 			feed.message(PhoneFeed.SUPPLIER, _t("Delivery"), t, _t("Sorry! Your order \"%s\" is delayed by about %s. We apologise for any inconvenience.")
@@ -127,7 +129,7 @@ func write() -> Dictionary:
 			var o: Dictionary = e.get("order", {})
 			if o.get("kind", &"paket") == TurnkeyFloor.KIND:
 				return {}   # meldet sich, sobald das Rack auf seinem Platz steht
-			if o.get("kind", &"paket") == SelfPickup.KIND:
+			if o.get("kind", &"paket") == OrderBook.IN_STORE:   # aus einem Spielstand, als man noch am Tresen abholte
 				return _good(PhoneFeed.DELIVERIES, _t("Ready for pickup"),
 					_t("%s is waiting at %s. Bring the van.") % [_order_title(o), o.get("shop", "")])
 			return _good(PhoneFeed.DELIVERIES, _t("Package at the door"), _t("%s is %s.") % [_order_title(o), ShipText.door(StringName(o.get("site", ShipTo.GARAGE)))])

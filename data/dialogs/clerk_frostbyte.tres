@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Welcome to Frostbyte! Please close the door, the summer gets in."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Hi! Cold enough for you? No? One moment."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+kind = 0
+text = "Welcome! The penguins were here first, but you may skip them. They only browse."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "Take a unit from the ice, bring it to the igloo, pay. Do not lick anything on the way."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "The Gale moves so much air, it needs a flight permit. We are working on it."
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "The warmest thing in here is the cocoa. The second warmest is my patience."
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2")
+text = "All nine units on that wall are set to different temperatures. They are fighting. We bet on number six."
+
+[sub_resource type="Resource" id="line_8"]
+script = ExtResource("2")
+text = "Nobody touches the thermostat. Somebody did, once. He is the one with the carrot."
+
+[sub_resource type="Resource" id="line_9"]
+script = ExtResource("2")
+text = "The portable unit needs an open window. Then the summer comes in. Then you need a second unit. Good business!"
+
+[sub_resource type="Resource" id="line_10"]
+script = ExtResource("2")
+text = "Rent is high, but at least our assets are frozen."
+
+[sub_resource type="Resource" id="line_11"]
+script = ExtResource("2")
+text = "That penguin has been in the queue since Tuesday. He does not want to buy anything. He likes queues."
+
+[sub_resource type="Resource" id="line_12"]
+script = ExtResource("2")
+kind = 2
+text = "Your chatbot told me penguins can fly if they believe in the roadmap. Two of them are on the roof now."
+need = &"released"
+
+[resource]
+script = ExtResource("1")
+id = &"clerk_frostbyte"
+names = PackedStringArray("Isa Berg, Frostbyte")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8"), SubResource("line_9"), SubResource("line_10"), SubResource("line_11"), SubResource("line_12")])
+voice = 1.2

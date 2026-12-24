@@ -217,6 +217,8 @@ func _draw_hotbar(c: Control, font: Font, size: Vector2) -> void:
 			_draw_dots(c, r, (it.data as BoostData).puffs, (it.data as BoostData).puffs_left(it), UiKit.MINT)
 		elif it and it.data is DrinkData:
 			_draw_dots(c, r, (it.data as DrinkData).sips, (it.data as DrinkData).sips_left(it), UiKit.BUTTER)
+		if it and it.unpaid() != &"":
+			c.draw_style_box(UiKit.box(Palette.LED_RED, 6, 2, UiKit.INK, 0, 0), Rect2(r.end.x - 20.0, r.position.y + 6.0, 13.0, 13.0))   # rotes Etikett der Warensicherung
 		if not InputDevice.on_pad():
 			c.draw_string(mono, r.position + Vector2(7, 16), KeyText.of("slot_%d" % (i + 1), str(i + 1)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.SOFT)
 	if InputDevice.on_pad():
@@ -235,6 +237,8 @@ func _draw_hotbar(c: Control, font: Font, size: Vector2) -> void:
 			label += " · " + tr("LMB: Inhale")
 		elif sel_it.data is DrinkData and blob.carried == null and blob.vehicle == null:
 			label += " · " + tr("LMB: Drink")
+		if sel_it.unpaid() != &"":
+			label += " · " + tr("not paid yet")
 		_pill(c, font, Vector2(size.x * 0.5, y0 - 30), label, 16, Color(UiKit.PAPER, 0.95))
 	# Rucksack rechts neben der Leiste
 	var bp := inv.backpack_weight()
@@ -251,6 +255,8 @@ func _draw_status(c: Control, font: Font, size: Vector2) -> void:
 	var col := Palette.LED_GREEN if ratio < 0.5 else (Palette.LED_YELLOW if ratio < 0.85 else Palette.LED_RED)
 	var who := tr("solo") if blob.carry.carriers <= 1 else tr("%d carrying") % blob.carry.carriers
 	var txt := "%s · %s kg · %s" % [tr(blob.carried.data.display_name), _kg(blob.carry.weight_kg), who]
+	if blob.carried.is_unpaid():
+		txt += " · " + tr("not paid yet")
 	var at := Vector2(size.x * 0.5, size.y - SLOT - 92)
 	_pill(c, font, at, txt, 18, Color(Palette.WHITE, 0.9))
 	var bar := Rect2(at + Vector2(-90, 20), Vector2(180, 8))

@@ -7,6 +7,8 @@ const STEP_H := 0.05
 const SAMPLE_H := 0.5
 ## Handarbeit in Spielstunden, geteilt durch die Zahl der Hände, gestreckt mit profile.pace
 const PICKUP_H := 3.0
+## Was dazukommt, solange die Fahrt noch läuft: ein Regal mehr oder der Laden nebenan
+const PICKUP_MORE_H := 0.5
 const DOOR_H := 0.4
 const INSTALL_SERVER_H := 1.2
 const INSTALL_GPU_H := 0.8
@@ -54,8 +56,9 @@ var counts := {}             # Ereignistyp -> Anzahl
 var progress: Array = []     # [{t, what, big}]
 ## Schlüsselfertige KI-Racks für die Halle kaufen
 var use_racks := true
-## Bis zur Halle alles selbst beim Händler abholen (tools/balance_check.gd --pickup)
+## Bis zur Halle selbst in den Laden fahren, wenn es das dort gibt (tools/balance_check.gd --pickup)
 var pickup := false
+var _trip_end := -1.0           ## Spielstunde, zu der die letzte Einkaufsfahrt zurück ist
 ## Nur schürfen statt trainieren (Vergleich Mining gegen Inferenz)
 var miner := false
 ## Solarfeld, Windräder und Batterien nach der Series A (tools/measure_balance.gd --green)
@@ -171,7 +174,7 @@ func _on_event(e: Dictionary) -> void:
 	match e.type:
 		&"order_arrived":
 			var o: Dictionary = e.order
-			work(PICKUP_H if o.get("kind", &"paket") == &"abholung" else DOOR_H, "%s holen" % o.name, _unpack.bind(o))
+			work(DOOR_H, "%s holen" % o.name, _unpack.bind(o))
 		&"breaker_tripped":
 			work(FIX_H, "Sicherung", _fix_breaker.bind(int(e.circuit), StringName(e.get("site", &""))))
 		&"gpu_failed":
@@ -413,13 +416,25 @@ func _order(id: StringName, qty: int) -> bool:
 	var before := sim.ledger.cash
 	if qty <= 0:
 		return false
-	var fetched := pickup and not sim.sites.is_rented(&"hall") and bool(sim.order(id, qty, ShipTo.SHOP).ok)
+	var fetched := pickup and not sim.sites.is_rented(&"hall") and _fetch(id, qty)
 	if not fetched and not sim.order(id, qty).ok:
 		return false
 	counts[&"fetched"] = int(counts.get(&"fetched", 0)) + (1 if fetched else 0)
 	_coming[id] = int(_coming.get(id, 0)) + qty
 	var kind := String(sim.hardware.get(id, {}).get("kind", &""))
 	spent[kind] = float(spent.get(kind, 0.0)) + before - sim.ledger.cash
+	return true
+
+
+## Im Laden aus dem Regal nehmen und bezahlen; liegt nicht genug da, bleibt alles stehen.
+func _fetch(id: StringName, qty: int) -> bool:
+	var uids := range(qty).map(func(_i: int) -> int: return _uid_next())
+	if not uids.all(func(uid: int) -> bool: return sim.take_from_shelf(id, uid).ok) or not sim.pay_store(StringName(sim.store_offer(id).store)).ok:
+		sim.clear_carts()
+		return false
+	var o: Dictionary = sim.orders.orders.back()
+	work(PICKUP_MORE_H if _trip_end > sim.time_h else PICKUP_H, "%s holen" % o.name, _unpack.bind(o))
+	_trip_end = float(_queue.back().at)
 	return true
 
 

@@ -19,6 +19,7 @@ item = ExtResource("3_gpu")
 shop = "Classified Kai (used, ships fast)"
 hours = 1.5
 stock = 4
+store = &"blitzbyte"
 unlock = &"released"
 
 [sub_resource type="Resource" id="e_hodler"]
@@ -27,6 +28,7 @@ item = ExtResource("4_gpu")
 shop = "Crypto Carl's closing-down sale"
 hours = 2.5
 stock = 6
+store = &"blitzbyte"
 unlock = &"released"
 
 [sub_resource type="Resource" id="e_verdia_lite"]
@@ -35,6 +37,7 @@ item = ExtResource("5_gpu")
 shop = "Compuzon"
 hours = 4.0
 stock = 4
+store = &"blitzbyte"
 unlock = &"released"
 
 [sub_resource type="Resource" id="e_verdia_tri"]
@@ -43,6 +46,7 @@ item = ExtResource("6_gpu")
 shop = "Compuzon"
 hours = 6.0
 stock = 6
+store = &"blitzbyte"
 unlock = &"seed"
 
 [sub_resource type="Resource" id="e_monolith"]

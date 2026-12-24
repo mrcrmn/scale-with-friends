@@ -172,7 +172,7 @@ static func keep_clear(plan: TownPlan) -> Array[Rect2]:
 		match lot.kind:
 			&"warehouse", &"factory", &"substation":
 				half = DOOR_HALF
-			&"office", &"cafe", &"house", &"diner", &"shack":
+			&"office", &"cafe", &"house", &"diner", &"shack", &"store":
 				half = 2.2
 		if half <= 0.0:
 			continue

@@ -248,7 +248,7 @@ def mascot():
             q.ink(band([(0.70, 1.39), (0.72, 1.33), (0.79, 1.33), (0.795, 1.39)], 0.008), "ink", int(T * 3 / tech.PRINT))
             # Karte
             cut(rect(0, 0.98, 1.06, 0.74), [("shop_blue", 0.0), ("paint", 0.028)], 0.09)
-            q.plate(rect(0.02, 0.585, 0.72, 0.055), "shop_yellow", 0.0, T)                   # Kontaktleiste
+            q.plate(rect(0.02, 0.585, 0.72, 0.055), "shop_yellow", 0.0, T * 1.3)             # Kontaktleiste
             for k in range(12):
                 q.plate(rect(-0.32 + k * 0.062, 0.578, 0.012, 0.046), "shop_blue", 0.0, T * 1.6)
             q.plate(rect(-0.575, 0.99, 0.05, 0.84), "steel", -0.022, T)                      # Slotblech

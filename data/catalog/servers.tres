@@ -10,10 +10,10 @@
 [sub_resource type="Resource" id="e_tower"]
 script = ExtResource("2_entry")
 item = ExtResource("3_tower")
-shop = "Blitzbyte back room (cash)"
-delivery = 1
-hours = 1.0
+shop = "Classified Kai (used, as is)"
+hours = 2.0
 stock = 2
+store = &"racklord"
 
 [sub_resource type="Resource" id="e_slim"]
 script = ExtResource("2_entry")
@@ -21,6 +21,7 @@ item = ExtResource("4_slim")
 shop = "Trattoria RackLord (hot)"
 hours = 0.8
 stock = 4
+store = &"racklord"
 unlock = &"released"
 
 [sub_resource type="Resource" id="e_octet"]

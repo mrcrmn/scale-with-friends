@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="DialogData" load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://core/talk/dialog_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/talk/dialog_line.gd" id="2"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("2")
+kind = 0
+text = "Welcome to Blitzbyte. Please do not breathe on the cards, they are already warm."
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("2")
+kind = 0
+text = "Hi. Yes, they are in stock. No, not that one."
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("2")
+kind = 0
+text = "You touch it, you finance it."
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("2")
+text = "Take a box off the shelf, bring it to me, pay. I know, nobody shops like this anymore."
+
+[sub_resource type="Resource" id="line_5"]
+script = ExtResource("2")
+text = "The gates beep if you forget to pay. They also beep when I forget my lunch."
+
+[sub_resource type="Resource" id="line_6"]
+script = ExtResource("2")
+text = "People ask if the card fits their case. I ask if it fits their apartment."
+
+[sub_resource type="Resource" id="line_7"]
+script = ExtResource("2")
+text = "We price-match every shop that is also out of stock."
+
+[sub_resource type="Resource" id="line_8"]
+script = ExtResource("2")
+text = "My cat is called Kilowatt. She sleeps on the demo unit. Best cooling pad in the valley."
+
+[sub_resource type="Resource" id="line_9"]
+script = ExtResource("2")
+text = "Buying here is cheaper than delivery. The courier wants to eat too, apparently."
+
+[sub_resource type="Resource" id="line_10"]
+script = ExtResource("2")
+text = "The LED edition is three percent faster. We measured it with our hearts."
+
+[sub_resource type="Resource" id="line_11"]
+script = ExtResource("2")
+kind = 2
+text = "Hey, my nephew uses your chatbot for his homework. He now cites sources that do not exist. Very impressive."
+need = &"released"
+
+[resource]
+script = ExtResource("1")
+id = &"clerk_blitzbyte"
+names = PackedStringArray("Benny, Blitzbyte")
+lines = Array[ExtResource("2")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8"), SubResource("line_9"), SubResource("line_10"), SubResource("line_11")])
+voice = 1.12

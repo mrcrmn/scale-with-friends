@@ -698,7 +698,7 @@ func interact() -> void:
 ## Linksklick halten mit Cuttermesser auf eine Kiste: Klebeband aufschneiden.
 func _update_cutting(delta: float) -> void:
 	var crate := focus as Prop
-	if not input_enabled or phone_open or crate == null or not (crate.data is CrateData) or crate.opens_by_hand() or carried:
+	if not input_enabled or phone_open or crate == null or not (crate.data is CrateData) or crate.opens_by_hand() or crate.is_unpaid() or carried:
 		return
 	if not Input.is_action_pressed("use"):
 		return
